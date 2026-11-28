@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { AI_SIGNED_IN_MESSAGES_PER_DAY, AI_TRIAL_MESSAGES } from "@/config/ai";
 import { ActionError } from "@/server/actions/normalise-error";
 import { enforceRateLimit, type RateLimitCaller } from "@/server/rate-limit/enforce";
 import { createRateLimitCounter, enforceActionRateLimit } from "@/server/rate-limit/rate-limit";
@@ -264,10 +265,16 @@ function aiCaller(who: {
 describe("IT-rate-limit-ai: the AI chat rules against a real database (ADR-128 section 7, D9, D13)", () => {
   const counter = createRateLimitCounter(randomUUID());
 
-  it("IT-ai-trial: allows 2 messages over a year, then refuses with a retry time of more than a day", async () => {
+  /** Uses up a browser's free messages (`AI_TRIAL_MESSAGES`, 5 since 29 Nov 2026). */
+  async function spendTrial(caller: RateLimitCaller): Promise<void> {
+    for (let message = 1; message <= AI_TRIAL_MESSAGES; message += 1) {
+      await enforceRateLimit({ counter, scope: "ai_chat_trial", caller });
+    }
+  }
+
+  it("IT-ai-trial: allows 5 messages over a year, then refuses with a retry time of more than a day", async () => {
     const caller = aiCaller({});
-    await enforceRateLimit({ counter, scope: "ai_chat_trial", caller });
-    await enforceRateLimit({ counter, scope: "ai_chat_trial", caller });
+    await spendTrial(caller);
     const error = await refusal(enforceRateLimit({ counter, scope: "ai_chat_trial", caller }));
     expect(error.code).toBe("RATE_LIMITED");
     // A day-long window would answer at most 86,400: this proves the one-year window (migration 20261114120000).
@@ -277,21 +284,17 @@ describe("IT-rate-limit-ai: the AI chat rules against a real database (ADR-128 s
 
   it("IT-ai-trial-fallback: a browser with no cookie is counted by its visitor hash", async () => {
     const caller = aiCaller({ cookie: null });
-    await enforceRateLimit({ counter, scope: "ai_chat_trial", caller });
-    await enforceRateLimit({ counter, scope: "ai_chat_trial", caller });
+    await spendTrial(caller);
     const error = await refusal(enforceRateLimit({ counter, scope: "ai_chat_trial", caller }));
     expect(error.code).toBe("RATE_LIMITED");
   });
 
-  it("IT-ai-shared-ip: two browsers behind one address each get 2 messages; the address cap is 40 a day and loose", async () => {
+  it("IT-ai-shared-ip: two browsers behind one address each get 5 messages; the address cap is 40 a day and loose", async () => {
     const network = `it-shared-${randomUUID()}`;
     const first = aiCaller({ network });
     const second = aiCaller({ network });
-    for (const person of [first, second]) {
-      await enforceRateLimit({ counter, scope: "ai_chat_trial", caller: person });
-      await enforceRateLimit({ counter, scope: "ai_chat_trial", caller: person });
-    }
-    // 4 messages so far from this address; the cap refuses the 41st, not the 5th.
+    for (const person of [first, second]) await spendTrial(person);
+    // 10 trial messages so far from this address; the address cap counts on its own and refuses the 41st.
     for (let message = 1; message <= 40; message += 1) {
       await enforceRateLimit({ counter, scope: "ai_chat_trial_ip", caller: first });
     }
@@ -304,8 +307,7 @@ describe("IT-rate-limit-ai: the AI chat rules against a real database (ADR-128 s
   it("IT-ai-moving-to-a-user: after the trial is used up, signing in starts the signed-in allowance", async () => {
     const cookie = `it-cookie-${randomUUID()}`;
     const anonymous = aiCaller({ cookie });
-    await enforceRateLimit({ counter, scope: "ai_chat_trial", caller: anonymous });
-    await enforceRateLimit({ counter, scope: "ai_chat_trial", caller: anonymous });
+    await spendTrial(anonymous);
     await refusal(enforceRateLimit({ counter, scope: "ai_chat_trial", caller: anonymous }));
 
     const signedIn = aiCaller({ cookie, userId: randomUUID() });
@@ -324,9 +326,9 @@ describe("IT-rate-limit-ai: the AI chat rules against a real database (ADR-128 s
     expect(error.retryAfter).toBeLessThanOrEqual(60);
   });
 
-  it("IT-ai-user-day: allows 40 messages a day to a signed-in customer, then refuses the 41st", async () => {
+  it("IT-ai-user-day: allows 100 messages a day to a signed-in customer, then refuses the 101st", async () => {
     const caller = aiCaller({ userId: randomUUID() });
-    for (let message = 1; message <= 40; message += 1) {
+    for (let message = 1; message <= AI_SIGNED_IN_MESSAGES_PER_DAY; message += 1) {
       await enforceRateLimit({ counter, scope: "ai_chat_user_day", caller });
     }
     const error = await refusal(enforceRateLimit({ counter, scope: "ai_chat_user_day", caller }));

@@ -146,7 +146,10 @@ export const RATE_LIMITS = {
   ai_chat_user_day: [
     { who: "user", windowSeconds: DAY, max: AI_SIGNED_IN_MESSAGES_PER_DAY, only: "signed_in" },
   ],
-  /** Every caller together: the daily budget (390, set in AI-P8-T03; the owner confirms). */
+  /**
+   * Every caller together: the daily budget (390, set in AI-P8-T03). Not counted while `AI_GLOBAL_DAILY_BUDGET_ON` is
+   * false (owner, 29 Nov 2026: no daily cap).
+   */
   ai_chat_global_day: [{ who: "global", windowSeconds: DAY, max: AI_GLOBAL_DAILY_MESSAGE_BUDGET }],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 

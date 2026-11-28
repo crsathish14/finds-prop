@@ -14,7 +14,7 @@
  * the model to answer in the customer's language; the fixed Tamil replies are not supplied yet (decision D12), so
  * the Tamil wording of the one fixed phrase below is the model's own: owner to confirm.
  */
-import { ASSISTANT_BRAND_NAME } from "@/config/ai";
+import { AI_TRIAL_MESSAGES, ASSISTANT_BRAND_NAME } from "@/config/ai";
 import { SITE_LINK_KEYS, SITE_LINK_MARKER } from "../site-links";
 import { UNTRUSTED_TEXT_KEY } from "../tools/untrusted";
 
@@ -220,13 +220,13 @@ export const WEB_SECTION = [
 /**
  * A customer who is not signed in (ADR-200, changed by ADR-213: the area is asked first, buy or rent only when a search
  * needs it). Included only for them, so a signed-in customer's prompt is exactly what it
- * was. A guest has two free messages, so the assistant is told to search as soon as the message holds enough, to ask
+ * was. A guest has a few free messages (`AI_TRIAL_MESSAGES`), so the assistant is told to search as soon as the message holds enough, to ask
  * one question at most for what is missing, and to read "near X" as the area X. It is worded as instructions, not as
  * sentences an answer would repeat, because the output check blocks a reply that copies a run of words from the prompt.
  * It adds no words the customer sees.
  */
 export const GUEST_SECTION = [
-  "This customer is not signed in and has only two free messages, so make each one count:",
+  `This customer is not signed in and has only ${AI_TRIAL_MESSAGES} free messages, so make each one count:`,
   "- When the message asks a real-estate question or only greets you, answer or introduce yourself as the rules above say, with no search and no question about buying or renting.",
   "- When the message already says enough to search (an area, with or without buy or rent, bedrooms or a budget), search at once and ask nothing before it. After the homes, you may ask one short question that would narrow the result.",
   "- When something important for a search is missing, ask exactly one short question, for the single most useful missing detail: the area first, then bedrooms or the budget. Ask buy or rent only when the search really needs it, for example when a budget could be a price or a monthly rent. Never ask for what the customer already said, never put two questions in one message, and search as soon as they answer.",

@@ -93,7 +93,7 @@ describe("UT-rate-limit: the closed list (plan 07 section 11)", () => {
         who: "cookie",
         otherwise: ["visitor"],
         windowSeconds: 366 * 86400,
-        max: 2,
+        max: 5, // owner, 29 Nov 2026 (was 2)
         only: "anonymous",
       },
     ]);
@@ -104,7 +104,7 @@ describe("UT-rate-limit: the closed list (plan 07 section 11)", () => {
       { who: "user", otherwise: ["visitor"], windowSeconds: 60, max: 10 },
     ]);
     expect(RATE_LIMITS.ai_chat_user_day).toEqual([
-      { who: "user", windowSeconds: 86400, max: 40, only: "signed_in" },
+      { who: "user", windowSeconds: 86400, max: 100, only: "signed_in" }, // owner, 29 Nov 2026 (was 40)
     ]);
     expect(RATE_LIMITS.ai_chat_global_day).toEqual([
       { who: "global", windowSeconds: 86400, max: 390 }, // 390: $1 a day at the dearest measured message (AI-P8-T03)
