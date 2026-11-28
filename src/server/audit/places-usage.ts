@@ -8,7 +8,8 @@ import { logger } from "../logger";
  * closed lists and nothing else: there is no field for typed text, a place name, a visitor hash, a user id or an
  * address, so none can be written. The database checks the three values again.
  */
-export type PlacesUsageApi = "autocomplete";
+/** `text_search` is the AI chat's "what is near this home" (ADR-222). */
+export type PlacesUsageApi = "autocomplete" | "text_search";
 /** Who asked. `ai_chat` is the AI assistant's place search (ADR-142); the autocomplete route never sets it. */
 export type PlacesUsageCaller = "search_box" | "listing_form" | "admin_picker" | "ai_chat";
 export type PlacesUsageOutcome = "ok" | "empty" | "timeout" | "quota" | "error";

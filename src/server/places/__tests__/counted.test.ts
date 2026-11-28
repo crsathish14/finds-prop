@@ -18,14 +18,14 @@ describe("UT-places-counted: the outcome of each lookup", () => {
     const provider = createCountedPlaceProvider(createFakePlaceProvider(), count);
     const found = await provider.autocomplete("velachery");
     expect(found.length).toBeGreaterThan(0);
-    expect(count).toHaveBeenCalledExactlyOnceWith("ok");
+    expect(count).toHaveBeenCalledExactlyOnceWith("ok", "autocomplete");
   });
 
   it("counts 'empty' when the provider answered with nothing", async () => {
     const count = vi.fn();
     const provider = createCountedPlaceProvider(createFakePlaceProvider(), count);
     expect(await provider.autocomplete("bandra mumbai")).toEqual([]);
-    expect(count).toHaveBeenCalledExactlyOnceWith("empty");
+    expect(count).toHaveBeenCalledExactlyOnceWith("empty", "autocomplete");
   });
 
   it.each(["timeout", "quota", "error"] as const)(
@@ -34,7 +34,7 @@ describe("UT-places-counted: the outcome of each lookup", () => {
       const count = vi.fn();
       const provider = createCountedPlaceProvider(failing(failure), count);
       await expect(provider.autocomplete("velachery")).rejects.toMatchObject({ failure });
-      expect(count).toHaveBeenCalledExactlyOnceWith(failure);
+      expect(count).toHaveBeenCalledExactlyOnceWith(failure, "autocomplete");
     },
   );
 
@@ -69,6 +69,35 @@ describe("UT-places-counted: the outcome of each lookup", () => {
     const count = vi.fn();
     await createCountedPlaceProvider(inner, count).autocomplete("kk nagar");
     expect(inner.asked).toEqual(["kk nagar"]);
-    expect(count.mock.calls[0]).toEqual(["ok"]);
+    expect(count.mock.calls[0]).toEqual(["ok", "autocomplete"]);
+  });
+});
+
+describe("UT-places-counted: the text search (ADR-222)", () => {
+  it("counts a text search under its own name, and a failure too, but not one that sent nothing", async () => {
+    const count = vi.fn();
+    const near = { lat: 13.0, lng: 80.2 };
+    const finds = await createCountedPlaceProvider(createFakePlaceProvider(), count).textSearch?.(
+      "velachery",
+      near,
+      3000,
+    );
+    expect(finds?.length).toBeGreaterThan(0);
+    expect(count).toHaveBeenCalledExactlyOnceWith("ok", "text_search");
+    count.mockClear();
+    await expect(
+      createCountedPlaceProvider(failing("quota"), count).textSearch?.("x y", near, 3000),
+    ).rejects.toThrow(PlaceLookupError);
+    expect(count).toHaveBeenCalledExactlyOnceWith("quota", "text_search");
+    count.mockClear();
+    await expect(
+      createCountedPlaceProvider(failing("off"), count).textSearch?.("x y", near, 3000),
+    ).rejects.toThrow(PlaceLookupError);
+    expect(count).not.toHaveBeenCalled();
+  });
+
+  it("adds no text search to a provider that has none", () => {
+    const plain: PlaceProvider = { autocomplete: async () => [] };
+    expect(createCountedPlaceProvider(plain, vi.fn()).textSearch).toBeUndefined();
   });
 });

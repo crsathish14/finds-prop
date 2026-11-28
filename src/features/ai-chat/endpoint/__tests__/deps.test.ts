@@ -8,6 +8,7 @@ const envFake = {
   FLAG_AI_SEARCH: true,
   FLAG_AI_PLACE_SEARCH: true,
   FLAG_AI_WEB_SEARCH: true,
+  FLAG_AI_NEARBY_PLACES: false,
   AI_PROVIDER: "openai",
 };
 const createRealPlaceLookup = vi.fn();
@@ -35,13 +36,15 @@ vi.mock("../../confirm/build-card", () => ({
   buildConfirmCard: vi.fn(),
   realConfirmCardDeps: vi.fn(),
 }));
-vi.mock("../../real-place-lookup", () => ({ createRealPlaceLookup }));
+vi.mock("../../real-place-lookup", () => ({ createRealPlaceLookup, lookUpNearby: vi.fn() }));
+vi.mock("../../listing-points", () => ({ getHomePoint: vi.fn(), getProjectPoint: vi.fn() }));
 // The tools themselves are not under test: the registry is a stand-in whose search tool takes a place only when it is
 // given a lookup, as the real one does (the registry tests hold the real one to that).
 vi.mock("../../tools/registry", async () => {
   const { z: schema } = await import("zod");
   return {
-    createAiChatTools: (placeLookup?: unknown) => [
+    createAiChatTools: (placeLookup?: unknown, nearby?: unknown) => [
+      ...(nearby === undefined ? [] : [{ name: "nearby_places", input: schema.object({}) }]),
       {
         name: "search_properties",
         input:
@@ -66,6 +69,7 @@ beforeEach(() => {
   envFake.FLAG_AI_WEB_SEARCH = true;
   envFake.FLAG_AI_SEARCH = true;
   envFake.FLAG_AI_PLACE_SEARCH = true;
+  envFake.FLAG_AI_NEARBY_PLACES = false;
 });
 
 async function searchToolFields(): Promise<{ fields: string[]; placeSearch: boolean | undefined }> {
@@ -132,5 +136,20 @@ describe("UT-ai-endpoint-deps-web: the web search", () => {
     const { createChatDeps } = await import("../deps");
     expect(createChatDeps().webSearch).toBeUndefined();
     expect(chooseWebSearch).not.toHaveBeenCalled();
+  });
+});
+
+describe("UT-ai-endpoint-deps: what is near a listing (ADR-222)", () => {
+  const served = async () => {
+    const { createChatDeps } = await import("../deps");
+    return createChatDeps().tools.map((tool) => tool.name);
+  };
+
+  it("serves nearby_places only while FLAG_AI_NEARBY_PLACES and the chat are both on", async () => {
+    expect(await served()).not.toContain("nearby_places");
+    envFake.FLAG_AI_NEARBY_PLACES = true;
+    expect(await served()).toContain("nearby_places");
+    envFake.FLAG_AI_SEARCH = false;
+    expect(await served()).not.toContain("nearby_places");
   });
 });

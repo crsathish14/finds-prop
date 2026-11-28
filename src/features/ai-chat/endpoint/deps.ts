@@ -16,7 +16,8 @@ import { reportError } from "@/server/observability";
 import { enforceAiChatRateLimits, requestVisitorHash } from "@/server/rate-limit/rate-limit";
 import { realContextReads } from "../context/reads";
 import { buildConfirmCard, realConfirmCardDeps } from "../confirm/build-card";
-import { createRealPlaceLookup } from "../real-place-lookup";
+import { getHomePoint, getProjectPoint } from "../listing-points";
+import { createRealPlaceLookup, lookUpNearby } from "../real-place-lookup";
 import { createAiChatTools } from "../tools/registry";
 import { createSearchWebTool } from "../tools/search-web";
 import type { ChatDeps, ChatUsageRecord } from "./types";
@@ -50,6 +51,8 @@ const translate = createTranslator({ locale: "en", messages }) as unknown as Tra
  */
 export function createChatDeps(): ChatDeps {
   const placeSearch = env.FLAG_AI_SEARCH && env.FLAG_AI_PLACE_SEARCH;
+  // "What is near this home or project" (ADR-222): only with FLAG_AI_NEARBY_PLACES on.
+  const nearbyPlaces = env.FLAG_AI_SEARCH && env.FLAG_AI_NEARBY_PLACES;
   // The web search (ADR-218): only with FLAG_AI_WEB_SEARCH on and the OpenAI provider; no database read per message.
   const searcher = env.FLAG_AI_WEB_SEARCH ? chooseWebSearch(env.AI_PROVIDER ?? "") : null;
   return {
@@ -57,7 +60,12 @@ export function createChatDeps(): ChatDeps {
     getSession: getSessionView,
     enforceLimits: enforceAiChatRateLimits,
     createProvider: () => chooseAiProvider(env.AI_PROVIDER ?? ""),
-    tools: createAiChatTools(placeSearch ? createRealPlaceLookup() : undefined),
+    tools: createAiChatTools(
+      placeSearch ? createRealPlaceLookup() : undefined,
+      nearbyPlaces
+        ? { homePoint: getHomePoint, projectPoint: getProjectPoint, lookup: lookUpNearby }
+        : undefined,
+    ),
     ...(placeSearch ? { placeSearch } : {}),
     ...(searcher === null
       ? {}

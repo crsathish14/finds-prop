@@ -51,6 +51,8 @@ const serverEnvSchema = z.object({
   FLAG_AI_SEARCH: flag,
   /** AI place search (ADR-142): the chat finds homes near a place. Needs FLAG_AI_SEARCH too; off by default. */
   FLAG_AI_PLACE_SEARCH: flag,
+  /** "What is near this home or project" in the chat (ADR-222): Ola Maps Text Search. Needs FLAG_AI_SEARCH; off by default. */
+  FLAG_AI_NEARBY_PLACES: flag,
   FLAG_MAP_VIEW: flag,
   FLAG_PG_LISTINGS: flag,
   /** Customer email: the sign-in email step, the dashboard prompt and the post-property gate. Off until an email provider is set up. */
