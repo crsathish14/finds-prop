@@ -45,6 +45,12 @@ export interface ChatUsageRecord {
   readonly agentLimit: AgentLimit | null;
   readonly fallbackReason: AgentFallbackReason | null;
   readonly durationMs: number;
+  /** The conversation's random id from the chat (piece E), or null. */
+  readonly chatId: string | null;
+  /** What the message was about, from the tools that ran (`measures.ts`), or null when no model call was made. */
+  readonly topic: string | null;
+  /** The filters of a search that found nothing (`measures.ts`), never the customer's words; else null. */
+  readonly noMatch: Readonly<Record<string, string | number>> | null;
 }
 
 /**
