@@ -30,6 +30,7 @@ const TOPICS: readonly (readonly [tool: string, topic: string])[] = [
   ["search_content", "knowledge"],
   ["get_content_item", "knowledge"],
   ["search_jobs", "jobs"],
+  ["area_rates", "area_rates"],
   ["list_localities", "localities"],
 ];
 

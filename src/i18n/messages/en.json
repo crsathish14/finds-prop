@@ -2752,6 +2752,7 @@
           "web_question": "Answered from the web",
           "knowledge": "Real-estate questions",
           "jobs": "Jobs",
+          "area_rates": "Area rates",
           "localities": "Localities",
           "other": "Other or greeting"
         }

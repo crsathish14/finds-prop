@@ -26,6 +26,7 @@ const TOPIC_KEYS: Readonly<Record<string, string>> = {
   web_question: "admin.aiAssistant.measures.topic.web_question",
   knowledge: "admin.aiAssistant.measures.topic.knowledge",
   jobs: "admin.aiAssistant.measures.topic.jobs",
+  area_rates: "admin.aiAssistant.measures.topic.area_rates",
   localities: "admin.aiAssistant.measures.topic.localities",
   other: "admin.aiAssistant.measures.topic.other",
 };
