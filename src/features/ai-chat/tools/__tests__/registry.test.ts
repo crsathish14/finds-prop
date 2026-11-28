@@ -276,6 +276,7 @@ const VALID_INPUTS: Record<string, unknown> = {
   },
   get_property: { homeId: "k3x9a2bd" },
   list_localities: { search: null },
+  area_rates: { locality: "Velachery", city: null },
   search_projects: {
     city: null,
     locality: null,
@@ -528,13 +529,14 @@ beforeEach(() => {
 // ---------------------------------------------------------------- the tests
 
 describe("UT-ai-tools-registry: the list", () => {
-  it("holds the thirteen read tools and the three propose tools", () => {
+  it("holds the fourteen read tools and the three propose tools", () => {
     const names = AI_CHAT_TOOLS.map((tool) => tool.name);
     expect(names).toEqual(
       expect.arrayContaining([
         "search_properties",
         "get_property",
         "list_localities",
+        "area_rates",
         "search_projects",
         "get_project",
         "get_builder",
@@ -550,7 +552,7 @@ describe("UT-ai-tools-registry: the list", () => {
         "propose_site_visit",
       ]),
     );
-    expect(names).toHaveLength(16);
+    expect(names).toHaveLength(17);
   });
 
   it("serves the search tool that has always existed while place search is off, and the place-aware one only with a lookup (ADR-142)", () => {
@@ -568,14 +570,14 @@ describe("UT-ai-tools-registry: the list", () => {
     const oldShape =
       (searchPropertiesTool.input as { shape?: Record<string, unknown> }).shape ?? {};
     expect(Object.keys(oldShape)).not.toContain("place");
-    // The same fifteen tools, every other one untouched.
+    // The same sixteen tools, every other one untouched.
     expect(withPlaces.slice(1)).toEqual(AI_CHAT_TOOLS.slice(1));
   });
 
-  it("gives every tool a kind: thirteen read tools the loop may run in parallel, and three propose tools that run alone", () => {
+  it("gives every tool a kind: fourteen read tools the loop may run in parallel, and three propose tools that run alone", () => {
     for (const tool of AI_CHAT_TOOLS) expect(["read", "propose"], tool.name).toContain(tool.kind);
     expect(AI_CHAT_TOOLS.map((tool) => tool.kind)).toEqual([
-      ...Array<string>(13).fill("read"),
+      ...Array<string>(14).fill("read"),
       "propose",
       "propose",
       "propose",
@@ -769,8 +771,9 @@ describe("UT-ai-tools-registry: third-party text is wrapped as untrusted (ADR-12
         text.includes("Zzinject"),
       );
       // The stand-in reads put a typed sentence in every tool's data, so finding none means it was lost.
-      // The one tool with no read, `calculate_emi`, is pure maths over numbers the model gave: no lister text.
-      if (name === "calculate_emi") {
+      // `calculate_emi` is pure maths over numbers the model gave, and `area_rates` gives only figures counted by code
+      // (piece D, 29 Nov 2026): neither passes on any lister text.
+      if (name === "calculate_emi" || name === "area_rates") {
         expect(typed, name).toEqual([]);
         continue;
       }
@@ -815,8 +818,9 @@ describe("UT-ai-tools-registry: results are small (ADR-128 section 5)", () => {
     // Homes and projects (one page of 6 each, ADR-206), localities, unit sizes and builder projects (10 each), the builder's web pages (5), the compared homes (3) and projects (2), the seven content hits and the seven open jobs, each cut to 5.
     // After the homes and after the projects come their narrowing counts (owner, 29 Nov 2026): areas and bedrooms, and
     // for projects the status, each a few short records.
+    // After the localities, the area rates' typical prices by bedrooms (piece D): at most three.
     expect(lists.map((list) => list.length)).toEqual([
-      6, 1, 2, 10, 6, 1, 2, 1, 10, 10, 5, 3, 2, 5, 5,
+      6, 1, 2, 10, 1, 6, 1, 2, 1, 10, 10, 5, 3, 2, 5, 5,
     ]);
   });
 
@@ -881,6 +885,7 @@ describe("UT-ai-tools-registry: results are small (ADR-128 section 5)", () => {
       search_properties: ["home"],
       get_property: ["home"],
       list_localities: [],
+      area_rates: [],
       search_projects: ["project"],
       get_project: ["project"],
       get_builder: ["project"],
