@@ -813,7 +813,11 @@ describe("UT-ai-tools-registry: results are small (ADR-128 section 5)", () => {
       recordLists(outcome.status === "ok" ? outcome.output : null),
     );
     // Homes and projects (one page of 6 each, ADR-206), localities, unit sizes and builder projects (10 each), the builder's web pages (5), the compared homes (3) and projects (2), the seven content hits and the seven open jobs, each cut to 5.
-    expect(lists.map((list) => list.length)).toEqual([6, 10, 6, 10, 10, 5, 3, 2, 5, 5]);
+    // After the homes and after the projects come their narrowing counts (owner, 29 Nov 2026): areas and bedrooms, and
+    // for projects the status, each a few short records.
+    expect(lists.map((list) => list.length)).toEqual([
+      6, 1, 2, 10, 6, 1, 2, 1, 10, 10, 5, 3, 2, 5, 5,
+    ]);
   });
 
   it("holds the months of price per sq ft as short lines, at most twelve, not as ten records", async () => {

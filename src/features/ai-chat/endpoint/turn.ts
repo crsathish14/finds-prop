@@ -261,10 +261,10 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   }
 
   // The reply buttons come last, only after an answer that was let through, and never beside a confirm card. They
-  // follow what the chat remembers (ADR-206): Show more only while the search has more, an offer once per record.
+  // follow what the chat remembers (ADR-206): the areas that narrow a big result, an offer once per record.
   const current = memory?.searched() === true ? memory.current() : null;
   const replies = pickReplies(agent, translate, {
-    ...(current === null ? {} : { more: current.total > current.shown.length }),
+    ...(memory === undefined ? {} : { areas: memory.narrowAreas() }),
     ...(memory === undefined ? {} : { offered: (key: string) => memory.wasOffered(key) }),
   });
   if (replies.length > 0) yield { type: "replies", items: replies };

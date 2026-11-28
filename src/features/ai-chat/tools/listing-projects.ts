@@ -9,6 +9,7 @@ import {
   getPromotionLists,
   type ProjectExtras,
 } from "../ranking/reads.server";
+import type { NarrowItem } from "../narrow";
 import type { RankFeatures } from "../ranking/rank";
 import { isTotalPrice } from "./project-facts";
 import { projectFeatures } from "./search-projects";
@@ -133,4 +134,12 @@ export async function projectsForHomeSearch(
     }),
     pointOf: (project) => extras.get(project.slug)?.point ?? null,
   };
+}
+
+/** The listed projects as the narrowing count reads them (`narrow.ts`): their area and BHK sizes. */
+export function projectNarrowItems(projects: readonly ProjectListItem[]): NarrowItem[] {
+  return projects.map((project) => ({
+    locality: project.locality,
+    bhks: bhkSizes(project.bhkOptions),
+  }));
 }

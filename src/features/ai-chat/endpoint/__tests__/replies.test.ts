@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
 import type { AgentDone } from "../../agent-types";
-import { pickReplies, REPLY_MESSAGE_KEYS } from "../replies";
+import { AREA_REPLY_KEY, pickReplies, REPLY_MESSAGE_KEYS } from "../replies";
 
 /** UT-ai-replies (ADR-175): which reply buttons the server offers under an answer, and that none is ever model-written. */
 
@@ -49,13 +49,13 @@ describe("UT-ai-replies: pickReplies", () => {
     expect(keys(done({ references: [HOME, HOME] }))).toEqual(["workOutEmi", "similarHomes"]);
   });
 
-  it("offers compare and show more for several homes, and no enquiry, even after a detail lookup", () => {
-    expect(keys(done({ references: [HOME, SECOND_HOME] }))).toEqual(["compareHomes", "showMore"]);
+  it("offers compare for several homes, never Show more and no enquiry, even after a detail lookup", () => {
+    expect(keys(done({ references: [HOME, SECOND_HOME] }))).toEqual(["compareHomes"]);
     expect(
       keys(
         done({ references: [HOME, SECOND_HOME], toolsRan: ["search_properties", "get_property"] }),
       ),
-    ).toEqual(["compareHomes", "showMore"]);
+    ).toEqual(["compareHomes"]);
   });
 
   it("offers enquire and a site visit for one project looked at in detail, and nothing for one search result", () => {
@@ -115,19 +115,37 @@ describe("UT-ai-replies: what the chat remembers (ADR-206)", () => {
   const withMemory = (agent: AgentDone, memory: Parameters<typeof pickReplies>[2]) =>
     pickReplies(agent, translate, memory).map((reply) => reply.key);
 
-  it("offers Show more only while the search has matches it has not shown", () => {
+  it("offers the areas of a big result in place of compare, each sending the area's name (owner, 29 Nov 2026)", () => {
     const several = done({ references: [HOME, SECOND_HOME] });
-    expect(withMemory(several, { more: true })).toEqual(["compareHomes", "showMore"]);
-    expect(withMemory(several, { more: false })).toEqual(["compareHomes"]);
+    const areas = ["Porur", "OMR", "Tambaram"];
+    expect(pickReplies(several, translate, { areas })).toEqual(
+      areas.map((text) => ({ key: AREA_REPLY_KEY, text })),
+    );
+    expect(withMemory(several, { areas: [] })).toEqual(["compareHomes"]);
   });
 
-  it("offers Show more under several projects of a search that has more", () => {
+  it("offers the areas under several projects, or homes and projects together, at most three", () => {
     const projects = done({
       references: [PROJECT, { kind: "project", slug: "kadal-bay" }],
       toolsRan: ["search_projects"],
     });
-    expect(withMemory(projects, { more: true })).toEqual(["showMore"]);
-    expect(withMemory(projects, { more: false })).toEqual([]);
+    const four = ["Porur", "OMR", "Tambaram", "Velachery"];
+    expect(pickReplies(projects, translate, { areas: four }).map((reply) => reply.text)).toEqual(
+      four.slice(0, 3),
+    );
+    expect(withMemory(projects, {})).toEqual([]);
+    expect(withMemory(done({ references: [HOME, PROJECT] }), { areas: ["Porur"] })).toEqual([
+      AREA_REPLY_KEY,
+    ]);
+  });
+
+  it("never offers the areas under one home or one project", () => {
+    expect(withMemory(done({}), { areas: ["Porur"] })).toEqual(["workOutEmi", "similarHomes"]);
+    expect(
+      withMemory(done({ references: [PROJECT], toolsRan: ["search_projects"] }), {
+        areas: ["Porur"],
+      }),
+    ).toEqual([]);
   });
 
   it("offers an enquiry or a site visit once for each home or project", () => {

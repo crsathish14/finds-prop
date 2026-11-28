@@ -24,6 +24,8 @@ const controls = {
 };
 
 const words = messages.ai;
+/** The words of the Show more button under an older answer kept in the tab: the server no longer offers it (29 Nov 2026). */
+const OLD_SHOW_MORE = "Show more";
 const translate = ((key: string, values?: Record<string, unknown>) =>
   `${key}${values ? JSON.stringify(values) : ""}`) as never;
 
@@ -983,7 +985,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
     fetchMock
       .mockResolvedValueOnce(
         answered("Six homes.", [
-          { type: "replies", items: [{ key: "showMore", text: words.replies.showMore }] },
+          { type: "replies", items: [{ key: "showMore", text: OLD_SHOW_MORE }] },
           { type: "state", token: "signed.state-one" },
         ]),
       )
@@ -995,7 +997,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
     await screen.findByText("Six homes.");
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).not.toHaveProperty("state");
     await waitFor(() => expect(stored()?.state).toBe("signed.state-one"));
-    await user.click(await screen.findByRole("button", { name: words.replies.showMore }));
+    await user.click(await screen.findByRole("button", { name: OLD_SHOW_MORE }));
     await screen.findByText("Six more.");
     const second = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as Record<
       string,
@@ -1086,7 +1088,7 @@ describe("the phone keyboard after a send (owner, 28 Nov 2026)", () => {
     fetchMock
       .mockResolvedValueOnce(
         answered("Six homes.", [
-          { type: "replies", items: [{ key: "showMore", text: words.replies.showMore }] },
+          { type: "replies", items: [{ key: "showMore", text: OLD_SHOW_MORE }] },
         ]),
       )
       .mockResolvedValueOnce(answered("Six more."));
@@ -1094,7 +1096,7 @@ describe("the phone keyboard after a send (owner, 28 Nov 2026)", () => {
     await ready();
     const user = await type("2 BHK homes");
     await user.click(sendButton());
-    await user.click(await screen.findByRole("button", { name: words.replies.showMore }));
+    await user.click(await screen.findByRole("button", { name: OLD_SHOW_MORE }));
 
     expect(await screen.findByText("Six more.")).toBeVisible();
     expect(box()).not.toHaveFocus();

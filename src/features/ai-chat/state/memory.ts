@@ -57,6 +57,8 @@ export interface TurnMemory extends SearchMemory {
   current(): ChatState["search"];
   /** True when a tool recorded a page during this message. */
   searched(): boolean;
+  /** The areas the last search of this message offers as reply buttons (none when no search ran or it was small). */
+  narrowAreas(): readonly string[];
   /** The state to sign for the next message. */
   next(): ChatState;
 }
@@ -65,6 +67,7 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
   const before = start ?? EMPTY_CHAT_STATE;
   let search = before.search;
   let recorded = false;
+  let areas: readonly string[] = [];
   const seen = [...before.seen];
   const offered = [...before.offered];
   return {
@@ -79,6 +82,7 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
     },
     record(page: SearchPage) {
       recorded = true;
+      areas = [...(page.areas ?? [])];
       search = {
         tool: page.tool,
         filters: { ...page.filters },
@@ -99,6 +103,7 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
     },
     current: () => search,
     searched: () => recorded,
+    narrowAreas: () => areas,
     next: () => ({ search, seen: [...seen], offered: [...offered] }),
   };
 }
