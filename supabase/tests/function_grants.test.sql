@@ -30,7 +30,7 @@ select is(
 
 select is(
   pg_temp.who_runs('authenticated'),
-  'admin_ai_assistant_overview, admin_builder_overview, admin_builders, admin_crm_integrations, admin_feedback_counts, '
+  'admin_ai_assistant_overview, admin_ai_chat_measures, admin_builder_overview, admin_builders, admin_crm_integrations, admin_feedback_counts, '
   || 'admin_feedback_list, admin_forms, admin_listing_counts, '
   || 'admin_listing_localities, admin_listing_queue, admin_overview, admin_places_usage, admin_project_overview, '
   || 'admin_projects, '

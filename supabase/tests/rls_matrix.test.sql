@@ -200,6 +200,7 @@ insert into public.internal_cron_tokens (name, token) values ('matrix_probe', re
 insert into public.idempotency_keys (scope, subject, key) values ('matrix_probe', 'x', gen_random_uuid());
 insert into public.public_rate_limits (scope, subject_hash, window_start, hits) values ('matrix_probe', 'aaaaaaaaaaaaaaaa', now(), 1);
 insert into public.ai_usage_events (request_id, occurred_at, caller, prompt_version, outcome) values ('matrix_probe', now(), 'anonymous', 'matrix', 'answered');
+insert into public.ai_chat_leads (kind, proposal_id) values ('enquiry', 'matrix_probe');
 insert into public.ai_web_answers (query_key, query, answer, expires_at) values ('matrix probe', 'matrix probe', 'Matrix answer', now() + interval '7 days');
 insert into public.places_usage_daily (day, api, caller, outcome, calls) values (current_date, 'matrix_probe', 'search_box', 'ok', 1);
 insert into public.sponsor_stats (day, slot, sponsor_key, views, clicks) values (current_date, 'hero', 'matrix_probe', 1, 0);
@@ -221,6 +222,7 @@ insert into public.builder_research_pages (builder_id, page_key, url) values
 create temp table exp_grants (t text primary key, anon text, authed text, service text);
 insert into exp_grants values
   ('ai_assistant_settings', '', 'S,U', 'S,I,U,D,T'),
+  ('ai_chat_leads', '', '', 'S,I,U,D,T'),
   ('ai_usage_events', '', '', 'S,I,U,D,T'),
   ('ai_web_answers', '', '', 'S,I,U,D,T'),
   ('app_config', '', '', 'S,I,U,D,T'),
@@ -306,6 +308,7 @@ insert into probe values
   ('app_config', 'x1', 'key = ''matrix.probe'''), ('internal_cron_tokens', 'x1', 'name = ''matrix_probe'''),
   ('idempotency_keys', 'x1', 'scope = ''matrix_probe'''), ('public_rate_limits', 'x1', 'scope = ''matrix_probe'''),
   ('ai_usage_events', 'x1', 'request_id = ''matrix_probe'''),
+  ('ai_chat_leads', 'x1', 'proposal_id = ''matrix_probe'''),
   ('ai_assistant_settings', 'x1', 'id = 1'),
   ('ai_web_answers', 'x1', 'query_key = ''matrix probe'''),
   ('places_usage_daily', 'x1', 'api = ''matrix_probe'''),
@@ -377,6 +380,7 @@ from (values
   ('idempotency_keys', array['', '', '', '', '', '', '']),
   ('public_rate_limits', array['', '', '', '', '', '', '']),
   ('ai_usage_events', array['', '', '', '', '', '', '']),
+  ('ai_chat_leads', array['', '', '', '', '', '', '']),
   ('ai_assistant_settings', array['', '', '', '', '', '', 'x1']),
   ('ai_web_answers', array['', '', '', '', '', '', '']),
   ('places_usage_daily', array['', '', '', '', '', '', '']),
