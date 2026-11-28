@@ -4,9 +4,9 @@
  * prompt repeats them. Changing one changes the order of results, so the ranking tests read them from here too.
  *
  * How a result is ordered (`src/features/ai-chat/ranking/rank.ts`): every candidate already meets every filter the
- * customer gave (the search applies them). Each gets a relevance from 0 to 100 from the parts below. Candidates at or
- * above `AI_RANKING_STRONG_MATCH` come first; inside each of the two bands the promotion tier decides, then relevance,
- * then the newest. So a promotion orders genuine matches and never lifts a weak match above a strong one.
+ * customer gave (the search applies them). Each gets a relevance from 0 to 100 from the parts below. The promotion tier
+ * comes first (owner, 29 Nov 2026), then inside each tier the candidates at or above `AI_RANKING_STRONG_MATCH`, then
+ * relevance, then the nearest, then the newest. So a promotion orders genuine matches only.
  */
 
 /** The most candidates one search ranks: the most `search_properties()` and `live_project_list()` give in one read. */
