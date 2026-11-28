@@ -90,13 +90,13 @@ async function firstAnswer(message = "2 BHK homes") {
 }
 
 describe("UT-ai-endpoint-show-more: the state and the next page", () => {
-  it("hands on a signed state after a search, with Show more and no See all link the customer did not ask for (ADR-209)", async () => {
+  it("hands on a signed state after a search, with compare, no Show more (owner, 29 Nov 2026) and no See all link the customer did not ask for (ADR-209)", async () => {
     const { events } = await firstAnswer();
     expect(cardIds(events)).toEqual(HOMES.slice(0, 6));
     expect(tokenOf(events)).toEqual(expect.any(String));
     const replies = events.find((event) => event.type === "replies") as
       { items: { key: string }[] } | undefined;
-    expect(replies?.items.map((item) => item.key)).toEqual(["compareHomes", "showMore"]);
+    expect(replies?.items.map((item) => item.key)).toEqual(["compareHomes"]);
     expect(events.some((event) => event.type === "see_all")).toBe(false);
     expect(events.at(-1)).toEqual({ type: "done", outcome: "answered" });
   });
@@ -109,7 +109,7 @@ describe("UT-ai-endpoint-show-more: the state and the next page", () => {
     });
   });
 
-  it("serves the next six and then the rest from the button, with no model call and no repeat", async () => {
+  it("serves the next six and then the rest from an older answer's button, with no model call and no repeat", async () => {
     const { harness, deps, events } = await firstAnswer();
     const callsBefore = harness.provider.calls.length;
     const second = await readEvents(

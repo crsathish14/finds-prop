@@ -15,7 +15,6 @@ export const REPLY_MESSAGE_KEYS = {
   workOutEmi: "ai.replies.workOutEmi",
   similarHomes: "ai.replies.similarHomes",
   compareHomes: "ai.replies.compareHomes",
-  showMore: "ai.replies.showMore",
   enquireProject: "ai.replies.enquireProject",
   siteVisit: "ai.replies.siteVisit",
 } as const;
@@ -35,14 +34,26 @@ export function replyItem(key: keyof typeof REPLY_MESSAGE_KEYS, translate: Trans
   return { key, text: translate(REPLY_MESSAGE_KEYS[key]) };
 }
 
+/** The name of an area button (owner, 29 Nov 2026): its words are the area's name, which a click sends. */
+export const AREA_REPLY_KEY = "narrowArea";
+
 /**
- * What the chat remembers that changes the buttons (ADR-206). `more`: whether the current search has matches it has not
- * shown yet (absent when no search ran this message: then a list keeps Show more, as before). `offered`: whether an
- * enquiry or a site visit was already offered for a record (`home:ID`, `project:SLUG`), so it is offered once.
+ * What the chat remembers that changes the buttons (ADR-206). `areas`: the areas a big result of this message offers
+ * as buttons (`narrow.ts`), each a place name from the listings, which a click sends as the customer's answer to the
+ * narrowing question. `offered`: whether an enquiry or a site visit was already offered for a record (`home:ID`,
+ * `project:SLUG`), so it is offered once.
+ *
+ * There is no Show more button (owner, 29 Nov 2026): a list ends with a question that narrows it, and the next page
+ * comes only when the customer asks for more.
  */
 export interface ReplyMemory {
-  readonly more?: boolean;
+  readonly areas?: readonly string[];
   readonly offered?: (key: string) => boolean;
+}
+
+/** The area buttons, at most three (a reply row holds three). */
+function areaReplies(areas: readonly string[] | undefined): ReplyItem[] {
+  return (areas ?? []).slice(0, 3).map((name) => ({ key: AREA_REPLY_KEY, text: name }));
 }
 
 /** The lookups of one home or one project the customer asked about: only after one of them is an enquiry offered. */
@@ -54,7 +65,8 @@ const DETAIL_TOOLS = ["get_property", "get_project"] as const;
  * that was cut short, for an EMI sum or a comparison, for several projects, or for a mix of homes and projects.
  *
  * An enquiry or a site visit is offered only after the customer looked at one home or one project in detail (ADR-204):
- * a list of search results gets ways to keep looking (compare, show more, similar homes, an EMI sum), never an enquiry.
+ * a list of search results gets ways to keep looking (the areas that narrow a big result, compare, similar homes, an
+ * EMI sum), never an enquiry.
  */
 export function pickReplies(
   agent: AgentDone,
@@ -71,7 +83,7 @@ export function pickReplies(
   }
   const detail = DETAIL_TOOLS.some((name) => agent.toolsRan.includes(name));
   const offered = (key: string) => memory.offered?.(key) ?? false;
-  const showMore = memory.more === false ? [] : [replyItem("showMore", translate)];
+  const areas = areaReplies(memory.areas);
   if (projects.size === 0 && homes.size === 1) {
     const keepLooking = [replyItem("workOutEmi", translate), replyItem("similarHomes", translate)];
     const [homeId] = homes;
@@ -80,7 +92,7 @@ export function pickReplies(
       : keepLooking;
   }
   if (projects.size === 0 && homes.size > 1) {
-    return [replyItem("compareHomes", translate), ...showMore];
+    return areas.length > 0 ? areas : [replyItem("compareHomes", translate)];
   }
   if (homes.size === 0 && projects.size === 1 && detail) {
     const [slug] = projects;
@@ -88,7 +100,7 @@ export function pickReplies(
       ? []
       : [replyItem("enquireProject", translate), replyItem("siteVisit", translate)];
   }
-  // Several projects of a search: Show more when the search has more (ADR-206).
-  if (homes.size === 0 && projects.size > 1 && memory.more === true) return showMore;
+  // Several projects, or homes and projects together: the areas of a big result.
+  if (homes.size + projects.size > 1) return areas;
   return [];
 }

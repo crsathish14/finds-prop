@@ -307,6 +307,7 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
           },
         ],
         slightlyAboveBudget: null,
+        narrowBy: null,
       },
       references: [{ kind: "project", slug: "kadal-vista" }],
       content: expect.any(String),
