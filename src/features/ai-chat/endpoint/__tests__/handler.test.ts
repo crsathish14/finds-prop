@@ -142,12 +142,12 @@ describe("UT-ai-endpoint: a normal message", () => {
   it("gives the guest rules to an anonymous caller's prompt and never to a signed-in caller's (ADR-200)", async () => {
     const anonymous = createHarness({ script: [textTurn("Hello there, how can I help?")] });
     await readEvents(await handleAiChat(chatRequest(say("hello there")), anonymous.deps));
-    expect(anonymous.provider.calls[0]?.system).toContain("only two free messages");
+    expect(anonymous.provider.calls[0]?.system).toContain("only 5 free messages");
 
     const signedIn = createHarness({ script: [textTurn("Hello there, how can I help?")] });
     signedIn.session = SIGNED_IN;
     await readEvents(await handleAiChat(chatRequest(say("hello there")), signedIn.deps));
-    expect(signedIn.provider.calls[0]?.system).not.toContain("only two free messages");
+    expect(signedIn.provider.calls[0]?.system).not.toContain("only 5 free messages");
   });
 
   it("records the visitor hash of an anonymous caller and never one for a signed-in caller", async () => {
@@ -339,11 +339,12 @@ describe("UT-ai-endpoint: limits", () => {
     );
   });
 
-  it("an anonymous visitor gets two free messages, then the sign-in state, and signing in starts the signed-in allowance", async () => {
+  it("an anonymous visitor gets five free messages, then the sign-in state, and signing in starts the signed-in allowance", async () => {
+    const free = ["First", "Second", "Third", "Fourth", "Fifth"].map((word) => `${word} answer.`);
     const harness = createHarness({
-      script: [textTurn("First answer."), textTurn("Second answer."), textTurn("Third answer.")],
+      script: [...free.map((text) => textTurn(text)), textTurn("Signed-in answer.")],
     });
-    for (const expected of ["First answer.", "Second answer."]) {
+    for (const expected of free) {
       const response = await handleAiChat(chatRequest(say("hello there")), harness.deps);
       expect(response.status).toBe(200);
       expect(textOf(await readEvents(response))).toBe(expected);
@@ -356,19 +357,18 @@ describe("UT-ai-endpoint: limits", () => {
       code: "UNAUTHENTICATED",
       state: "sign_in_required",
       title: words("ai.signInGateTitle"),
-      message: words("ai.signInGateBody", { count: 2 }),
+      message: words("ai.signInGateBody", { count: 5 }),
     });
-    expect(harness.provider.calls).toHaveLength(2);
+    expect(harness.provider.calls).toHaveLength(5);
     expect(harness.usage.map((record) => record.outcome)).toEqual([
-      "answered",
-      "answered",
+      ...free.map(() => "answered"),
       "rate_limited",
     ]);
 
     harness.session = SIGNED_IN;
     const signedIn = await handleAiChat(chatRequest(say("hello there")), harness.deps);
     expect(signedIn.status).toBe(200);
-    expect(textOf(await readEvents(signedIn))).toBe("Third answer.");
+    expect(textOf(await readEvents(signedIn))).toBe("Signed-in answer.");
   });
 
   it("a limit counter that fails refuses the message and says nothing about why", async () => {
@@ -422,7 +422,7 @@ describe("UT-ai-endpoint: the input check", () => {
     );
     await readEvents(await handleAiChat(chatRequest(say("?????")), harness.deps));
     expect(harness.scopesAsked).toEqual([["ai_chat_burst"], ["ai_chat_burst"]]);
-    // So refusals never use up the two free messages.
+    // So refusals never use up the free messages.
     for (let turn = 0; turn < 5; turn += 1) {
       await readEvents(
         await handleAiChat(chatRequest(say("find me flats on 99acres")), harness.deps),

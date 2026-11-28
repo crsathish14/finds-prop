@@ -37,16 +37,16 @@ async function failure(run: Promise<void>): Promise<ActionError> {
 const YEAR_WINDOW = 366 * 24 * 60 * 60;
 
 describe("UT-rate-limit-ai: each rule of the AI chat (ADR-128 section 7, D9, D13)", () => {
-  it("UT-ai-trial: 2 messages over 366 days, counted by the cookie id, under the scope the database keeps for a year", async () => {
+  it("UT-ai-trial: 5 messages over 366 days, counted by the cookie id, under the scope the database keeps for a year", async () => {
     const { counter, hit } = counterThatAllows();
     await enforceRateLimit({ counter, scope: "ai_chat_trial", caller: anonymous });
-    expect(hit).toHaveBeenCalledWith("ai_chat_trial_cookie", "cookie-hash", YEAR_WINDOW, 2);
+    expect(hit).toHaveBeenCalledWith("ai_chat_trial_cookie", "cookie-hash", YEAR_WINDOW, 5);
   });
 
   it("UT-ai-trial-fallback: a browser that sends no cookie is counted by its visitor hash, under its own scope", async () => {
     const { counter, hit } = counterThatAllows();
     await enforceRateLimit({ counter, scope: "ai_chat_trial", caller: anonymousWithoutCookie });
-    expect(hit).toHaveBeenCalledWith("ai_chat_trial_visitor", "visitor-hash", YEAR_WINDOW, 2);
+    expect(hit).toHaveBeenCalledWith("ai_chat_trial_visitor", "visitor-hash", YEAR_WINDOW, 5);
   });
 
   it("UT-ai-trial-ip: 40 anonymous messages a day, counted by the network hash and not by the plain address hash", async () => {
@@ -78,10 +78,10 @@ describe("UT-rate-limit-ai: each rule of the AI chat (ADR-128 section 7, D9, D13
     expect(hit).toHaveBeenCalledWith("ai_chat_burst_user", "user-1", 60, 10);
   });
 
-  it("UT-ai-user-day: 40 a day, by the user id", async () => {
+  it("UT-ai-user-day: 100 a day, by the user id", async () => {
     const { counter, hit } = counterThatAllows();
     await enforceRateLimit({ counter, scope: "ai_chat_user_day", caller: signedIn });
-    expect(hit).toHaveBeenCalledWith("ai_chat_user_day_user", "user-1", 86400, 40);
+    expect(hit).toHaveBeenCalledWith("ai_chat_user_day_user", "user-1", 86400, 100);
   });
 
   it("UT-ai-global-day: every caller counts under one constant key, whoever they are", async () => {

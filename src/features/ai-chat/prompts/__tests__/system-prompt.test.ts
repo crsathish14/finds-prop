@@ -399,18 +399,18 @@ describe("UT-ai-system-prompt: the rules for homes near a place (ADR-142)", () =
   });
 });
 
-describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-200)", () => {
+describe("UT-ai-system-prompt: the rules for a guest's free messages (ADR-200; 5 since 29 Nov 2026)", () => {
   const FOR_GUEST = buildSystemPrompt({ translate, guest: true });
   const LOWER_FOR_GUEST = FOR_GUEST.toLowerCase();
 
   it("is left out for a signed-in customer, whose prompt is then exactly what it was", () => {
-    expect(PROMPT).not.toContain("only two free messages");
+    expect(PROMPT).not.toContain("only 5 free messages");
     expect(buildSystemPrompt({ translate, guest: false })).toBe(PROMPT);
     expect(buildSystemPrompt({ translate })).toBe(PROMPT);
   });
 
   it("is added as one section before the confidentiality rule, and nothing else changes", () => {
-    expect(FOR_GUEST.indexOf("only two free messages")).toBeLessThan(
+    expect(FOR_GUEST.indexOf("only 5 free messages")).toBeLessThan(
       FOR_GUEST.indexOf("Confidentiality:"),
     );
     expect(
@@ -434,7 +434,7 @@ describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-20
 
   it("sits after the place rules when both are on, so the guest rule has the last word", () => {
     const both = buildSystemPrompt({ translate, placeSearch: true, guest: true });
-    expect(both.indexOf("only two free messages")).toBeGreaterThan(
+    expect(both.indexOf("only 5 free messages")).toBeGreaterThan(
       both.indexOf("Homes near a place:"),
     );
   });

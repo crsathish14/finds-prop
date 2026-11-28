@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { AI_GLOBAL_DAILY_BUDGET_ON } from "@/config/ai";
 import { env } from "../env";
 import { ActionError } from "../actions/normalise-error";
 import type { SessionView } from "../auth/session";
@@ -147,6 +148,8 @@ export async function enforceAiChatRateLimits(parameters: {
   const counter = createRateLimitCounter(parameters.requestId);
   const wanted = parameters.scopes ?? AI_CHAT_RATE_LIMIT_SCOPES;
   for (const scope of AI_CHAT_RATE_LIMIT_SCOPES) {
+    // The whole chat's daily budget is counted only while it is on (owner, 29 Nov 2026: off).
+    if (scope === "ai_chat_global_day" && !AI_GLOBAL_DAILY_BUDGET_ON) continue;
     if (wanted.includes(scope)) await enforceRateLimit({ counter, scope, caller });
   }
 }
