@@ -114,8 +114,8 @@ const toolListCharacters = JSON.stringify(definitions).length;
 const promptCharacters = buildSystemPrompt({ translate }).length;
 
 describe("UT-ai-fixed-cost: what every model call carries", () => {
-  it("serves the sixteen tools, three of them the content tools", () => {
-    expect(definitions).toHaveLength(16);
+  it("serves the seventeen tools (area_rates since 29 Nov 2026), three of them the content tools", () => {
+    expect(definitions).toHaveLength(17);
     for (const name of CONTENT_TOOL_NAMES) {
       expect(definitions.map((definition) => definition.name)).toContain(name);
     }

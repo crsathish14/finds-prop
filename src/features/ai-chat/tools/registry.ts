@@ -1,4 +1,5 @@
 import "server-only";
+import { areaRatesTool } from "./area-rates";
 import { calculateEmiTool } from "./calculate-emi";
 import { compareHomesTool } from "./compare-properties";
 import { compareProjectsTool } from "./compare-projects";
@@ -23,6 +24,7 @@ import type { AnyAiChatTool } from "./types";
 const OTHER_TOOLS: readonly AnyAiChatTool[] = [
   getPropertyTool,
   listLocalitiesTool,
+  areaRatesTool,
   searchProjectsTool,
   getProjectTool,
   getBuilderTool,

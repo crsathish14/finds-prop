@@ -23,6 +23,7 @@ describe("UT-ai-measures: the topic", () => {
     expect(topicOf(["search_content", "get_content_item"])).toBe("knowledge");
     expect(topicOf(["calculate_emi"])).toBe("loan_emi");
     expect(topicOf(["search_web"])).toBe("web_question");
+    expect(topicOf(["area_rates"])).toBe("area_rates");
     expect(topicOf([])).toBe("other");
   });
 
