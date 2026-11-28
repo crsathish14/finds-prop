@@ -604,7 +604,8 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
     expect(LOWER_SECTION).toContain(
       "never ask for the customer's phone number, email address or name",
     );
-    expect(LOWER_SECTION).toContain("one real plus point that its result holds");
+    expect(LOWER_SECTION).toContain("give each home or project shown one short line");
+    expect(LOWER_SECTION).toContain("one real plus point from its matchreasons");
   });
 
   it("names no tool and no portal, and the rest of the rules are still there", () => {
