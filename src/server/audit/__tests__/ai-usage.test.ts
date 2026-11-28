@@ -35,6 +35,9 @@ const event: AiUsageEvent = {
   agentLimit: null,
   fallbackReason: null,
   durationMs: 4200,
+  chatId: "0b9c4c1e-2f4a-4d7e-9b51-3c0d2a6f8e10",
+  topic: "home_search",
+  noMatch: { tool: "search_properties", locality: "Porur", bhk: 3 },
 };
 
 describe("UT-ai-usage: writeAiUsage", () => {
@@ -75,6 +78,9 @@ describe("UT-ai-usage: writeAiUsage", () => {
       agent_limit: null,
       fallback_reason: null,
       duration_ms: 4200,
+      chat_id: "0b9c4c1e-2f4a-4d7e-9b51-3c0d2a6f8e10",
+      topic: "home_search",
+      no_match: { tool: "search_properties", locality: "Porur", bhk: 3 },
     });
   });
 

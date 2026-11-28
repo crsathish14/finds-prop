@@ -11,6 +11,7 @@ import type { ChatContext } from "../context/page-context";
 import { resolveContext } from "../context/resolve";
 import { readChatState } from "../state/chat-state";
 import { createTurnMemory, type TurnMemory } from "../state/memory";
+import { chatIdOf, noMatchOf, topicOf } from "./measures";
 import { INPUT_MESSAGE_KEYS, type InputCheckResult } from "../guards/input";
 import { buildSystemPrompt } from "../prompts/system-prompt";
 import { SYSTEM_PROMPT_VERSION } from "../prompts/version";
@@ -58,6 +59,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
   const started = Date.now();
   let session: SessionView | null = null;
   const visitor = visitorHashOf(deps, request);
+  let chatId: string | null = null;
   const usage = (outcome: ChatOutcome, extra: Partial<ChatUsageRecord> = {}) =>
     saveUsage(deps, {
       requestId,
@@ -84,6 +86,9 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       agentLimit: null,
       fallbackReason: null,
       durationMs: Date.now() - started,
+      chatId,
+      topic: null,
+      noMatch: null,
       ...extra,
     });
 
@@ -97,6 +102,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       logger.info("ai chat request refused", { status: parsed.status });
       return invalidRequestResponse(parsed.status, requestId);
     }
+    chatId = chatIdOf(parsed.request.chat);
 
     // 3 session: from the verified token only. If it cannot be read the message is refused (fail closed).
     session = await deps.getSession();
@@ -440,6 +446,8 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       webSearches: agent?.usage.webSearches ?? 0,
       agentLimit: agent?.limit ?? null,
       fallbackReason: agent?.fallbackReason ?? null,
+      topic: agent === null ? null : topicOf(agent.toolsRan),
+      noMatch: noMatchOf(input.memory.noMatch()),
     });
   }
 }

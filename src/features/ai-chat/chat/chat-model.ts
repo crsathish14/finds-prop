@@ -101,6 +101,11 @@ const storedShellSchema = z.object({
    * search filters and listing ids only, never a person, and the server ignores it unless its signature verifies.
    */
   state: z.string().max(AI_CHAT_STATE_MAX_CHARACTERS).optional(),
+  /**
+   * A random id for this conversation (AI upgrade piece E, 29 Nov 2026), sent with each message so the admin page can
+   * count chats and how long they last. No person in it; a new conversation gets a new one.
+   */
+  chat: z.uuid().optional(),
 });
 
 export type ChatEntry = z.infer<typeof chatEntrySchema>;
@@ -116,6 +121,7 @@ export type StoredChat = {
   gate: boolean;
   account: boolean;
   state?: string | undefined;
+  chat?: string | undefined;
 };
 
 export const STORAGE_KEY = "findsprop:ai-chat:v1";

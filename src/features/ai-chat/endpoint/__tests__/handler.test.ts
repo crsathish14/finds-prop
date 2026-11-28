@@ -223,6 +223,34 @@ describe("UT-ai-endpoint: a normal message", () => {
   });
 });
 
+describe("UT-ai-endpoint: the measures (AI upgrade piece E, 29 Nov 2026)", () => {
+  it("records the chat id the page sent and a topic from the tools, never a made-up id", async () => {
+    const chat = "0b9c4c1e-2f4a-4d7e-9b51-3c0d2a6f8e10";
+    const harness = createHarness({
+      script: [HOME_CALL, textTurn("Here is a flat."), textTurn("Hello.")],
+    });
+    await readEvents(
+      await handleAiChat(
+        chatRequest([], { body: JSON.stringify({ chat, messages: say("a flat in velachery") }) }),
+        harness.deps,
+      ),
+    );
+    await readEvents(
+      await handleAiChat(
+        chatRequest([], {
+          body: JSON.stringify({ chat: "call me", messages: say("hello there") }),
+        }),
+        harness.deps,
+      ),
+    );
+    expect(harness.usage.map((record) => [record.chatId, record.topic])).toEqual([
+      [chat, "other"],
+      [null, "other"],
+    ]);
+    expect(harness.usage.every((record) => record.noMatch === null)).toBe(true);
+  });
+});
+
 describe("UT-ai-endpoint: the flag", () => {
   it("answers 404 with an empty body and does nothing else while FLAG_AI_SEARCH is off", async () => {
     const harness = createHarness({ script: [textTurn("never sent")] });

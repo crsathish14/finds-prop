@@ -8,3 +8,5 @@ export { estimateCreditLeftUsd, estimateSpendUsd, type MonthUse } from "./estima
 export { getAiAssistantOverview, type AiAssistantOverview, type WebAnswerRow } from "./queries";
 export { aiAssistantInputSchema, CREDIT_BOUGHT_MAX_USD, type AiAssistantInput } from "./schemas";
 export { WebAnswersTable } from "./web-answers-table";
+export { ChatMeasuresSection } from "./chat-measures";
+export { getChatMeasures, type ChatMeasures } from "./measures";

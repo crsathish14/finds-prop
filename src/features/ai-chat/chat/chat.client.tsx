@@ -147,6 +147,13 @@ function newId(): string {
   return `m${Date.now().toString(36)}${counter}`;
 }
 
+/** A random id for a new conversation; without the browser's crypto (very old browsers) the chat goes without one. */
+function newChatId(): string | undefined {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : undefined;
+}
+
 /** The answer a Show more answer continues: the first answer of the newest group of cards in the conversation. */
 function headOfNewestCards(entries: readonly ChatEntry[]): string | undefined {
   return buildAnswerGroups(entries).at(-1)?.id;
@@ -352,6 +359,8 @@ export function ChatIsland({
   const abort = useRef<AbortController | null>(null);
   // The requirements state the server signed (ADR-206): sent back with the next message, kept with the conversation.
   const chatState = useRef<string | undefined>(undefined);
+  /** This conversation's random id (piece E): made on its first message, kept with it in the tab. */
+  const chatId = useRef<string | undefined>(undefined);
   const problemRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -386,6 +395,7 @@ export function ChatIsland({
       saveChat(storage, EMPTY_CHAT);
     }
     chatState.current = stored.state;
+    chatId.current = stored.chat;
     /* eslint-disable react-hooks/set-state-in-effect -- the browser's storage can only be read after hydration */
     setEntries(stored.entries);
     setDraft(stored.draft);
@@ -433,6 +443,7 @@ export function ChatIsland({
       gate,
       account: signedIn,
       ...(chatState.current === undefined ? {} : { state: chatState.current }),
+      ...(chatId.current === undefined ? {} : { chat: chatId.current }),
     });
   }, [ready, entries, draft, gate, signedIn]);
 
@@ -613,6 +624,7 @@ export function ChatIsland({
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
+            chat: (chatId.current ??= newChatId()),
             messages: buildHistory(before, text),
             ...contextField(context, tickedRef.current, shownRecords(before)),
             ...(chatState.current === undefined ? {} : { state: chatState.current }),
@@ -777,6 +789,7 @@ export function ChatIsland({
       gate,
       account: signedIn,
       ...(chatState.current === undefined ? {} : { state: chatState.current }),
+      ...(chatId.current === undefined ? {} : { chat: chatId.current }),
     });
   }
 

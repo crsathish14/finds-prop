@@ -58,6 +58,9 @@ function usageRow(change: Partial<ChatUsageRecord> = {}): ChatUsageRecord {
     agentLimit: null,
     fallbackReason: null,
     durationMs: 1,
+    chatId: null,
+    topic: null,
+    noMatch: null,
     ...change,
   };
 }
