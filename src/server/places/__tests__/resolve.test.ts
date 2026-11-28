@@ -116,6 +116,28 @@ describe("UT-places-resolve: what the suggestions mean", () => {
     });
   });
 
+  it("gives every venue that holds the typed words as a choice when the caller takes several places", async () => {
+    const places = [
+      suggestion({ id: "a", label: "Apollo Hospital Greams Road", kind: "venue", lat: 13.06 }),
+      suggestion({ id: "b", label: "Apollo Hospital Vanagaram", kind: "venue", lat: 13.05 }),
+      suggestion({ id: "c", label: "A pharmacy", kind: "venue" }),
+    ];
+    const several = await resolvePlace("Apollo Hospital", {
+      provider: createFakePlaceProvider({ places }),
+      several: true,
+    });
+    expect(several.status).toBe("choose");
+    expect(several.status === "choose" ? several.suggestions.map((item) => item.id) : []).toEqual([
+      "a",
+      "b",
+    ]);
+    // Without the option the first one stands for the place, as before.
+    const one = await resolvePlace("Apollo Hospital", {
+      provider: createFakePlaceProvider({ places }),
+    });
+    expect(one).toMatchObject({ status: "found", place: { label: "Apollo Hospital Greams Road" } });
+  });
+
   it("is none when the provider has nothing that holds the typed words", async () => {
     const answer = await resolvePlace("zzz place", {
       provider: createFakePlaceProvider({

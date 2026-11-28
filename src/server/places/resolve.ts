@@ -32,6 +32,12 @@ export interface ResolveDependencies {
   knownPlaces?: (text: string) => readonly KnownPlace[];
   /** Another spelling to try once if the first finds nothing. */
   alternativeText?: string | undefined;
+  /**
+   * True when the caller can use several places at once (the AI chat, owner decision of 28 Nov 2026): when more than
+   * one street or venue holds every typed word ("Apollo Hospital" has several branches), the answer is a choice of
+   * those instead of the first one.
+   */
+  several?: boolean;
 }
 
 export interface ResolvedPlace {
@@ -101,7 +107,7 @@ function found(suggestion: PlaceSuggestion): PlaceResolution {
  * stands for the place (a railway station sits inside its area, so it is a fair centre for a radius search).
  * Anything else is a choice.
  */
-function pick(typed: string, suggestions: PlaceSuggestion[]): PlaceResolution {
+function pick(typed: string, suggestions: PlaceSuggestion[], several = false): PlaceResolution {
   const areas = suggestions.filter((suggestion) => suggestion.kind === "area");
   if (areas.length === 1 && areas[0]) return found(areas[0]);
   if (areas.length > 1) {
@@ -109,10 +115,12 @@ function pick(typed: string, suggestions: PlaceSuggestion[]): PlaceResolution {
     return exact ? found(exact) : { status: "choose", suggestions };
   }
   const words = typed.toLowerCase().split(" ").filter(Boolean);
-  const holding = suggestions.find((suggestion) =>
+  const holding = suggestions.filter((suggestion) =>
     words.every((word) => suggestion.label.toLowerCase().includes(word)),
   );
-  return holding ? found(holding) : { status: "choose", suggestions };
+  if (several && holding.length > 1) return { status: "choose", suggestions: holding };
+  const [first] = holding;
+  return first ? found(first) : { status: "choose", suggestions };
 }
 
 export async function resolvePlace(
@@ -144,7 +152,7 @@ export async function resolvePlace(
   try {
     for (const attempt of attempts) {
       const suggestions = await dependencies.provider.autocomplete(attempt);
-      if (suggestions.length > 0) return pick(attempt, suggestions);
+      if (suggestions.length > 0) return pick(attempt, suggestions, dependencies.several === true);
     }
   } catch (failure) {
     if (failure instanceof PlaceLookupError) {
