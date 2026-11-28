@@ -55,12 +55,26 @@ describe("UT-ai-ranking: the owner's example (3 BHK, Chennai, at most ₹80 L)",
     ]);
   });
 
-  it("puts a strong regular match above a weak promoted one: promotion never manufactures relevance", () => {
+  it("puts a promoted match above an unpromoted one even when it fits less well (owner, 29 Nov 2026)", () => {
     const weakSpotlight = { ...spotlightC, completeness: 0, ageDays: 900, amenities: [] };
     const wantsPool = { ...wants, preferAmenities: ["swimming pool", "gym", "clubhouse"] };
     const strongRegular = { ...regularD, amenities: ["Swimming pool", "Gym", "Clubhouse"] };
     expect(relevanceOf(weakSpotlight, wantsPool).relevance).toBeLessThan(AI_RANKING_STRONG_MATCH);
-    expect(order([weakSpotlight, strongRegular], wantsPool)).toEqual(["regular-d", "spotlight-c"]);
+    expect(order([strongRegular, weakSpotlight], wantsPool)).toEqual(["spotlight-c", "regular-d"]);
+  });
+
+  it("inside one tier puts the strong matches first, then the better fit, then the nearest, then the newest", () => {
+    const wantsPool = { ...wants, preferAmenities: ["swimming pool", "gym", "clubhouse"] };
+    const strong = candidate({ id: "strong", amenities: ["Swimming pool", "Gym", "Clubhouse"] });
+    const weak = candidate({ id: "weak", completeness: 0, ageDays: 900 });
+    expect(order([weak, strong], wantsPool)).toEqual(["strong", "weak"]);
+    const far = candidate({ id: "far", distanceKm: 4 });
+    const near = candidate({ id: "near", distanceKm: 1 });
+    const unknown = candidate({ id: "unknown" });
+    expect(order([unknown, far, near])).toEqual(["near", "far", "unknown"]);
+    const older = candidate({ id: "a-older", ageDays: 30 });
+    const newer = candidate({ id: "b-newer", ageDays: 2 });
+    expect(order([older, newer])).toEqual(["b-newer", "a-older"]);
   });
 
   it("offers sponsored A apart only when it is at most 10% over the budget", () => {

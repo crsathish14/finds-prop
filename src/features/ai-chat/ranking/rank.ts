@@ -4,9 +4,11 @@
  * order, says which preferences each one meets, and which facts hold across all the matches (the lowest price, the
  * largest area). The numbers live in `src/config/ai-ranking.ts`.
  *
- * The order: strong matches first (relevance at or above `AI_RANKING_STRONG_MATCH`), then the rest. Inside each band,
- * the promotion tier (best first), then relevance, then the newest, then the id, so the same search always gives the
- * same order. A promotion never lifts a weak match above a strong one, and tiers never add up.
+ * The order (owner, 29 Nov 2026; it was strong matches first until then): the promotion tier first (sponsored,
+ * featured, spotlight, top, then the rest), then inside each tier the strong matches (relevance at or above
+ * `AI_RANKING_STRONG_MATCH`), then relevance, then the nearest to the customer's place, then the newest, then the id,
+ * so the same search always gives the same order. Every candidate already meets every filter the customer gave, so a
+ * promotion only orders genuine matches; tiers never add up.
  */
 import {
   AI_AMENITY_SYNONYMS,
@@ -198,10 +200,13 @@ export function rankCandidates<Item>(
   const largest = areas.length > 0 ? Math.max(...areas) : null;
 
   scored.sort((first, second) => {
-    if (first.strong !== second.strong) return first.strong ? -1 : 1;
     const tiers = tierIndex(first.features.tier) - tierIndex(second.features.tier);
     if (tiers !== 0) return tiers;
+    if (first.strong !== second.strong) return first.strong ? -1 : 1;
     if (first.relevance !== second.relevance) return second.relevance - first.relevance;
+    const firstDistance = first.features.distanceKm ?? Number.POSITIVE_INFINITY;
+    const secondDistance = second.features.distanceKm ?? Number.POSITIVE_INFINITY;
+    if (firstDistance !== secondDistance) return firstDistance - secondDistance;
     const firstAge = first.features.ageDays ?? Number.POSITIVE_INFINITY;
     const secondAge = second.features.ageDays ?? Number.POSITIVE_INFINITY;
     if (firstAge !== secondAge) return firstAge - secondAge;
