@@ -40,6 +40,8 @@ export interface ListedProjects {
   readonly primeRules: ProjectPrimeRules;
   /** The ranking features of a listed project, with the price that compares with the customer's budget. */
   readonly featuresOf: (project: ProjectListItem) => RankFeatures;
+  /** Where a listed project is, or null when the builder gave no position (a search near several places). */
+  readonly pointOf?: (project: ProjectListItem) => { lat: number; lng: number } | null;
 }
 
 /**
@@ -129,5 +131,6 @@ export async function projectsForHomeSearch(
       ...projectFeatures(project, extras, promotions, now),
       price: comparablePrice(project),
     }),
+    pointOf: (project) => extras.get(project.slug)?.point ?? null,
   };
 }

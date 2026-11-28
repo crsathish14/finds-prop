@@ -177,6 +177,8 @@ export interface ProjectExtras {
   /** Residential or commercial, and the kind of property, for the one list of homes and projects (ADR-215). */
   readonly projectType: string | null;
   readonly propertyType: string | null;
+  /** Where the project is, for a search near several places (owner, 28 Nov 2026); null when the builder gave none. */
+  readonly point?: { readonly lat: number; readonly lng: number } | null;
 }
 
 const projectExtrasRowSchema = z.object({
@@ -186,10 +188,12 @@ const projectExtrasRowSchema = z.object({
   area_min_sqft: z.number().nullable().catch(null),
   project_type: z.string().nullable().catch(null),
   property_type: z.string().nullable().catch(null),
+  latitude: z.number().min(-90).max(90).nullable().catch(null),
+  longitude: z.number().min(-180).max(180).nullable().catch(null),
 });
 
 /**
- * The amenities, listing day and smallest area of the projects a search found, by slug. The slugs come from
+ * The amenities, listing day, smallest area and position of the projects a search found, by slug. The slugs come from
  * `live_project_list()`, which gives only live projects of active builders; the read is the signed-in customer's own,
  * of public columns only. A failed read gives nothing.
  */
@@ -203,7 +207,9 @@ export async function getProjectExtras(
       await createServerSupabase()
     )
       .from("projects")
-      .select("slug, amenities, created_at, area_min_sqft, project_type, property_type")
+      .select(
+        "slug, amenities, created_at, area_min_sqft, project_type, property_type, latitude, longitude",
+      )
       .in("slug", [...slugs]);
     if (error) {
       logger.warn("project amenities could not be read, ranking without them", {
@@ -220,6 +226,10 @@ export async function getProjectExtras(
         areaMinSqft: parsed.data.area_min_sqft,
         projectType: parsed.data.project_type,
         propertyType: parsed.data.property_type,
+        point:
+          parsed.data.latitude === null || parsed.data.longitude === null
+            ? null
+            : { lat: parsed.data.latitude, lng: parsed.data.longitude },
       });
     }
   } catch (error) {

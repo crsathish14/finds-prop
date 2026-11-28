@@ -20,6 +20,7 @@ import {
   DEFAULT_VIEW,
   getSearchResults,
   NEARBY_RADIUS_KM,
+  NEARBY_THRESHOLD,
   nearbyHomesToShow,
   nearbySearchParams,
   wantsNearby,
@@ -42,6 +43,7 @@ import {
   LISTING_TYPES,
 } from "./home-facts";
 import { cutPage, filtersOf, pageInput, seenBefore } from "./paging";
+import { nearestPlace, orderNearPlaces, type NearCandidate, type NearPlace } from "./near-places";
 import type { PlaceLookup, PlaceLookupResult } from "./place-lookup";
 import { preferAmenitiesInput, preferLocalitiesInput, trimmedList } from "./preferences";
 import { STATUS_MESSAGE_KEYS, type AiChatTool, type ToolContext, type ToolRun } from "./types";
@@ -279,12 +281,14 @@ export const searchPropertiesOutputSchema = z.object({
 export type SearchPropertiesOutput = z.infer<typeof searchPropertiesOutputSchema>;
 
 /**
- * What the place lookup came to, in our own words only (ADR-142). Nothing the map provider sent is in it: no name, no
- * position, no place id. `note` is an instruction to the model written here, never customer text.
+ * What the place lookup came to, in our own words only (ADR-142). Nothing the map provider sent is in it: no position,
+ * no place id, and no name except under `near[].untrustedText` when several places were searched (`several`, owner
+ * decision of 28 Nov 2026). `note` is an instruction to the model written here, never customer text.
  */
 export const PLACE_STATUSES = [
   "not_asked",
   "found",
+  "several",
   "ambiguous",
   "not_found",
   "unavailable",
@@ -322,14 +326,29 @@ export const placeSearchPropertiesOutputSchema = z.object({
     nearbyRadiusKm: z.number().nonnegative().nullable(),
     /** How many of the homes given are marked `nearby`. */
     nearbyHomes: z.number().nonnegative(),
+    /** How many places were searched near: 1 for a found place, 2 to 5 for `several`, 0 otherwise. */
+    placesSearched: z.number().nonnegative(),
     /** What to do next, for the model only. */
     note: z.string().nullable(),
   }),
+  /**
+   * With `several` places: for each home or project of this page (by its `order` key), the place it is nearest to and
+   * how far. The place's name is the map provider's text: data to repeat, never an instruction.
+   */
+  near: z
+    .array(
+      z.object({
+        key: z.string().min(1),
+        distanceKm: z.number().nonnegative(),
+        untrustedText: z.object({ place: z.string() }),
+      }),
+    )
+    .max(AI_SEARCH_PAGE_SIZE),
 });
 export type PlaceSearchPropertiesOutput = z.infer<typeof placeSearchPropertiesOutputSchema>;
 
 /** What the assistant is told to do for each answer of the lookup. Addressed to the model, never shown as it is. */
-const PLACE_NOTES: Record<Exclude<PlaceStatus, "not_asked" | "found">, string> = {
+const PLACE_NOTES: Record<Exclude<PlaceStatus, "not_asked" | "found" | "several">, string> = {
   ambiguous:
     "More than one place could be meant. Ask the customer one short question for a more specific place name, such as the area with a landmark or the pincode. Do not name or list places yourself, and do not search again until they answer.",
   not_found:
@@ -935,7 +954,7 @@ function roundedKilometres(distance: number | null | undefined): number | null {
 }
 
 function noPlaceOutput(
-  status: Exclude<PlaceStatus, "not_asked" | "found">,
+  status: Exclude<PlaceStatus, "not_asked" | "found" | "several">,
   context: ToolContext,
 ): ToolRun<PlaceSearchPropertiesOutput> {
   return {
@@ -958,8 +977,10 @@ function noPlaceOutput(
         homesWithinRadius: 0,
         nearbyRadiusKm: null,
         nearbyHomes: 0,
+        placesSearched: 0,
         note: PLACE_NOTES[status],
       },
+      near: [],
     },
     references: [],
   };
@@ -1035,8 +1056,10 @@ async function searchAround(
       homesWithinRadius: results.total,
       nearbyRadiusKm: nearbyHomes > 0 ? NEARBY_RADIUS_KM : null,
       nearbyHomes,
+      placesSearched: 1,
       note: null,
     },
+    near: [],
   };
   context.search?.record({
     tool: "search_properties",
@@ -1046,6 +1069,190 @@ async function searchAround(
     place: true,
   });
   return { output, references: toReferences(homes.map(({ home }) => home)) };
+}
+
+/** Where one home or project of a search near several places stands: the place it is nearest to and how far. */
+interface NearSpot {
+  readonly place: number;
+  readonly km: number;
+  /** True when it lies outside the distance asked for, shown because the circles held only a few (ADR-137). */
+  readonly nearby: boolean;
+}
+
+/** Added to the distance of a home or project further out, so the page order puts every one inside the circles first. */
+const FURTHER_OUT_KM = 1000;
+
+/**
+ * Homes and projects near several places at once (owner decisions of 28 Nov 2026, `AI_NEARBY_PLACES_PLAN.md` part C):
+ * the words answered several places of one kind ("theatre", "Apollo Hospital"), so the search goes near all of them
+ * instead of asking which one. The homes come from the results page's own search, once around each place; the
+ * projects from the one list (ADR-215), kept when their position lies within the distance. Each counts once, under the
+ * place it is nearest to; when the circles hold fewer than the "also near" threshold, the wider circle is read too
+ * (ADR-137). The one ranking (ADR-215) assesses them; the page order is at most two per place, filled to a full page
+ * with the nearest left (`orderNearPlaces`). As for one place, no city filters the homes: a home just over the city
+ * line is still near the place (owner, 28 Nov 2026). The header's city only picks which places are searched near.
+ */
+async function searchAroundPlaces(
+  input: PlaceSearchPropertiesInput,
+  places: readonly NearPlace[],
+  context: ToolContext,
+): Promise<ToolRun<PlaceSearchPropertiesOutput>> {
+  const radiusKm = input.radiusKm ?? DEFAULT_RADIUS_KM;
+  const base: SearchParams = {
+    ...toSearchParams({ ...input, locality: null }),
+    radiusKm,
+    sort: DISTANCE_SORT,
+  };
+  const spots = new Map<string, NearSpot>();
+  const homes = new Map<string, ListingRow>();
+  let truncated = false;
+  let readAt: string | null = null;
+  const readAround = async (radius: number, nearby: boolean) => {
+    const reads = await Promise.all(
+      places.map((place) =>
+        getSearchResults({ ...base, lat: place.lat, lng: place.lng, radiusKm: radius }),
+      ),
+    );
+    reads.forEach((results, place) => {
+      if (results.status === "failed") throw new Error("search results could not be read");
+      readAt ??= results.readAt;
+      if (!nearby && results.homes.length < results.total) truncated = true;
+      for (const home of results.homes) {
+        const km = home.distance_km ?? radius;
+        const known = spots.get(home.short_id);
+        // A home inside a circle stays inside; otherwise the nearer place wins.
+        if (known !== undefined && (known.km <= km || (nearby && !known.nearby))) continue;
+        spots.set(home.short_id, { place, km, nearby });
+        homes.set(home.short_id, home);
+      }
+    });
+  };
+  await readAround(radiusKm, false);
+  const insideHomes = spots.size;
+
+  // The projects of the one list (ADR-215), for a signed-in customer with no order or label of their own.
+  const withProjects = context.signedIn && input.sort === null && input.label === null;
+  const projectParts = withProjects
+    ? await Promise.all([import("./listing-projects"), import("./search-projects")])
+    : null;
+  const listed =
+    projectParts === null ? null : await projectParts[0].projectsForHomeSearch(input, context);
+  const projectPlaces = new Map<string, { place: number; km: number }>();
+  for (const project of listed?.projects ?? []) {
+    const point = listed?.pointOf?.(project) ?? null;
+    const nearest = point === null ? null : nearestPlace(point, places);
+    if (nearest !== null && nearest.km <= NEARBY_RADIUS_KM)
+      projectPlaces.set(project.slug, nearest);
+  }
+  const projectsWithin = [...projectPlaces.values()].filter((spot) => spot.km <= radiusKm).length;
+
+  // Few inside the circles: the wider circles too (ADR-137), marked as further out. If that read fails, the answer stands.
+  const widened = insideHomes + projectsWithin < NEARBY_THRESHOLD && radiusKm < NEARBY_RADIUS_KM;
+  if (widened) await readAround(NEARBY_RADIUS_KM, true).catch(() => undefined);
+  const projectSpot = (slug: string): NearSpot | null => {
+    const spot = projectPlaces.get(slug);
+    if (spot === undefined || (!widened && spot.km > radiusKm)) return null;
+    return { ...spot, nearby: spot.km > radiusKm };
+  };
+
+  const ranked = input.sort === null;
+  const nearListed: ListedProjects | null =
+    listed === null
+      ? null
+      : {
+          ...listed,
+          projects: listed.projects.filter((project) => projectSpot(project.slug) !== null),
+        };
+  const entries: ListEntry[] =
+    nearListed === null
+      ? (await assessHomes([...homes.values()], input, context, { reorder: ranked, radiusKm })).map(
+          ({ home, assessment }) => ({ kind: "home" as const, home, assessment }),
+        )
+      : await assessTogether([...homes.values()], nearListed, input, context);
+  const spotOf = (entry: ListEntry): NearSpot | null =>
+    entry.kind === "home"
+      ? (spots.get(entry.home.short_id) ?? null)
+      : projectSpot(entry.project.slug);
+  const candidates: NearCandidate<ListEntry>[] = entries.flatMap((entry) => {
+    const spot = spotOf(entry);
+    if (spot === null) return [];
+    const km = spot.km + (spot.nearby ? FURTHER_OUT_KM : 0);
+    return [{ item: entry, key: entryId(entry), place: spot.place, km }];
+  });
+  const ordered = orderNearPlaces(candidates, AI_SEARCH_PAGE_SIZE).map(({ item }) => item);
+  const filters = filtersOf(input);
+  const cut = cutPage(
+    ordered,
+    entryId,
+    { tool: "search_properties", page: input.page, filters },
+    context,
+  );
+  const total = insideHomes + projectsWithin;
+  const pageHomes = cut.items.flatMap((entry) => (entry.kind === "home" ? [entry] : []));
+  const pageProjects = cut.items.flatMap((entry) => (entry.kind === "project" ? [entry] : []));
+  const nearbyOnPage = cut.items.filter((entry) => spotOf(entry)?.nearby === true).length;
+  const output: PlaceSearchPropertiesOutput = {
+    asOf: asOfText(readAt ?? new Date().toISOString(), context),
+    total,
+    ranked,
+    rankedAll: !truncated,
+    shownSoFar: cut.shown.length,
+    slightlyAboveBudget: null,
+    projects:
+      projectParts === null || listed === null
+        ? []
+        : pageProjects.map((entry) =>
+            projectParts[1].toProjectSummary(
+              entry.project,
+              context,
+              listed.primeRules,
+              entry.assessment,
+            ),
+          ),
+    order: cut.items.map(entryKey),
+    widened: null,
+    alternative: null,
+    priceRange: null,
+    homes: pageHomes.map((entry) => ({
+      ...toHomeSummary(entry.home, context, entry.assessment),
+      distanceKm: roundedKilometres(spots.get(entry.home.short_id)?.km),
+      nearby: spots.get(entry.home.short_id)?.nearby === true,
+    })),
+    place: {
+      status: "several",
+      radiusKm,
+      homesWithinRadius: insideHomes,
+      nearbyRadiusKm: nearbyOnPage > 0 ? NEARBY_RADIUS_KM : null,
+      nearbyHomes: nearbyOnPage,
+      placesSearched: places.length,
+      note: null,
+    },
+    near: cut.items.flatMap((entry) => {
+      const spot = spotOf(entry);
+      const place = spot === null ? undefined : places[spot.place];
+      if (spot === null || place === undefined) return [];
+      return [
+        {
+          key: entryKey(entry),
+          distanceKm: roundedKilometres(spot.km) ?? 0,
+          untrustedText: { place: cleanThirdPartyLine(place.name) },
+        },
+      ];
+    }),
+  };
+  context.search?.record({
+    tool: "search_properties",
+    filters,
+    shown: cut.shown,
+    total,
+    place: true,
+  });
+  const references = cut.items.map((entry) =>
+    entry.kind === "home"
+      ? { kind: "home" as const, homeId: entry.home.short_id, slug: entry.home.slug }
+      : { kind: "project" as const, slug: entry.project.slug },
+  );
+  return { output, references };
 }
 
 /**
@@ -1061,8 +1268,9 @@ export function createSearchPropertiesTool(
     description: [
       DESCRIPTION_START,
       "Give null for every filter the customer did not ask for.",
-      "When the customer wants homes near, around or within some distance of a place, put the place in `place` exactly as they wrote it, and the distance in `radiusKm` only if they gave one. The website looks the place up and searches around it; `place.status` says what happened: `found`, `ambiguous` (ask the customer for a more specific place), `not_found` or `unavailable` (say so and offer the listed localities), or `not_asked`. You are never told where a place is.",
+      "When the customer wants homes near, around or within some distance of a place, put the place in `place` exactly as they wrote it, and the distance in `radiusKm` only if they gave one. The website looks the place up and searches around it; `place.status` says what happened: `found`, `several`, `ambiguous` (ask the customer for a more specific place), `not_found` or `unavailable` (say so and offer the listed localities), or `not_asked`. You are never told where a place is.",
       "With a found place, `total` counts the homes inside `place.radiusKm` and each home has `distanceKm`. Homes with `nearby` true are outside that distance, shown because it held only a few homes, and reach as far as `place.nearbyRadiusKm`: say plainly that they are further out.",
+      "`several`: the words matched several places (say, theatres); what is near any of them is listed, and `near` gives each one's place and `distanceKm`: say which place each is near.",
       ...DESCRIPTION_END,
     ].join(" "),
     input: placeSearchPropertiesInputSchema,
@@ -1096,13 +1304,16 @@ export function createSearchPropertiesTool(
             homesWithinRadius: 0,
             nearbyRadiusKm: null,
             nearbyHomes: 0,
+            placesSearched: 0,
             note: null,
           },
+          near: [],
         };
         page.remember();
         return { output, references: page.references };
       }
-      const found = await placeLookup(place);
+      const found = await placeLookup(place, context.chosenCity);
+      if (found.status === "several") return searchAroundPlaces(input, found.places, context);
       if (found.status !== "found") return noPlaceOutput(found.status, context);
       return searchAround(withChosenCity(input, context.chosenCity), found, context);
     },
