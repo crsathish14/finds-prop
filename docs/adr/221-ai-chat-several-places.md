@@ -29,3 +29,12 @@ On dev (28 Nov 2026) a customer asked for "properties near theater". Ola Maps re
 ## Tests
 
 `UT-ai-near-places` (distance, nearest place, the page order: 2 per place, filled to 6, later pages, a home given twice); `UT-ai-tool-search-place` "several places" (every place searched, the order, the names only under `untrustedText`, no position, a home near two places, the wider circles, no city filter on homes); `UT-ai-place-lookup` "several places" (venues only, the chosen city, one place listed twice, at most five, several areas still a question); `UT-places-resolve` (the `several` option).
+
+## Amendment, 29 Nov 2026: a kind of place is searched at once
+
+On dev a customer wrote "Solinganallur near hospital" and the assistant asked "Which hospital?" without searching (the usage row shows no tool ran), then said it could not list hospitals. The prompt told it to ask about an ambiguous place and never to list places, so it treated "hospital" as ambiguous before the website could search near several. Two changes:
+
+- **Prompt** (version `2026-11-29.1`): a kind of place (a hospital, a theatre, a school), with or without an area, is searched at once with the words as written; the assistant names each place and its distance from the result, and answers "which hospitals are there?" by searching and naming what the result gives. It asks a question only when the result says the place is ambiguous.
+- **`resolvePlace` with `several`**: words that name a kind of place (at least one word of a short English list, such as hospital, theatre, cinema, school, mall, station, temple; every other word a linking word or a word of a suggestion's address) take every venue as the choice, even when the provider also returned the area: "hospital in Sholinganallur" is the hospitals there, not Sholinganallur. A named place ("Kasi Theatre") and an area alone are unchanged.
+
+Tests: `UT-places-resolve` (a kind in an area, a named place), `UT-ai-system-prompt` (the new place rules).

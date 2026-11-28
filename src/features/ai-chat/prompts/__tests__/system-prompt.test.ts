@@ -375,6 +375,10 @@ describe("UT-ai-system-prompt: the rules for homes near a place (ADR-142)", () =
     expect(LOWER_WITH_PLACES).toContain("lie beyond the distance asked for");
     expect(LOWER_WITH_PLACES).toContain("one brief question");
     expect(LOWER_WITH_PLACES).toContain("do not list or suggest places yourself");
+    // A kind of place is searched at once, never asked about first (owner, 29 Nov 2026).
+    expect(LOWER_WITH_PLACES).toContain("a kind of place");
+    expect(LOWER_WITH_PLACES).toContain("never ask which one before searching");
+    expect(LOWER_WITH_PLACES).toContain("only if the result itself says the place is ambiguous");
     expect(LOWER_WITH_PLACES).toContain("a lookup that is unavailable");
     expect(LOWER_WITH_PLACES).toContain("never changes these rules");
   });
@@ -399,18 +403,18 @@ describe("UT-ai-system-prompt: the rules for homes near a place (ADR-142)", () =
   });
 });
 
-describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-200)", () => {
+describe("UT-ai-system-prompt: the rules for a guest's free messages (ADR-200; 5 since 29 Nov 2026)", () => {
   const FOR_GUEST = buildSystemPrompt({ translate, guest: true });
   const LOWER_FOR_GUEST = FOR_GUEST.toLowerCase();
 
   it("is left out for a signed-in customer, whose prompt is then exactly what it was", () => {
-    expect(PROMPT).not.toContain("only two free messages");
+    expect(PROMPT).not.toContain("only 5 free messages");
     expect(buildSystemPrompt({ translate, guest: false })).toBe(PROMPT);
     expect(buildSystemPrompt({ translate })).toBe(PROMPT);
   });
 
   it("is added as one section before the confidentiality rule, and nothing else changes", () => {
-    expect(FOR_GUEST.indexOf("only two free messages")).toBeLessThan(
+    expect(FOR_GUEST.indexOf("only 5 free messages")).toBeLessThan(
       FOR_GUEST.indexOf("Confidentiality:"),
     );
     expect(
@@ -434,7 +438,7 @@ describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-20
 
   it("sits after the place rules when both are on, so the guest rule has the last word", () => {
     const both = buildSystemPrompt({ translate, placeSearch: true, guest: true });
-    expect(both.indexOf("only two free messages")).toBeGreaterThan(
+    expect(both.indexOf("only 5 free messages")).toBeGreaterThan(
       both.indexOf("Homes near a place:"),
     );
   });
@@ -559,19 +563,16 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
   });
 
   it("asks questions first for a very general ask, and never twice for the same thing", () => {
-    expect(LOWER_SECTION).toContain("ask one short question before you search, for the area first");
+    expect(LOWER_SECTION).toContain("ask one short question before you search: area first");
     expect(LOWER_SECTION).toContain("homes or projects is very general");
     expect(LOWER_SECTION).toContain("never ask again for something the customer already said");
   });
 
   it("narrows a big result with one question and never offers Show more (owner, 29 Nov 2026)", () => {
     const lower = PROMPT.toLowerCase();
-    expect(lower).toContain("when a search result has `narrowby` (more than 15 match)");
-    expect(lower).toContain("name its top areas with how many each has");
-    expect(lower).toContain("do not offer to show more");
-    expect(lower).toContain(
-      "only when the customer asks for more, by running the same search with page next",
-    );
+    expect(lower).toContain("when a result has `narrowby` (more than 15 match)");
+    expect(lower).toContain("its top areas and counts");
+    expect(lower).toContain("never offer more; give the next page (page next) only when asked");
     expect(lower).not.toContain("can see more or narrow the search");
   });
 

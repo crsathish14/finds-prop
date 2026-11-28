@@ -60,7 +60,7 @@ export const SIGNED_IN: SessionView = {
 
 /**
  * An in-memory counter that applies the real limits (`RATE_LIMITS`) through the real `enforceRateLimit`, so the
- * trial really is 2 messages. `refuse` names the database scopes (by prefix) that always say no, to test one
+ * trial really is 5 messages. `refuse` names the database scopes (by prefix) that always say no, to test one
  * limit at a time.
  */
 function createCounter(refuse: readonly string[] = []) {

@@ -201,8 +201,11 @@ export const EMI_EXAMPLE_ANNUAL_RATE_PERCENT = 7.2;
  * The counters live in the database; only the numbers are here.
  */
 
-/** Anonymous visitors get this many free messages, then the sign-in gate (D2, D9). */
-export const AI_TRIAL_MESSAGES = 2;
+/**
+ * Anonymous visitors get this many free messages, then the sign-in gate (D2, D9). 5 since 29 Nov 2026 (owner, was 2):
+ * the chat asks what the customer needs before it lists, so two messages ended before any result.
+ */
+export const AI_TRIAL_MESSAGES = 5;
 
 /**
  * The free trial counts over one year, so the window is 366 days. The database accepts at most this (migration
@@ -216,8 +219,8 @@ export const AI_ANONYMOUS_IP_MESSAGES_PER_DAY = 40;
 /** At most this many messages a minute from one caller, signed in or not (BR-73, the UX note). */
 export const AI_BURST_MESSAGES_PER_MINUTE = 10;
 
-/** A signed-in customer's messages a day ("adjust after cost data", ADR-128 section 7). */
-export const AI_SIGNED_IN_MESSAGES_PER_DAY = 40;
+/** A signed-in customer's messages a day (ADR-128 section 7). 100 since 29 Nov 2026 (owner, was 40). */
+export const AI_SIGNED_IN_MESSAGES_PER_DAY = 100;
 
 /**
  * The most messages the whole chat answers in a day, for every caller together. When it is used up, the chat shows
@@ -228,6 +231,13 @@ export const AI_SIGNED_IN_MESSAGES_PER_DAY = 40;
  * the sample are in docs/runbooks/ai-chat.md section 5; measure again after a change of model, prompt or tools.
  */
 export const AI_GLOBAL_DAILY_MESSAGE_BUDGET = 390;
+
+/**
+ * Whether the daily budget above is counted. Off since 29 Nov 2026 (owner): the whole chat has no daily cap, so a busy
+ * day never switches it off for everyone; the prepaid provider credit is the only ceiling on spend, and each caller's
+ * own limits above still hold. Set it to true to put the cap back with the number above.
+ */
+export const AI_GLOBAL_DAILY_BUDGET_ON = false;
 
 /**
  * The anonymous cookie id (D13): a random first-party id that counts the free trial per browser. It is kept for
