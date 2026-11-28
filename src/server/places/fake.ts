@@ -83,6 +83,13 @@ export function createFakePlaceProvider(
       const found = places.filter((place) => plain(place.label).includes(wanted));
       return Promise.resolve(found.map((place) => ({ ...place })));
     },
+    textSearch(words) {
+      asked.push(words);
+      if (options.failWith) return Promise.reject(options.failWith);
+      const wanted = plain(words);
+      const found = places.filter((place) => plain(place.label).includes(wanted));
+      return Promise.resolve(found.map(({ label, lat, lng }) => ({ label, lat, lng })));
+    },
   };
 }
 
@@ -93,6 +100,9 @@ export function createFakePlaceProvider(
 export function createOffPlaceProvider(reason: string): PlaceProvider {
   return {
     autocomplete() {
+      return Promise.reject(new PlaceLookupError("off", reason));
+    },
+    textSearch() {
       return Promise.reject(new PlaceLookupError("off", reason));
     },
   };

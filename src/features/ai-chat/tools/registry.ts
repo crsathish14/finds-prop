@@ -9,6 +9,7 @@ import { getPropertyTool } from "./get-property";
 import { listLocalitiesTool } from "./list-localities";
 import { proposeEnquiryTool } from "./propose-enquiry";
 import { proposeProjectEnquiryTool } from "./propose-project-enquiry";
+import { createNearbyPlacesTool, type NearbyDeps } from "./nearby-places";
 import type { PlaceLookup } from "./place-lookup";
 import { proposeSiteVisitTool } from "./propose-site-visit";
 import { researchBuilderTool } from "./research-builder";
@@ -54,10 +55,15 @@ const OTHER_TOOLS: readonly AnyAiChatTool[] = [
  * `search_properties` and leaves the other fifteen as they are; the endpoint builds it only while
  * `FLAG_AI_PLACE_SEARCH` and `FLAG_AI_SEARCH` are both on.
  */
-export function createAiChatTools(placeLookup?: PlaceLookup): readonly AnyAiChatTool[] {
+export function createAiChatTools(
+  placeLookup?: PlaceLookup,
+  nearby?: NearbyDeps,
+): readonly AnyAiChatTool[] {
   return [
     placeLookup === undefined ? searchPropertiesTool : createSearchPropertiesTool(placeLookup),
     ...OTHER_TOOLS,
+    // "What is near this home or project" (ADR-222), only while FLAG_AI_NEARBY_PLACES is on.
+    ...(nearby === undefined ? [] : [createNearbyPlacesTool(nearby)]),
   ];
 }
 

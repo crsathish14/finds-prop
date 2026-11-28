@@ -3,6 +3,7 @@ import {
   PLACES_TIMEOUT_MS,
   PlaceLookupError,
   type PlaceBounds,
+  type NearbyFind,
   type PlaceKind,
   type PlaceProvider,
   type PlaceSuggestion,
@@ -19,6 +20,16 @@ import {
  * never returned. Nothing thrown here holds the typed text or a place name (R-BE-10).
  */
 const ENDPOINT = "https://api.olamaps.io/places/v1/autocomplete";
+/**
+ * Ola Maps Text Search, for "what is near this home" (owner decision of 28 Nov 2026): the words with a point and a
+ * radius. Ola's public pages do not list every parameter or field, so the answer is read defensively (the list under
+ * `predictions` or `results`, a name under `name`, `structured_formatting.main_text` or the start of `description`,
+ * the point under `geometry.location`), and the caller measures every distance itself and drops what lies too far.
+ */
+const TEXT_SEARCH_ENDPOINT = "https://api.olamaps.io/places/v1/textsearch";
+
+/** The most places kept from one text search. */
+const MAX_FINDS = 10;
 
 /** The centre of Chennai and the radius the bias covers (metres). */
 const DEFAULT_BIAS = { lat: 13.0827, lng: 80.2707, radiusMeters: 50_000 } as const;
@@ -128,11 +139,83 @@ function inContractOrder(suggestions: PlaceSuggestion[]): PlaceSuggestion[] {
     .map((entry) => entry.suggestion);
 }
 
+/** One place of a text search, or null when it has no name or point, or lies outside the region. */
+function toFind(item: unknown, bounds: PlaceBounds): NearbyFind | null {
+  if (!isObject(item)) return null;
+  const formatting = isObject(item["structured_formatting"]) ? item["structured_formatting"] : null;
+  const description = textOf(item["description"]) ?? textOf(item["formatted_address"]);
+  const label =
+    textOf(item["name"]) ??
+    (formatting === null ? null : textOf(formatting["main_text"])) ??
+    (description === null ? null : (description.split(",")[0]?.trim() ?? null));
+  const geometry = isObject(item["geometry"]) ? item["geometry"] : null;
+  const point = geometry !== null && isObject(geometry["location"]) ? geometry["location"] : null;
+  const lat = point === null ? null : numberOf(point["lat"]);
+  const lng = point === null ? null : numberOf(point["lng"]);
+  if (label === null || label === "" || lat === null || lng === null) return null;
+  if (!insideBounds(lat, lng, bounds)) return null;
+  return { label, lat, lng };
+}
+
 export function createOlaPlaceProvider(options: OlaPlaceOptions): PlaceProvider {
   const send = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? PLACES_TIMEOUT_MS;
   const bias = options.bias ?? DEFAULT_BIAS;
+
+  /** One call to Ola: the JSON answer, or a `PlaceLookupError` that never holds the address, the key or the words. */
+  async function ask(address: URL): Promise<unknown> {
+    address.searchParams.set("api_key", options.apiKey);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response: Response;
+    try {
+      response = await send(address, {
+        headers: { Accept: "application/json", "X-Request-Id": randomUUID() },
+        signal: controller.signal,
+      });
+    } catch (failure) {
+      const timedOut = failure instanceof Error && failure.name === "AbortError";
+      throw new PlaceLookupError(
+        timedOut ? "timeout" : "error",
+        timedOut
+          ? "The place provider did not answer in time"
+          : "The place provider could not be reached",
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+    if (response.status === 429) {
+      throw new PlaceLookupError(
+        "quota",
+        "The place provider refused: limit or balance (HTTP 429)",
+      );
+    }
+    if (!response.ok) {
+      throw new PlaceLookupError("error", `The place provider answered HTTP ${response.status}`);
+    }
+    return (await response.json().catch(() => null)) as unknown;
+  }
+
   return {
+    async textSearch(words, near, radiusMeters) {
+      const address = new URL(TEXT_SEARCH_ENDPOINT);
+      address.searchParams.set("input", words);
+      address.searchParams.set("location", `${near.lat},${near.lng}`);
+      address.searchParams.set("radius", String(Math.round(radiusMeters)));
+      const answer = await ask(address);
+      const list = isObject(answer)
+        ? Array.isArray(answer["predictions"])
+          ? answer["predictions"]
+          : answer["results"]
+        : undefined;
+      if (!Array.isArray(list)) {
+        throw new PlaceLookupError("error", "The place provider sent an answer we cannot read");
+      }
+      return list
+        .map((item) => toFind(item, options.bounds))
+        .filter((find): find is NearbyFind => find !== null)
+        .slice(0, MAX_FINDS);
+    },
     async autocomplete(text) {
       const address = new URL(ENDPOINT);
       address.searchParams.set("input", text);

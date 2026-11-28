@@ -40,6 +40,16 @@ export interface PlaceBounds {
   east: number;
 }
 
+/**
+ * A place found near a point by its kind or its name ("hospital", "Saravana Stores"), for the AI chat's "what is near
+ * this home" (owner decision of 28 Nov 2026). Only the name and the position: the provider's id and address stay here.
+ */
+export interface NearbyFind {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
 export interface PlaceProvider {
   /**
    * The suggestions for what a visitor typed, already limited to the region and ordered areas first, then
@@ -48,6 +58,16 @@ export interface PlaceProvider {
    * `PLACES_TIMEOUT_MS`.
    */
   autocomplete(text: string): Promise<PlaceSuggestion[]>;
+  /**
+   * The places that answer `words` around `near`, within about `radiusMeters`, in the provider's order and limited to
+   * the region. Optional: a provider without it cannot answer such a question. Throws `PlaceLookupError` like
+   * `autocomplete`.
+   */
+  textSearch?(
+    words: string,
+    near: { lat: number; lng: number },
+    radiusMeters: number,
+  ): Promise<NearbyFind[]>;
 }
 
 /**

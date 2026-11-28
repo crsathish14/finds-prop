@@ -105,6 +105,9 @@ const PROMPT_CHARACTER_CEILING = 15_000;
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
 // the other tools keep their full descriptions; measured 29,417.
 const TOOL_LIST_CHARACTER_CEILING = 32_000;
+// The longest list a message can carry: the place-aware search (ADR-142, ADR-221) and nearby_places (ADR-222), both
+// behind their flags. Measured 32,997 on 29 Nov 2026; first set here, about 6% above.
+const LONGEST_TOOL_LIST_CHARACTER_CEILING = 35_000;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);
 const toolListCharacters = JSON.stringify(definitions).length;
@@ -157,6 +160,19 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
 
   it("keeps the tool list under its ceiling", () => {
     expect(toolListCharacters).toBeLessThan(TOOL_LIST_CHARACTER_CEILING);
+  });
+
+  it("keeps the longest tool list under the ceiling too: places and what is near a listing (ADR-221, ADR-222)", async () => {
+    const { createAiChatTools } = await import("@/features/ai-chat/tools/registry");
+    const longest = createAiChatTools(async () => ({ status: "not_found" }), {
+      homePoint: async () => null,
+      projectPoint: async () => null,
+      lookup: async () => ({ status: "unavailable" }),
+    });
+    expect(longest.map((tool) => tool.name)).toContain("nearby_places");
+    expect(JSON.stringify(toolDefinitions(longest)).length).toBeLessThan(
+      LONGEST_TOOL_LIST_CHARACTER_CEILING,
+    );
   });
 
   it("keeps the three content tools a minor part of the tool list", () => {

@@ -8,17 +8,20 @@ import { PlaceLookupError, type PlaceProvider } from "./types";
  */
 export type CountedOutcome = "ok" | "empty" | "timeout" | "quota" | "error";
 
+/** Which of the provider's services a counted call used, as the usage table names it (ADR-134). */
+export type CountedApi = "autocomplete" | "text_search";
+
 /**
  * The same provider, telling `count` once for every lookup that reached the provider. `count` must only schedule
  * the write and return; if it throws the lookup's answer is unchanged.
  */
 export function createCountedPlaceProvider(
   provider: PlaceProvider,
-  count: (outcome: CountedOutcome) => void,
+  count: (outcome: CountedOutcome, api: CountedApi) => void,
 ): PlaceProvider {
-  const tell = (outcome: CountedOutcome) => {
+  const tell = (outcome: CountedOutcome, api: CountedApi = "autocomplete") => {
     try {
-      count(outcome);
+      count(outcome, api);
     } catch {
       // Counting is a side effect and never changes what the caller gets.
     }
@@ -36,5 +39,23 @@ export function createCountedPlaceProvider(
         throw failure;
       }
     },
+    ...(provider.textSearch === undefined
+      ? {}
+      : {
+          async textSearch(words, near, radiusMeters) {
+            const search = provider.textSearch;
+            if (search === undefined) return [];
+            try {
+              const finds = await search.call(provider, words, near, radiusMeters);
+              tell(finds.length > 0 ? "ok" : "empty", "text_search");
+              return finds;
+            } catch (failure) {
+              if (failure instanceof PlaceLookupError && failure.failure !== "off") {
+                tell(failure.failure, "text_search");
+              }
+              throw failure;
+            }
+          },
+        }),
   };
 }
