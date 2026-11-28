@@ -589,6 +589,14 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
       "after a list of homes or projects, do not offer an enquiry or a site visit",
     );
     expect(LOWER_SECTION).toContain("shows interest in one particular home or project");
+    // Owner, 29 Nov 2026: a short list ends by pointing out the closest fit and asking about it; a pick gets the offer.
+    // The first one is a sponsored or featured project when there is one (piece B's order), so the enquiry the chat
+    // invites is for it, without the chat saying so or praising it (owner, 29 Nov 2026).
+    expect(LOWER_SECTION).toContain(
+      "point out the first one, with a real plus point from its result",
+    );
+    expect(LOWER_SECTION).toContain("never praise it above the others or hurry them");
+    expect(LOWER_SECTION).toContain("then look it up and offer it in the same answer");
     expect(LOWER_SECTION).not.toContain("when you have shown homes, offer");
     expect(LOWER_SECTION).not.toContain("end every answer with one clear next step");
     expect(LOWER_SECTION).toContain("offer an enquiry once for each home or project");
