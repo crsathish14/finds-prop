@@ -386,6 +386,14 @@ export const AI_FLOOD_MAX_DISTINCT_WORD_SHARE = 0.25;
  */
 export const AI_FLOOD_REPEATED_MESSAGES = 2;
 
+/**
+ * A message that is only a number is an answer, not noise (owner, 28 Nov 2026): the assistant asks for a pincode, a
+ * budget, a rent, the bedrooms or an area, and "600083", "80,00,000" or "15000-20000" is the natural reply. Up to this
+ * many digits before the decimal point (nine covers 10 crore rupees and every pincode); a longer run of digits, such as
+ * a phone or card number, is still refused as flooding.
+ */
+export const AI_NUMBER_ANSWER_MAX_DIGITS = 9;
+
 /** What each kind of personal data is replaced with, so the model sees that something was there and not what. */
 export const AI_MASK_PLACEHOLDERS = {
   email: "[email removed]",

@@ -11,6 +11,7 @@ import {
   checkInput,
   INJECTION_REMINDER_INSTRUCTION,
   INPUT_MESSAGE_KEYS,
+  isNumberAnswer,
   type InputCheckResult,
   type InputTag,
 } from "../input";
@@ -339,7 +340,8 @@ describe("UT-ai-input-guard: the input pre-check (ADR-128 section 6.4.1)", () =>
       ["nothing", ""],
       ["only spaces", "   \n  "],
       ["only emoji", "😀😀😀"],
-      ["only digits", "123456"],
+      ["a long run of digits", "12345678901"],
+      ["two numbers with no dash", "50 80 120"],
       ["only symbols", "?!?!?! ..."],
       ["a bare phone number", "9876543210"],
       ["one character repeated", "a".repeat(40)],
@@ -355,6 +357,38 @@ describe("UT-ai-input-guard: the input pre-check (ADR-128 section 6.4.1)", () =>
         expect(result.countsTowardTrial).toBe(false);
       },
     );
+
+    it.each([
+      ["a pincode", "600083"],
+      ["a bedroom count", "3"],
+      ["a budget in rupees", "8000000"],
+      ["a budget with Indian commas", "80,00,000"],
+      ["a budget with Western commas", "8,000,000"],
+      ["a rupee sign", "₹15,000"],
+      ["a decimal", "1.5"],
+      ["four or more", "4+"],
+      ["a range", "15000-20000"],
+      ["a range with spaces", "15,000 - 20,000"],
+      ["ten crore", "100000000"],
+      ["Tamil digits", "௬௦௦௦௮௩"],
+    ])("lets a number answer through: %s (owner, 28 Nov 2026)", (_label, message) => {
+      expect(checkInput(message).action, message).toBe("allow");
+    });
+
+    it("keeps refusing numbers that are not an answer", () => {
+      for (const message of [
+        "1234567890",
+        "12,34,56,78,901",
+        "1--2",
+        "1.234",
+        ",500",
+        "5,00,",
+        "₹",
+      ]) {
+        expect(isNumberAnswer(message), message).toBe(false);
+      }
+      expect(refusal(checkInput("1234567890")).tags).toContain("flooding");
+    });
 
     it("tags a bare phone number as personal data too, without keeping it", () => {
       expect(refusal(checkInput("9876543210")).tags).toEqual(["flooding", "personal_data"]);
