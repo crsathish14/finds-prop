@@ -38,6 +38,12 @@ export interface AiUsageEvent {
   readonly agentLimit: string | null;
   readonly fallbackReason: string | null;
   readonly durationMs: number;
+  /** The conversation's random id (AI upgrade piece E), or null. */
+  readonly chatId: string | null;
+  /** A snake_case word for what the message was about, or null. */
+  readonly topic: string | null;
+  /** The filters of a search that found nothing (a few known keys, short values), or null. */
+  readonly noMatch: Readonly<Record<string, string | number>> | null;
 }
 
 /** The most web searches the table takes for one message (its own check); a higher report is stored as this. */
@@ -91,6 +97,9 @@ export async function writeAiUsage(event: AiUsageEvent): Promise<void> {
     agent_limit: event.agentLimit,
     fallback_reason: event.fallbackReason,
     duration_ms: count(event.durationMs),
+    chat_id: event.chatId,
+    topic: event.topic,
+    no_match: event.noMatch === null ? null : { ...event.noMatch },
   });
   if (error) throw new ActionError("INTERNAL", "Could not write the usage row");
 }

@@ -2708,6 +2708,53 @@
         "timesUsed": "Times used",
         "lastUsed": "Last used",
         "empty": "No question has been answered from the web yet."
+      },
+      "measures": {
+        "title": "How the chat is used",
+        "note": "The last 30 days, India time. Counted from what the chat did, never from what people wrote.",
+        "chats": "Chats",
+        "averageMinutes": "Average minutes per chat",
+        "averageMessages": "Average messages per chat",
+        "enquiries": "Enquiries from the chat",
+        "siteVisits": "Site visits from the chat",
+        "failedShare": "Answers that failed",
+        "failedNote": "Fell back, blocked or errored",
+        "empty": "No one has used the chat in the last 30 days.",
+        "byDay": "The chat by day",
+        "day": "Day",
+        "messages": "Messages",
+        "failed": "Failed",
+        "topics": "What people ask about",
+        "noTopics": "No topics yet.",
+        "noMatches": "Searches that found nothing",
+        "noNoMatches": "Every search found something.",
+        "search": "Search",
+        "times": "Times",
+        "searched": {
+          "homes": "Homes",
+          "projects": "Projects",
+          "buy": "to buy",
+          "rent": "to rent",
+          "bhk": "{count} BHK",
+          "upTo": "up to {price}"
+        },
+        "topic": {
+          "enquiry": "Enquiry",
+          "site_visit": "Site visit",
+          "home_search": "Home search",
+          "home_details": "One home's details",
+          "project_search": "Project search",
+          "project_details": "One project's details",
+          "compare": "Comparing",
+          "places": "Places nearby",
+          "builder": "Builders",
+          "loan_emi": "Loan and EMI",
+          "web_question": "Answered from the web",
+          "knowledge": "Real-estate questions",
+          "jobs": "Jobs",
+          "localities": "Localities",
+          "other": "Other or greeting"
+        }
       }
     },
     "projectFields": {

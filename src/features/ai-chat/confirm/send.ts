@@ -3,6 +3,7 @@ import { getEnquiryContact, sendEnquiry } from "@/features/enquiries";
 import { getProject, submitProjectLead, visitDateProblem } from "@/features/projects";
 import { getProperty } from "@/features/property";
 import { ActionError } from "@/server/actions/normalise-error";
+import { writeAiChatLead } from "@/server/audit/ai-chat-leads";
 import { logger } from "@/server/logger";
 import type { ActionResult } from "@/types/action";
 import { verifyProposal } from "../tools/proposal";
@@ -51,6 +52,8 @@ export interface SendDeps {
     message: string;
     idempotencyKey: string;
   }): Promise<ActionResult<{ received: true }>>;
+  /** Counts a sent lead for the admin page (piece E); throws when it cannot, which the send ignores. */
+  recordLead(lead: { kind: "enquiry" | "site_visit"; proposalId: string }): Promise<void>;
 }
 
 export const realSendDeps: SendDeps = {
@@ -63,6 +66,7 @@ export const realSendDeps: SendDeps = {
   },
   sendEnquiry,
   submitProjectLead,
+  recordLead: writeAiChatLead,
 };
 
 /** Gives an action's own failure back as the same failure (the code, the field messages, the wait), so nothing is lost or invented. */
@@ -139,5 +143,14 @@ export async function sendConfirmedProposal(
             idempotencyKey: proposal.id,
           });
   if (!result.ok) refuse(result);
+  // Counted for the admin page (piece E); a lost count never fails a send that went through.
+  try {
+    await deps.recordLead({
+      kind: proposal.kind === "site_visit" ? "site_visit" : "enquiry",
+      proposalId: proposal.id,
+    });
+  } catch {
+    logger.warn("ai chat lead could not be counted");
+  }
   return { received: true };
 }

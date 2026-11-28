@@ -38,6 +38,8 @@ export const chatRequestSchema = z
     state: z.unknown().optional(),
     // Anything but true is no Show more press: the message is then answered as any other.
     more: z.unknown().optional(),
+    // The conversation's random id (piece E); anything but a UUID is no id, never a refusal.
+    chat: z.unknown().optional(),
     messages: z
       .array(z.discriminatedUnion("role", [customerMessage, assistantMessage]))
       .min(1)

@@ -37,16 +37,30 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"ai_usage_events": {
+                },"ai_chat_leads": {
                   Row: {
-                    "agent_limit": string | null,"cached_input_tokens": number,"caller": string,"created_at": string,"duration_ms": number,"fallback_reason": string | null,"id": string,"input_tags": (string)[],"input_tokens": number,"limited_by": string | null,"model": string | null,"number_ungrounded": number,"occurred_at": string,"outcome": string,"output_counts": NonNullable<Json>,"output_tags": (string)[],"output_tokens": number,"prompt_version": string,"provider": string | null,"request_id": string,"retried": boolean,"rounds": number,"tool_calls_per_round": (number)[],"tools_ran": (string)[],"user_id": string | null,"visitor_hash": string | null,"web_searches": number
+                    "chat_id": string | null,"id": string,"kind": string,"occurred_at": string,"proposal_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "agent_limit"?: string | null,"cached_input_tokens"?: number,"caller": string,"created_at"?: string,"duration_ms"?: number,"fallback_reason"?: string | null,"id"?: string,"input_tags"?: (string)[],"input_tokens"?: number,"limited_by"?: string | null,"model"?: string | null,"number_ungrounded"?: number,"occurred_at": string,"outcome": string,"output_counts"?: NonNullable<Json>,"output_tags"?: (string)[],"output_tokens"?: number,"prompt_version": string,"provider"?: string | null,"request_id": string,"retried"?: boolean,"rounds"?: number,"tool_calls_per_round"?: (number)[],"tools_ran"?: (string)[],"user_id"?: string | null,"visitor_hash"?: string | null,"web_searches"?: number
+                    "chat_id"?: string | null,"id"?: string,"kind": string,"occurred_at"?: string,"proposal_id": string
                   }
                   Update: {
-                    "agent_limit"?: string | null,"cached_input_tokens"?: number,"caller"?: string,"created_at"?: string,"duration_ms"?: number,"fallback_reason"?: string | null,"id"?: string,"input_tags"?: (string)[],"input_tokens"?: number,"limited_by"?: string | null,"model"?: string | null,"number_ungrounded"?: number,"occurred_at"?: string,"outcome"?: string,"output_counts"?: NonNullable<Json>,"output_tags"?: (string)[],"output_tokens"?: number,"prompt_version"?: string,"provider"?: string | null,"request_id"?: string,"retried"?: boolean,"rounds"?: number,"tool_calls_per_round"?: (number)[],"tools_ran"?: (string)[],"user_id"?: string | null,"visitor_hash"?: string | null,"web_searches"?: number
+                    "chat_id"?: string | null,"id"?: string,"kind"?: string,"occurred_at"?: string,"proposal_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ai_usage_events": {
+                  Row: {
+                    "agent_limit": string | null,"cached_input_tokens": number,"caller": string,"chat_id": string | null,"created_at": string,"duration_ms": number,"fallback_reason": string | null,"id": string,"input_tags": (string)[],"input_tokens": number,"limited_by": string | null,"model": string | null,"no_match": Json | null,"number_ungrounded": number,"occurred_at": string,"outcome": string,"output_counts": NonNullable<Json>,"output_tags": (string)[],"output_tokens": number,"prompt_version": string,"provider": string | null,"request_id": string,"retried": boolean,"rounds": number,"tool_calls_per_round": (number)[],"tools_ran": (string)[],"topic": string | null,"user_id": string | null,"visitor_hash": string | null,"web_searches": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent_limit"?: string | null,"cached_input_tokens"?: number,"caller": string,"chat_id"?: string | null,"created_at"?: string,"duration_ms"?: number,"fallback_reason"?: string | null,"id"?: string,"input_tags"?: (string)[],"input_tokens"?: number,"limited_by"?: string | null,"model"?: string | null,"no_match"?: Json | null,"number_ungrounded"?: number,"occurred_at": string,"outcome": string,"output_counts"?: NonNullable<Json>,"output_tags"?: (string)[],"output_tokens"?: number,"prompt_version": string,"provider"?: string | null,"request_id": string,"retried"?: boolean,"rounds"?: number,"tool_calls_per_round"?: (number)[],"tools_ran"?: (string)[],"topic"?: string | null,"user_id"?: string | null,"visitor_hash"?: string | null,"web_searches"?: number
+                  }
+                  Update: {
+                    "agent_limit"?: string | null,"cached_input_tokens"?: number,"caller"?: string,"chat_id"?: string | null,"created_at"?: string,"duration_ms"?: number,"fallback_reason"?: string | null,"id"?: string,"input_tags"?: (string)[],"input_tokens"?: number,"limited_by"?: string | null,"model"?: string | null,"no_match"?: Json | null,"number_ungrounded"?: number,"occurred_at"?: string,"outcome"?: string,"output_counts"?: NonNullable<Json>,"output_tags"?: (string)[],"output_tokens"?: number,"prompt_version"?: string,"provider"?: string | null,"request_id"?: string,"retried"?: boolean,"rounds"?: number,"tool_calls_per_round"?: (number)[],"tools_ran"?: (string)[],"topic"?: string | null,"user_id"?: string | null,"visitor_hash"?: string | null,"web_searches"?: number
                   }
                   Relationships: [
                     
@@ -712,6 +726,9 @@ isOneToOne: false
           }
           Functions: {
             "admin_ai_assistant_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ai_chat_measures":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_builder_overview":

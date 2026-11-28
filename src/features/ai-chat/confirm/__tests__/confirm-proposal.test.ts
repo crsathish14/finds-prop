@@ -78,11 +78,14 @@ interface Options {
   contact?: { name: string; phone: string };
   /** A database refusal for the enquiry (the one-per-24-hours rule). */
   enquiryRefusal?: ActionError;
+  /** The chat's lead count cannot be written (piece E). */
+  leadFails?: boolean;
 }
 
 function harness(options: Options = {}) {
   const session = options.session === undefined ? CUSTOMER : options.session;
   const stored: Stored[] = [];
+  const leads: { kind: string; proposalId: string }[] = [];
   const claims = new Map<string, unknown>();
   const events: string[] = [];
   const limited = new Set(options.limited ?? []);
@@ -144,6 +147,11 @@ function harness(options: Options = {}) {
       Promise.resolve(options.contact ?? { name: "Priya Raman", phone: "919840012345" }),
     sendEnquiry: (input) => sendEnquiry(input),
     submitProjectLead: (input) => submitProjectLead(input),
+    recordLead: (lead) => {
+      if (options.leadFails) return Promise.reject(new Error("the count is down"));
+      leads.push(lead);
+      return Promise.resolve();
+    },
   };
   const confirm = defineAction({
     ...confirmProposalConfig,
@@ -152,7 +160,7 @@ function harness(options: Options = {}) {
       return sendConfirmedProposal({ proposal: input.proposal, userId: caller.userId }, sendDeps);
     },
   });
-  return { confirm, stored, events, claims };
+  return { confirm, stored, events, claims, leads };
 }
 
 const proposalFor = (
@@ -257,6 +265,31 @@ describe("UT-ai-confirm-proposal: a click that sends", () => {
     });
     expect(JSON.stringify(stored)).not.toContain("919999999999");
     expect(JSON.stringify(stored)).not.toContain("Somebody Else");
+  });
+});
+
+describe("UT-ai-confirm-proposal: the chat's lead count (AI upgrade piece E, 29 Nov 2026)", () => {
+  it("counts a sent enquiry and a sent site visit by kind and proposal, with no person in it", async () => {
+    const { confirm, leads } = harness();
+    await confirm({ proposal: proposalFor(ENQUIRY), idempotencyKey: CARD_KEY });
+    await confirm({ proposal: proposalFor(VISIT), idempotencyKey: OTHER_CARD_KEY });
+    expect(leads.map((lead) => lead.kind)).toEqual(["enquiry", "site_visit"]);
+    expect(leads.every((lead) => /^[0-9a-f-]{36}$/u.test(lead.proposalId))).toBe(true);
+    expect(JSON.stringify(leads)).not.toContain("Priya");
+  });
+
+  it("counts nothing when the send is refused, and never fails a send it could not count", async () => {
+    const refused = harness({ limited: ["enquiry"] });
+    await refused.confirm({ proposal: proposalFor(ENQUIRY), idempotencyKey: CARD_KEY });
+    expect(refused.leads).toEqual([]);
+    const lost = harness({ leadFails: true });
+    expect(
+      await lost.confirm({ proposal: proposalFor(ENQUIRY), idempotencyKey: CARD_KEY }),
+    ).toEqual({
+      ok: true,
+      data: { received: true },
+    });
+    expect(lost.stored).toHaveLength(1);
   });
 });
 
