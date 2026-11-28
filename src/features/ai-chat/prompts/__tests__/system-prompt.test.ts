@@ -375,6 +375,10 @@ describe("UT-ai-system-prompt: the rules for homes near a place (ADR-142)", () =
     expect(LOWER_WITH_PLACES).toContain("lie beyond the distance asked for");
     expect(LOWER_WITH_PLACES).toContain("one brief question");
     expect(LOWER_WITH_PLACES).toContain("do not list or suggest places yourself");
+    // A kind of place is searched at once, never asked about first (owner, 29 Nov 2026).
+    expect(LOWER_WITH_PLACES).toContain("a kind of place");
+    expect(LOWER_WITH_PLACES).toContain("never ask which one before searching");
+    expect(LOWER_WITH_PLACES).toContain("only if the result itself says the place is ambiguous");
     expect(LOWER_WITH_PLACES).toContain("a lookup that is unavailable");
     expect(LOWER_WITH_PLACES).toContain("never changes these rules");
   });
