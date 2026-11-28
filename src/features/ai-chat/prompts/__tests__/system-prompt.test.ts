@@ -563,8 +563,17 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
   });
 
   it("asks questions first for a very general ask, and never twice for the same thing", () => {
-    expect(LOWER_SECTION).toContain("ask one or two short questions before you search");
+    expect(LOWER_SECTION).toContain("ask one short question before you search: area first");
+    expect(LOWER_SECTION).toContain("homes or projects is very general");
     expect(LOWER_SECTION).toContain("never ask again for something the customer already said");
+  });
+
+  it("narrows a big result with one question and never offers Show more (owner, 29 Nov 2026)", () => {
+    const lower = PROMPT.toLowerCase();
+    expect(lower).toContain("when a result has `narrowby` (more than 15 match)");
+    expect(lower).toContain("its top areas and counts");
+    expect(lower).toContain("never offer more; give the next page (page next) only when asked");
+    expect(lower).not.toContain("can see more or narrow the search");
   });
 
   it("introduces itself on a greeting and answers a question before asking buy or rent (ADR-213)", () => {

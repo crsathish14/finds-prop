@@ -93,6 +93,11 @@ export interface SearchPage {
   readonly total: number;
   /** True for a search around a place. */
   readonly place: boolean;
+  /**
+   * The areas a big result offers as reply buttons (`narrow.ts`): for this message's buttons only, never kept in the
+   * signed state.
+   */
+  readonly areas?: readonly string[];
 }
 
 export interface SearchMemory {

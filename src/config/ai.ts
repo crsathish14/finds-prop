@@ -58,12 +58,21 @@ export const AI_PROVIDER_IDLE_TIMEOUT_MS = 20_000;
 
 /**
  * The most home and project cards the page draws under one answer: six (owner, 26 Nov 2026, plan K.5; it was three,
- * UX addendum decision 5). It is also one page of search results (`AI_SEARCH_PAGE_SIZE`), so Show more brings the next six.
+ * UX addendum decision 5). It is also one page of search results (`AI_SEARCH_PAGE_SIZE`): the next six only when asked for.
  */
 export const AI_MAX_CARDS_PER_ANSWER = 6;
 
 /** How many homes or projects one search gives the model and the cards: one page of the ranked list (ADR-206). */
 export const AI_SEARCH_PAGE_SIZE = AI_MAX_CARDS_PER_ANSWER;
+
+/**
+ * Above this many matches the assistant asks one question that narrows the search, and the areas the matches are in
+ * are offered as reply buttons (owner, 29 Nov 2026: 15).
+ */
+export const AI_NARROW_ABOVE = 15;
+
+/** The most areas a big result names, and the most area buttons under it (a reply row holds three). */
+export const AI_NARROW_AREAS_MAX = 3;
 
 /**
  * The requirements state of the chat (ADR-206): a token the server signs and the browser sends back with the next

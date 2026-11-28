@@ -467,6 +467,7 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
         alternative: null,
         priceRange: null,
         slightlyAboveBudget: null,
+        narrowBy: null,
       });
     });
   });

@@ -16,6 +16,9 @@ import { FALLBACK_HREF } from "./turn";
  * no model call, so it costs nothing and never repeats a home. The search tool runs exactly as the model would call it,
  * with the remembered filters and `page: "next"`, so the page has the same filters, the same visibility and the same
  * ranking. The answer is one fixed line from `en.json` and the cards; nothing the model wrote is in it.
+ *
+ * The button is no longer offered (owner, 29 Nov 2026: a list ends with a question that narrows it); this still serves
+ * a press of the button under an older answer kept in the browser tab.
  */
 
 /** The fixed lines of this answer, as `en.json` keys written out so the message check finds them. */
@@ -120,12 +123,8 @@ export async function* showMoreEvents(input: {
   yield { type: "text", text: translate(key, values) };
   for (const reference of cards) yield { type: "card", reference };
 
-  const current = memory.current();
-  const more = current !== null && current.total > current.shown.length;
-  const replies = [
-    ...(homes && cards.length > 1 ? [replyItem("compareHomes", translate)] : []),
-    ...(more && cards.length > 0 ? [replyItem("showMore", translate)] : []),
-  ];
+  // No Show more button any more (owner, 29 Nov 2026): the next page comes only when the customer asks for it.
+  const replies = homes && cards.length > 1 ? [replyItem("compareHomes", translate)] : [];
   if (replies.length > 0) yield { type: "replies", items: replies };
   const token = signChatState(memory.next());
   if (token !== null) yield { type: "state", token };
