@@ -44,6 +44,15 @@ describe("UT-ai-replies: pickReplies", () => {
     ]);
   });
 
+  it("offers no EMI under a home for rent, looked at in detail or not (a loan is for buying)", () => {
+    const rented = { ...HOME, forRent: true } as const;
+    expect(keys(done({ references: [rented] }))).toEqual(["similarHomes"]);
+    expect(keys(done({ references: [rented], toolsRan: ["get_property"] }))).toEqual([
+      "enquireHome",
+      "similarHomes",
+    ]);
+  });
+
   it("never offers an enquiry under search results (ADR-204): one home gets EMI and similar homes", () => {
     expect(keys(done({}))).toEqual(["workOutEmi", "similarHomes"]);
     expect(keys(done({ references: [HOME, HOME] }))).toEqual(["workOutEmi", "similarHomes"]);
