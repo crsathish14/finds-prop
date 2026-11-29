@@ -4,7 +4,6 @@ import { AI_SEARCH_PAGE_SIZE, ASSISTANT_BRAND_NAME } from "@/config/ai";
 import { BEDROOM_CHOICES } from "@/config/search-options";
 import {
   bhkSizes,
-  getProjects,
   PROJECT_LIST_LIMIT,
   PROJECT_STATUSES,
   type ProjectListItem,
@@ -27,7 +26,7 @@ import { isTotalPrice, projectPrices, projectPriceShape } from "./project-facts"
 import { cutPage, filtersOf, pageInput, seenBefore } from "./paging";
 import { preferAmenitiesInput, preferLocalitiesInput, trimmedList } from "./preferences";
 import type { AiChatTool, ToolContext } from "./types";
-import { requireSignIn } from "./require-sign-in";
+import { liveProjects } from "./live-projects";
 import { cleanThirdPartyLine } from "./untrusted";
 
 /**
@@ -242,12 +241,10 @@ export const searchProjectsTool: AiChatTool<SearchProjectsInput, SearchProjectsO
   input: searchProjectsInputSchema,
   output: searchProjectsOutputSchema,
   async run(input, context) {
-    requireSignIn(context);
+    // A guest may search projects too (owner, 29 Nov 2026), through the server-only read; a project's own details
+    // (get_project) still need sign-in.
     const city = cityFilterOf(withChosenCity(input, context.chosenCity).city);
-    const [list, primeRules] = await Promise.all([
-      city === null ? getProjects() : getProjects(city),
-      getPrimeRules(),
-    ]);
+    const [list, primeRules] = await Promise.all([liveProjects(city, context), getPrimeRules()]);
     if (list.status === "failed") throw new Error("projects could not be read");
     const typed = input.locality?.trim() ?? "";
     const wantedLocality = typed === "" ? null : localityKey(typed);
@@ -268,7 +265,10 @@ export const searchProjectsTool: AiChatTool<SearchProjectsInput, SearchProjectsO
     // The ranking (ADR-205): the admin's promotion lists and the projects' amenities, read fresh.
     const [promotions, extras] = await Promise.all([
       getPromotionLists(),
-      getProjectExtras([...found, ...aboveBudget].map((project) => project.slug)),
+      getProjectExtras(
+        [...found, ...aboveBudget].map((project) => project.slug),
+        !context.signedIn,
+      ),
     ]);
     const now = Date.now();
     const featuresOf = (project: ProjectListItem) =>

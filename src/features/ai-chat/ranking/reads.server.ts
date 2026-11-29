@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { PROJECT_PRIME_DEFAULTS, type ProjectPrimeRules } from "@/lib/project-prime";
 import { logger } from "@/server/logger";
+import { guestProjectExtras } from "@/server/ai/guest-home-search";
 import { createServerSupabase } from "@/server/supabase/server";
 import { NO_PROMOTIONS, type PromotionLists } from "./promotions";
 
@@ -198,22 +199,26 @@ const projectExtrasRowSchema = z.object({
 /**
  * The amenities, listing day, smallest area and position of the projects a search found, by slug. The slugs come from
  * `live_project_list()`, which gives only live projects of active builders; the read is the signed-in customer's own,
- * of public columns only. A failed read gives nothing.
+ * of public columns only. A guest's (`guest`, owner, 29 Nov 2026) goes through the server-only read of the same
+ * columns, of approved and published projects only. A failed read gives nothing.
  */
 export async function getProjectExtras(
   slugs: readonly string[],
+  guest = false,
 ): Promise<Map<string, ProjectExtras>> {
   const extras = new Map<string, ProjectExtras>();
   if (slugs.length === 0) return extras;
   try {
-    const { data, error } = await (
-      await createServerSupabase()
-    )
-      .from("projects")
-      .select(
-        "slug, amenities, created_at, area_min_sqft, area_max_sqft, project_type, property_type, latitude, longitude",
-      )
-      .in("slug", [...slugs]);
+    const { data, error } = guest
+      ? await guestProjectExtras(slugs)
+      : await (
+          await createServerSupabase()
+        )
+          .from("projects")
+          .select(
+            "slug, amenities, created_at, area_min_sqft, area_max_sqft, project_type, property_type, latitude, longitude",
+          )
+          .in("slug", [...slugs]);
     if (error) {
       logger.warn("project amenities could not be read, ranking without them", {
         errorCode: error.code,

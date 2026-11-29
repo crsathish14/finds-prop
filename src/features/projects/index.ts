@@ -10,6 +10,7 @@ export {
   getProject,
   getProjectKinds,
   getProjects,
+  getProjectsForGuest,
   parseProjectListItems,
   PROJECT_LIST_LIMIT,
   PROJECTS_TAG,

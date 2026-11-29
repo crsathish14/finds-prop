@@ -6,6 +6,7 @@ import { listingRow, projectListItem, READ_AT, TOOL_CONTEXT } from "./fixtures";
 
 const getSearchResults = vi.fn();
 const getProjects = vi.fn();
+const getProjectsForGuest = vi.fn();
 const getPromotionLists = vi.fn();
 const getProjectExtras = vi.fn();
 
@@ -36,6 +37,7 @@ vi.mock("@/features/projects", async () => {
     await import("@/features/projects/schemas");
   return {
     getProjects,
+    getProjectsForGuest,
     bhkSizes,
     priceOf,
     OFFER_TYPES,
@@ -147,6 +149,7 @@ beforeEach(() => {
     readAt: READ_AT,
   });
   getProjects.mockResolvedValue({ status: "ok", projects: PROJECTS, readAt: READ_AT });
+  getProjectsForGuest.mockResolvedValue({ status: "ok", projects: PROJECTS, readAt: READ_AT });
   getPromotionLists.mockResolvedValue(NO_PROMOTIONS);
   getProjectExtras.mockImplementation(
     async (slugs: string[]) => new Map([...EXTRAS].filter(([slug]) => slugs.includes(slug))),
@@ -209,14 +212,18 @@ describe("UT-ai-tool-one-list: homes and projects in one list (ADR-215)", () => 
     expect((result.output as { order: string[] }).order[0]).toBe("project:kadal-sale");
   });
 
-  it("lists homes only for a guest", async () => {
+  it("lists the matching projects for a guest too, through the server-only reads (owner, 29 Nov 2026)", async () => {
     const result = await search(
       { ...NOTHING, listingType: "sale" },
       { ...TOOL_CONTEXT, signedIn: false },
     );
     if (result.status !== "ok") throw new Error("the search failed");
-    expect((result.output as { projects: unknown[] }).projects).toEqual([]);
+    expect(
+      (result.output as { projects: { slug: string }[] }).projects.map((project) => project.slug),
+    ).toEqual(["kadal-sale"]);
     expect(getProjects).not.toHaveBeenCalled();
+    expect(getProjectsForGuest).toHaveBeenCalledTimes(1);
+    expect(getProjectExtras).toHaveBeenCalledWith(expect.any(Array), true);
   });
 
   it("puts the projects into an order the customer asked for, by the same value as the homes (owner, 29 Nov 2026)", async () => {
