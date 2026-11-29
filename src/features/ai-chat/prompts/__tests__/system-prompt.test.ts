@@ -652,3 +652,24 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
     }
   });
 });
+
+describe("UT-ai-system-prompt: today's date (owner, 29 Nov 2026)", () => {
+  it("gives today in India time and the visit window, near the end", () => {
+    // 29 Nov 2026, 20:00 UTC is already 30 Nov in India.
+    const prompt = buildSystemPrompt({
+      translate,
+      today: {
+        now: new Date("2026-11-29T20:00:00Z"),
+        visit: { min: "2026-11-30", max: "2026-12-30" },
+      },
+    });
+    expect(prompt).toContain("India time: Monday, 30 November 2026 (2026-11-30).");
+    expect(prompt).toContain("only days 2026-11-30 to 2026-12-30");
+    expect(prompt.indexOf("Today:")).toBeGreaterThan(prompt.indexOf("Money sums:"));
+    expect(prompt.indexOf("Today:")).toBeLessThan(prompt.indexOf(SYSTEM_PROMPT_CANARY));
+  });
+
+  it("leaves the date out when no time is given", () => {
+    expect(PROMPT).not.toContain("Today:");
+  });
+});

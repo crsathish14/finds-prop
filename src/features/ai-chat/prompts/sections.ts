@@ -182,6 +182,30 @@ export function citySection(city: {
 }
 
 /**
+ * Today's date, India time (owner, 29 Nov 2026: "this weekend" and "30 nov" were refused because the model was never
+ * told the date and guessed the year). It changes once a day, so it sits at the end of the prompt with the city.
+ */
+export function todaySection(today: {
+  readonly now: Date;
+  /** The first and last day a site visit may be prepared for, `YYYY-MM-DD` (`aiVisitWindow`). */
+  readonly visit: { readonly min: string; readonly max: string };
+}): string {
+  const { now, visit } = today;
+  const words = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now);
+  return [
+    "Today:",
+    `- India time: ${words} (${visit.min}). Count any day the customer names (tomorrow, this weekend, 30 Nov) forward from it and pass it as YYYY-MM-DD; this weekend is the coming Saturday and Sunday, counting today.`,
+    `- Site visits: only days ${visit.min} to ${visit.max}.`,
+  ].join("\n");
+}
+
+/**
  * Looking for homes near a place (ADR-142). Included only while `FLAG_AI_PLACE_SEARCH` is on: with it off the assistant has
  * no way to search around a place and the section is not in the prompt. It names no tool and says nothing about how a
  * place is found, and it never asks the model to write, guess or repeat where a place is: the model is not told. It is

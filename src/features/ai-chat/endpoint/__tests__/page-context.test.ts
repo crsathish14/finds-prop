@@ -5,6 +5,7 @@ import { chatRequest, createHarness, HOME_ID, readEvents, say, SIGNED_IN } from 
 vi.mock("@/features/compare", () => ({ COMPARE_MAX: 3, COMPARE_MIN: 2 }));
 vi.mock("@/features/projects", () => ({
   isProjectSlug: (text: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text),
+  indiaToday: () => "2026-11-29",
 }));
 
 const { handleAiChat } = await import("../handler");
