@@ -58,7 +58,7 @@ export const searchProjectsInputSchema = z.object({
     .nullable()
     .refine((value) => value === null || value.trim().length <= LOCALITY_MAX_CHARACTERS)
     .describe(
-      "Part or all of a locality name as it is listed, such as Navalur, or a part of the city as the customer named it (for example South Chennai), which searches every area in it; or null. Take the spelling from list_localities when unsure. At most 80 characters.",
+      "Part or all of a locality name as it is listed, such as Navalur, or a zone such as South Chennai (all its areas), or null. Take the spelling from list_localities when unsure. At most 80 characters.",
     ),
   status: z
     .enum(PROJECT_STATUSES)

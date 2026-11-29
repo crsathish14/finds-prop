@@ -131,7 +131,7 @@ const baseInputShape = {
   ),
   locality: shortText(
     LOCALITY_MAX_CHARACTERS,
-    "Part or all of a locality (neighbourhood) name as it is listed, such as Velachery, or a part of the city as the customer named it (for example South Chennai or OMR), which searches every area in it; or null. A city such as Chennai or Coimbatore is not a locality: put a city in `city`. Take the spelling from list_localities when unsure. At most 80 characters.",
+    "Part or all of a locality (neighbourhood) name as it is listed, such as Velachery, or a zone such as South Chennai or OMR (all its areas), or null. A city such as Chennai or Coimbatore is not a locality: put a city in `city`. Take the spelling from list_localities when unsure. At most 80 characters.",
   ),
   keyword: shortText(
     KEYWORD_MAX_CHARACTERS,

@@ -32,7 +32,7 @@ export const areaRatesInputSchema = z.object({
     .string()
     .refine((value) => value.trim().length > 0 && value.trim().length <= LOCALITY_MAX_CHARACTERS)
     .describe(
-      "The area (locality) as it is listed, such as Velachery, or a part of the city as the customer named it (for example South Chennai), which counts every area in it. At most 80 characters.",
+      "The area (locality) as it is listed, such as Velachery, or a zone such as South Chennai (all its areas). At most 80 characters.",
     ),
   city: z
     .string()
@@ -85,7 +85,7 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
     `What homes cost in one area, counted from what is listed on ${ASSISTANT_BRAND_NAME} now: the middle rate per sq ft of the homes for sale and its usual range, the typical price of 1, 2 and 3 BHK homes, and the middle rate of the new-build projects there.`,
     "Use it when the customer asks about rates, prices or what a budget gets in an area. Take the spelling from list_localities when unsure.",
     `A figure is null when fewer than ${AREA_RATES_MIN_LISTINGS} listings back it. Say each figure as homes listed on ${ASSISTANT_BRAND_NAME} now (with \`basedOn\`), never as the market rate or a guideline value, and quote \`text\` exactly.`,
-    "When the figure the customer asked about is null, do not stop there or ask which area first: in the same answer, search for the homes for sale there (same area, and the bedrooms they named) and show them with their own prices, as the homes listed now, never as the area's rate or a typical price.",
+    "When the figure asked about is null, do not stop there or ask which area first: in the same answer, search the homes for sale there and show them with their own prices, never as the area's rate.",
   ].join(" "),
   input: areaRatesInputSchema,
   output: areaRatesOutputSchema,
