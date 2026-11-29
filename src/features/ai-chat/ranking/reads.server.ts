@@ -174,6 +174,8 @@ export interface ProjectExtras {
   readonly amenities: readonly string[];
   readonly createdAt: string | null;
   readonly areaMinSqft: number | null;
+  /** Its largest unit, for a customer who asked for the largest first; null when not given. */
+  readonly areaMaxSqft: number | null;
   /** Residential or commercial, and the kind of property, for the one list of homes and projects (ADR-215). */
   readonly projectType: string | null;
   readonly propertyType: string | null;
@@ -186,6 +188,7 @@ const projectExtrasRowSchema = z.object({
   amenities: z.array(z.string()).nullable().catch(null),
   created_at: z.string().nullable().catch(null),
   area_min_sqft: z.number().nullable().catch(null),
+  area_max_sqft: z.number().nullable().catch(null),
   project_type: z.string().nullable().catch(null),
   property_type: z.string().nullable().catch(null),
   latitude: z.number().min(-90).max(90).nullable().catch(null),
@@ -208,7 +211,7 @@ export async function getProjectExtras(
     )
       .from("projects")
       .select(
-        "slug, amenities, created_at, area_min_sqft, project_type, property_type, latitude, longitude",
+        "slug, amenities, created_at, area_min_sqft, area_max_sqft, project_type, property_type, latitude, longitude",
       )
       .in("slug", [...slugs]);
     if (error) {
@@ -224,6 +227,7 @@ export async function getProjectExtras(
         amenities: parsed.data.amenities ?? [],
         createdAt: parsed.data.created_at,
         areaMinSqft: parsed.data.area_min_sqft,
+        areaMaxSqft: parsed.data.area_max_sqft,
         projectType: parsed.data.project_type,
         propertyType: parsed.data.property_type,
         point:

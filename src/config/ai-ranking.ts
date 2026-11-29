@@ -55,6 +55,13 @@ export type AiPromotionTier = (typeof AI_PROMOTION_TIERS)[number];
 export const AI_NEAR_MISS_OVER_BUDGET_SHARE = 0.1;
 
 /**
+ * The "budget" label of a project in the chat's home search (owner, 29 Nov 2026: a project is a home): the same amounts
+ * the database gives a home its budget label by (`listing_label()`, 20261103120000): a total price up to 60 lakh, or a
+ * monthly rent up to 20,000. Change both together.
+ */
+export const AI_BUDGET_LABEL_MAX = { sale: 6_000_000, rent: 20_000 } as const;
+
+/**
  * Amenity words customers and listings write differently, each group meaning one thing. Words are compared in lower
  * case, word by word; a wanted amenity also matches a listed one that holds all its words ("security" matches "24x7
  * security", but "park" never matches "parking"), so only true synonyms belong here.

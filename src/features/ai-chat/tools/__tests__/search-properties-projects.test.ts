@@ -65,6 +65,7 @@ const { runTool } = await import("../run");
 const { searchPropertiesTool } = await import("../search-properties");
 const { comparablePrice } = await import("../listing-projects");
 const { createTurnMemory } = await import("../../state/memory");
+const reads = await import("../../ranking/reads.server");
 
 const NOTHING = {
   listingType: null,
@@ -208,20 +209,118 @@ describe("UT-ai-tool-one-list: homes and projects in one list (ADR-215)", () => 
     expect((result.output as { order: string[] }).order[0]).toBe("project:kadal-sale");
   });
 
-  it("lists homes only for a guest, for an order the customer asked for, and for a home label", async () => {
-    for (const [input, context] of [
-      [
-        { ...NOTHING, listingType: "sale" },
-        { ...TOOL_CONTEXT, signedIn: false },
-      ],
-      [{ ...NOTHING, listingType: "sale", sort: "price_asc" }, TOOL_CONTEXT],
-      [{ ...NOTHING, listingType: "sale", label: "prime" }, TOOL_CONTEXT],
-    ] as const) {
-      const result = await search(input, context);
-      if (result.status !== "ok") throw new Error("the search failed");
-      expect((result.output as { projects: unknown[] }).projects).toEqual([]);
-    }
+  it("lists homes only for a guest", async () => {
+    const result = await search(
+      { ...NOTHING, listingType: "sale" },
+      { ...TOOL_CONTEXT, signedIn: false },
+    );
+    if (result.status !== "ok") throw new Error("the search failed");
+    expect((result.output as { projects: unknown[] }).projects).toEqual([]);
     expect(getProjects).not.toHaveBeenCalled();
+  });
+
+  it("puts the projects into an order the customer asked for, by the same value as the homes (owner, 29 Nov 2026)", async () => {
+    // The database gives the homes in the order asked for; the project at 65 L goes between the homes at 60 L and 70 L.
+    const homes = [
+      listingRow({ short_id: "home0001", listing_type: "sale", price: 6_000_000 }),
+      listingRow({ short_id: "home0002", listing_type: "sale", price: 7_000_000 }),
+    ];
+    getSearchResults.mockResolvedValue({ status: "ok", homes, total: 2, readAt: READ_AT });
+    const cheapest = await search({ ...NOTHING, listingType: "sale", sort: "price_asc" });
+    if (cheapest.status !== "ok") throw new Error("the search failed");
+    expect((cheapest.output as { order: string[] }).order).toEqual([
+      "home:home0001",
+      "project:kadal-sale",
+      "home:home0002",
+    ]);
+    getSearchResults.mockResolvedValue({
+      status: "ok",
+      homes: [...homes].reverse(),
+      total: 2,
+      readAt: READ_AT,
+    });
+    const dearest = await search({ ...NOTHING, listingType: "sale", sort: "price_desc" });
+    if (dearest.status !== "ok") throw new Error("the search failed");
+    expect((dearest.output as { order: string[] }).order).toEqual([
+      "home:home0002",
+      "project:kadal-sale",
+      "home:home0001",
+    ]);
+  });
+
+  it("puts a project with several sizes after the homes for cheapest first with bedrooms asked for: its price may be a smaller home", async () => {
+    // kadal-sale offers 2 and 3 BHK at 65 L, which is its cheapest unit, not its 3 BHK price.
+    const homes = [
+      listingRow({ short_id: "home0002", listing_type: "sale", price: 9_000_000, bhk: 3 }),
+    ];
+    getSearchResults.mockResolvedValue({ status: "ok", homes, total: 1, readAt: READ_AT });
+    const result = await search({ ...NOTHING, listingType: "sale", bhk: 3, sort: "price_asc" });
+    if (result.status !== "ok") throw new Error("the search failed");
+    expect((result.output as { order: string[] }).order).toEqual([
+      "home:home0002",
+      "project:kadal-sale",
+    ]);
+  });
+
+  it("puts a project with no known value after the homes, for largest first", async () => {
+    const result = await search({ ...NOTHING, listingType: "sale", sort: "area_desc" });
+    if (result.status !== "ok") throw new Error("the search failed");
+    expect((result.output as { order: string[] }).order).toEqual([
+      "home:home0001",
+      "project:kadal-sale",
+    ]);
+  });
+
+  it("lists only the projects that carry the label asked for: featured, Prime or budget", async () => {
+    const slugs = async (label: string) => {
+      const result = await search({ ...NOTHING, listingType: "sale", label });
+      if (result.status !== "ok") throw new Error("the search failed");
+      return (result.output as { projects: { slug: string }[] }).projects.map(
+        (project) => project.slug,
+      );
+    };
+    // Featured: a project featured in moderation, or one of a paid tier.
+    expect(await slugs("featured")).toEqual(["kadal-sale"]);
+    getProjects.mockResolvedValue({
+      status: "ok",
+      readAt: READ_AT,
+      projects: PROJECTS.map((project) => ({ ...project, featured: false })),
+    });
+    expect(await slugs("featured")).toEqual([]);
+    getPromotionLists.mockResolvedValue({
+      ...NO_PROMOTIONS,
+      sponsoredBuilders: new Set(["b-paid"]),
+    });
+    expect(await slugs("featured")).toEqual(["kadal-sale"]);
+    // Prime: by the super admin's amounts; none set, none Prime.
+    expect(await slugs("prime")).toEqual([]);
+    vi.mocked(reads.getPrimeRules).mockResolvedValueOnce({
+      ratePerSqft: null,
+      totalPrice: 6_000_000,
+      rentPerMonth: null,
+      rentPerSqftMonth: null,
+    });
+    expect(await slugs("prime")).toEqual(["kadal-sale"]);
+    // Budget: a total price up to 60 lakh, the same amount as a home's budget label.
+    expect(await slugs("budget")).toEqual([]);
+    getProjects.mockResolvedValue({
+      status: "ok",
+      readAt: READ_AT,
+      projects: [
+        projectListItem({
+          slug: "budget-homes",
+          locality: "Velachery",
+          offerType: "sale",
+          price: 5_500_000,
+          priceType: "basic",
+          bhkOptions: [2],
+        }),
+      ],
+    });
+    getProjectExtras.mockResolvedValue(
+      new Map([["budget-homes", kind("residential", "apartment")]]),
+    );
+    expect(await slugs("budget")).toEqual(["budget-homes"]);
   });
 
   it("still answers with the homes when the projects cannot be read", async () => {
