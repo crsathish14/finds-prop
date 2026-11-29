@@ -38,6 +38,17 @@ describe("UT-compare-chat-bar: the compare bar inside the AI chat", () => {
     );
   });
 
+  it("keeps the phone's small slots and short count from lg, where the chat column is 32 rem wide", () => {
+    const store = renderHook(() => useCompare());
+    renderWithMessages(<CompareChatBar onIds={vi.fn()} />);
+    act(() => store.result.current.add(entry("k3x9a2bd")));
+    act(() => store.result.current.add(entry("m4y8b3ce")));
+    const bar = screen.getByRole("region");
+    expect(bar.querySelector("small")).toHaveClass("lg:hidden");
+    expect(screen.getByText("2 of 3 selected")).toHaveClass("lg:sr-only");
+    expect(screen.getByText("2 of 3").parentElement).toHaveClass("lg:whitespace-nowrap");
+  });
+
   it("reports at most three, and none again after Clear all", () => {
     const onIds = vi.fn();
     const store = renderHook(() => useCompare());
