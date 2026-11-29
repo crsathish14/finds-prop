@@ -36,3 +36,13 @@ Owner decision (HOMES_AND_PROJECTS_PLAN.md, approved): after the checked answer,
 - The chat gains one event and one small list under the latest answer. The screenshot baselines of the chat page may change; they are updated from CI in their own commit.
 - "Work out the EMI" and "Show similar homes" send a message that does not say which home; the assistant uses the conversation to know. If that proves too loose, the next step is to put the home's name in the sent text.
 - **Draft customer-facing wording, awaiting approval:** the eight button labels and the list label in `en.json` under `ai.replies`.
+
+## Amendment, 29 Nov 2026: a button with a blank fills the box
+
+On dev the AI's suggestions included "My budget is ₹___ per month." and "I need ___ bedrooms."; a click sent the blank as it was. The owner asked that such a button let the customer edit before sending.
+
+- A button whose words hold a blank (two or more underscores, `chat/fill-in.ts`) is **not sent**: its words go into the message box, the cursor is put there with the blank selected, and the customer types the value over it and presses Send. Words already in the box are replaced, as with the example chips.
+- A button without a blank still sends its words at once, as above. Nothing is sent without the customer pressing Send.
+- The suggestion call is told it may write `___` where the customer must give a value.
+
+Tests: `UT-ai-chat-fill-in`; the chat page test "puts a button with a blank in the box".
