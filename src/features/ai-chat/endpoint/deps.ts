@@ -5,6 +5,7 @@ import {
   AI_MESSAGE_HARD_STOP_MS,
   AI_MESSAGE_TIME_LIMIT_MS,
   AI_SUGGESTED_REPLIES_ON,
+  capacityMode,
 } from "@/config/ai";
 import { getListedCities, getSelectedCity } from "@/features/cities";
 import { getFeatureFlags } from "@/features/site";
@@ -92,10 +93,11 @@ export function createChatDeps(): ChatDeps {
       ? {
           suggestReplies: (
             provider: AiProvider,
-            asked: { customerMessage: string; answer: string; signal: AbortSignal },
+            asked: { customerMessage: string; answer: string; signal: AbortSignal; most: number },
           ) => suggestReplies({ provider, ...asked }),
         }
       : {}),
+    capacity: capacityMode(env.AI_MODEL_CAPACITY),
     recordUsage: writeUsage,
     visitorHash: requestVisitorHash,
     keepAlive,

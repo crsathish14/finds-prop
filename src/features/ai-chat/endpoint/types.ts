@@ -1,3 +1,4 @@
+import type { AiCapacityMode } from "@/config/ai";
 import type { Translate } from "@/lib/format";
 import type { AiProvider } from "@/server/ai";
 import type { SessionView } from "@/server/auth/session";
@@ -112,8 +113,14 @@ export interface ChatDeps {
       readonly customerMessage: string;
       readonly answer: string;
       readonly signal: AbortSignal;
+      readonly most: number;
     },
   ): Promise<SuggestedReplies>;
+  /**
+   * How much the chat leaves to the model (`AI_MODEL_CAPACITY`, owner, 29 Nov 2026), read once at boot. Absent means
+   * `weak`: every code rule as before.
+   */
+  readonly capacity?: AiCapacityMode;
   /** The usage step. A failure here is logged and never changes what the customer gets. */
   recordUsage(record: ChatUsageRecord): Promise<void>;
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */

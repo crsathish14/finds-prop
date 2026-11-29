@@ -13,8 +13,7 @@ import { readChatState } from "../state/chat-state";
 import { createTurnMemory, type TurnMemory } from "../state/memory";
 import { chatIdOf, noMatchOf, topicOf } from "./measures";
 import { INPUT_MESSAGE_KEYS, type InputCheckResult } from "../guards/input";
-import { buildSystemPrompt } from "../prompts/system-prompt";
-import { SYSTEM_PROMPT_VERSION } from "../prompts/version";
+import { buildSystemPrompt, promptVersionFor } from "../prompts/system-prompt";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import { encodeChatEvent, type ChatOutcome, type ChatStreamEvent } from "./events";
 import { prepareConversation } from "./history";
@@ -26,7 +25,7 @@ import {
   serverErrorResponse,
 } from "./responses";
 import { canShowMore, showMoreEvents, type ShowMoreState } from "./show-more";
-import { NO_SUGGESTIONS } from "./suggestions";
+import { NO_SUGGESTIONS, suggestionsMax } from "./suggestions";
 import { runTurn, FALLBACK_HREF, type TurnSummary } from "./turn";
 import type { ChatDeps, ChatUsageRecord } from "./types";
 
@@ -69,7 +68,8 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       userId: session?.userId ?? null,
       // The two are never mixed (ADR-128 section 7.1): a signed-in caller has a user id and no visitor hash.
       visitorHash: session === null ? visitor : null,
-      promptVersion: SYSTEM_PROMPT_VERSION,
+      // The capacity rides on the prompt version (`2026-11-29.4-moderate`), so the admin can compare them.
+      promptVersion: promptVersionFor(deps.capacity),
       outcome,
       limitedBy: null,
       inputTags: [],
@@ -174,6 +174,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       ...(pageContext === null ? {} : { pageContext }),
       ...(city === null ? {} : { city }),
       requirements: state,
+      ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
     });
     const memory = createTurnMemory(state);
     const conversation = [...history, { role: "user" as const, text: latest.text }];
@@ -399,11 +400,15 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       customerMessage: latest.text,
       signedIn: input.session !== null,
       memory: input.memory,
+      ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
       ...(deps.suggestReplies === undefined
         ? {}
         : {
             suggest: (asked: { customerMessage: string; answer: string; signal: AbortSignal }) =>
-              deps.suggestReplies?.(input.provider, asked) ?? Promise.resolve(NO_SUGGESTIONS),
+              deps.suggestReplies?.(input.provider, {
+                ...asked,
+                most: suggestionsMax(deps.capacity),
+              }) ?? Promise.resolve(NO_SUGGESTIONS),
           }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
       signal,
