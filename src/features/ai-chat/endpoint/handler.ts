@@ -26,6 +26,7 @@ import {
   serverErrorResponse,
 } from "./responses";
 import { canShowMore, showMoreEvents, type ShowMoreState } from "./show-more";
+import { NO_SUGGESTIONS } from "./suggestions";
 import { runTurn, FALLBACK_HREF, type TurnSummary } from "./turn";
 import type { ChatDeps, ChatUsageRecord } from "./types";
 
@@ -398,6 +399,12 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       customerMessage: latest.text,
       signedIn: input.session !== null,
       memory: input.memory,
+      ...(deps.suggestReplies === undefined
+        ? {}
+        : {
+            suggest: (asked: { customerMessage: string; answer: string; signal: AbortSignal }) =>
+              deps.suggestReplies?.(input.provider, asked) ?? Promise.resolve(NO_SUGGESTIONS),
+          }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
       signal,
       timeLimit,
@@ -440,9 +447,11 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       retried: agent?.retried ?? false,
       toolCallsPerRound: agent?.toolCallsPerRound ?? [],
       toolsRan: agent?.toolsRan ?? [],
-      inputTokens: agent?.usage.inputTokens ?? 0,
-      outputTokens: agent?.usage.outputTokens ?? 0,
-      cachedInputTokens: agent?.usage.cachedInputTokens ?? 0,
+      // The suggestion call's tokens count with the agent's: one row per message.
+      inputTokens: (agent?.usage.inputTokens ?? 0) + (summary?.extraUsage?.inputTokens ?? 0),
+      outputTokens: (agent?.usage.outputTokens ?? 0) + (summary?.extraUsage?.outputTokens ?? 0),
+      cachedInputTokens:
+        (agent?.usage.cachedInputTokens ?? 0) + (summary?.extraUsage?.cachedInputTokens ?? 0),
       webSearches: agent?.usage.webSearches ?? 0,
       agentLimit: agent?.limit ?? null,
       fallbackReason: agent?.fallbackReason ?? null,

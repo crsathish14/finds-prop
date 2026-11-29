@@ -11,6 +11,7 @@ import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import type { AnyAiChatTool } from "../tools/types";
 import type { ChatOutcome } from "./events";
+import type { SuggestedReplies } from "./suggestions";
 
 /**
  * One row of usage for one customer message (ADR-128 section 8): facts about the call and never what was said.
@@ -100,6 +101,19 @@ export interface ChatDeps {
    * context is ignored. A read that throws gives no context, never an error.
    */
   readonly contextReads?: ContextReads;
+  /**
+   * The AI's suggested reply buttons (owner, 29 Nov 2026), asked of the same provider after the checked answer. Present
+   * only while `AI_SUGGESTED_REPLIES_ON` is true in the real deps; absent in tests, which then see the fixed buttons.
+   * Must not throw.
+   */
+  suggestReplies?(
+    provider: AiProvider,
+    asked: {
+      readonly customerMessage: string;
+      readonly answer: string;
+      readonly signal: AbortSignal;
+    },
+  ): Promise<SuggestedReplies>;
   /** The usage step. A failure here is logged and never changes what the customer gets. */
   recordUsage(record: ChatUsageRecord): Promise<void>;
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */

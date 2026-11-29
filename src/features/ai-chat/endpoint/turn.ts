@@ -1,6 +1,6 @@
 import "server-only";
 import type { Translate } from "@/lib/format";
-import type { AiMessage, AiProvider } from "@/server/ai";
+import type { AiMessage, AiProvider, AiUsage } from "@/server/ai";
 import { logger } from "@/server/logger";
 import { runAgent } from "../agent";
 import type { AgentDone } from "../agent-types";
@@ -20,7 +20,8 @@ import { signChatState } from "../state/chat-state";
 import type { TurnMemory } from "../state/memory";
 import { offerKey, offeredByReplies } from "../state/offers";
 import { seeAllLink } from "../state/see-all";
-import { pickReplies } from "./replies";
+import { pickReplies, withSuggestions } from "./replies";
+import { checkSuggestions, type SuggestedReplies } from "./suggestions";
 import type { AnyAiChatTool, CardReference } from "../tools/types";
 import type { ChatOutcome, ChatStreamEvent } from "./events";
 
@@ -66,6 +67,15 @@ export interface TurnInput {
   readonly memory?: TurnMemory;
   /** The city the customer chose in the site's header; the searches with no city of their own look there. */
   readonly chosenCity?: string;
+  /**
+   * The AI's suggested reply buttons (owner, 29 Nov 2026), asked for after the checked answer; left out, only the fixed
+   * buttons show. It never throws.
+   */
+  readonly suggest?: (input: {
+    readonly customerMessage: string;
+    readonly answer: string;
+    readonly signal: AbortSignal;
+  }) => Promise<SuggestedReplies>;
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -73,6 +83,8 @@ export interface TurnSummary {
   readonly outcome: Exclude<ChatOutcome, "rate_limited">;
   readonly agent: AgentDone | null;
   readonly output: OutputSummary | null;
+  /** The tokens of the suggestion call, counted in the message's usage row with the agent's. */
+  readonly extraUsage?: AiUsage | null;
 }
 
 function fallbackReplace(translate: Translate): ChatStreamEvent {
@@ -193,6 +205,8 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   const linkAsked = askedForLink(input.customerMessage);
   let output: OutputSummary | null = null;
   let blocked = false;
+  // The answer's words as the customer read them, for the suggestion call only (never stored or logged).
+  const answerParts: string[] = [];
   try {
     const guard = createOutputGuard({
       toolResults: agent.toolResults,
@@ -232,6 +246,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       ) {
         continue;
       }
+      if (event.type === "text") answerParts.push(event.text);
       yield toStreamEvent(event, translate);
       if (event.type === "replace") {
         blocked = true;
@@ -263,10 +278,33 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // The reply buttons come last, only after an answer that was let through, and never beside a confirm card. They
   // follow what the chat remembers (ADR-206): the areas that narrow a big result, an offer once per record.
   const current = memory?.searched() === true ? memory.current() : null;
-  const replies = pickReplies(agent, translate, {
+  const fixed = pickReplies(agent, translate, {
     ...(memory === undefined ? {} : { areas: memory.narrowAreas() }),
     ...(memory === undefined ? {} : { offered: (key: string) => memory.wasOffered(key) }),
   });
+  // The AI's suggestions only after a full answer, never beside a confirm card or a limit notice. If they fail, the
+  // fixed buttons show as before.
+  const answer = answerParts.join("").trim();
+  const suggested =
+    input.suggest !== undefined &&
+    agent.outcome === "answered" &&
+    agent.offers.length === 0 &&
+    !agent.truncated &&
+    answer !== ""
+      ? await input.suggest({
+          customerMessage: input.customerMessage,
+          answer,
+          signal: input.signal,
+        })
+      : null;
+  const suggestions =
+    suggested === null
+      ? []
+      : checkSuggestions(suggested.texts, {
+          sources: [input.customerMessage, answer],
+          taken: fixed.map((reply) => reply.text),
+        });
+  const replies = withSuggestions(fixed, suggestions);
   if (replies.length > 0) yield { type: "replies", items: replies };
   const cards = agent.references.filter(
     (reference): reference is CardReference =>
@@ -285,5 +323,5 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // The state for the next message, only after an answer that was let through.
   const token = memory === undefined ? null : signChatState(memory.next());
   if (token !== null) yield { type: "state", token };
-  return { outcome: agent.outcome, agent, output };
+  return { outcome: agent.outcome, agent, output, extraUsage: suggested?.usage ?? null };
 }

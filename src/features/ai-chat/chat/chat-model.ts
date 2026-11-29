@@ -6,6 +6,7 @@ import {
   AI_MAX_SOURCES_PER_ANSWER,
   AI_MAX_HISTORY_ANSWER_CHARACTERS,
   AI_MAX_HISTORY_MESSAGES,
+  AI_REPLY_BUTTONS_MAX,
   MAX_INPUT_CHARACTERS,
 } from "@/config/ai";
 import { confirmCardSchema } from "../confirm/confirm-card";
@@ -65,7 +66,7 @@ const assistantEntrySchema = z.object({
   /** The reply buttons the server offered under this answer (ADR-175): fixed wording, shown under the latest answer only. */
   replies: z
     .array(z.object({ key: z.string().max(40), text: z.string().max(80) }))
-    .max(3)
+    .max(AI_REPLY_BUTTONS_MAX)
     .optional(),
   /**
    * Set on the answer to Show more: the id of the answer whose cards it continues, so the cards page shows it as the
