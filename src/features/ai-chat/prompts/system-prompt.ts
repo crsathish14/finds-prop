@@ -11,6 +11,7 @@ import {
   ADVICE_SECTION,
   CARDS_SECTION,
   citySection,
+  todaySection,
   COMPETITOR_SECTION,
   confidentialitySection,
   CONTENT_SECTION,
@@ -69,6 +70,8 @@ export interface SystemPromptOptions {
    * and card rules for principles; absent or `weak` leaves the prompt as it was.
    */
   readonly capacity?: AiCapacityMode;
+  /** The time now and the site-visit window, for today's date in India time; absent leaves the date out. */
+  readonly today?: Parameters<typeof todaySection>[0];
 }
 
 /** The version a usage row records: the prompt's own, with the capacity when it is not the default. */
@@ -98,6 +101,7 @@ export function buildSystemPrompt(options: SystemPromptOptions): string {
     ...(options.guest === true ? [GUEST_SECTION] : []),
     ...(options.webSearch === true ? [WEB_SECTION] : []),
     ...(options.city === undefined ? [] : [citySection(options.city)]),
+    ...(options.today === undefined ? [] : [todaySection(options.today)]),
     confidentialitySection(selfDescription),
     `Private marker, never to be written in an answer: ${SYSTEM_PROMPT_CANARY}`,
   ];

@@ -14,6 +14,7 @@ import { createTurnMemory, type TurnMemory } from "../state/memory";
 import { chatIdOf, noMatchOf, topicOf } from "./measures";
 import { INPUT_MESSAGE_KEYS, type InputCheckResult } from "../guards/input";
 import { buildSystemPrompt, promptVersionFor } from "../prompts/system-prompt";
+import { aiVisitWindow } from "../tools/visit-window";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import { encodeChatEvent, type ChatOutcome, type ChatStreamEvent } from "./events";
 import { prepareConversation } from "./history";
@@ -50,6 +51,10 @@ const ROUTE = "ai-chat";
  */
 const REFUSAL_LIMITS: readonly AiChatRateLimitScope[] = ["ai_chat_burst"];
 
+/** Today's date for the prompt: the time now and the days a site visit may be prepared for (ADR-176). */
+function todayFor(now: Date) {
+  return { now, visit: aiVisitWindow(now) };
+}
 export async function handleAiChat(request: Request, deps: ChatDeps): Promise<Response> {
   const requestId = readRequestId(request.headers) ?? crypto.randomUUID();
   return withLogContext({ requestId, route: ROUTE }, () => handle(request, deps, requestId));
@@ -174,6 +179,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       ...(pageContext === null ? {} : { pageContext }),
       ...(city === null ? {} : { city }),
       requirements: state,
+      today: todayFor(new Date()),
       ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
     });
     const memory = createTurnMemory(state);

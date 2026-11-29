@@ -816,12 +816,25 @@ describe("UT-ai-endpoint: the rules for places in the prompt (ADR-142)", () => {
     expect(off.provider.calls[0]?.system).not.toContain("Homes near a place");
 
     const on = createHarness({ script: [textTurn("Here you go.")] });
-    await readEvents(
-      await handleAiChat(chatRequest(say(message)), { ...on.deps, placeSearch: true }),
-    );
+    // A fixed date, so the prompt's "Today" lines are known.
+    const now = new Date("2026-11-29T06:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    try {
+      await readEvents(
+        await handleAiChat(chatRequest(say(message)), { ...on.deps, placeSearch: true }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
     expect(on.provider.calls[0]?.system).toContain("Homes near a place");
     expect(on.provider.calls[0]?.system).toBe(
-      buildSystemPrompt({ translate: words, placeSearch: true, guest: true }),
+      buildSystemPrompt({
+        translate: words,
+        placeSearch: true,
+        guest: true,
+        today: { now, visit: { min: "2026-11-29", max: "2026-12-29" } },
+      }),
     );
   });
 });
