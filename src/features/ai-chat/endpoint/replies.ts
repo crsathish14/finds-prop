@@ -66,7 +66,7 @@ const DETAIL_TOOLS = ["get_property", "get_project"] as const;
  *
  * An enquiry or a site visit is offered only after the customer looked at one home or one project in detail (ADR-204):
  * a list of search results gets ways to keep looking (the areas that narrow a big result, compare, similar homes, an
- * EMI sum), never an enquiry.
+ * EMI sum for a home for sale), never an enquiry.
  */
 export function pickReplies(
   agent: AgentDone,
@@ -76,17 +76,24 @@ export function pickReplies(
   if (agent.outcome !== "answered" || agent.offers.length > 0) return [];
   if (NO_REPLY_TOOLS.some((name) => agent.toolsRan.includes(name))) return [];
   const homes = new Set<string>();
+  const rented = new Set<string>();
   const projects = new Set<string>();
   for (const reference of agent.references) {
-    if (reference.kind === "home") homes.add(reference.homeId);
-    else if (reference.kind === "project") projects.add(reference.slug);
+    if (reference.kind === "home") {
+      homes.add(reference.homeId);
+      if (reference.forRent === true) rented.add(reference.homeId);
+    } else if (reference.kind === "project") projects.add(reference.slug);
   }
   const detail = DETAIL_TOOLS.some((name) => agent.toolsRan.includes(name));
   const offered = (key: string) => memory.offered?.(key) ?? false;
   const areas = areaReplies(memory.areas);
   if (projects.size === 0 && homes.size === 1) {
-    const keepLooking = [replyItem("workOutEmi", translate), replyItem("similarHomes", translate)];
     const [homeId] = homes;
+    // A loan is for buying: a home for rent gets no EMI button.
+    const keepLooking = [
+      ...(rented.has(homeId ?? "") ? [] : [replyItem("workOutEmi", translate)]),
+      replyItem("similarHomes", translate),
+    ];
     return detail && !offered(`home:${homeId}`)
       ? [replyItem("enquireHome", translate), ...keepLooking]
       : keepLooking;

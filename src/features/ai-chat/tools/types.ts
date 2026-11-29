@@ -126,6 +126,8 @@ export type CardReference =
       /** The public id of the home (`short_id`), the same value the tool result shows as `homeId`. */
       readonly homeId: string;
       readonly slug: string;
+      /** Set when the home is for rent: a rented home gets no EMI button (a loan is for buying). */
+      readonly forRent?: true;
     }
   | {
       readonly kind: "project";

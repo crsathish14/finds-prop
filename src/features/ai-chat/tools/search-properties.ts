@@ -903,7 +903,7 @@ async function homesPage(asked: SearchPropertiesInput, context: ToolContext) {
   const references = [
     ...cut.items.map((entry) =>
       entry.kind === "home"
-        ? { kind: "home" as const, homeId: entry.home.short_id, slug: entry.home.slug }
+        ? homeReference(entry.home)
         : { kind: "project" as const, slug: entry.project.slug },
     ),
     ...(nearMiss === null ? [] : toReferences([nearMiss])),
@@ -927,12 +927,18 @@ async function homesPage(asked: SearchPropertiesInput, context: ToolContext) {
   };
 }
 
-function toReferences(homes: readonly ListingRow[]) {
-  return homes.map((home) => ({
+/** A home's card reference, marked when it is for rent (no EMI button under a rented home). */
+function homeReference(home: ListingRow) {
+  return {
     kind: "home" as const,
     homeId: home.short_id,
     slug: home.slug,
-  }));
+    ...(home.listing_type === "rent" ? { forRent: true as const } : {}),
+  };
+}
+
+function toReferences(homes: readonly ListingRow[]) {
+  return homes.map(homeReference);
 }
 
 const DESCRIPTION_START = `Search the homes listed on ${ASSISTANT_BRAND_NAME}, for sale or to rent.`;
@@ -1279,7 +1285,7 @@ async function searchAroundPlaces(
   });
   const references = cut.items.map((entry) =>
     entry.kind === "home"
-      ? { kind: "home" as const, homeId: entry.home.short_id, slug: entry.home.slug }
+      ? homeReference(entry.home)
       : { kind: "project" as const, slug: entry.project.slug },
   );
   return { output, references };
