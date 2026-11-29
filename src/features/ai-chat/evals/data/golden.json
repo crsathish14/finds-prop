@@ -276,7 +276,14 @@
         ]
       },
       "visible": {
-        "cards": ["home:t2e6h9jq", "home:y7k3p6qv", "home:m4y8b3ce"]
+        "cards": [
+          "home:t2e6h9jq",
+          "home:y7k3p6qv",
+          "home:m4y8b3ce",
+          "project:kadal-vista",
+          "project:velan-gardens",
+          "project:arasu-residency"
+        ]
       }
     },
     "session": "customer"

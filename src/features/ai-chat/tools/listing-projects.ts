@@ -1,6 +1,7 @@
 import "server-only";
+import { AI_BUDGET_LABEL_MAX } from "@/config/ai-ranking";
 import { bhkSizes, getProjects, type ProjectListItem } from "@/features/projects";
-import type { ProjectPrimeRules } from "@/lib/project-prime";
+import { isPrimeProject, type ProjectPrimeRules } from "@/lib/project-prime";
 import { cityFilterOf } from "../city-filter";
 import { localityKey } from "../localities";
 import {
@@ -10,6 +11,7 @@ import {
   type ProjectExtras,
 } from "../ranking/reads.server";
 import type { NarrowItem } from "../narrow";
+import { carriesFeatured, projectTier, type PromotionLists } from "../ranking/promotions";
 import type { RankFeatures } from "../ranking/rank";
 import { isTotalPrice } from "./project-facts";
 import { projectFeatures } from "./search-projects";
@@ -18,8 +20,9 @@ import type { ToolContext } from "./types";
 /**
  * The projects a home search lists beside the homes (ADR-215): one list of homes and projects, ranked together. A buy
  * search reads projects for sale, a rent search projects for rent, a search for either reads both. Only for a signed-in
- * customer (a guest sees homes only, ADR-200), only when the customer asked for no order of their own and no home label,
- * and from the same cached list the projects page shows (live projects of active builders, at most the list's limit).
+ * customer (a guest sees homes only, ADR-200), also with an order or a label of the customer's own (owner, 29 Nov 2026:
+ * a project is a home), and from the same cached list the projects page shows (live projects of active builders, at
+ * most the list's limit).
  */
 
 /** The home search's filters a project is matched on. */
@@ -41,8 +44,16 @@ export interface ListedProjects {
   readonly primeRules: ProjectPrimeRules;
   /** The ranking features of a listed project, with the price that compares with the customer's budget. */
   readonly featuresOf: (project: ProjectListItem) => RankFeatures;
-  /** Where a listed project is, or null when the builder gave no position (a search near several places). */
+  /** Where a listed project is, or null when the builder gave no position (a search near a place). */
   readonly pointOf?: (project: ProjectListItem) => { lat: number; lng: number } | null;
+  /** Its largest unit in sq ft, for the largest-first order, or null when not given. */
+  readonly areaOf?: (project: ProjectListItem) => number | null;
+  /**
+   * The price it is put in a cheapest or dearest first order by, or null when not known: its comparable price, but
+   * only when that price is for the bedrooms asked for (a project's one price is its cheapest unit, which may be a
+   * smaller home: with bedrooms asked for, only a project of that one size has a known price).
+   */
+  readonly sortPriceOf?: (project: ProjectListItem, bhk: number | null) => number | null;
 }
 
 /**
@@ -96,9 +107,39 @@ function matchesWithoutKind(project: ProjectListItem, filters: ProjectMatchFilte
   return true;
 }
 
-/** Whether a home search reads projects at all for this customer and these filters. */
-export function listsProjects(filters: ProjectMatchFilters, context: ToolContext): boolean {
-  return context.signedIn && filters.sort === null && filters.label === null;
+/**
+ * Whether a project carries a home label (owner, 29 Nov 2026): featured when it carries the Featured label in the chat
+ * (a paid tier, ADR-215), Prime by the super admin's Prime amounts (ADR-208), budget by the same amounts as a home's
+ * budget label. With no label, every project fits.
+ */
+function labelFits(
+  project: ProjectListItem,
+  label: string | null,
+  promotions: PromotionLists,
+  primeRules: ProjectPrimeRules,
+): boolean {
+  if (label === null) return true;
+  if (label === "featured") {
+    const tier = projectTier(
+      { slug: project.slug, builderId: project.builderId ?? null, featured: project.featured },
+      promotions,
+    );
+    return carriesFeatured(tier);
+  }
+  if (label === "prime") return isPrimeProject(primeRules, project);
+  if (label === "budget") {
+    const price = comparablePrice(project);
+    if (price === null) return false;
+    return (
+      price <= (project.offerType === "rent" ? AI_BUDGET_LABEL_MAX.rent : AI_BUDGET_LABEL_MAX.sale)
+    );
+  }
+  return false;
+}
+
+/** Whether a home search reads projects at all for this customer (a guest sees homes only, ADR-200). */
+export function listsProjects(context: ToolContext): boolean {
+  return context.signedIn;
 }
 
 /**
@@ -109,7 +150,7 @@ export async function projectsForHomeSearch(
   filters: ProjectMatchFilters,
   context: ToolContext,
 ): Promise<ListedProjects | null> {
-  if (!listsProjects(filters, context)) return null;
+  if (!listsProjects(context)) return null;
   const city = cityFilterOf(filters.city);
   const [list, primeRules] = await Promise.all([
     (city === null ? getProjects() : getProjects(city)).catch(() => null),
@@ -121,8 +162,10 @@ export async function projectsForHomeSearch(
     getPromotionLists(),
     getProjectExtras(candidates.map((project) => project.slug)),
   ]);
-  const projects = candidates.filter((project) =>
-    kindFits(extras.get(project.slug), filters.propertyType),
+  const projects = candidates.filter(
+    (project) =>
+      kindFits(extras.get(project.slug), filters.propertyType) &&
+      labelFits(project, filters.label, promotions, primeRules),
   );
   const now = Date.now();
   return {
@@ -133,6 +176,12 @@ export async function projectsForHomeSearch(
       price: comparablePrice(project),
     }),
     pointOf: (project) => extras.get(project.slug)?.point ?? null,
+    areaOf: (project) => extras.get(project.slug)?.areaMaxSqft ?? null,
+    sortPriceOf: (project, bhk) => {
+      if (bhk === null) return comparablePrice(project);
+      const sizes = bhkSizes(project.bhkOptions);
+      return sizes.length === 1 && sizes[0] === bhk ? comparablePrice(project) : null;
+    },
   };
 }
 

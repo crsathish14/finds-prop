@@ -306,6 +306,98 @@ describe("UT-ai-tool-search-place: a place that is found", () => {
   });
 });
 
+describe("UT-ai-tool-search-place: projects near one place (owner, 29 Nov 2026: a project is a home)", () => {
+  /** A project this many km north of the place (one degree of latitude is about 111.2 km). */
+  const projectAt = (slug: string, km: number | null) => ({
+    slug,
+    point: km === null ? null : { lat: POINT.lat + km / 111.2, lng: POINT.lng },
+  });
+  const PROJECTS = [projectAt("p-near", 2), projectAt("p-far", 10), projectAt("p-nowhere", null)];
+  const listed = {
+    projects: PROJECTS.map(({ slug }) => ({ slug })),
+    primeRules: {},
+    featuresOf: (project: { slug: string }) => ({
+      id: project.slug,
+      price: null,
+      areaSqft: null,
+      ageDays: null,
+      distanceKm: null,
+      // A paid project comes first among the matches, so it is on the first page.
+      tier: project.slug === "p-near" ? "sponsored" : "none",
+      locality: null,
+      amenities: null,
+      furnishing: null,
+      completeness: 1,
+    }),
+    pointOf: (project: { slug: string }) =>
+      PROJECTS.find(({ slug }) => slug === project.slug)?.point ?? null,
+  };
+
+  beforeEach(async () => {
+    const listing = await import("../listing-projects");
+    vi.mocked(listing.projectsForHomeSearch).mockResolvedValueOnce(listed as never);
+    const summaries = await import("../search-projects");
+    vi.mocked(summaries.toProjectSummary).mockImplementation(
+      (project: { slug: string }) =>
+        ({
+          slug: project.slug,
+          status: null,
+          bhkOptions: [2],
+          priceRupees: null,
+          priceText: null,
+          priceType: null,
+          offerType: null,
+          prime: false,
+          matchReasons: [],
+          missedPreferences: [],
+          lowestPriceOfMatches: false,
+          seenBefore: false,
+          untrustedText: { name: project.slug, developerName: "A builder", locality: "KK Nagar" },
+        }) as never,
+    );
+  });
+
+  it("lists the projects inside the distance with the homes, counts them, and says how far each is", async () => {
+    const outcome = await search({ ...NOTHING, place: "KK Nagar", locality: "Ashok Nagar" });
+    const result = outcome.status === "ok" ? (outcome.output as Record<string, unknown>) : {};
+    const listing = await import("../listing-projects");
+    // The place replaces the locality and the city, for the projects as for the homes.
+    expect(vi.mocked(listing.projectsForHomeSearch).mock.calls[0]?.[0]).toMatchObject({
+      locality: null,
+      city: null,
+    });
+    expect(result["order"]).toContain("project:p-near");
+    expect(result["order"]).not.toContain("project:p-far");
+    expect(result["order"]).not.toContain("project:p-nowhere");
+    expect(result["total"]).toBe(7);
+    expect(result["near"]).toEqual([
+      { key: "project:p-near", distanceKm: 2, untrustedText: { place: "KK Nagar" } },
+    ]);
+    expect(outcome.status === "ok" ? outcome.references : []).toContainEqual({
+      kind: "project",
+      slug: "p-near",
+    });
+  });
+
+  it("adds the projects of the wider circle when the circle holds only a few, nearest first after the inside ones", async () => {
+    getSearchResults
+      .mockResolvedValueOnce(found(homesAt([1.2, 3.6])))
+      .mockResolvedValueOnce(found([...homesAt([1.2, 3.6]), ...homesAt([7.4, 11.9], "b")], 4));
+    const result = output(await search({ ...NOTHING, place: "KK Nagar" })) as unknown as {
+      order: string[];
+      total: number;
+    };
+    expect(result.order.slice(3)).toEqual(["home:b0000000", "project:p-far", "home:b0000001"]);
+    expect(result.order.slice(0, 3).sort()).toEqual([
+      "home:a0000000",
+      "home:a0000001",
+      "project:p-near",
+    ]);
+    // Only the ones inside the distance count.
+    expect(result.total).toBe(3);
+  });
+});
+
 describe("UT-ai-tool-search-place: a place that is not found", () => {
   it.each([
     ["ambiguous", "ask the customer one short question"],
