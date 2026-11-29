@@ -1,12 +1,16 @@
 import "server-only";
 import { createTranslator } from "next-intl";
 import { after } from "next/server";
-import { AI_MESSAGE_HARD_STOP_MS, AI_MESSAGE_TIME_LIMIT_MS } from "@/config/ai";
+import {
+  AI_MESSAGE_HARD_STOP_MS,
+  AI_MESSAGE_TIME_LIMIT_MS,
+  AI_SUGGESTED_REPLIES_ON,
+} from "@/config/ai";
 import { getListedCities, getSelectedCity } from "@/features/cities";
 import { getFeatureFlags } from "@/features/site";
 import messages from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
-import { chooseAiProvider, chooseWebSearch } from "@/server/ai";
+import { chooseAiProvider, chooseWebSearch, type AiProvider } from "@/server/ai";
 import { writeAiUsage } from "@/server/audit/ai-usage";
 import { SERVER_WEB_ANSWER_STORE } from "@/server/audit/web-answers";
 import { getSessionView } from "@/server/auth/get-session-view";
@@ -15,6 +19,7 @@ import { logger } from "@/server/logger";
 import { reportError } from "@/server/observability";
 import { enforceAiChatRateLimits, requestVisitorHash } from "@/server/rate-limit/rate-limit";
 import { realContextReads } from "../context/reads";
+import { suggestReplies } from "./suggestions";
 import { buildConfirmCard, realConfirmCardDeps } from "../confirm/build-card";
 import { getHomePoint, getProjectPoint } from "../listing-points";
 import { createRealPlaceLookup, lookUpNearby } from "../real-place-lookup";
@@ -83,6 +88,14 @@ export function createChatDeps(): ChatDeps {
     confirmCard: (offer, session) =>
       buildConfirmCard(offer, session, realConfirmCardDeps(translate)),
     contextReads: realContextReads,
+    ...(AI_SUGGESTED_REPLIES_ON
+      ? {
+          suggestReplies: (
+            provider: AiProvider,
+            asked: { customerMessage: string; answer: string; signal: AbortSignal },
+          ) => suggestReplies({ provider, ...asked }),
+        }
+      : {}),
     recordUsage: writeUsage,
     visitorHash: requestVisitorHash,
     keepAlive,

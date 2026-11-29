@@ -9,6 +9,10 @@
 
 After any answer the chat showed nothing to click. The example chips appear only on the empty screen. The owner wants the assistant to lead the customer to the next step (an enquiry, an EMI sum, similar homes) with one tap.
 
+## Amended 29 Nov 2026: buttons written by the AI
+
+Owner decision (HOMES_AND_PROJECTS_PLAN.md, approved): after the checked answer, one small extra call asks the model for up to three next messages, through one tool it must call (`suggest_replies`, `tool_choice: "required"`), so the answer has a fixed shape rather than markers in the text. Code checks each one (`endpoint/suggestions.ts`): at most 60 characters; nothing saying it is sent, booked, confirmed or done; no link, email or phone; no number or capitalised name that is not in the customer's message or the answer; no best, cheapest or largest claim; no repeat. At most four buttons show: one fixed button (the enquiry about the record opened, else the first area, else compare) and the suggestions. When the switch `AI_SUGGESTED_REPLIES_ON` is off, or the call fails or takes longer than 6 seconds, the fixed buttons show as before. The call's tokens count in the message's usage row. Suggestions are never stored; a click only sends the words as the customer's message.
+
 ## Decision
 
 - **The server picks the buttons; the model does not write them.** This model does not reliably write markers (that is why cards became automatic), so a design that needs it to write buttons would show them half the time. `endpoint/replies.ts` (`pickReplies`) reads what the turn returned (the records the tools named, the tools that ran, whether a proposal was made) and picks fixed, translated wording from `en.json` (`ai.replies.*`).

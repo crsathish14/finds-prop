@@ -36,6 +36,7 @@ import { Text } from "@/components/ui/text";
 import {
   AI_MAX_CARDS_PER_ANSWER,
   AI_MAX_SOURCES_PER_ANSWER,
+  AI_REPLY_BUTTONS_MAX,
   AI_TRIAL_MESSAGES,
   MAX_INPUT_CHARACTERS,
 } from "@/config/ai";
@@ -665,7 +666,7 @@ export function ChatIsland({
           } else if (event.type === "state") {
             chatState.current = event.token;
           } else if (event.type === "replies") {
-            answer.replies = event.items.slice(0, 3);
+            answer.replies = event.items.slice(0, AI_REPLY_BUTTONS_MAX);
           } else if (event.type === "confirm") {
             answer.confirm = event.card;
           } else if (event.type === "notice") {

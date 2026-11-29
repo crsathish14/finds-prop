@@ -134,7 +134,7 @@ export function buildOpenAiRequest(
   return {
     ...request,
     tools: toolsForOpenAi(call.tools),
-    tool_choice: "auto",
+    tool_choice: call.toolChoice ?? "auto",
     parallel_tool_calls: false,
   };
 }

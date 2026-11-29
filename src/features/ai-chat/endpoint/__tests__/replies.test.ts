@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import en from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
 import type { AgentDone } from "../../agent-types";
-import { AREA_REPLY_KEY, pickReplies, REPLY_MESSAGE_KEYS } from "../replies";
+import {
+  AREA_REPLY_KEY,
+  pickReplies,
+  REPLY_MESSAGE_KEYS,
+  SUGGESTED_REPLY_KEY,
+  withSuggestions,
+} from "../replies";
 
 /** UT-ai-replies (ADR-175): which reply buttons the server offers under an answer, and that none is ever model-written. */
 
@@ -166,5 +172,44 @@ describe("UT-ai-replies: what the chat remembers (ADR-206)", () => {
     expect(
       withMemory(done({ references: [PROJECT], toolsRan: ["get_project"] }), { offered }),
     ).toEqual([]);
+  });
+});
+
+describe("UT-ai-replies: with the AI's suggestions (owner, 29 Nov 2026: one fixed and up to three from the AI)", () => {
+  const fixed = (keys: readonly string[]) => keys.map((key) => ({ key, text: key }));
+
+  it("keeps the fixed buttons as before when the AI suggested none", () => {
+    const buttons = fixed(["enquireHome", "workOutEmi", "similarHomes"]);
+    expect(withSuggestions(buttons, [])).toEqual(buttons);
+  });
+
+  it("keeps one fixed button, the enquiry first, then the first area, then compare, and the suggestions after it", () => {
+    const keysOf = (keys: readonly string[]) =>
+      withSuggestions(fixed(keys), ["One", "Two", "Three"]).map((reply) => reply.key);
+    expect(keysOf(["enquireHome", "workOutEmi", "similarHomes"])).toEqual([
+      "enquireHome",
+      SUGGESTED_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+    ]);
+    expect(keysOf([AREA_REPLY_KEY, AREA_REPLY_KEY])).toEqual([
+      AREA_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+    ]);
+    expect(keysOf(["compareHomes"])[0]).toBe("compareHomes");
+    // EMI and similar homes are left to the suggestions.
+    expect(keysOf(["workOutEmi", "similarHomes"])).toEqual([
+      SUGGESTED_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+      SUGGESTED_REPLY_KEY,
+    ]);
+  });
+
+  it("never shows more than four buttons", () => {
+    expect(
+      withSuggestions(fixed(["enquireProject", "siteVisit"]), ["One", "Two", "Three", "Four"]),
+    ).toHaveLength(4);
   });
 });

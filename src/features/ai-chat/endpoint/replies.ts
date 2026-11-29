@@ -1,3 +1,4 @@
+import { AI_REPLY_BUTTONS_MAX } from "@/config/ai";
 import type { Translate } from "@/lib/format";
 import type { AgentDone } from "../agent-types";
 
@@ -37,6 +38,9 @@ export function replyItem(key: keyof typeof REPLY_MESSAGE_KEYS, translate: Trans
 /** The name of an area button (owner, 29 Nov 2026): its words are the area's name, which a click sends. */
 export const AREA_REPLY_KEY = "narrowArea";
 
+/** The name of a button the AI suggested (owner, 29 Nov 2026): its words are the AI's, checked by `suggestions.ts`. */
+export const SUGGESTED_REPLY_KEY = "suggested";
+
 /**
  * What the chat remembers that changes the buttons (ADR-206). `areas`: the areas a big result of this message offers
  * as buttons (`narrow.ts`), each a place name from the listings, which a click sends as the customer's answer to the
@@ -54,6 +58,33 @@ export interface ReplyMemory {
 /** The area buttons, at most three (a reply row holds three). */
 function areaReplies(areas: readonly string[] | undefined): ReplyItem[] {
   return (areas ?? []).slice(0, 3).map((name) => ({ key: AREA_REPLY_KEY, text: name }));
+}
+
+/**
+ * The one fixed button kept beside the AI's suggestions (owner, 29 Nov 2026: one fixed and up to three from the AI):
+ * the enquiry about the home or project the customer opened, else the first area of a big result, else compare; none
+ * otherwise (the EMI, similar homes and a site visit are left to the suggestions).
+ */
+const PRIMARY_KEYS = ["enquireHome", "enquireProject", AREA_REPLY_KEY, "compareHomes"] as const;
+
+/**
+ * The buttons to show: the fixed ones as picked when the AI suggested none; otherwise the one primary fixed button
+ * (if any) and the suggestions, at most `AI_REPLY_BUTTONS_MAX` in all. A suggestion's words are the AI's own, checked
+ * by `checkSuggestions`.
+ */
+export function withSuggestions(
+  fixed: readonly ReplyItem[],
+  suggestions: readonly string[],
+): ReplyItem[] {
+  if (suggestions.length === 0) return [...fixed];
+  const primary = PRIMARY_KEYS.flatMap((key) => fixed.filter((reply) => reply.key === key)).slice(
+    0,
+    1,
+  );
+  return [...primary, ...suggestions.map((text) => ({ key: SUGGESTED_REPLY_KEY, text }))].slice(
+    0,
+    AI_REPLY_BUTTONS_MAX,
+  );
 }
 
 /** The lookups of one home or one project the customer asked about: only after one of them is an enquiry offered. */

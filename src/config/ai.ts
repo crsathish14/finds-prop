@@ -75,6 +75,21 @@ export const AI_NARROW_ABOVE = 15;
 export const AI_NARROW_AREAS_MAX = 3;
 
 /**
+ * Reply buttons written by the AI (owner, 29 Nov 2026): after a checked answer, one small extra call to the model
+ * suggests up to `AI_SUGGESTED_REPLIES_MAX` next messages, each checked by code (`endpoint/suggestions.ts`). With
+ * them, at most `AI_REPLY_BUTTONS_MAX` buttons show: one fixed button and the suggestions. Switched off, or when the
+ * call fails or is slower than `AI_SUGGESTED_REPLIES_TIMEOUT_MS`, the fixed buttons show as before. The call's
+ * tokens count in the message's usage row.
+ */
+export const AI_SUGGESTED_REPLIES_ON = true;
+export const AI_SUGGESTED_REPLIES_MAX = 3;
+export const AI_REPLY_BUTTONS_MAX = 4;
+export const AI_SUGGESTED_REPLY_MAX_CHARACTERS = 60;
+export const AI_SUGGESTED_REPLIES_TIMEOUT_MS = 6000;
+/** The most tokens the suggestion call may write: three short lines in a tool call. */
+export const AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS = 200;
+
+/**
  * The requirements state of the chat (ADR-206): a token the server signs and the browser sends back with the next
  * message. How long it stays good, in seconds (a chat lives in one browser tab); the most homes and projects it
  * remembers as already shown, and the most offers; and the longest token the endpoint reads, in characters.

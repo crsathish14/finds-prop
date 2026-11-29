@@ -153,3 +153,10 @@ describe("UT-ai-endpoint-deps: what is near a listing (ADR-222)", () => {
     expect(await served()).not.toContain("nearby_places");
   });
 });
+
+describe("UT-ai-endpoint-deps: the AI's suggested reply buttons (owner, 29 Nov 2026)", () => {
+  it("are asked for in the real deps while the switch is on", async () => {
+    const { createChatDeps } = await import("../deps");
+    expect(createChatDeps().suggestReplies).toBeTypeOf("function");
+  });
+});
