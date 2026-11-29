@@ -71,6 +71,7 @@ import {
 import { readChatEvents, readChatFailure } from "./chat-stream";
 import { ChatConfirm } from "./confirm-card.client";
 import { takeHomeQuestion } from "./home-question";
+import { blankIn } from "./fill-in";
 import { afterKeyboardCloses, isTouchScreen } from "./keyboard";
 import { useSwiped } from "./swiped";
 
@@ -801,6 +802,30 @@ export function ChatIsland({
     void run(problem.text, entries.slice(0, index), problem.userId);
   }
 
+  // A reply with a blank waits here until its words are in the box, then the blank is selected (`pickReply`).
+  const [fillIn, setFillIn] = useState<{ start: number; end: number; seq: number } | null>(null);
+  useEffect(() => {
+    if (fillIn === null) return;
+    const field = document.getElementById(fieldId);
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    field.focus();
+    field.setSelectionRange(fillIn.start, fillIn.end);
+  }, [fillIn, fieldId]);
+
+  /**
+   * A reply button: complete words are sent at once; words with a blank ("My budget is ₹___ per month") go into the
+   * box with the blank selected, for the customer to fill in and send (owner, 29 Nov 2026).
+   */
+  function pickReply(reply: { key: string; text: string }) {
+    const blank = blankIn(reply.text);
+    if (blank === null || blank.end > MAX_INPUT_CHARACTERS) {
+      sendText(reply.text, true, reply.key === "showMore");
+      return;
+    }
+    setDraft(reply.text.slice(0, MAX_INPUT_CHARACTERS));
+    setFillIn((current) => ({ ...blank, seq: (current?.seq ?? 0) + 1 }));
+  }
+
   function pickExample(text: string) {
     setDraft(text.slice(0, MAX_INPUT_CHARACTERS));
     focusComposer();
@@ -1000,7 +1025,7 @@ export function ChatIsland({
                   <Chip
                     type="button"
                     className="h-auto min-h-(--size-chip) py-2 text-left whitespace-normal"
-                    onClick={() => sendText(reply.text, true, reply.key === "showMore")}
+                    onClick={() => pickReply(reply)}
                   >
                     {reply.text}
                   </Chip>

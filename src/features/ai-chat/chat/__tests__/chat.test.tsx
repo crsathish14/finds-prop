@@ -224,6 +224,27 @@ describe("the reply buttons under an answer (ADR-175)", () => {
     );
   });
 
+  it("puts a button with a blank in the box with the blank selected, and sends nothing", async () => {
+    const fillIn = "My budget is ₹___ per month.";
+    fetchMock.mockResolvedValueOnce(
+      answered("What is your budget?", [
+        { type: "replies", items: [{ key: "suggested", text: fillIn }] },
+      ]),
+    );
+    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    await ready();
+    const user = await type("I want to rent");
+    await user.click(sendButton());
+    await user.click(await screen.findByRole("button", { name: fillIn }));
+    const field = box() as HTMLTextAreaElement;
+    expect(field).toHaveValue(fillIn);
+    await waitFor(() => expect(field).toHaveFocus());
+    expect([field.selectionStart, field.selectionEnd]).toEqual([14, 17]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await user.keyboard("30,000");
+    expect(field).toHaveValue("My budget is ₹30,000 per month.");
+  });
+
   it("leaves the buttons out when the message was refused at the sign-in gate", async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ error: { state: "sign_in_required" } }), { status: 401 }),
