@@ -160,3 +160,12 @@ describe("UT-ai-tool-area-rates: who may ask", () => {
     expect(getSearchResults).not.toHaveBeenCalled();
   });
 });
+
+describe("UT-ai-tool-area-rates: when a figure is missing (owner, 29 Nov 2026)", () => {
+  it("tells the assistant to show the homes listed there instead of stopping or asking", () => {
+    const description = areaRatesTool.description.toLowerCase();
+    expect(description).toContain("do not stop there or ask which area first");
+    expect(description).toContain("show them with their own prices");
+    expect(description).toContain("never as the area's rate");
+  });
+});
