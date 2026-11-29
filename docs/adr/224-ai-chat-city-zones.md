@@ -1,6 +1,6 @@
 # ADR-224 · The AI chat searches a part of a city ("South Chennai")
 
-- Status: Accepted. Owner in chat, 29 Nov 2026 ("start now"): zones in code for Chennai now, one function to read them, a table the admin edits when more cities come. The areas of each zone are a **draft awaiting the owner's approval**.
+- Status: Accepted. Owner in chat, 29 Nov 2026 ("start now"): zones in code for Chennai now, one function to read them, a table the admin edits when more cities come. The areas of each zone were approved by the owner in chat on 29 Nov 2026.
 - Date: 2026-11-29
 - Related: ADR-204 (the city filter), ADR-205 (ranking), ADR-215 (one list of homes and projects), ADR-216 (when nothing matches)
 - Class: C1. A list in code, the chat's reads, tool descriptions, tests. No migration, no dependency, no new words for visitors.
@@ -25,7 +25,6 @@ The list moves to a table (city, zone, other names, areas) with an admin screen 
 
 - A zone search makes two to three reads instead of one (South Chennai's 20 areas fit in two keywords of 120 characters).
 - The total of a zone search is the reads' totals less the homes read that lie outside the zone; when a read was cut at its page size, homes outside the zone among the unread ones are still counted. The answer never claims an exact count beyond `total` as the search gives it.
-- The zone lists are the owner's to approve; until then they are a draft in code.
 
 ## Tests
 

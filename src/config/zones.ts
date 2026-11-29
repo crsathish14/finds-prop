@@ -7,7 +7,7 @@
  * This list lives in code for Chennai only. When more cities come, it moves to a table the admin edits; the chat reads
  * zones only through `getZones()` (`src/features/ai-chat/zones.ts`), so nothing else changes then.
  *
- * DRAFT, awaiting the owner's approval of the areas in each zone.
+ * The areas of each zone were approved by the owner on 29 Nov 2026.
  */
 
 export interface ZoneDefinition {
