@@ -3,10 +3,12 @@ import { z } from "zod";
 import { ASSISTANT_BRAND_NAME } from "@/config/ai";
 import { AI_RANKING_CANDIDATE_LIMIT } from "@/config/ai-ranking";
 import { getProjects } from "@/features/projects";
-import { DEFAULT_SORT, DEFAULT_VIEW, getSearchResults } from "@/features/search";
+import { DEFAULT_SORT, DEFAULT_VIEW } from "@/features/search";
 import { formatPerSqft, formatPrice } from "@/lib/format";
 import { cityFilterOf, CITY_MAX_CHARACTERS, withChosenCity } from "../city-filter";
 import { localityKey } from "../localities";
+import { inZone } from "../zones";
+import { readHomes, zoneOfSearch } from "./zone-search";
 import { asOfText } from "./as-of";
 import type { AiChatTool } from "./types";
 import { requireSignIn } from "./require-sign-in";
@@ -29,7 +31,9 @@ export const areaRatesInputSchema = z.object({
   locality: z
     .string()
     .refine((value) => value.trim().length > 0 && value.trim().length <= LOCALITY_MAX_CHARACTERS)
-    .describe("The area (locality) as it is listed, such as Velachery. At most 80 characters."),
+    .describe(
+      "The area (locality) as it is listed, such as Velachery, or a part of the city as the customer named it (for example South Chennai), which counts every area in it. At most 80 characters.",
+    ),
   city: z
     .string()
     .nullable()
@@ -88,8 +92,9 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
     requireSignIn(context);
     const city = cityFilterOf(withChosenCity(input, context.chosenCity).city);
     const locality = input.locality.trim();
+    const zone = await zoneOfSearch(locality, city);
     const [homes, projects] = await Promise.all([
-      getSearchResults(
+      readHomes(
         {
           sort: DEFAULT_SORT,
           show: AI_RANKING_CANDIDATE_LIMIT,
@@ -133,7 +138,9 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
                   project.priceType === "per_sqft" &&
                   project.price !== null &&
                   project.price > 0 &&
-                  localityKey(project.locality).includes(wanted),
+                  (zone === null
+                    ? localityKey(project.locality).includes(wanted)
+                    : inZone(zone, project.locality)),
               )
               .map((project) => project.price ?? 0),
           );

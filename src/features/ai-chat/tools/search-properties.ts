@@ -30,6 +30,7 @@ import {
 } from "@/features/search";
 import { cityFilterOf, CITY_MAX_CHARACTERS, withChosenCity } from "../city-filter";
 import { localityKey } from "../localities";
+import { readHomes, zoneOfSearch } from "./zone-search";
 import { buttonAreas, narrowBy, narrowByShape } from "../narrow";
 import { getHomeExtras, getLocalityCentre, type HomeExtras } from "../ranking/reads.server";
 import { homeTier } from "../ranking/promotions";
@@ -130,7 +131,7 @@ const baseInputShape = {
   ),
   locality: shortText(
     LOCALITY_MAX_CHARACTERS,
-    "Part or all of a locality (neighbourhood) name as it is listed, such as Velachery, or null. A city such as Chennai or Coimbatore is not a locality: put a city in `city`. Take the spelling from list_localities when unsure. At most 80 characters.",
+    "Part or all of a locality (neighbourhood) name as it is listed, such as Velachery, or a part of the city as the customer named it (for example South Chennai or OMR), which searches every area in it; or null. A city such as Chennai or Coimbatore is not a locality: put a city in `city`. Take the spelling from list_localities when unsure. At most 80 characters.",
   ),
   keyword: shortText(
     KEYWORD_MAX_CHARACTERS,
@@ -386,13 +387,12 @@ async function searchHomes(input: SearchPropertiesInput, context: ToolContext) {
   const guest = !context.signedIn;
   const city = cityFilterOf(input.city);
   const read = (filters: SearchPropertiesInput, cityKey: string | null) =>
-    getSearchResults(
-      toSearchParams(filters),
-      cityKey === null ? { guest } : { guest, city: cityKey },
-    );
+    readHomes(toSearchParams(filters), cityKey === null ? { guest } : { guest, city: cityKey });
   const first = await read(input, city);
   if (first.status === "failed" || first.total > 0) return first;
   if (given(input.keyword) !== null) return first;
+  // A zone ("South Chennai", ADR-224) was read area by area: its name is no keyword to try.
+  if ((await zoneOfSearch(given(input.locality), city)) !== null) return first;
   const locality = given(input.locality);
   const typedCity = city === null ? null : given(input.city);
   if (locality === null && typedCity === null) return first;
@@ -553,7 +553,7 @@ async function nearMissHome(
     label: "featured",
     sort: "price_asc",
   });
-  const results = await getSearchResults(
+  const results = await readHomes(
     params,
     city === null ? { guest: false } : { guest: false, city },
   ).catch(() => null);
@@ -586,7 +586,7 @@ const NOTHING_TRIED: NothingMatched = { widened: null, alternative: null, priceR
 
 /** A read that may fail quietly: a fallback is extra, so a failure means no fallback, never an error. */
 async function quietly(params: SearchParams, options: { guest: boolean; city?: string }) {
-  const results = await getSearchResults(params, options).catch(() => null);
+  const results = await readHomes(params, options).catch(() => null);
   return results === null || results.status === "failed" ? null : results;
 }
 
@@ -618,6 +618,8 @@ async function whenNothingMatches(
 
   const widening = async (): Promise<NothingMatched["widened"]> => {
     if (guest || locality === null || given(input.keyword) !== null) return null;
+    // A zone (ADR-224) has no centre to widen around: its areas were all read already.
+    if ((await zoneOfSearch(locality, city)) !== null) return null;
     const centre = await getLocalityCentre(locality, sameLocality(locality));
     if (centre === null) return null;
     context.status?.(STATUS_MESSAGE_KEYS.nearby);
