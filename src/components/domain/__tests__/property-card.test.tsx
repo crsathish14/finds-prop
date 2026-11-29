@@ -136,6 +136,23 @@ describe("PropertyCard: one home in a grid or a list (S4-T01)", () => {
 });
 
 describe("PropertyCard, compact layout (the AI chat's cards page)", () => {
+  it('shows a short Compare label once chosen, and still names the button "Added to compare"', () => {
+    renderWithMessages(
+      <PropertyCard
+        property={home}
+        layout="compact"
+        compared
+        compare={<CompareToggle compared onToggle={vi.fn()} />}
+      />,
+    );
+    const button = screen.getByRole("button", { name: words.compared });
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(words.compared)).toHaveClass(
+      "group-data-[layout=compact]/card:sr-only",
+    );
+    expect(screen.getByText(words.compare)).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("shows the price, title, BHK, area and locality, and leaves out the rest", () => {
     renderWithMessages(<PropertyCard property={home} layout="compact" />);
     expect(document.querySelector("[data-slot=property-card]")).toHaveAttribute(

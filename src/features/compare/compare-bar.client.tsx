@@ -55,15 +55,20 @@ export function CompareBarView({ entries, placement, onRemove, onClear }: Compar
           placement === "above-bottom-bar" && "max-md:mb-3",
         )}
       >
-        <ul className="flex gap-1 md:gap-2">
+        <ul className={cn("flex gap-1 md:gap-2", inline && "lg:gap-1")}>
           {slots.map((entry, index) => (
             <li
               key={entry?.id ?? `empty-${index}`}
               className={cn(
                 "relative h-10 w-11 overflow-hidden rounded-md bg-canvas-sunken md:h-12 md:w-16",
+                // In the chat the bar sits in a 32 rem column from lg, so it keeps the phone's small slots and short count there.
+                inline && "lg:h-10 lg:w-11",
                 entry
                   ? "border-0"
-                  : "border-[length:var(--bw-field)] max-md:hidden border-dashed border-line-strong",
+                  : cn(
+                      "border-[length:var(--bw-field)] max-md:hidden border-dashed border-line-strong",
+                      inline && "lg:hidden",
+                    ),
               )}
             >
               {entry ? (
@@ -94,14 +99,24 @@ export function CompareBarView({ entries, placement, onRemove, onClear }: Compar
             </li>
           ))}
         </ul>
-        <div className="min-w-0 flex-1 text-small font-bold text-ink max-md:flex-none max-md:whitespace-nowrap">
-          <span aria-live="polite" className="max-md:sr-only">
+        <div
+          className={cn(
+            "min-w-0 flex-1 text-small font-bold text-ink max-md:flex-none max-md:whitespace-nowrap",
+            inline && "lg:flex-none lg:whitespace-nowrap",
+          )}
+        >
+          <span aria-live="polite" className={cn("max-md:sr-only", inline && "lg:sr-only")}>
             {translate("bar.count", { count })}
           </span>
-          <span aria-hidden="true" className="md:hidden">
+          <span aria-hidden="true" className={cn("md:hidden", inline && "lg:inline")}>
             {translate("bar.countShort", { count })}
           </span>
-          <small className="block text-caption font-medium text-muted max-md:hidden">
+          <small
+            className={cn(
+              "block text-caption font-medium text-muted max-md:hidden",
+              inline && "lg:hidden",
+            )}
+          >
             {ready ? hint("compareLimit") : translate("bar.chooseMore")}
           </small>
         </div>
