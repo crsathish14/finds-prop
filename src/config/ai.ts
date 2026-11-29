@@ -71,6 +71,21 @@ export const AI_SEARCH_PAGE_SIZE = AI_MAX_CARDS_PER_ANSWER;
  */
 export const AI_NARROW_ABOVE = 15;
 
+/**
+ * How much the chat leaves to the model (owner, 29 Nov 2026), set by `AI_MODEL_CAPACITY`: `weak` (a Luna-kind model,
+ * the default) keeps every code rule; `moderate` (a Sol-kind model) gets a shorter prompt of principles, writes every
+ * reply button, and picks the cards it talks about. `high` (an Astra-kind model) behaves as `moderate` until a test
+ * shows it needs more. Figures, the paid-first order, the limits, sign-in, the claim checks and the confirm card stay
+ * code at every capacity.
+ */
+export const AI_MODEL_CAPACITIES = ["weak", "moderate", "high"] as const;
+export type AiModelCapacity = (typeof AI_MODEL_CAPACITIES)[number];
+/** What the chat does at a capacity: `high` as `moderate`, unset as `weak`. */
+export type AiCapacityMode = "weak" | "moderate";
+export function capacityMode(capacity: AiModelCapacity | undefined): AiCapacityMode {
+  return capacity === "moderate" || capacity === "high" ? "moderate" : "weak";
+}
+
 /** The most areas a big result names, and the most area buttons under it (a reply row holds three). */
 export const AI_NARROW_AREAS_MAX = 3;
 
@@ -83,6 +98,8 @@ export const AI_NARROW_AREAS_MAX = 3;
  */
 export const AI_SUGGESTED_REPLIES_ON = true;
 export const AI_SUGGESTED_REPLIES_MAX = 3;
+/** With a moderate model the AI writes every button, up to four (owner, 29 Nov 2026). */
+export const AI_SUGGESTED_REPLIES_MAX_MODERATE = 4;
 export const AI_REPLY_BUTTONS_MAX = 4;
 export const AI_SUGGESTED_REPLY_MAX_CHARACTERS = 60;
 export const AI_SUGGESTED_REPLIES_TIMEOUT_MS = 6000;

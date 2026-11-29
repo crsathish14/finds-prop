@@ -1,4 +1,5 @@
 import "server-only";
+import type { AiCapacityMode } from "@/config/ai";
 import type { Translate } from "@/lib/format";
 import type { AiMessage, AiProvider, AiUsage } from "@/server/ai";
 import { logger } from "@/server/logger";
@@ -21,7 +22,7 @@ import type { TurnMemory } from "../state/memory";
 import { offerKey, offeredByReplies } from "../state/offers";
 import { seeAllLink } from "../state/see-all";
 import { pickReplies, withSuggestions } from "./replies";
-import { checkSuggestions, type SuggestedReplies } from "./suggestions";
+import { checkSuggestions, suggestionsMax, type SuggestedReplies } from "./suggestions";
 import type { AnyAiChatTool, CardReference } from "../tools/types";
 import type { ChatOutcome, ChatStreamEvent } from "./events";
 
@@ -76,6 +77,11 @@ export interface TurnInput {
     readonly answer: string;
     readonly signal: AbortSignal;
   }) => Promise<SuggestedReplies>;
+  /**
+   * How much is left to the model (owner, 29 Nov 2026). `moderate`: the cards are the ones the answer points to (all
+   * of them when it points to none), and every button is the AI's. Absent means `weak`.
+   */
+  readonly capacity?: AiCapacityMode;
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -163,8 +169,22 @@ export function showsAutomaticSources(agent: AgentDone): boolean {
   );
 }
 
+/** A card marker in the model's text: `[[home:` or `[[project:`. */
+const CARD_MARKER = /\[\[(?:home|project):/u;
+
+/**
+ * Whether every record the tools returned gets a card, beside the ones the answer points to. With a moderate model
+ * (owner, 29 Nov 2026) the answer picks its cards: when it points to at least one, only those are drawn; when it points
+ * to none, every record still gets one, so a list never shows without its cards.
+ */
+export function drawsEveryCard(agent: AgentDone, capacity: AiCapacityMode, text: string): boolean {
+  if (!showsAutomaticCards(agent)) return false;
+  return !(capacity === "moderate" && CARD_MARKER.test(text));
+}
+
 export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent, TurnSummary> {
   const { translate } = input;
+  const capacity = input.capacity ?? "weak";
   const deltas: string[] = [];
   let agent: AgentDone | null = null;
 
@@ -214,7 +234,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       customerMessage: input.customerMessage,
       canary: SYSTEM_PROMPT_CANARY,
       promptText: input.system,
-      automaticCards: showsAutomaticCards(agent),
+      automaticCards: drawsEveryCard(agent, capacity, deltas.join("")),
       automaticSources: showsAutomaticSources(agent),
     });
     const checked: OutputEvent[] = [];
@@ -302,9 +322,10 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       ? []
       : checkSuggestions(suggested.texts, {
           sources: [input.customerMessage, answer],
-          taken: fixed.map((reply) => reply.text),
+          taken: capacity === "moderate" ? [] : fixed.map((reply) => reply.text),
+          most: suggestionsMax(capacity),
         });
-  const replies = withSuggestions(fixed, suggestions);
+  const replies = withSuggestions(fixed, suggestions, capacity);
   if (replies.length > 0) yield { type: "replies", items: replies };
   const cards = agent.references.filter(
     (reference): reference is CardReference =>

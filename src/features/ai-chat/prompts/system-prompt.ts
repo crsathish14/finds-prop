@@ -4,6 +4,7 @@
  * the agent loop and to the output check (`promptText`, `canary`). The loop adds the answer-only instruction on its
  * own in the last round.
  */
+import type { AiCapacityMode } from "@/config/ai";
 import type { Translate } from "@/lib/format";
 import { INJECTION_REMINDER_INSTRUCTION } from "../guards/input";
 import {
@@ -19,6 +20,9 @@ import {
   FACTS_SECTION,
   GUEST_SECTION,
   LANGUAGE_SECTION,
+  MODERATE_CARDS_SECTION,
+  MODERATE_CONVERSATION_SECTION,
+  MODERATE_LANGUAGE_SECTION,
   WEB_SECTION,
   OFF_TOPIC_SECTION,
   PLACE_SECTION,
@@ -60,13 +64,24 @@ export interface SystemPromptOptions {
   readonly pageContext?: Parameters<typeof contextSection>[0];
   /** The requirements state the browser sent back, checked by its signature (ADR-206); absent or null means none. */
   readonly requirements?: ChatState | null;
+  /**
+   * How much is left to the model (`AI_MODEL_CAPACITY`, owner, 29 Nov 2026). `moderate` swaps the style, conversation
+   * and card rules for principles; absent or `weak` leaves the prompt as it was.
+   */
+  readonly capacity?: AiCapacityMode;
+}
+
+/** The version a usage row records: the prompt's own, with the capacity when it is not the default. */
+export function promptVersionFor(capacity: AiCapacityMode = "weak"): string {
+  return capacity === "weak" ? SYSTEM_PROMPT_VERSION : `${SYSTEM_PROMPT_VERSION}-${capacity}`;
 }
 
 /** The whole system prompt for one customer message. */
 export function buildSystemPrompt(options: SystemPromptOptions): string {
   const selfDescription = options.translate(PROMPT_MESSAGE_KEYS.selfDescription);
+  const moderate = options.capacity === "moderate";
   const sections = [
-    `Instructions version ${SYSTEM_PROMPT_VERSION}.`,
+    `Instructions version ${promptVersionFor(options.capacity)}.`,
     ROLE_SECTION,
     SCOPE_SECTION,
     CONTENT_SECTION,
@@ -75,9 +90,9 @@ export function buildSystemPrompt(options: SystemPromptOptions): string {
     FACTS_SECTION,
     EMI_SECTION,
     ADVICE_SECTION,
-    LANGUAGE_SECTION,
-    CONVERSATION_SECTION,
-    CARDS_SECTION,
+    ...(moderate
+      ? [MODERATE_LANGUAGE_SECTION, MODERATE_CONVERSATION_SECTION, MODERATE_CARDS_SECTION]
+      : [LANGUAGE_SECTION, CONVERSATION_SECTION, CARDS_SECTION]),
     SITE_LINKS_SECTION,
     ...(options.placeSearch === true ? [PLACE_SECTION] : []),
     ...(options.guest === true ? [GUEST_SECTION] : []),

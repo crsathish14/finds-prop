@@ -1,4 +1,4 @@
-import { AI_REPLY_BUTTONS_MAX } from "@/config/ai";
+import { AI_REPLY_BUTTONS_MAX, type AiCapacityMode } from "@/config/ai";
 import type { Translate } from "@/lib/format";
 import type { AgentDone } from "../agent-types";
 
@@ -75,12 +75,14 @@ const PRIMARY_KEYS = ["enquireHome", "enquireProject", AREA_REPLY_KEY, "compareH
 export function withSuggestions(
   fixed: readonly ReplyItem[],
   suggestions: readonly string[],
+  capacity: AiCapacityMode = "weak",
 ): ReplyItem[] {
   if (suggestions.length === 0) return [...fixed];
-  const primary = PRIMARY_KEYS.flatMap((key) => fixed.filter((reply) => reply.key === key)).slice(
-    0,
-    1,
-  );
+  // A moderate model writes every button (owner, 29 Nov 2026): no fixed one beside its own.
+  const primary =
+    capacity === "moderate"
+      ? []
+      : PRIMARY_KEYS.flatMap((key) => fixed.filter((reply) => reply.key === key)).slice(0, 1);
   return [...primary, ...suggestions.map((text) => ({ key: SUGGESTED_REPLY_KEY, text }))].slice(
     0,
     AI_REPLY_BUTTONS_MAX,

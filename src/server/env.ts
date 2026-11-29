@@ -48,6 +48,8 @@ const serverEnvSchema = z.object({
   AI_REASONING_EFFORT: z
     .enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"])
     .optional(),
+  /** How much the chat leaves to the model (owner, 29 Nov 2026): weak (Luna kind, unset), moderate (Sol kind), high. */
+  AI_MODEL_CAPACITY: z.enum(["weak", "moderate", "high"]).optional(),
   FLAG_AI_SEARCH: flag,
   /** AI place search (ADR-142): the chat finds homes near a place. Needs FLAG_AI_SEARCH too; off by default. */
   FLAG_AI_PLACE_SEARCH: flag,
