@@ -10,6 +10,8 @@ import {
 } from "@/features/projects";
 import { cityFilterOf, CITY_MAX_CHARACTERS, withChosenCity } from "../city-filter";
 import { localityKey } from "../localities";
+import { inZone, type Zone } from "../zones";
+import { zoneOfSearch } from "./zone-search";
 import { buttonAreas, narrowBy, narrowByShape } from "../narrow";
 import { isPrimeProject, type ProjectPrimeRules } from "@/lib/project-prime";
 import {
@@ -56,7 +58,7 @@ export const searchProjectsInputSchema = z.object({
     .nullable()
     .refine((value) => value === null || value.trim().length <= LOCALITY_MAX_CHARACTERS)
     .describe(
-      "Part or all of a locality name as it is listed, such as Navalur, or null. Take the spelling from list_localities when unsure. At most 80 characters.",
+      "Part or all of a locality name as it is listed, such as Navalur, or a zone such as South Chennai (all its areas), or null. Take the spelling from list_localities when unsure. At most 80 characters.",
     ),
   status: z
     .enum(PROJECT_STATUSES)
@@ -135,8 +137,11 @@ function matches(
   wantedLocality: string | null,
   primeRules: ProjectPrimeRules,
   withBudget = true,
+  zone: Zone | null = null,
 ) {
-  if (wantedLocality !== null && !localityKey(project.locality).includes(wantedLocality)) {
+  if (zone !== null) {
+    if (!inZone(zone, project.locality)) return false;
+  } else if (wantedLocality !== null && !localityKey(project.locality).includes(wantedLocality)) {
     return false;
   }
   if (input.status !== null && project.status !== input.status) return false;
@@ -243,23 +248,28 @@ export const searchProjectsTool: AiChatTool<SearchProjectsInput, SearchProjectsO
   async run(input, context) {
     // A guest may search projects too (owner, 29 Nov 2026), through the server-only read; a project's own details
     // (get_project) still need sign-in.
-    const city = cityFilterOf(withChosenCity(input, context.chosenCity).city);
+    const named = cityFilterOf(withChosenCity(input, context.chosenCity).city);
+    const typed = input.locality?.trim() ?? "";
+    // A part of the city ("South Chennai", ADR-224) reads every area in it, in its own city.
+    const zone = await zoneOfSearch(typed, named);
+    const city = zone?.city ?? named;
     const [list, primeRules] = await Promise.all([liveProjects(city, context), getPrimeRules()]);
     if (list.status === "failed") throw new Error("projects could not be read");
-    const typed = input.locality?.trim() ?? "";
     const wantedLocality = typed === "" ? null : localityKey(typed);
     // A locality with no letter or digit in it (only punctuation) matches nothing, not everything.
     const found =
       wantedLocality === ""
         ? []
-        : list.projects.filter((project) => matches(project, input, wantedLocality, primeRules));
+        : list.projects.filter((project) =>
+            matches(project, input, wantedLocality, primeRules, true, zone),
+          );
     const aboveBudget =
       wantedLocality === "" || input.maxPrice === null
         ? []
         : list.projects.filter(
             (project) =>
-              matches(project, input, wantedLocality, primeRules, false) &&
-              !matches(project, input, wantedLocality, primeRules),
+              matches(project, input, wantedLocality, primeRules, false, zone) &&
+              !matches(project, input, wantedLocality, primeRules, true, zone),
           );
 
     // The ranking (ADR-205): the admin's promotion lists and the projects' amenities, read fresh.

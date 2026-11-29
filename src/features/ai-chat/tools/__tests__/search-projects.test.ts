@@ -204,6 +204,13 @@ describe("UT-ai-tool-projects-search: the filters", () => {
     expect(await slugsFor({ locality: "t nagar" })).toEqual(["plot-gardens"]);
   });
 
+  it("reads every area of a part of the city (ADR-224)", async () => {
+    // South Chennai holds Velachery and Navalur, not T Nagar.
+    expect([...(await slugsFor({ locality: "South Chennai" }))].sort()).toEqual(
+      ["kadal-vista", "no-price-yet", "velan-heights"].sort(),
+    );
+  });
+
   it("matches nothing, not everything, for a locality made only of punctuation", async () => {
     expect(await slugsFor({ locality: "..." })).toEqual([]);
   });

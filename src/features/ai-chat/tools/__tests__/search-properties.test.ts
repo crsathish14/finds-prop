@@ -300,10 +300,10 @@ describe("UT-ai-tool-search: the city filter (ADR-204)", () => {
 
   it("tries a city that found nothing once as a keyword, without the city filter", async () => {
     getSearchResults.mockResolvedValueOnce(found([], 0)).mockResolvedValueOnce(found());
-    const outcome = await search({ ...NOTHING, city: "OMR" });
+    const outcome = await search({ ...NOTHING, city: "Siruseri" });
     expect(getSearchResults).toHaveBeenCalledTimes(2);
     expect(getSearchResults.mock.calls[1]).toEqual([
-      { sort: "newest", show: 120, view: "grid", keyword: "OMR" },
+      { sort: "newest", show: 120, view: "grid", keyword: "Siruseri" },
       { guest: false },
     ]);
     expect(outcome.status === "ok" ? (outcome.output as { total: number }).total : 0).toBe(1);
@@ -316,6 +316,19 @@ describe("UT-ai-tool-search: the city filter (ADR-204)", () => {
       { sort: "newest", show: 120, view: "grid", keyword: "Thoraipakkam" },
       { guest: false, city: "chennai" },
     ]);
+  });
+
+  it("reads a part of the city area by area, and tries its name as no keyword (ADR-224)", async () => {
+    getSearchResults.mockResolvedValue(found([], 0));
+    await search({ ...NOTHING, city: "Chennai", locality: "South Chennai" });
+    const keywords = getSearchResults.mock.calls.map(([params]) => params.keyword);
+    expect(getSearchResults.mock.calls.every(([params]) => params.locality === undefined)).toBe(
+      true,
+    );
+    expect(
+      keywords.every((keyword) => typeof keyword === "string" && keyword.includes(" or ")),
+    ).toBe(true);
+    expect(keywords).not.toContain("South Chennai");
   });
 
   it("refuses a city longer than 80 characters", async () => {

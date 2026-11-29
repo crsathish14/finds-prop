@@ -3,10 +3,12 @@ import { z } from "zod";
 import { ASSISTANT_BRAND_NAME } from "@/config/ai";
 import { AI_RANKING_CANDIDATE_LIMIT } from "@/config/ai-ranking";
 import { getProjects } from "@/features/projects";
-import { DEFAULT_SORT, DEFAULT_VIEW, getSearchResults } from "@/features/search";
+import { DEFAULT_SORT, DEFAULT_VIEW } from "@/features/search";
 import { formatPerSqft, formatPrice } from "@/lib/format";
 import { cityFilterOf, CITY_MAX_CHARACTERS, withChosenCity } from "../city-filter";
 import { localityKey } from "../localities";
+import { inZone } from "../zones";
+import { readHomes, zoneOfSearch } from "./zone-search";
 import { asOfText } from "./as-of";
 import type { AiChatTool } from "./types";
 import { requireSignIn } from "./require-sign-in";
@@ -29,7 +31,9 @@ export const areaRatesInputSchema = z.object({
   locality: z
     .string()
     .refine((value) => value.trim().length > 0 && value.trim().length <= LOCALITY_MAX_CHARACTERS)
-    .describe("The area (locality) as it is listed, such as Velachery. At most 80 characters."),
+    .describe(
+      "The area (locality) as it is listed, such as Velachery, or a zone such as South Chennai (all its areas). At most 80 characters.",
+    ),
   city: z
     .string()
     .nullable()
@@ -81,7 +85,7 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
     `What homes cost in one area, counted from what is listed on ${ASSISTANT_BRAND_NAME} now: the middle rate per sq ft of the homes for sale and its usual range, the typical price of 1, 2 and 3 BHK homes, and the middle rate of the new-build projects there.`,
     "Use it when the customer asks about rates, prices or what a budget gets in an area. Take the spelling from list_localities when unsure.",
     `A figure is null when fewer than ${AREA_RATES_MIN_LISTINGS} listings back it. Say each figure as homes listed on ${ASSISTANT_BRAND_NAME} now (with \`basedOn\`), never as the market rate or a guideline value, and quote \`text\` exactly.`,
-    "When the figure the customer asked about is null, do not stop there or ask which area first: in the same answer, search for the homes for sale there (same area, and the bedrooms they named) and show them with their own prices, as the homes listed now, never as the area's rate or a typical price.",
+    "When the figure asked about is null, do not stop there or ask which area first: in the same answer, search the homes for sale there and show them with their own prices, never as the area's rate.",
   ].join(" "),
   input: areaRatesInputSchema,
   output: areaRatesOutputSchema,
@@ -89,8 +93,9 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
     requireSignIn(context);
     const city = cityFilterOf(withChosenCity(input, context.chosenCity).city);
     const locality = input.locality.trim();
+    const zone = await zoneOfSearch(locality, city);
     const [homes, projects] = await Promise.all([
-      getSearchResults(
+      readHomes(
         {
           sort: DEFAULT_SORT,
           show: AI_RANKING_CANDIDATE_LIMIT,
@@ -134,7 +139,9 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
                   project.priceType === "per_sqft" &&
                   project.price !== null &&
                   project.price > 0 &&
-                  localityKey(project.locality).includes(wanted),
+                  (zone === null
+                    ? localityKey(project.locality).includes(wanted)
+                    : inZone(zone, project.locality)),
               )
               .map((project) => project.price ?? 0),
           );

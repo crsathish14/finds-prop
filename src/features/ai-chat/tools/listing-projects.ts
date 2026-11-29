@@ -4,6 +4,8 @@ import { bhkSizes, type ProjectListItem } from "@/features/projects";
 import { isPrimeProject, type ProjectPrimeRules } from "@/lib/project-prime";
 import { cityFilterOf } from "../city-filter";
 import { localityKey } from "../localities";
+import { inZone, type Zone } from "../zones";
+import { zoneOfSearch } from "./zone-search";
 import {
   getPrimeRules,
   getProjectExtras,
@@ -90,9 +92,15 @@ function kindFits(extra: ProjectExtras | undefined, propertyType: string | null)
 }
 
 /** Every filter but the kind, which needs the extra read. */
-function matchesWithoutKind(project: ProjectListItem, filters: ProjectMatchFilters): boolean {
+function matchesWithoutKind(
+  project: ProjectListItem,
+  filters: ProjectMatchFilters,
+  zone: Zone | null,
+): boolean {
   const locality = localityKey(filters.locality?.trim() ?? "");
-  if (locality !== "" && !localityKey(project.locality).includes(locality)) return false;
+  if (zone !== null) {
+    if (!inZone(zone, project.locality)) return false;
+  } else if (locality !== "" && !localityKey(project.locality).includes(locality)) return false;
   const keyword = localityKey(filters.keyword?.trim() ?? "");
   if (keyword !== "" && !localityKey(`${project.name} ${project.locality}`).includes(keyword)) {
     return false;
@@ -146,13 +154,16 @@ export async function projectsForHomeSearch(
   filters: ProjectMatchFilters,
   context: ToolContext,
 ): Promise<ListedProjects | null> {
-  const city = cityFilterOf(filters.city);
+  const named = cityFilterOf(filters.city);
+  // A part of the city ("South Chennai", ADR-224) lists the projects of every area in it, in its own city.
+  const zone = await zoneOfSearch(filters.locality?.trim() ?? null, named);
+  const city = zone?.city ?? named;
   const [list, primeRules] = await Promise.all([
     liveProjects(city, context).catch(() => null),
     getPrimeRules(),
   ]);
   if (list === null || list.status === "failed") return null;
-  const candidates = list.projects.filter((project) => matchesWithoutKind(project, filters));
+  const candidates = list.projects.filter((project) => matchesWithoutKind(project, filters, zone));
   const [promotions, extras] = await Promise.all([
     getPromotionLists(),
     getProjectExtras(
