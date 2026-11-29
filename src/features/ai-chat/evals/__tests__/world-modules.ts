@@ -66,6 +66,8 @@ export async function projectsModule() {
   const { indiaToday, visitDateProblem } = await import("@/features/projects/lead-view");
   return {
     getProjects,
+    // A guest of the chat reads the same made-up list (owner, 29 Nov 2026: guests see projects in the chat).
+    getProjectsForGuest: getProjects,
     indiaToday,
     getProject,
     bhkSizes,

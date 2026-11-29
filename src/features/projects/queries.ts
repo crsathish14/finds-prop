@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { CACHE_TAGS, projectTag } from "@/lib/cache-tags";
+import { guestProjectList } from "@/server/ai/guest-home-search";
 import { logger } from "@/server/logger";
 import { createPublicSupabase } from "@/server/supabase/public";
 import { createServerSupabase } from "@/server/supabase/server";
@@ -81,14 +82,20 @@ function toListItem(row: ProjectListRow): ProjectListItem {
  */
 async function readProjects(
   cityKey?: string,
+  guest = false,
 ): Promise<{ projects: ProjectListItem[]; readAt: string }> {
   const readAt = new Date().toISOString();
-  const { data, error } = await (
-    await createServerSupabase()
-  ).rpc(
-    "live_project_list",
-    cityKey ? { p_limit: PROJECT_LIST_LIMIT, p_city: cityKey } : { p_limit: PROJECT_LIST_LIMIT },
-  );
+  // A guest of the chat reads the same list through the server-only read (owner, 29 Nov 2026); anyone else as themself.
+  const { data, error } = guest
+    ? await guestProjectList(PROJECT_LIST_LIMIT, cityKey ?? null)
+    : await (
+        await createServerSupabase()
+      ).rpc(
+        "live_project_list",
+        cityKey
+          ? { p_limit: PROJECT_LIST_LIMIT, p_city: cityKey }
+          : { p_limit: PROJECT_LIST_LIMIT },
+      );
   if (error) {
     logger.error("projects could not be read", { errorCode: error.code });
     throw new Error("projects could not be read");
@@ -173,6 +180,19 @@ export async function getProjects(cityKey?: string): Promise<ProjectList> {
     return { status: "ok", ...(await readProjects(cityKey)) };
   } catch (error) {
     // The prerender signal and redirects are Next.js control flow, not failures of the read.
+    unstable_rethrow(error);
+    return { status: "failed" };
+  }
+}
+
+/**
+ * The same list for a guest of the AI chat only (owner, 29 Nov 2026: guests see projects in the chat), through the
+ * server-only read (`server/ai/guest-home-search.ts`). No page calls it: the projects page keeps its login wall.
+ */
+export async function getProjectsForGuest(cityKey?: string): Promise<ProjectList> {
+  try {
+    return { status: "ok", ...(await readProjects(cityKey, true)) };
+  } catch (error) {
     unstable_rethrow(error);
     return { status: "failed" };
   }

@@ -1,6 +1,6 @@
 import "server-only";
 import { AI_BUDGET_LABEL_MAX } from "@/config/ai-ranking";
-import { bhkSizes, getProjects, type ProjectListItem } from "@/features/projects";
+import { bhkSizes, type ProjectListItem } from "@/features/projects";
 import { isPrimeProject, type ProjectPrimeRules } from "@/lib/project-prime";
 import { cityFilterOf } from "../city-filter";
 import { localityKey } from "../localities";
@@ -15,13 +15,14 @@ import { carriesFeatured, projectTier, type PromotionLists } from "../ranking/pr
 import type { RankFeatures } from "../ranking/rank";
 import { isTotalPrice } from "./project-facts";
 import { projectFeatures } from "./search-projects";
+import { liveProjects } from "./live-projects";
 import type { ToolContext } from "./types";
 
 /**
  * The projects a home search lists beside the homes (ADR-215): one list of homes and projects, ranked together. A buy
- * search reads projects for sale, a rent search projects for rent, a search for either reads both. Only for a signed-in
- * customer (a guest sees homes only, ADR-200), also with an order or a label of the customer's own (owner, 29 Nov 2026:
- * a project is a home), and from the same cached list the projects page shows (live projects of active builders, at
+ * search reads projects for sale, a rent search projects for rent, a search for either reads both. For every customer,
+ * a guest too (owner, 29 Nov 2026), also with an order or a label of the customer's own (owner, 29 Nov 2026: a project
+ * is a home), and from the same cached list the projects page shows (live projects of active builders, at
  * most the list's limit).
  */
 
@@ -137,11 +138,6 @@ function labelFits(
   return false;
 }
 
-/** Whether a home search reads projects at all for this customer (a guest sees homes only, ADR-200). */
-export function listsProjects(context: ToolContext): boolean {
-  return context.signedIn;
-}
-
 /**
  * The projects that match a home search, with what the ranking needs, or null when the search lists none. A failed
  * read lists none: the homes still answer.
@@ -150,17 +146,19 @@ export async function projectsForHomeSearch(
   filters: ProjectMatchFilters,
   context: ToolContext,
 ): Promise<ListedProjects | null> {
-  if (!listsProjects(context)) return null;
   const city = cityFilterOf(filters.city);
   const [list, primeRules] = await Promise.all([
-    (city === null ? getProjects() : getProjects(city)).catch(() => null),
+    liveProjects(city, context).catch(() => null),
     getPrimeRules(),
   ]);
   if (list === null || list.status === "failed") return null;
   const candidates = list.projects.filter((project) => matchesWithoutKind(project, filters));
   const [promotions, extras] = await Promise.all([
     getPromotionLists(),
-    getProjectExtras(candidates.map((project) => project.slug)),
+    getProjectExtras(
+      candidates.map((project) => project.slug),
+      !context.signedIn,
+    ),
   ]);
   const projects = candidates.filter(
     (project) =>
