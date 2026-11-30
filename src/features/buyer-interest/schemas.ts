@@ -117,7 +117,6 @@ export const SHARE_OUTCOMES = [
   "enquired_directly",
   "no_consent",
   "week_limit",
-  "no_name",
   "no_phone",
   "not_found",
 ] as const;
