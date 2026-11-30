@@ -23,7 +23,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("../flags", () => ({
-  getFeatureFlags: () => ({ aiSearch: state.aiSearch, mapView: false, pgListings: false }),
+  getFeatureFlags: () => ({
+    aiSearch: state.aiSearch,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: false,
+  }),
 }));
 vi.mock("@/server/auth/get-session-view", () => ({
   getSessionView: async () => {

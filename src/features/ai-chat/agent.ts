@@ -13,10 +13,16 @@ import {
   type AgentInput,
   type AgentLimit,
   type AgentOutcome,
+  type ToolUse,
 } from "./agent-types";
 import { offerFromOutput, type ProposalOffer } from "./tools/proposal-offer";
 import { toolDefinitions } from "./tools/run";
-import { referenceKey, type StatusMessageKey, type ToolReference } from "./tools/types";
+import {
+  referenceKey,
+  type CardReference,
+  type StatusMessageKey,
+  type ToolReference,
+} from "./tools/types";
 import { statusLineFor } from "./status-lines";
 
 /**
@@ -40,6 +46,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
   const references = new Map<string, ToolReference>();
   const toolResults: string[] = [];
   const offers: ProposalOffer[] = [];
+  const toolUses: ToolUse[] = [];
   const toolCallsPerRound: number[] = [];
   const toolsRan = new Set<string>();
   // The tools that gave a result (not an error) in the rounds so far: the web search looks here (ADR-218).
@@ -74,6 +81,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
     references: [...references.values()],
     toolResults: [...toolResults],
     offers: [...offers],
+    toolUses: [...toolUses],
   });
 
   while (true) {
@@ -207,6 +215,16 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
         toolResults.push(outcome.content);
         const offer = toolName === undefined ? null : offerFromOutput(toolName, outcome.output);
         if (offer !== null) offers.push(offer);
+        if (toolName !== undefined) {
+          toolUses.push({
+            tool: toolName,
+            cards: outcome.references.filter(
+              (reference): reference is CardReference =>
+                reference.kind === "home" || reference.kind === "project",
+            ),
+            offer,
+          });
+        }
         for (const reference of outcome.references)
           references.set(referenceKey(reference), reference);
       }

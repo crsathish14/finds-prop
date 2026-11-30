@@ -124,6 +124,7 @@ describe("UT-ai-model-capacity: the cards", () => {
     references: [{ kind: "home", homeId: "k3x9a2bd", slug: "velachery-flat" }],
     toolResults: [],
     offers: [],
+    toolUses: [],
   } as AgentDone;
   const pointed = "Porur Heights fits your budget. [[home:k3x9a2bd]]";
 

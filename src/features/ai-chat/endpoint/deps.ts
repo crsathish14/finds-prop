@@ -13,6 +13,7 @@ import messages from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
 import { chooseAiProvider, chooseWebSearch, type AiProvider } from "@/server/ai";
 import { writeAiUsage } from "@/server/audit/ai-usage";
+import { writeBuyerInterest } from "@/server/audit/buyer-interest";
 import { SERVER_WEB_ANSWER_STORE } from "@/server/audit/web-answers";
 import { getSessionView } from "@/server/auth/get-session-view";
 import { env } from "@/server/env";
@@ -24,8 +25,10 @@ import { suggestReplies } from "./suggestions";
 import { buildConfirmCard, realConfirmCardDeps } from "../confirm/build-card";
 import { getHomePoint, getProjectPoint } from "../listing-points";
 import { createRealPlaceLookup, lookUpNearby } from "../real-place-lookup";
+import { chatInterestItems } from "../interest-points";
 import { createAiChatTools } from "../tools/registry";
 import { createSearchWebTool } from "../tools/search-web";
+import type { AgentDone } from "../agent-types";
 import type { ChatDeps, ChatUsageRecord } from "./types";
 
 /**
@@ -99,6 +102,14 @@ export function createChatDeps(): ChatDeps {
       : {}),
     capacity: capacityMode(env.AI_MODEL_CAPACITY),
     recordUsage: writeUsage,
+    // Buyer interest points (ADR-226): only with FLAG_BUYER_INTEREST on. The tools and the prompt above do not read the
+    // flag, so the model gets the same prompt and tool list either way (UT-buyer-interest-chat-unchanged).
+    ...(env.FLAG_BUYER_INTEREST
+      ? {
+          recordInterest: (userId: string, agent: AgentDone, requestId: string) =>
+            writeBuyerInterest(userId, chatInterestItems(agent), requestId),
+        }
+      : {}),
     visitorHash: requestVisitorHash,
     keepAlive,
     reportError,

@@ -18,7 +18,22 @@ vi.mock("next/navigation", () => ({
     throw new Signal(`REDIRECT ${to}`);
   },
 }));
-vi.mock("@/features/site", () => ({ getTranslate: async () => (key: string) => key }));
+const interest = vi.hoisted(() => ({ on: false, items: [] as unknown[] }));
+vi.mock("@/features/buyer-interest", () => ({
+  InterestTracker: ({ item }: { item: unknown }) => {
+    interest.items.push(item);
+    return null;
+  },
+}));
+vi.mock("@/features/site", () => ({
+  getTranslate: async () => (key: string) => key,
+  getFeatureFlags: () => ({
+    aiSearch: false,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: interest.on,
+  }),
+}));
 vi.mock("@/lib/public-env", () => ({
   publicEnv: {
     NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
@@ -128,6 +143,20 @@ describe("the property page's metadata (FR-PUB-14)", () => {
     expect(await generateMetadata(props("bad slug"))).toEqual({
       title: "property.page.notFound.title",
     });
+  });
+});
+
+describe("UT-buyer-interest-page-trackers: the home page records an opened page (ADR-226)", () => {
+  it("records the home's page view only while FLAG_BUYER_INTEREST is on", async () => {
+    state.result = found();
+    interest.items.length = 0;
+    interest.on = false;
+    render(await PropertyPage(props(ADDRESS)));
+    expect(interest.items).toEqual([]);
+    interest.on = true;
+    render(await PropertyPage(props(ADDRESS)));
+    expect(interest.items).toEqual([{ kind: "home", key: ID, action: "page_view" }]);
+    interest.on = false;
   });
 });
 

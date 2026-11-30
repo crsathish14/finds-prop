@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AskAboutButton } from "@/features/ai-chat";
+import { InterestTracker } from "@/features/buyer-interest";
 import {
   CompareScreen,
   compareHref,
@@ -11,7 +12,7 @@ import {
 import { LISTING_BUCKET, publicStorageUrl } from "@/features/home";
 import { isSignedOut, LoginWallScreen } from "@/features/login-wall";
 import { NO_INDEX } from "@/features/seo";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 
 type PageProps = {
@@ -60,6 +61,14 @@ export default async function ComparePage({ searchParams }: PageProps) {
 
   return (
     <main id="main" className="flex-1">
+      {getFeatureFlags().buyerInterest && present.length >= 2
+        ? present.map((shortId) => (
+            <InterestTracker
+              key={shortId}
+              item={{ kind: "home", key: shortId, action: "compare" }}
+            />
+          ))
+        : null}
       <CompareScreen
         columns={columns}
         actions={<AskAboutButton subject={{ kind: "compare", shortIds: present }} />}

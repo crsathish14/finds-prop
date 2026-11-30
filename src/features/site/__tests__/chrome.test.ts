@@ -24,7 +24,12 @@ function translate(key: string, values?: Record<string, string | number>): strin
   return node.replace(/\{(\w+)\}/g, (_match, name: string) => String(values?.[name] ?? ""));
 }
 
-const flagsOff: FeatureFlags = { aiSearch: false, mapView: false, pgListings: false };
+const flagsOff: FeatureFlags = {
+  aiSearch: false,
+  mapView: false,
+  pgListings: false,
+  buyerInterest: false,
+};
 const flagsOn: FeatureFlags = { ...flagsOff, aiSearch: true };
 
 describe("UT-site-chrome: feature flags and links (R-FE-17)", () => {

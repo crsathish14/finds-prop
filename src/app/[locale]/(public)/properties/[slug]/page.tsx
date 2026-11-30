@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { EnquiryCardSkeleton } from "@/components/domain/enquiry-card";
 import { AskAboutButton } from "@/features/ai-chat";
+import { InterestTracker } from "@/features/buyer-interest";
 import { CompareButton } from "@/features/compare";
 import { SaveHomeAction } from "@/features/saved";
 import { LISTING_BUCKET, publicStorageUrl } from "@/features/home";
@@ -21,7 +22,7 @@ import {
   PROPERTIES_PATH,
 } from "@/features/property";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -83,6 +84,9 @@ export default async function PropertyPage({ params }: PageProps) {
   // `pb-24` leaves room under the last section for the phone's sticky bar (hidden from 1024 px).
   return (
     <main id="main" className="flex-1 pb-24 lg:pb-0">
+      {getFeatureFlags().buyerInterest ? (
+        <InterestTracker item={{ kind: "home", key: property.shortId, action: "page_view" }} />
+      ) : null}
       <JsonLd data={propertyStructuredData(property, { url, images: photoSources })} />
       <JsonLd
         data={breadcrumbList([
