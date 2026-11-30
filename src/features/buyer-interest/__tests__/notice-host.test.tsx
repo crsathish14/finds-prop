@@ -16,7 +16,8 @@ vi.mock("../actions", () => ({
 vi.mock("next/navigation", () => ({ usePathname: () => "/projects/kadal-vista" }));
 vi.mock("@/lib/notify", () => ({ notify: { error: vi.fn(), success: vi.fn() } }));
 
-const { InterestNoticeHost, NOTICE_SHOW_MS } = await import("../interest-notice.client");
+const { InterestNoticeHost, NOTICE_SHOW_MS, TYPING_PAUSE_MS } =
+  await import("../interest-notice.client");
 const { setChatBusy } = await import("@/lib/interest-signals");
 
 const PROJECT = {
@@ -57,7 +58,7 @@ describe("UT-buyer-interest-notice-host", () => {
   it("asks the builder question for a project and goes after 8 seconds untouched", async () => {
     actions.next.mockResolvedValue({ ok: true, data: { notice: PROJECT } });
     await mount();
-    expect(actions.next).toHaveBeenCalledWith({ chatState: null });
+    expect(actions.next).toHaveBeenCalledWith({});
     expect(
       screen.getByText("Interested in Kadal Vista? Would you like the builder to call you?"),
     ).toBeVisible();
@@ -113,7 +114,11 @@ describe("UT-buyer-interest-notice-host", () => {
     const box = document.createElement("textarea");
     document.body.append(box);
     box.focus();
-    await mount();
+    renderWithMessages(<InterestNoticeHost />);
+    fireEvent.keyDown(box, { key: "a" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_600);
+    });
     expect(actions.next).not.toHaveBeenCalled();
     box.blur();
     setChatBusy(true);
@@ -122,6 +127,27 @@ describe("UT-buyer-interest-notice-host", () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
     expect(actions.next).not.toHaveBeenCalled();
+  });
+
+  it("asks after the chat answers though its box keeps focus, once typing has stopped", async () => {
+    actions.next.mockResolvedValue({ ok: true, data: { notice: PROJECT } });
+    const box = document.createElement("textarea");
+    document.body.append(box);
+    box.focus();
+    renderWithMessages(<InterestNoticeHost />);
+    fireEvent.keyDown(box, { key: "Enter" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TYPING_PAUSE_MS);
+    });
+    expect(actions.next).not.toHaveBeenCalled();
+    setChatBusy(true);
+    setChatBusy(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_100);
+    });
+    expect(document.activeElement).toBe(box);
+    expect(actions.next).toHaveBeenCalledWith({});
+    expect(screen.getByText(/Interested in Kadal Vista/)).toBeVisible();
   });
 
   it("does not ask again the same day once a notice was shown", async () => {

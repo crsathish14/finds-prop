@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { answerNotice, nextNotice, setBuilderContact, skipKeys } = await import("../service");
+const { answerNotice, nextNotice, setBuilderContact } = await import("../service");
 
 // UT-buyer-interest-notice-rules (ADR-226): what the server passes on, and nothing while the setting is off.
 
@@ -21,24 +21,15 @@ function store() {
 }
 
 describe("UT-buyer-interest-notice-rules", () => {
-  it("passes on only the chat's remembered homes and projects, each once, at most 100", () => {
-    expect(
-      skipKeys(["home:k3m9p2xw", "project:kadal-vista", "home:k3m9p2xw", "web:x", "home:BAD ID"]),
-    ).toEqual(["home:k3m9p2xw", "project:kadal-vista"]);
-    expect(skipKeys(Array.from({ length: 150 }, (_, index) => `project:p-${index}`))).toHaveLength(
-      100,
-    );
-  });
-
-  it("asks the database with the skipped homes while the setting is on", async () => {
+  it("asks the database while the setting is on", async () => {
     const fake = store();
-    await expect(nextNotice(true, fake, ["home:k3m9p2xw"])).resolves.toEqual(NOTICE);
-    expect(fake.next).toHaveBeenCalledWith(["home:k3m9p2xw"]);
+    await expect(nextNotice(true, fake)).resolves.toEqual(NOTICE);
+    expect(fake.next).toHaveBeenCalledTimes(1);
   });
 
   it("never shows a notice, nor asks, while the setting is off", async () => {
     const fake = store();
-    await expect(nextNotice(false, fake, [])).resolves.toBeNull();
+    await expect(nextNotice(false, fake)).resolves.toBeNull();
     expect(fake.next).not.toHaveBeenCalled();
   });
 
