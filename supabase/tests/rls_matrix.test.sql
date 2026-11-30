@@ -201,6 +201,12 @@ insert into public.idempotency_keys (scope, subject, key) values ('matrix_probe'
 insert into public.public_rate_limits (scope, subject_hash, window_start, hits) values ('matrix_probe', 'aaaaaaaaaaaaaaaa', now(), 1);
 insert into public.ai_usage_events (request_id, occurred_at, caller, prompt_version, outcome) values ('matrix_probe', now(), 'anonymous', 'matrix', 'answered');
 insert into public.ai_chat_leads (kind, proposal_id) values ('enquiry', 'matrix_probe');
+insert into public.interest_actions (user_id, project_id, action, points, source) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', 'details', 1, 'chat');
+insert into public.interest_states (user_id, project_id, not_now_count) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', 1);
+insert into public.interest_shares (user_id, project_id, builder_id, referral_kind) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-b000-000000000001', 'interest');
 insert into public.ai_web_answers (query_key, query, answer, expires_at) values ('matrix probe', 'matrix probe', 'Matrix answer', now() + interval '7 days');
 insert into public.places_usage_daily (day, api, caller, outcome, calls) values (current_date, 'matrix_probe', 'search_box', 'ok', 1);
 insert into public.sponsor_stats (day, slot, sponsor_key, views, clicks) values (current_date, 'hero', 'matrix_probe', 1, 0);
@@ -244,6 +250,9 @@ insert into exp_grants values
   ('form_submissions', '', 'S', 'S,I,U,D,T'),
   ('forms', 'S', 'S,I,U,D', 'S,I,U,D,T'),
   ('idempotency_keys', '', '', 'S,I,U,D,T'),
+  ('interest_actions', '', '', 'S,I,U,D,T'),
+  ('interest_shares', '', '', 'S,I,U,D,T'),
+  ('interest_states', '', '', 'S,I,U,D,T'),
   ('internal_cron_tokens', '', '', 'S,I,U,D,T'),
   ('listing_media', '', 'S,U,D', 'S,I,U,D,T'),
   ('places_usage_daily', '', '', 'S,I,U,D,T'),
@@ -309,6 +318,9 @@ insert into probe values
   ('idempotency_keys', 'x1', 'scope = ''matrix_probe'''), ('public_rate_limits', 'x1', 'scope = ''matrix_probe'''),
   ('ai_usage_events', 'x1', 'request_id = ''matrix_probe'''),
   ('ai_chat_leads', 'x1', 'proposal_id = ''matrix_probe'''),
+  ('interest_actions', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
+  ('interest_states', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
+  ('interest_shares', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
   ('ai_assistant_settings', 'x1', 'id = 1'),
   ('ai_web_answers', 'x1', 'query_key = ''matrix probe'''),
   ('places_usage_daily', 'x1', 'api = ''matrix_probe'''),
@@ -381,6 +393,9 @@ from (values
   ('public_rate_limits', array['', '', '', '', '', '', '']),
   ('ai_usage_events', array['', '', '', '', '', '', '']),
   ('ai_chat_leads', array['', '', '', '', '', '', '']),
+  ('interest_actions', array['', '', '', '', '', '', '']),
+  ('interest_states', array['', '', '', '', '', '', '']),
+  ('interest_shares', array['', '', '', '', '', '', '']),
   ('ai_assistant_settings', array['', '', '', '', '', '', 'x1']),
   ('ai_web_answers', array['', '', '', '', '', '', '']),
   ('places_usage_daily', array['', '', '', '', '', '', '']),
@@ -603,7 +618,13 @@ insert into exp_write (label, who, stmt, expected) values
   ('builder_research_pages: another builder cannot', 'bb', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'no'),
   ('builder_research_pages: a customer cannot', 'ca', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'no'),
   ('builder_research_pages: the admin deletes a builder''s copies', 'ad', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'yes'),
-  ('builder_research_pages: a builder cannot write a copy', 'ba', $q$update public.builder_research_pages set body = 'x' where url = 'https://matrix-a.example/copy'$q$, 'no');
+  ('builder_research_pages: a builder cannot write a copy', 'ba', $q$update public.builder_research_pages set body = 'x' where url = 'https://matrix-a.example/copy'$q$, 'no'),
+  -- Buyer interest (ADR-226): only the server and the database's own functions write these
+  ('interest_actions: a customer cannot add points', 'ca', $q$insert into public.interest_actions (user_id, project_id, action, points, source) values ('{uC1}', '{pr1}', 'saved', 3, 'site')$q$, 'no'),
+  ('interest_actions: the admin cannot delete points', 'ad', $q$delete from public.interest_actions where user_id = '{uC1}'$q$, 'no'),
+  ('interest_states: a customer cannot clear their own pause', 'ca', $q$update public.interest_states set paused_until = null where user_id = '{uC1}'$q$, 'no'),
+  ('interest_shares: the admin cannot write a share directly', 'ad', $q$insert into public.interest_shares (user_id, project_id, builder_id, referral_kind) values ('{uC2}', '{pr1}', '{BA}', 'interest')$q$, 'no'),
+  ('interest_shares: a builder cannot read or change a share', 'ba', $q$update public.interest_shares set note = 'x' where user_id = '{uC1}'$q$, 'no');
 
 select plan((
   (select count(*) from exp_grants) * 3

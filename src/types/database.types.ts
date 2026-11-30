@@ -311,14 +311,14 @@ isOneToOne: true
                   ]
                 },"enquiries": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"message": string | null,"name": string,"phone": string,"property_id": string,"status": string,"status_changed_at": string,"user_id": string | null
+                    "created_at": string,"email": string | null,"id": string,"message": string | null,"name": string,"phone": string,"property_id": string,"referral_kind": string | null,"status": string,"status_changed_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name": string,"phone": string,"property_id": string,"status"?: string,"status_changed_at"?: string,"user_id"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name": string,"phone": string,"property_id": string,"referral_kind"?: string | null,"status"?: string,"status_changed_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"property_id"?: string,"status"?: string,"status_changed_at"?: string,"user_id"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"property_id"?: string,"referral_kind"?: string | null,"status"?: string,"status_changed_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -427,6 +427,102 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"interest_actions": {
+                  Row: {
+                    "action": string,"created_at": string,"id": string,"points": number,"project_id": string | null,"property_id": string | null,"source": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"id"?: string,"points": number,"project_id"?: string | null,"property_id"?: string | null,"source": string,"user_id": string
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"id"?: string,"points"?: number,"project_id"?: string | null,"property_id"?: string | null,"source"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "interest_actions_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interest_actions_property_id_fkey"
+      columns: ["property_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"interest_shares": {
+                  Row: {
+                    "builder_id": string,"created_at": string,"enquiry_id": string | null,"id": string,"note": string | null,"project_id": string | null,"project_lead_id": string | null,"property_id": string | null,"referral_kind": string,"shared_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "builder_id": string,"created_at"?: string,"enquiry_id"?: string | null,"id"?: string,"note"?: string | null,"project_id"?: string | null,"project_lead_id"?: string | null,"property_id"?: string | null,"referral_kind": string,"shared_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "builder_id"?: string,"created_at"?: string,"enquiry_id"?: string | null,"id"?: string,"note"?: string | null,"project_id"?: string | null,"project_lead_id"?: string | null,"property_id"?: string | null,"referral_kind"?: string,"shared_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "interest_shares_builder_id_fkey"
+      columns: ["builder_id"]
+isOneToOne: false
+      referencedRelation: "builders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interest_shares_enquiry_id_fkey"
+      columns: ["enquiry_id"]
+isOneToOne: false
+      referencedRelation: "enquiries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interest_shares_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interest_shares_project_lead_id_fkey"
+      columns: ["project_lead_id"]
+isOneToOne: false
+      referencedRelation: "project_leads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interest_shares_property_id_fkey"
+      columns: ["property_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"interest_states": {
+                  Row: {
+                    "call_back_at": string | null,"closed_at": string | null,"created_at": string,"id": string,"not_now_count": number,"notice_shown_at": string | null,"paused_until": string | null,"project_id": string | null,"property_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "call_back_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"not_now_count"?: number,"notice_shown_at"?: string | null,"paused_until"?: string | null,"project_id"?: string | null,"property_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "call_back_at"?: string | null,"closed_at"?: string | null,"created_at"?: string,"id"?: string,"not_now_count"?: number,"notice_shown_at"?: string | null,"paused_until"?: string | null,"project_id"?: string | null,"property_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "interest_states_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "interest_states_property_id_fkey"
+      columns: ["property_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"internal_cron_tokens": {
                   Row: {
                     "created_at": string,"name": string,"token": string
@@ -497,14 +593,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "contact_email": string | null,"created_at": string,"email_verified_at": string | null,"full_name": string | null,"id": string,"phone": string | null,"updated_at": string
+                    "builder_contact": boolean,"builder_contact_changed_at": string | null,"contact_email": string | null,"created_at": string,"email_verified_at": string | null,"full_name": string | null,"id": string,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_email"?: string | null,"created_at"?: string,"email_verified_at"?: string | null,"full_name"?: string | null,"id": string,"phone"?: string | null,"updated_at"?: string
+                    "builder_contact"?: boolean,"builder_contact_changed_at"?: string | null,"contact_email"?: string | null,"created_at"?: string,"email_verified_at"?: string | null,"full_name"?: string | null,"id": string,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "contact_email"?: string | null,"created_at"?: string,"email_verified_at"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"updated_at"?: string
+                    "builder_contact"?: boolean,"builder_contact_changed_at"?: string | null,"contact_email"?: string | null,"created_at"?: string,"email_verified_at"?: string | null,"full_name"?: string | null,"id"?: string,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -531,14 +627,14 @@ isOneToOne: false
                   ]
                 },"project_leads": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"kind": string,"message": string | null,"name": string,"phone": string,"project_id": string,"status": string,"updated_at": string,"user_id": string | null,"visit_date": string | null,"visitor_hash": string | null
+                    "created_at": string,"email": string | null,"id": string,"kind": string,"message": string | null,"name": string,"phone": string,"project_id": string,"referral_kind": string | null,"status": string,"updated_at": string,"user_id": string | null,"visit_date": string | null,"visitor_hash": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind": string,"message"?: string | null,"name": string,"phone": string,"project_id": string,"status"?: string,"updated_at"?: string,"user_id"?: string | null,"visit_date"?: string | null,"visitor_hash"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind": string,"message"?: string | null,"name": string,"phone": string,"project_id": string,"referral_kind"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string | null,"visit_date"?: string | null,"visitor_hash"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"project_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string | null,"visit_date"?: string | null,"visitor_hash"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"project_id"?: string,"referral_kind"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string | null,"visit_date"?: string | null,"visitor_hash"?: string | null
                   }
                   Relationships: [
                     {
@@ -764,6 +860,14 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"admin_buyer_interest":
+{ Args: { "p_closed"?: boolean }; Returns: {
+              "builder_id": string,"builder_kind": string,"builder_name": string,"call_back_at": string,"closed_at": string,"customer_name": string,"earned": Json,"enquired_at": string,"last_at": string,"opted_in": boolean,"points": number,"shared_at": string,"shared_this_week": number,"target_key": string,"target_kind": string,"target_name": string,"user_id": string
+            }[]
+                           },
+"admin_close_interest":
+{ Args: { "p_closed": boolean,"p_key": string,"p_kind": string,"p_user_id": string }; Returns: undefined
+                           },
 "admin_crm_integrations":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"base_url": string,"body_mapping": Json,"created_at": string,"endpoint": string,"forms": number,"has_access_token": boolean,"has_api_key": boolean,"has_api_secret": boolean,"headers": Json,"id": string,"lead_id_path": string,"lead_source": string,"method": string,"name": string,"project_codes": Json,"updated_at": string
@@ -936,6 +1040,9 @@ isOneToOne: false
 "admin_set_feedback_reviewed":
 { Args: { "p_id": string,"p_reviewed": boolean }; Returns: boolean
                            },
+"admin_share_interest":
+{ Args: { "p_key": string,"p_kind": string,"p_note"?: string,"p_user_id": string }; Returns: string
+                           },
 "admin_sponsor_report":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "clicks": number,"slot": string,"sponsor_key": string,"views": number
@@ -949,6 +1056,9 @@ isOneToOne: false
                            },
 "agent_listings":
 { Args: { "p_id": string }; Returns: Json
+                           },
+"answer_interest_notice":
+{ Args: { "p_answer": string,"p_key": string,"p_kind": string }; Returns: undefined
                            },
 "apply_featured_dates":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1056,6 +1166,17 @@ isOneToOne: false
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"interest_enquired_at":
+{ Args: { "p_project_id": string,"p_property_id": string,"p_user_id": string }; Returns: string
+                           },
+"interest_target":
+{ Args: { "p_key": string,"p_kind": string,"p_live": boolean }; Returns: {
+              "project_id": string,"property_id": string
+            }[]
+                           },
+"interest_target_builder":
+{ Args: { "p_project_id": string,"p_property_id": string }; Returns: string
+                           },
 "is_reserved_admin_email":
 { Args: { "candidate": string }; Returns: boolean
                            },
@@ -1123,6 +1244,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"my_interest_shares":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"id": string,"live": boolean,"target_key": string,"target_kind": string,"target_name": string,"target_slug": string
+            }[]
+                           },
 "my_project_leads":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"id": string,"kind": string,"message": string,"project_name": string,"project_slug": string,"status": string,"visit_date": string
@@ -1236,6 +1362,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"next_interest_notice":
+{ Args: { "p_skip"?: (string)[] }; Returns: {
+              "key": string,"kind": string,"name": string,"poster": string
+            }[]
+                           },
 "normalise_phone":
 { Args: { "raw_phone": string }; Returns: string
                            },
@@ -1292,6 +1423,9 @@ isOneToOne: false
 "record_form_submission":
 { Args: { "p_data"?: Json,"p_email"?: string,"p_files"?: Json,"p_form_slug": string,"p_idempotency_key"?: string,"p_mobile"?: string,"p_name"?: string,"p_project_slug"?: string,"p_source"?: string,"p_visitor_hash": string }; Returns: string
                            },
+"record_interest":
+{ Args: { "p_items": Json,"p_user_id": string }; Returns: number
+                           },
 "record_places_call":
 { Args: { "p_api": string,"p_caller": string,"p_outcome": string }; Returns: undefined
                            },
@@ -1347,6 +1481,9 @@ isOneToOne: false
 { Args: { "p_bhk"?: number,"p_city"?: string,"p_east"?: number,"p_label"?: string,"p_lat"?: number,"p_limit"?: number,"p_listing_type"?: string,"p_lng"?: number,"p_locality"?: string,"p_max_price"?: number,"p_min_price"?: number,"p_north"?: number,"p_property_type"?: string,"p_q"?: string,"p_radius_km"?: number,"p_sort"?: string,"p_south"?: number,"p_west"?: number }; Returns: {
               "area_sqft": number,"bathrooms": number,"bhk": number,"city": string,"cover_alt": string,"cover_path": string,"distance_km": number,"featured": boolean,"furnishing": string,"id": string,"label": string,"latitude": number,"listing_type": string,"locality": string,"longitude": number,"price": number,"property_type": string,"published_at": string,"short_id": string,"slug": string,"state": string,"title": string,"total_count": number
             }[]
+                           },
+"set_builder_contact":
+{ Args: { "p_on": boolean }; Returns: boolean
                            },
 "set_contact_email":
 { Args: { "p_email": string }; Returns: string
