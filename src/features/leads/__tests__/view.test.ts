@@ -36,6 +36,7 @@ describe("UT-lead-view: the leads as the page shows them (S7-T07)", () => {
           projectId: "00000000-0000-4000-b000-000000000001",
           projectName: "Kadal Vista",
           kind: "enquiry",
+          referralKind: null,
           name: "Arjun Menon",
           phone: "9841055512",
           email: null,
@@ -51,6 +52,19 @@ describe("UT-lead-view: the leads as the page shows them (S7-T07)", () => {
 
   it("leaves out, and counts, a lead with a kind or state the page does not know", () => {
     expect(toLeadViews([lead(), lead({ kind: "ghost" }), lead({ status: "won" })]).skipped).toBe(2);
+  });
+
+  it("keeps a Referred by findsprop lead with its kind, and leaves out one without (ADR-226)", () => {
+    const { leads, skipped } = toLeadViews([
+      lead({ kind: "referral", referral_kind: "interest" }),
+      lead({ kind: "referral", referral_kind: null }),
+      lead({ kind: "enquiry", referral_kind: "interest" }),
+    ]);
+    expect(leads.map((view) => [view.kind, view.referralKind])).toEqual([
+      ["referral", "interest"],
+      ["enquiry", null],
+    ]);
+    expect(skipped).toBe(1);
   });
 
   it("gives an empty project name when the project is not readable", () => {

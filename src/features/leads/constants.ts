@@ -6,9 +6,16 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const LEAD_STATE_FILTERS = ["all", ...LEAD_STATUSES] as const;
 export type LeadStateFilter = (typeof LEAD_STATE_FILTERS)[number];
 
-/** What the visitor asked for, as `project_leads.kind` holds it. */
-export const LEAD_KINDS = ["enquiry", "site_visit", "brochure"] as const;
+/**
+ * What the visitor asked for, as `project_leads.kind` holds it. `referral` is a customer the admin shared with the
+ * builder ("Referred by findsprop", ADR-226), with its own kind (`REFERRAL_KINDS`).
+ */
+export const LEAD_KINDS = ["enquiry", "site_visit", "brochure", "referral"] as const;
 export type LeadKind = (typeof LEAD_KINDS)[number];
+
+/** Why a referral was made: the customer pressed Call back, or opted in to be contacted (ADR-226). */
+export const REFERRAL_KINDS = ["call_back", "interest"] as const;
+export type ReferralKind = (typeof REFERRAL_KINDS)[number];
 
 /** Where a form submission stands with the CRM, as `form_submissions.crm_status` holds it. */
 export const CRM_STATUSES = ["not_applicable", "pending", "success", "failed"] as const;

@@ -10,6 +10,7 @@ import {
 } from "@/components/domain/received-enquiry-row";
 import { Alert } from "@/components/patterns/alert";
 import { StatusBadge } from "@/components/patterns/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import type { Translator } from "@/i18n/failure-text";
@@ -131,6 +132,20 @@ export function ReceivedBoard({ enquiries, now, empty, actions }: ReceivedBoardP
                 enquiry.email ? { text: enquiry.email, href: `mailto:${enquiry.email}` } : null
               }
               status={<StatusBadge kind="enquiry" status={status} />}
+              {...(enquiry.referral === null
+                ? {}
+                : {
+                    tag: (
+                      <Badge tone="success">
+                        {translate("referralWith", {
+                          kind:
+                            enquiry.referral === "call_back"
+                              ? translate("referralKinds.callBack")
+                              : translate("referralKinds.interest"),
+                        })}
+                      </Badge>
+                    ),
+                  })}
               about={aboutOf(enquiry)}
               message={enquiry.message}
               actions={actionsOf(enquiry, status)}

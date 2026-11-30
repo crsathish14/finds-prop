@@ -1,4 +1,9 @@
-import { DEFAULT_SUBMISSION_RANGE, type LeadKind, type SubmissionRange } from "./constants";
+import {
+  DEFAULT_SUBMISSION_RANGE,
+  type LeadKind,
+  type ReferralKind,
+  type SubmissionRange,
+} from "./constants";
 import type { AnswerValue } from "./view";
 
 /** The name of each kind among the words (keys are plain names, so "site_visit" is "siteVisit"). */
@@ -6,7 +11,14 @@ export const KIND_KEYS = {
   enquiry: "enquiry",
   site_visit: "siteVisit",
   brochure: "brochure",
+  referral: "referral",
 } as const satisfies Record<LeadKind, string>;
+
+/** The name of each referral kind among the words (ADR-226). */
+export const REFERRAL_KIND_KEYS = {
+  call_back: "callBack",
+  interest: "interest",
+} as const satisfies Record<ReferralKind, string>;
 
 /** The name of each date choice among the words (keys start with a letter, so "7" is "days7"). */
 export const RANGE_KEYS = {

@@ -3,7 +3,7 @@ import { Link } from "@/components/ui/link";
 import { StatusBadge } from "@/components/patterns/status-badge";
 import { Text } from "@/components/ui/text";
 import { formatDate, type Translate } from "@/lib/format";
-import { formatSentAgo, sentStatusOf, type SentEnquiry } from "./view";
+import { formatSentAgo, sentStatusOf, type SentEnquiry, type SharedWithBuilder } from "./view";
 
 type EnquiryListProps = {
   enquiries: readonly SentEnquiry[];
@@ -60,6 +60,29 @@ export function EnquiryList({ enquiries, now }: EnquiryListProps) {
               {enquiry.message}
             </Text>
           ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The lines that say the admin shared the customer with a builder or agent (ADR-226): "Your details were shared with
+ * the builder of {home} on {date}." One line for each share, newest first. It fetches nothing.
+ */
+export function SharedList({ shares }: { shares: readonly SharedWithBuilder[] }) {
+  const words = useTranslations("enquiries.list");
+  const locale = useLocale();
+  return (
+    <ul className="flex flex-col gap-3">
+      {shares.map((share) => (
+        <li key={share.id} className="rounded-lg border border-line bg-surface p-4">
+          <Text>
+            {words("sharedWithBuilder", {
+              home: share.homeName,
+              date: formatDate(locale, share.sharedAt),
+            })}
+          </Text>
         </li>
       ))}
     </ul>

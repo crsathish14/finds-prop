@@ -7,7 +7,7 @@
  *   design system. It holds no state: the page passes the text, already translated, and what each button does.
  *   `ReceivedEnquiriesList` is the list around the rows.
  * Props: name, phone ({ text, href }, such as "98410 55512" and "tel:9841055512"), email ({ text, href } or
- *   nothing), status (a StatusBadge), about (what the enquiry is about and when, as an element: the home's title
+ *   nothing), status (a StatusBadge), tag (optional, beside the state: "Referred by findsprop", ADR-226), about (what the enquiry is about and when, as an element: the home's title
  *   as a link while it is Live, then "· 2 hours ago"), message (what they wrote, or nothing), actions (the same
  *   buttons as the admin's rows: { id, label, forName, tone, onClick, pending }; `forName` is the sender's name,
  *   heard after the visible word), className. ReceivedEnquiriesList: label (names the list), children (the rows).
@@ -35,6 +35,8 @@ type ReceivedEnquiryRowProps = {
   phone: ContactLink;
   email?: ContactLink | null;
   status: ReactNode;
+  /** A tag beside the state, such as "Referred by findsprop · Call back" for a shared customer (ADR-226). */
+  tag?: ReactNode;
   about: ReactNode;
   message?: string | null;
   actions: QueueAction[];
@@ -46,6 +48,7 @@ function ReceivedEnquiryRow({
   phone,
   email,
   status,
+  tag,
   about,
   message,
   actions,
@@ -72,7 +75,10 @@ function ReceivedEnquiryRow({
             ) : null}
           </div>
         </div>
-        <div className="flex items-center gap-2">{status}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          {tag}
+          {status}
+        </div>
       </div>
       <p className="text-small text-muted">{about}</p>
       {message ? (

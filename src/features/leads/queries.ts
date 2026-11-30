@@ -33,7 +33,7 @@ import {
 type Client = SupabaseClient<Database>;
 
 const LEAD_COLUMNS =
-  "id, project_id, kind, name, phone, email, message, visit_date, status, created_at, projects(name)";
+  "id, project_id, kind, referral_kind, name, phone, email, message, visit_date, status, created_at, projects(name)";
 
 const SUBMISSION_COLUMNS =
   "id, form_id, form_name, name, mobile, email, data, source, crm_status, crm_lead_id, crm_http_status, crm_attempts, next_retry_at, last_error, created_at, projects(name), crm_integrations(name)";
