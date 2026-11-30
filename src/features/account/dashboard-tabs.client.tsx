@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { dashboardTabSchema, type DashboardTab, type TabCounts } from "./schemas";
 import { tabHref } from "./tabs";
 
+/** The four tabs every account has; the Settings tab is added after them only when it is on (ADR-226). */
 const TAB_ORDER: readonly DashboardTab[] = ["saved", "listings", "received", "sent"];
 
 /** A few rows where the next tab's content will be, until the server has made it. */
@@ -25,8 +26,10 @@ type DashboardTabsViewProps = {
   active: DashboardTab;
   /** The tab marked as chosen; when it is not `active`, the panel waits for that tab's content. */
   chosen?: DashboardTab;
-  /** The four tab names, already translated. */
+  /** The tab names, already translated. */
   labels: Record<DashboardTab, string>;
+  /** Whether the Settings tab is shown (ADR-226, `FLAG_BUYER_INTEREST`). */
+  showSettings?: boolean;
   /** What the tab list is called for a screen reader, already translated. */
   listLabel: string;
   /** The numbers on the tabs, if any (S6-T03). A count is part of the tab's name for a screen reader. */
@@ -44,7 +47,9 @@ export function DashboardTabsView({
   counts,
   onSelect,
   children,
+  showSettings = false,
 }: DashboardTabsViewProps) {
+  const order: readonly DashboardTab[] = showSettings ? [...TAB_ORDER, "settings"] : TAB_ORDER;
   return (
     <Tabs
       value={chosen}
@@ -54,7 +59,7 @@ export function DashboardTabsView({
       }}
     >
       <TabsList aria-label={listLabel}>
-        {TAB_ORDER.map((tab) => (
+        {order.map((tab) => (
           <TabsTrigger
             key={tab}
             value={tab}

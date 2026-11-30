@@ -10,9 +10,19 @@ const visitor = vi.hoisted(() => ({
   homes: 5,
   contact: null as string | null,
   contactReads: 0,
+  buyerInterest: false,
 }));
 
+vi.mock("@/features/buyer-interest", () => ({
+  SettingsTab: () => <div data-testid="settings-tab" />,
+}));
 vi.mock("@/features/site", () => ({
+  getFeatureFlags: () => ({
+    aiSearch: false,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: visitor.buyerInterest,
+  }),
   getTranslate: async () => (key: string, values?: Record<string, string | number>) =>
     values ? `${key} ${JSON.stringify(values)}` : key,
 }));
@@ -68,6 +78,7 @@ vi.mock("@/features/account", async () => {
       postHref: string;
       emailPending: boolean;
       counts: unknown;
+      showSettings: boolean;
       notice: React.ReactNode;
       children: React.ReactNode;
     }) => (
@@ -78,6 +89,7 @@ vi.mock("@/features/account", async () => {
         data-post={props.postHref}
         data-pending={String(props.emailPending)}
         data-counts={JSON.stringify(props.counts)}
+        data-settings={String(props.showSettings)}
       >
         {props.notice}
         {props.children}
@@ -112,6 +124,7 @@ beforeEach(() => {
   visitor.homes = 5;
   visitor.contact = null;
   visitor.contactReads = 0;
+  visitor.buyerInterest = false;
 });
 
 describe("the dashboard page (S5-T04)", () => {
@@ -129,6 +142,19 @@ describe("the dashboard page (S5-T04)", () => {
     await open({ tab: "received" });
     expect(screen.getByTestId("screen")).toHaveAttribute("data-active", "received");
     expect(screen.getByTestId("empty")).toHaveTextContent("received");
+  });
+
+  it("UT-buyer-interest-settings-tab: shows Settings only while FLAG_BUYER_INTEREST is on (ADR-226)", async () => {
+    await open({ tab: "settings" });
+    expect(screen.getByTestId("screen")).toHaveAttribute("data-active", "saved");
+    expect(screen.getByTestId("screen")).toHaveAttribute("data-settings", "false");
+    expect(screen.queryByTestId("settings-tab")).toBeNull();
+    cleanup();
+    visitor.buyerInterest = true;
+    await open({ tab: "settings" });
+    expect(screen.getByTestId("screen")).toHaveAttribute("data-active", "settings");
+    expect(screen.getByTestId("screen")).toHaveAttribute("data-settings", "true");
+    expect(screen.getByTestId("settings-tab")).toBeInTheDocument();
   });
 
   it("falls back to Saved for a tab that does not exist", async () => {
