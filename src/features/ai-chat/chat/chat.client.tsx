@@ -74,6 +74,7 @@ import { takeHomeQuestion } from "./home-question";
 import { blankIn } from "./fill-in";
 import { afterKeyboardCloses, isTouchScreen } from "./keyboard";
 import { useSwiped } from "./swiped";
+import { setChatBusy } from "@/lib/interest-signals";
 
 /** Where the sign-in gate leads: the phone sign-in, asked to come back to this page (ADR-128 section 10). */
 const SIGN_IN_HREF = "/auth?redirect=%2Fai-search";
@@ -512,6 +513,11 @@ export function ChatIsland({
   }, [problem]);
 
   const busy = live !== null;
+  // The buyer interest notice never shows while the chat is answering (ADR-226); it only reads this flag.
+  useEffect(() => {
+    setChatBusy(busy);
+  }, [busy]);
+  useEffect(() => () => setChatBusy(false), []);
   const limited =
     problem?.kind === "too_many_messages" ||
     problem?.kind === "daily_limit" ||

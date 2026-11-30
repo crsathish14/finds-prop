@@ -9,6 +9,7 @@ import {
   AI_REPLY_BUTTONS_MAX,
   MAX_INPUT_CHARACTERS,
 } from "@/config/ai";
+import { CHAT_STORAGE_KEY } from "@/lib/interest-signals";
 import { confirmCardSchema } from "../confirm/confirm-card";
 
 /**
@@ -125,7 +126,8 @@ export type StoredChat = {
   chat?: string | undefined;
 };
 
-export const STORAGE_KEY = "findsprop:ai-chat:v1";
+/** The same key the buyer interest notice reads the signed state from (`src/lib/interest-signals.ts`). */
+export const STORAGE_KEY = CHAT_STORAGE_KEY;
 
 export const EMPTY_CHAT: StoredChat = {
   version: 1,
