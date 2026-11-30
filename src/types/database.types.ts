@@ -1057,6 +1057,9 @@ isOneToOne: false
 "agent_listings":
 { Args: { "p_id": string }; Returns: Json
                            },
+"answer_interest_notice":
+{ Args: { "p_answer": string,"p_key": string,"p_kind": string }; Returns: undefined
+                           },
 "apply_featured_dates":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1065,9 +1068,6 @@ isOneToOne: false
                            },
 "arm_media_sweep":
 { Args: Record<PropertyKey, never>; Returns: undefined
-                           },
-"answer_interest_notice":
-{ Args: { "p_answer": string,"p_key": string,"p_kind": string }; Returns: undefined
                            },
 "assert_open_listing_room":
 { Args: Record<PropertyKey, never>; Returns: undefined
