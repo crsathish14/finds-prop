@@ -903,7 +903,8 @@
       "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
       "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
       "projectEnquiry": "Enquiry",
-      "siteVisitOn": "Site visit on {date}"
+      "siteVisitOn": "Site visit on {date}",
+      "sharedWithBuilder": "Your details were shared with the builder of {home} on {date}."
     }
   },
   "saved": {
@@ -998,7 +999,12 @@
         "failedTitle": "We couldn't update that enquiry",
         "failedText": "Nothing was changed. Check your connection and try again.",
         "retry": "Try again",
-        "changed": "That enquiry has changed. The list now shows how it is."
+        "changed": "That enquiry has changed. The list now shows how it is.",
+        "referralWith": "Referred by findsprop · {kind}",
+        "referralKinds": {
+          "callBack": "Call back",
+          "interest": "Interest"
+        }
       },
       "email": {
         "badge": "Email not verified",
@@ -1682,7 +1688,8 @@
       "topDevelopers": "Top developers",
       "sponsoredBuilders": "Sponsored builders",
       "sponsorReport": "Sponsor report",
-      "aiAssistant": "AI assistant"
+      "aiAssistant": "AI assistant",
+      "buyerInterest": "Buyer interest"
     },
     "emails": {
       "metaTitle": "Emails",
@@ -2174,7 +2181,9 @@
       "kinds": {
         "enquiry": "Enquiry",
         "siteVisit": "Site visit",
-        "brochure": "Brochure"
+        "brochure": "Brochure",
+        "referral": "Referred by findsprop",
+        "referralWith": "Referred by findsprop · {kind}"
       },
       "states": {
         "new": "New",
@@ -2274,6 +2283,10 @@
         "minutes": "{count, plural, one {# minute} other {# minutes}}",
         "hours": "{count, plural, one {# hour} other {# hours}}",
         "days": "{count, plural, one {# day} other {# days}}"
+      },
+      "referralKinds": {
+        "callBack": "Call back",
+        "interest": "Interest"
       }
     },
     "feedback": {
@@ -4414,6 +4427,67 @@
       "saved": {
         "title": "Sponsored builders saved",
         "text": "The change shows on the site on the next page load."
+      }
+    },
+    "buyerInterest": {
+      "metaTitle": "Buyer interest",
+      "title": "Buyer interest",
+      "intro": "Customers with 3 or more points in the last 30 days, or who asked for a call back, for each builder and agent. Builders and agents never see points.",
+      "listLabel": "Interested customers by builder or agent",
+      "tabs": {
+        "label": "Buyer interest",
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "empty": {
+        "openTitle": "No interested customers right now",
+        "closedTitle": "Nothing in Closed",
+        "text": "Rows appear here as customers show interest in homes."
+      },
+      "agent": "Agent",
+      "noName": "No name given",
+      "points": "{count, plural, one {# point} other {# points}}",
+      "optedIn": "Opted in",
+      "notOptedIn": "Not opted in",
+      "callBack": "Asked for a call back on {date}",
+      "enquired": "Enquired directly on {date}",
+      "shared": "Shared on {date}",
+      "week": "Shared this week: {count} of 3",
+      "earned": {
+        "details": "Asked about it {points}",
+        "pageView": "Opened its page {points}",
+        "emi": "Worked out EMI {points}",
+        "compare": "Compared it {points}",
+        "builder": "Asked about the builder {points}",
+        "saved": "Saved it {points}",
+        "visitDays": "Asked about visit days {points}",
+        "cameBack": "Came back another day {points}"
+      },
+      "send": "Send to builder",
+      "note": {
+        "label": "Note for the builder (optional)",
+        "submit": "Send",
+        "cancel": "Cancel"
+      },
+      "dismiss": "Dismiss",
+      "restore": "Restore",
+      "reasons": {
+        "noConsent": "Not opted in and no call back asked.",
+        "enquired": "Enquired directly in the last 30 days.",
+        "shared": "Already sent for this home.",
+        "weekLimit": "Already shared with 3 builders or agents this week."
+      },
+      "outcomes": {
+        "shared": "Sent to {builder}.",
+        "alreadyShared": "Already sent for this home.",
+        "enquiredDirectly": "The customer enquired directly in the last 30 days.",
+        "noConsent": "The customer has not opted in or asked for a call back.",
+        "weekLimit": "This customer was already shared with 3 builders or agents this week.",
+        "noName": "The customer has no name in their profile, so nothing was sent.",
+        "noPhone": "The customer has no verified phone, so nothing was sent.",
+        "notFound": "This home or customer is no longer there.",
+        "closed": "Moved to Closed.",
+        "restored": "Brought back."
       }
     }
   },

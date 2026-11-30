@@ -26,6 +26,7 @@ const enquiry = (id: string, extra: Partial<ReceivedEnquiry> = {}): ReceivedEnqu
   email: "sender@example.test",
   message: "Is it still available?",
   home: { title: "Flat in Adyar", href: "/properties/flat-in-adyar-abcd2345" },
+  referral: null,
   ...extra,
 });
 
@@ -166,5 +167,12 @@ describe("ReceivedBoard: moving an enquiry on (S6-T03)", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(words.changed));
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("UT-referral-lead-label: a shared customer in the agent's Received tab (ADR-226)", () => {
+  it("tags the enquiry Referred by findsprop with its kind", () => {
+    open({ enquiries: [enquiry("r", { referral: "interest" }), enquiry("p")] });
+    expect(screen.getAllByText("Referred by findsprop · Interest")).toHaveLength(1);
   });
 });

@@ -56,3 +56,69 @@ export const interestNoticeSchema = z.object({
   poster: z.enum(["builder", "agent"]),
 });
 export type InterestNotice = z.infer<typeof interestNoticeSchema>;
+
+/** The admin's Send to builder (ADR-226): which customer, which home, and an optional note for the builder. */
+export const shareInterestInputSchema = z.object({
+  userId: z.uuid(),
+  kind: z.enum(["home", "project"]),
+  key: targetKey,
+  note: z.string().trim().max(500).optional(),
+});
+export type ShareInterestInput = z.infer<typeof shareInterestInputSchema>;
+
+/** The admin's Dismiss (to the Closed tab) and Restore. */
+export const closeInterestInputSchema = z.object({
+  userId: z.uuid(),
+  kind: z.enum(["home", "project"]),
+  key: targetKey,
+  closed: z.boolean(),
+});
+export type CloseInterestInput = z.infer<typeof closeInterestInputSchema>;
+
+/** The actions that earn points, as the admin's page names them (came back is added by the database). */
+export const EARNED_ACTIONS = [
+  "details",
+  "page_view",
+  "emi",
+  "compare",
+  "builder",
+  "saved",
+  "visit_days",
+  "came_back",
+] as const;
+export type EarnedAction = (typeof EARNED_ACTIONS)[number];
+
+/** One row of the admin's Buyer interest page: one customer and one home (ADR-226). */
+export const buyerInterestRowSchema = z.object({
+  user_id: z.string(),
+  customer_name: z.string().nullable(),
+  target_kind: z.enum(["home", "project"]),
+  target_key: z.string(),
+  target_name: z.string(),
+  builder_id: z.string(),
+  builder_name: z.string(),
+  builder_kind: z.string(),
+  points: z.number().int(),
+  earned: z.record(z.string(), z.number()),
+  opted_in: z.boolean(),
+  shared_this_week: z.number().int(),
+  call_back_at: z.string().nullable(),
+  enquired_at: z.string().nullable(),
+  shared_at: z.string().nullable(),
+  closed_at: z.string().nullable(),
+  last_at: z.string().nullable(),
+});
+export type BuyerInterestDbRow = z.infer<typeof buyerInterestRowSchema>;
+
+/** What a share answered: sent, or why not (the database checked every rule). */
+export const SHARE_OUTCOMES = [
+  "shared",
+  "already_shared",
+  "enquired_directly",
+  "no_consent",
+  "week_limit",
+  "no_name",
+  "no_phone",
+  "not_found",
+] as const;
+export type ShareOutcome = (typeof SHARE_OUTCOMES)[number];

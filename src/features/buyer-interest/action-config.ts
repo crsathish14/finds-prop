@@ -1,8 +1,10 @@
 import {
   builderContactInputSchema,
+  closeInterestInputSchema,
   nextNoticeInputSchema,
   noticeAnswerInputSchema,
   recordInterestInputSchema,
+  shareInterestInputSchema,
 } from "./schemas";
 
 /**
@@ -40,4 +42,17 @@ export const setBuilderContactConfig = {
   name: "setBuilderContact",
   input: builderContactInputSchema,
   auth: "user" as const,
+};
+
+/** The admin's Send to builder and Dismiss / Restore (ADR-226): the reserved admin only; the database checks again. */
+export const shareInterestConfig = {
+  name: "shareInterest",
+  input: shareInterestInputSchema,
+  auth: { role: "super_admin" as const },
+};
+
+export const closeInterestConfig = {
+  name: "closeInterest",
+  input: closeInterestInputSchema,
+  auth: { role: "super_admin" as const },
 };

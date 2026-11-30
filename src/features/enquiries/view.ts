@@ -83,4 +83,16 @@ export type ReceivedEnquiry = {
   email: string | null;
   message: string | null;
   home: { title: string | null; href: string | null } | null;
+  /** A customer the admin shared with this listing's agent ("Referred by findsprop", ADR-226), with why; else null. */
+  referral: "call_back" | "interest" | null;
+};
+
+/**
+ * A time the admin shared the customer with the builder or agent of a home (ADR-226), for the line in My enquiries:
+ * "Your details were shared with the builder of {home} on {date}."
+ */
+export type SharedWithBuilder = {
+  id: string;
+  homeName: string;
+  sharedAt: string;
 };

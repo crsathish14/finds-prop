@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getAccountSummary } from "@/features/auth";
 import { logger } from "@/server/logger";
 import { createServerSupabase } from "@/server/supabase/server";
-import { mergeSent, type ReceivedEnquiry, type SentEnquiry } from "./view";
+import { mergeSent, type ReceivedEnquiry, type SentEnquiry, type SharedWithBuilder } from "./view";
 
 /** How many sent enquiries the dashboard reads; the newest first. */
 export const SENT_LIMIT = 60;
@@ -152,6 +152,7 @@ const receivedRowSchema = z.object({
   phone: z.string(),
   email: z.string().nullable(),
   message: z.string().nullable(),
+  referral_kind: z.enum(["call_back", "interest"]).nullable().optional(),
   properties: z
     .object({
       short_id: z.string(),
@@ -190,7 +191,7 @@ export async function getReceivedEnquiries(): Promise<{
   const { data, error } = await supabase
     .from("enquiries")
     .select(
-      "id, created_at, status, name, phone, email, message, properties(short_id, slug, title, status)",
+      "id, created_at, status, name, phone, email, message, referral_kind, properties(short_id, slug, title, status)",
     )
     .in("property_id", ids)
     .order("created_at", { ascending: false })
@@ -212,6 +213,7 @@ export async function getReceivedEnquiries(): Promise<{
       phone: parsed.data.phone,
       email: parsed.data.email,
       message: parsed.data.message,
+      referral: parsed.data.referral_kind ?? null,
       home: home
         ? {
             title: home.title,
@@ -309,4 +311,45 @@ export async function hasRecentHomeEnquiry(userId: string, shortId: string): Pro
     return false;
   }
   return data.length > 0;
+}
+
+const shareRowSchema = z.object({
+  id: z.string(),
+  target_kind: z.enum(["home", "project"]),
+  target_key: z.string(),
+  target_slug: z.string(),
+  target_name: z.string(),
+  live: z.boolean().nullable(),
+  created_at: z.string(),
+});
+
+/** The shares as My enquiries draws them (ADR-226); a row it cannot read is left out. */
+export function toSharedWithBuilder(data: readonly unknown[]): SharedWithBuilder[] {
+  const rows: SharedWithBuilder[] = [];
+  for (const row of data) {
+    const parsed = shareRowSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const share = parsed.data;
+    rows.push({
+      id: share.id,
+      homeName: share.target_name,
+      sharedAt: share.created_at,
+    });
+  }
+  return rows;
+}
+
+/**
+ * The times the admin shared the signed-in customer with a builder or agent (ADR-226), newest first, through
+ * `my_interest_shares()`, which gives only the caller's own. A failed read gives none and is logged: the line is a
+ * courtesy, and the enquiries above it must still show.
+ */
+export async function getSharedWithBuilder(): Promise<SharedWithBuilder[]> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("my_interest_shares");
+  if (error) {
+    logger.error("buyer interest shares could not be read", { errorCode: error.code });
+    return [];
+  }
+  return toSharedWithBuilder(data ?? []);
 }

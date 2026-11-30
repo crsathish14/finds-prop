@@ -7,10 +7,13 @@ import { writeBuyerInterest } from "@/server/audit/buyer-interest";
 import { env } from "@/server/env";
 import {
   answerInterestNoticeConfig,
+  closeInterestConfig,
   nextInterestNoticeConfig,
   recordInterestConfig,
   setBuilderContactConfig,
+  shareInterestConfig,
 } from "./action-config";
+import { adminInterestStore, closeInterest, shareInterest } from "./admin";
 import { answerNotice, nextNotice, recordSiteInterest, setBuilderContact } from "./service";
 import { noticeStore } from "./store";
 
@@ -55,4 +58,28 @@ export const setBuilderContactAction = defineAction({
   ...setBuilderContactConfig,
   handler: async ({ input }) =>
     setBuilderContact(env.FLAG_BUYER_INTEREST, await noticeStore(), input.on),
+});
+
+/**
+ * The admin's Send to builder (ADR-226): only with the setting on. The database checks the opt-in or call back, one
+ * send per home, three builders a week and a recent direct enquiry, makes the "Referred by findsprop" lead and audits
+ * it; a refusal comes back as its reason.
+ */
+export const shareInterestAction = defineAction({
+  ...shareInterestConfig,
+  handler: async ({ input }) => {
+    if (!env.FLAG_BUYER_INTEREST)
+      throw new ActionError("NOT_FOUND", "Buyer interest is switched off");
+    return shareInterest(await adminInterestStore(), input);
+  },
+});
+
+/** The admin's Dismiss (to the Closed tab) and Restore (ADR-226); nothing is deleted. */
+export const closeInterestAction = defineAction({
+  ...closeInterestConfig,
+  handler: async ({ input }) => {
+    if (!env.FLAG_BUYER_INTEREST)
+      throw new ActionError("NOT_FOUND", "Buyer interest is switched off");
+    return closeInterest(await adminInterestStore(), input);
+  },
 });

@@ -32,6 +32,7 @@ const lead = (id: string, extra: Partial<LeadView> = {}): LeadView => ({
   projectId: "00000000-0000-4000-b000-000000000001",
   projectName: "Kadal Vista",
   kind: "enquiry",
+  referralKind: null,
   name: `Person ${id}`,
   phone: "9841055512",
   email: "person@example.com",

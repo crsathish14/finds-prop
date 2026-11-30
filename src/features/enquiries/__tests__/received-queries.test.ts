@@ -95,6 +95,7 @@ describe("UT-received-enquiries: the owner's received list (S6-T03)", () => {
         phone: "9841055512",
         email: "arjun@example.test",
         message: "Is it still available?",
+        referral: null,
         home: { title: "Flat in Adyar", href: "/properties/flat-in-adyar-abcd2345" },
       },
     ]);

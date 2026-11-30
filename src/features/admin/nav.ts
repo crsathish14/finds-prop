@@ -43,6 +43,8 @@ export function buildAdminNav(
   translate: Translate,
   pendingListings: number,
   feedbackNotReviewed = 0,
+  /** Buyer interest (ADR-226): the page is listed under Leads only while FLAG_BUYER_INTEREST is on. */
+  buyerInterest = false,
 ): AdminNavGroup[] {
   return [
     {
@@ -101,6 +103,16 @@ export function buildAdminNav(
       label: translate("admin.nav.leadsAndCrm"),
       items: [
         { key: "leads", href: "/admin/leads", label: translate("admin.nav.leads"), icon: "leads" },
+        ...(buyerInterest
+          ? [
+              {
+                key: "buyerInterest",
+                href: "/admin/buyer-interest",
+                label: translate("admin.nav.buyerInterest"),
+                icon: "leads" as const,
+              },
+            ]
+          : []),
         { key: "forms", href: "/admin/forms", label: translate("admin.nav.forms"), icon: "forms" },
         { key: "crm", href: "/admin/crm", label: translate("admin.nav.crm"), icon: "crm" },
         {

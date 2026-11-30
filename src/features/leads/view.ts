@@ -3,9 +3,11 @@ import {
   CRM_STATUSES,
   LEAD_KINDS,
   LEAD_STATUSES,
+  REFERRAL_KINDS,
   type CrmStatus,
   type LeadKind,
   type LeadStatus,
+  type ReferralKind,
 } from "./constants";
 
 /** One project lead as the admin's Leads page shows it (S7-T07). Dates are ISO text; the screen formats them. */
@@ -14,6 +16,8 @@ export interface LeadView {
   projectId: string;
   projectName: string;
   kind: LeadKind;
+  /** For a "Referred by findsprop" lead: call back or interest (ADR-226); null for every other kind. */
+  referralKind: ReferralKind | null;
   name: string;
   /** Digits only, as stored. */
   phone: string;
@@ -96,6 +100,7 @@ export interface LeadDbRow {
   id: string;
   project_id: string;
   kind: string;
+  referral_kind?: string | null;
   name: string;
   phone: string;
   email: string | null;
@@ -118,11 +123,19 @@ export function toLeadViews(rows: LeadDbRow[]): { leads: LeadView[]; skipped: nu
       skipped += 1;
       continue;
     }
+    const referral = row.referral_kind ?? null;
+    const referralKind = referral !== null && isOneOf(REFERRAL_KINDS, referral) ? referral : null;
+    // A referral always has its kind (a database check says so); one without is an odd row, left out.
+    if (row.kind === "referral" && referralKind === null) {
+      skipped += 1;
+      continue;
+    }
     leads.push({
       id: row.id,
       projectId: row.project_id,
       projectName: row.projects?.name ?? "",
       kind: row.kind,
+      referralKind: row.kind === "referral" ? referralKind : null,
       name: row.name,
       phone: row.phone,
       email: row.email,

@@ -77,6 +77,15 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
     ).toEqual([["feedback", 3]]);
   });
 
+  it("UT-admin-nav-buyer-interest: lists Buyer interest under Leads only while the flag is on (ADR-226)", () => {
+    const without = buildAdminNav(translate, 0).flatMap((group) => group.items);
+    expect(without.some((item) => item.key === "buyerInterest")).toBe(false);
+    const keys = buildAdminNav(translate, 0, 0, true).flatMap((group) =>
+      group.items.map((item) => item.key),
+    );
+    expect(keys.indexOf("buyerInterest")).toBe(keys.indexOf("leads") + 1);
+  });
+
   it("shows no number when nothing is pending", () => {
     const items = buildAdminNav(translate, 0).flatMap((group) => group.items);
     expect(items.some((item) => "count" in item)).toBe(false);
