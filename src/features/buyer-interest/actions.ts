@@ -1,6 +1,5 @@
 "use server";
 
-import { readChatState } from "@/features/ai-chat";
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import { writeBuyerInterest } from "@/server/audit/buyer-interest";
@@ -35,16 +34,14 @@ export const recordInterestAction = defineAction({
 });
 
 /**
- * The call-back notice to show the signed-in customer now, or none (ADR-226). The chat's state from this tab is
- * believed only when its signature checks out; the homes it offered are skipped. The database applies every other
- * rule and records that the notice was shown.
+ * The call-back notice to show the signed-in customer now, or none (ADR-226). The database applies every rule and
+ * records that the notice was shown.
  */
 export const nextInterestNoticeAction = defineAction({
   ...nextInterestNoticeConfig,
-  handler: async ({ input }) => {
-    const offered = readChatState(input.chatState)?.offered ?? [];
-    return { notice: await nextNotice(env.FLAG_BUYER_INTEREST, await noticeStore(), offered) };
-  },
+  handler: async () => ({
+    notice: await nextNotice(env.FLAG_BUYER_INTEREST, await noticeStore()),
+  }),
 });
 
 /** Keeps the customer's answer to the notice: Call back, Not now or the close button (ADR-226). */

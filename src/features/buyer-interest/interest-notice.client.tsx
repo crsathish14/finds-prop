@@ -4,12 +4,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { InterestNotice } from "@/components/domain/interest-notice";
-import {
-  CHAT_IDLE_EVENT,
-  INTEREST_EVENT,
-  isChatBusy,
-  storedChatState,
-} from "@/lib/interest-signals";
+import { CHAT_IDLE_EVENT, INTEREST_EVENT, isChatBusy } from "@/lib/interest-signals";
 import { notify } from "@/lib/notify";
 import { answerInterestNoticeAction, nextInterestNoticeAction } from "./actions";
 import type { InterestNotice as Notice, NoticeAnswerInput } from "./schemas";
@@ -24,6 +19,8 @@ const ASK_GAP_MS = 20_000;
 const AFTER_CHAT_MS = 3_000;
 /** After a new page or a save, the page settles first. */
 const AFTER_PAGE_MS = 1_500;
+/** A key pressed in a text box this recently means the visitor is still typing. */
+export const TYPING_PAUSE_MS = 4_000;
 /** The day (India time) a notice was last shown in this browser, so the server is not asked again that day. */
 const SHOWN_DAY_KEY = "findsprop:interest-notice-day";
 
@@ -47,8 +44,8 @@ function markShownToday(): void {
   }
 }
 
-/** True while the visitor is typing: a text box, a text area or an editable area has focus. */
-export function isTyping(): boolean {
+/** True when a text box, a text area or an editable area has focus. */
+function inTextBox(): boolean {
   const active = document.activeElement;
   if (active === null) return false;
   if (active instanceof HTMLTextAreaElement) return true;
@@ -61,10 +58,18 @@ export function isTyping(): boolean {
 }
 
 /**
+ * True while the visitor is typing: a key was pressed in the last few seconds and a text box still has focus. Focus
+ * alone is not typing: the chat keeps its box focused after a message is sent, while the visitor reads the answer.
+ */
+export function isTyping(lastKeyAt: number, now: number): boolean {
+  return now - lastKeyAt < TYPING_PAUSE_MS && inTextBox();
+}
+
+/**
  * The buyer interest call-back notice (ADR-226), mounted once in the site's layouts while `FLAG_BUYER_INTEREST` is on.
  * It asks the server for a notice when a page opens, after something earned points and after the chat answered; never
  * while the visitor is typing or the chat is answering. The server decides everything else (5 points, a builder or an
- * agent, one a day, the pauses, the homes the chat offered) and records that it was shown. The notice stays 8 seconds,
+ * agent, one a day, the pauses) and records that it was shown. The notice stays 8 seconds,
  * paused while the pointer is on it or focus is inside it; Call back shows the thank-you; Not now and the close button
  * send their answer; no answer counts as the close button (the server already paused that home for 6 days).
  */
@@ -78,15 +83,16 @@ export function InterestNoticeHost() {
   const [pending, setPending] = useState(false);
   const [paused, setPaused] = useState(false);
   const lastAsk = useRef(0);
+  const lastKey = useRef(0);
   const showing = useRef(false);
 
   const ask = useCallback(async () => {
-    if (showing.current || isChatBusy() || isTyping() || shownToday()) return;
     const now = Date.now();
+    if (showing.current || isChatBusy() || isTyping(lastKey.current, now) || shownToday()) return;
     if (now - lastAsk.current < ASK_GAP_MS) return;
     lastAsk.current = now;
     try {
-      const result = await nextInterestNoticeAction({ chatState: storedChatState() });
+      const result = await nextInterestNoticeAction({});
       if (!result.ok || result.data.notice === null) return;
       markShownToday();
       showing.current = true;
@@ -96,6 +102,15 @@ export function InterestNoticeHost() {
     } catch {
       // Nothing to show: a notice is never worth an error.
     }
+  }, []);
+
+  // When the visitor last pressed a key, for the typing rule.
+  useEffect(() => {
+    const onKey = () => {
+      lastKey.current = Date.now();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   // A page opened, something earned points, the chat finished answering.
@@ -180,6 +195,7 @@ export function InterestNoticeHost() {
       onClose={() => (thanks ? hide() : void answer("close"))}
       onPause={() => setPaused(true)}
       onResume={() => setPaused(false)}
+      countdown={{ ms: thanks ? THANKS_SHOW_MS : NOTICE_SHOW_MS, running: !paused && !pending }}
     />
   );
 }

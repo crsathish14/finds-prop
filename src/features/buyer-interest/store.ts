@@ -14,8 +14,8 @@ const NOT_FOUND_CODE = "P0002";
 export async function noticeStore(): Promise<NoticeStore> {
   const supabase = await createServerSupabase();
   return {
-    async next(skip) {
-      const { data, error } = await supabase.rpc("next_interest_notice", { p_skip: [...skip] });
+    async next() {
+      const { data, error } = await supabase.rpc("next_interest_notice", {});
       if (error) throw error;
       const parsed = interestNoticeSchema.safeParse(data?.[0]);
       return parsed.success ? parsed.data : null;

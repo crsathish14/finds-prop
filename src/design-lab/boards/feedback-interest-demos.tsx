@@ -19,6 +19,7 @@ export function InterestNoticeDemo() {
         <InterestNotice
           {...common}
           question="Interested in Kadal Vista? Would you like the builder to call you?"
+          countdown={{ ms: 8_000, running: false }}
         />
       </Specimen>
       <Specimen label="A home: the owner, while the answer is sent">
@@ -33,6 +34,7 @@ export function InterestNoticeDemo() {
           {...common}
           question="Interested in Kadal Vista? Would you like the builder to call you?"
           thanks="Thanks. We'll pass your request to the builder."
+          countdown={{ ms: 5_000, running: false }}
         />
       </Specimen>
     </Column>
