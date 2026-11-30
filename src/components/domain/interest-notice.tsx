@@ -5,19 +5,21 @@
  * Props: question (already-translated, names the home), callBackLabel, notNowLabel, closeLabel (already-translated),
  *   thanks (already-translated; when set the card shows the thank-you instead of the question), pending (the answer
  *   is being sent: the buttons wait), onCallBack, onNotNow, onClose, onPause and onResume (the host's timer stops
- *   while the pointer is on the card or focus is inside it), placement ("fixed" at the top of the page, default, or
- *   "inline" for the Design Lab).
+ *   while the pointer is on the card or focus is inside it), countdown (optional: { ms, running }: a line along the
+ *   bottom that shrinks to nothing over ms while running, and stands full while the host's timer is stopped),
+ *   placement ("fixed" at the top of the page, default, or "inline" for the Design Lab).
  * Responsive: the width of the page up to 560 px, centred, 16 px from the edges and the top; the buttons wrap under
  *   the question on narrow screens.
  * Accessibility: a labelled region read politely when it appears (aria-live), never taking focus; real buttons;
  *   Escape inside it closes it like the close button; the host pauses its timer while it is hovered or focused, so
- *   nobody is rushed (WCAG 2.2.1).
- * States: question, sending, thank-you.
+ *   nobody is rushed (WCAG 2.2.1). The countdown line is decorative (aria-hidden) and is not drawn for visitors who
+ *   ask for reduced motion.
+ * States: question, sending, thank-you; the countdown running or stopped.
  * Dependencies: Button, IconButton, Icon, Text, cn. Tests: interest-notice.test.tsx; Design Lab "Feedback".
  * UX reference: none drawn; the words and rules are the owner's approved plan of 30 Nov 2026 (ADR-226).
  */
 import { PhoneCall, X } from "lucide-react";
-import { useId, type KeyboardEvent } from "react";
+import { useId, type CSSProperties, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -36,6 +38,7 @@ type InterestNoticeProps = {
   onClose?: () => void;
   onPause?: () => void;
   onResume?: () => void;
+  countdown?: { ms: number; running: boolean } | null;
   placement?: "fixed" | "inline";
 };
 
@@ -51,6 +54,7 @@ function InterestNotice({
   onClose,
   onPause,
   onResume,
+  countdown = null,
   placement = "fixed",
 }: InterestNoticeProps) {
   const titleId = useId();
@@ -71,7 +75,7 @@ function InterestNotice({
       onKeyDown={onKeyDown}
       className={cn(
         placement === "fixed" && "fixed inset-x-4 top-4 z-toast mx-auto max-w-140",
-        "flex items-start gap-3 rounded-lg border border-line-strong bg-surface p-4 shadow-float",
+        "relative flex items-start gap-3 overflow-hidden rounded-lg border border-line-strong bg-surface p-4 shadow-float",
         "motion-safe:animate-notice-in",
       )}
     >
@@ -96,6 +100,20 @@ function InterestNotice({
       <IconButton aria-label={closeLabel} onClick={onClose} className="-mt-2 -mr-2">
         <Icon icon={X} />
       </IconButton>
+      {countdown === null ? null : (
+        <span
+          // A new element each time it starts, so the line always shrinks from full.
+          key={countdown.running ? `run-${countdown.ms}` : "stopped"}
+          data-slot="notice-countdown"
+          data-running={countdown.running}
+          aria-hidden="true"
+          style={{ "--notice-countdown": `${countdown.ms}ms` } as CSSProperties}
+          className={cn(
+            "absolute inset-x-0 bottom-0 h-1 bg-primary motion-reduce:hidden",
+            countdown.running && "animate-notice-countdown",
+          )}
+        />
+      )}
     </section>
   );
 }
