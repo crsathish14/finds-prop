@@ -32,6 +32,16 @@ vi.mock("@/features/search", async () => {
     wantsNearby,
   };
 });
+// The saved list tools (ADR-228) read the customer's own list through the saved feature; a stand-in here.
+vi.mock("@/features/saved", () => ({
+  savedRefs: vi.fn(async () => []),
+  saveHome: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: vi.fn(),
+  savedProjectStore: vi.fn(),
+}));
 vi.mock("@/features/property", async () => {
   const { amenityList, perSqftRupees } = await import("@/features/property/view");
   return { getProperty: vi.fn(), amenityList, perSqftRupees };
@@ -104,18 +114,21 @@ const PROMPT_CHARACTER_CEILING = 15_000;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
 // the other tools keep their full descriptions; measured 29,417.
-const TOOL_LIST_CHARACTER_CEILING = 32_000;
+// Raised from 32_000 on 30 Nov 2026 (ADR-228, SAVED_AND_ENQUIRIES_PLAN.md PR 3): get_saved and save_listing are the
+// eighteenth and nineteenth tools and carry the saved-list rules instead of the system prompt; measured 33,625.
+const TOOL_LIST_CHARACTER_CEILING = 35_000;
 // The longest list a message can carry: the place-aware search (ADR-142, ADR-221) and nearby_places (ADR-222), both
 // behind their flags. Measured 32,997 on 29 Nov 2026; first set here, about 6% above.
-const LONGEST_TOOL_LIST_CHARACTER_CEILING = 35_000;
+// Raised from 35_000 on 30 Nov 2026 with the two saved-list tools (ADR-228); measured 36,315.
+const LONGEST_TOOL_LIST_CHARACTER_CEILING = 38_000;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);
 const toolListCharacters = JSON.stringify(definitions).length;
 const promptCharacters = buildSystemPrompt({ translate }).length;
 
 describe("UT-ai-fixed-cost: what every model call carries", () => {
-  it("serves the seventeen tools (area_rates since 29 Nov 2026), three of them the content tools", () => {
-    expect(definitions).toHaveLength(17);
+  it("serves the nineteen tools (area_rates since 29 Nov 2026, get_saved and save_listing since 30 Nov 2026), three of them the content tools", () => {
+    expect(definitions).toHaveLength(19);
     for (const name of CONTENT_TOOL_NAMES) {
       expect(definitions.map((definition) => definition.name)).toContain(name);
     }

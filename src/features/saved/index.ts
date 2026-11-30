@@ -3,9 +3,11 @@ export {
   SaveHomeButton,
   SaveProjectAction,
   SaveProjectButton,
+  SavedSync,
 } from "./save-home.client";
 export { SavedTab } from "./saved-tab";
-export { countSavedHomes } from "./queries";
+export { countSavedHomes, savedRefs, type SavedRef } from "./queries";
+export { savedProjectStore, savedStore } from "./store";
 export {
   saveHomeConfig,
   unsaveHomeConfig,

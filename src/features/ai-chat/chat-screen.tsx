@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { CompareCardToggle, CompareChatBar } from "@/features/compare";
-import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
+import { SaveHomeButton, SaveProjectButton, SavedSync } from "@/features/saved";
 import { getSiteSettings } from "@/features/site";
 import { getSessionView } from "@/server/auth/get-session-view";
 import { realContextReads } from "./context/reads";
@@ -41,6 +41,7 @@ export async function AiChatScreen({ searchParams }: AiChatScreenProps) {
       controls={{
         Save: SaveHomeButton,
         SaveProject: SaveProjectButton,
+        SavedSync,
         Compare: CompareCardToggle,
         CompareBar: CompareChatBar,
       }}

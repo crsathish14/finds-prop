@@ -13,7 +13,8 @@ import type { CardReference } from "./tools/types";
  * - emi: `calculate_emi` ran in a message that looked up exactly one home or project, which is the one it is about (2);
  *   the tool itself names no home, and with several looked up nobody can tell which one, so none gets them;
  * - builder: `get_builder` ran in such a message (1), on the same rule;
- * - visit_days: `propose_site_visit` prepared a visit for a project (3).
+ * - visit_days: `propose_site_visit` prepared a visit for a project (3);
+ * - saved: `save_listing` saved a home or project (3, ADR-228), as a heart does; a removal names no card and earns none.
  * The database adds "came back on another day" and keeps the other rules.
  */
 
@@ -48,6 +49,11 @@ export function chatInterestItems(agent: AgentDone): InterestItem[] {
       for (const card of use.cards) {
         const found = target(card);
         add(found.kind, found.key, "compare");
+      }
+    } else if (use.tool === "save_listing") {
+      for (const card of use.cards) {
+        const found = target(card);
+        add(found.kind, found.key, "saved");
       }
     } else if (use.tool === "propose_site_visit" && use.offer !== null) {
       const key = offerKey(use.offer);

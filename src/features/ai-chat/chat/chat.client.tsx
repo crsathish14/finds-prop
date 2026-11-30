@@ -354,6 +354,8 @@ export function ChatIsland({
   const [returned, setReturned] = useState(false);
   const [live, setLive] = useState<LiveAnswer | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  // Goes up each time the chat saved or removed a home or project in words (ADR-228), so the hearts read again.
+  const [savedVersion, setSavedVersion] = useState(0);
   // The homes ticked for Compare in this browser (ids only, none while fewer than two), reported by the compare bar.
   const tickedRef = useRef<readonly string[]>([]);
   const reportTicked = useCallback((ids: readonly string[]) => {
@@ -672,6 +674,8 @@ export function ChatIsland({
             if (isSeeAllPath(event.href)) answer.seeAll = { text: event.text, href: event.href };
           } else if (event.type === "state") {
             chatState.current = event.token;
+          } else if (event.type === "saved") {
+            setSavedVersion((version) => version + 1);
           } else if (event.type === "replies") {
             answer.replies = event.items.slice(0, AI_REPLY_BUTTONS_MAX);
           } else if (event.type === "confirm") {
@@ -870,6 +874,7 @@ export function ChatIsland({
         gate ? null : (
           <>
             {controls.CompareBar ? <controls.CompareBar onIds={reportTicked} /> : null}
+            {controls.SavedSync ? <controls.SavedSync version={savedVersion} /> : null}
             {/* On the cards pane there is nothing to type to, so the box gives its height to the cards (sending from the chat brings it back). */}
             {!desktop && pane === 1 ? null : (
               <ChatComposer

@@ -1370,3 +1370,21 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
     });
   });
 });
+
+describe("the hearts after the chat saved in words (ADR-228)", () => {
+  it("raises the saved version on a saved event, so the page reads its hearts again", async () => {
+    const versions: number[] = [];
+    const SavedSync = ({ version }: { version: number }) => {
+      versions.push(version);
+      return null;
+    };
+    fetchMock.mockResolvedValueOnce(answered("Saved it.", [{ type: "saved" }]));
+    renderWithMessages(<ChatIsland signedIn={false} controls={{ ...controls, SavedSync }} />);
+    await ready();
+    const user = await type("save the first one");
+    await user.click(sendButton());
+    await screen.findByText("Saved it.");
+    expect(versions.at(0)).toBe(0);
+    expect(versions.at(-1)).toBe(1);
+  });
+});

@@ -53,6 +53,12 @@ export interface ToolContext {
    * that call and the web searches it ran. Absent means nobody is counting (a test, an eval).
    */
   readonly spend?: (spend: ToolSpend) => void;
+  /**
+   * Whether a home (`home:ID`) or a project (`project:SLUG`) was shown to the customer in this chat (ADR-228): a
+   * search page, the page the chat was opened from, the last answer's cards, or a result earlier in this message.
+   `save_listing` acts only on those. Absent means nothing counts as shown. Listing ids only, never a person.
+   */
+  readonly shown?: (key: string) => boolean;
 }
 
 /** What a tool's own paid call spent (ADR-218), added to the message's usage. */
@@ -206,8 +212,10 @@ export interface ToolRun<Output> {
  * - `read`: looks something up. Up to `MAX_PARALLEL_READ_CALLS` run together in one round.
  * - `propose`: prepares something for the customer to confirm with a click (section 5.3). It writes nothing,
  *   and it always runs alone in its round.
+ * - `write`: changes the signed-in customer's own saved list, which one tap undoes (ADR-228). It always runs alone in
+ *   its round, like a propose tool.
  */
-export type ToolKind = "read" | "propose";
+export type ToolKind = "read" | "propose" | "write";
 
 /** The groups of tools that share a cap of calls per customer message (`AI_TOOL_GROUP_CALL_LIMITS`). */
 export type ToolCallGroup = "content" | "web";
@@ -215,7 +223,7 @@ export type ToolCallGroup = "content" | "web";
 export interface AiChatTool<Input, Output> {
   /** Lowercase letters, digits and underscores (`search_properties`): the name the model asks for. */
   readonly name: string;
-  /** Whether the loop may run it beside other calls (`read`) or only alone (`propose`). */
+  /** Whether the loop may run it beside other calls (`read`) or only alone (`propose`, `write`). */
   readonly kind: ToolKind;
   /**
    * The tool group whose calls are capped together inside the message's total (`AI_TOOL_GROUP_CALL_LIMITS`): the two
@@ -256,6 +264,7 @@ export type AnyAiChatTool = AiChatTool<unknown, unknown>;
  *   never listed, is waiting for review, was withdrawn, sold or rented, or whose builder is not active.
  * - `own_home`: the signed-in customer owns the home, so they cannot enquire about it.
  * - `date_out_of_range`: the visit day is not from today to a year ahead.
+ * - `not_shown`: `save_listing` was asked about a home or project this chat has not shown (ADR-228).
  *
  * The last five are the agent loop's own refusals (ADR-128 section 4.5), given instead of running the call:
  * - `timeout`: the tool did not answer within `TOOL_TIMEOUT_MS`.
@@ -276,6 +285,7 @@ export const TOOL_ERROR_CODES = [
   "not_available",
   "own_home",
   "date_out_of_range",
+  "not_shown",
   "timeout",
   "too_many_calls",
   "call_limit",
@@ -298,6 +308,8 @@ export const TOOL_ERROR_HINTS: Partial<Record<ToolErrorCode, string>> = {
   own_home: "The customer owns this home, so they cannot enquire about it. Tell them so.",
   date_out_of_range:
     "A visit day must be from today to one year ahead, in India time. Ask the customer for another day.",
+  not_shown:
+    "Save or remove only a home or project shown in this chat. Look it up first, or ask which one they mean.",
   timeout: "That information isn't available right now. Do not retry it; answer without it.",
   too_many_calls: "Too many calls this round. Ask again next round if it is still needed.",
   call_limit: "No more calls are allowed for this message. Answer from what you already have.",

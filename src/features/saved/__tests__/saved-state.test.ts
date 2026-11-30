@@ -195,3 +195,28 @@ describe("saved-state: saved projects share the set (ADR-227)", () => {
     expect(notes.success).toHaveBeenCalledWith("Saved to your dashboard");
   });
 });
+
+describe("saved-state: reading again after the chat saved in words (ADR-228)", () => {
+  it("reads nothing before the first read, then picks up what changed", async () => {
+    await state.reloadSaved();
+    expect(actions.read).not.toHaveBeenCalled();
+    actions.read.mockResolvedValueOnce(SIGNED_IN);
+    await state.ensureSavedLoaded("x");
+    actions.read.mockResolvedValueOnce({
+      ok: true,
+      data: { signedIn: true, shortIds: [], projectSlugs: ["green-park"] },
+    });
+    await state.reloadSaved();
+    const { saved } = state.getSavedSnapshot();
+    expect(saved.has("aaaaaaaa")).toBe(false);
+    expect(saved.has(state.projectKey("green-park"))).toBe(true);
+  });
+
+  it("keeps what the hearts show when the read fails", async () => {
+    actions.read.mockResolvedValueOnce(SIGNED_IN);
+    await state.ensureSavedLoaded("x");
+    actions.read.mockResolvedValueOnce({ ok: false, code: "UPSTREAM_FAILED" });
+    await state.reloadSaved();
+    expect(state.getSavedSnapshot().saved.has("aaaaaaaa")).toBe(true);
+  });
+});

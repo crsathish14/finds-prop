@@ -48,6 +48,16 @@ vi.mock("@/features/search", async () => {
     wantsNearby,
   };
 });
+// The saved list tools (ADR-228) read the customer's own list through the saved feature; a stand-in here.
+vi.mock("@/features/saved", () => ({
+  savedRefs: vi.fn(async () => []),
+  saveHome: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: vi.fn(),
+  savedProjectStore: vi.fn(),
+}));
 vi.mock("@/features/property", async () => {
   const { amenityList, perSqftRupees } = await import("@/features/property/view");
   return { getProperty: vi.fn(), amenityList, perSqftRupees };

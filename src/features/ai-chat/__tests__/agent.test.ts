@@ -113,6 +113,19 @@ const proposeTool: AiChatTool<z.infer<typeof lookupInput>, z.infer<typeof lookup
   },
 };
 
+const written = vi.fn();
+const writeTool: AiChatTool<z.infer<typeof lookupInput>, z.infer<typeof lookupOutput>> = {
+  name: "save_made_up",
+  kind: "write",
+  description: "Saves a made-up project to a made-up list, for the loop tests.",
+  input: lookupInput,
+  output: lookupOutput,
+  async run(input, context) {
+    written(input.id, context.shown?.(`project:${input.id}`) ?? false);
+    return { output: { name: `Saved ${input.id}` }, references: [] };
+  },
+};
+
 const projectTool: AiChatTool<z.infer<typeof lookupInput>, z.infer<typeof lookupOutput>> = {
   name: "lookup_project",
   kind: "read",
@@ -134,6 +147,7 @@ const TOOLS: readonly AnyAiChatTool[] = [
   hangingTool,
   brokenTool,
   proposeTool,
+  writeTool,
 ];
 
 // ---------------------------------------------------------------- helpers
@@ -490,6 +504,43 @@ describe("UT-ai-agent: propose tools run alone", () => {
       "call_alone",
       "call_alone",
     ]);
+  });
+});
+
+describe("UT-ai-agent: the write tool runs alone and sees what this message showed (ADR-228)", () => {
+  it("tells a write call mixed with a read to come back alone", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([lookup("h1"), lookup("p1", "save_made_up", "write-1")]),
+      textTurn("Done."),
+    ]);
+    await collect(provider);
+    expect(written).not.toHaveBeenCalled();
+    expect(sentResults(provider, 1)[1]?.[1]).toMatchObject({ error: "call_alone" });
+  });
+
+  it("counts a project an earlier round returned as shown, and one it did not as not shown", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([lookup("p1", "lookup_project")]),
+      toolCallTurn([lookup("p1", "save_made_up", "write-1")]),
+      toolCallTurn([lookup("p2", "save_made_up", "write-2")]),
+      textTurn("Saved."),
+    ]);
+    await collect(provider);
+    expect(written.mock.calls).toEqual([
+      ["p1", true],
+      ["p2", false],
+    ]);
+  });
+
+  it("keeps what the chat showed before this message", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([lookup("p9", "save_made_up", "write-1")]),
+      textTurn("Saved."),
+    ]);
+    await collect(provider, {
+      context: { ...TOOL_CONTEXT, shown: (key) => key === "project:p9" },
+    });
+    expect(written).toHaveBeenCalledExactlyOnceWith("p9", true);
   });
 });
 

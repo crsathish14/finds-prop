@@ -55,6 +55,8 @@ export type ChatStreamEvent =
    * message. It holds filters and listing ids only, never a person; the browser cannot read or change what it means.
    */
   | { readonly type: "state"; readonly token: string }
+  /** The chat saved or removed a home or project (ADR-228): the page reads its hearts again. It carries nothing. */
+  | { readonly type: "saved" }
   /** A fixed note beside the answer: "I removed personal details", the cap note, the disclaimer. */
   | { readonly type: "notice"; readonly key: string; readonly text: string }
   /** Swap the message for this line. `href` is a link built by code (the fixed fallback offers the search page). */

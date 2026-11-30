@@ -38,6 +38,9 @@ const searchContent = vi.fn();
 const readContentItem = vi.fn();
 const searchJobs = vi.fn();
 const researchBuilder = vi.fn();
+const savedRefs = vi.fn();
+const saveHome = vi.fn();
+const saveProject = vi.fn();
 
 vi.mock("@/server/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
 // The propose tools sign with the secret the rate limiter holds, and read who is asking from the session.
@@ -109,6 +112,16 @@ vi.mock("@/features/careers", async () => {
   const { EMPLOYMENT_TYPES, WORK_MODES } = await import("@/features/careers/constants");
   return { EMPLOYMENT_TYPES, WORK_MODES };
 });
+// The saved list tools (ADR-228) read and write the customer's own list through the saved feature, as the session.
+vi.mock("@/features/saved", () => ({
+  savedRefs,
+  saveHome,
+  saveProject,
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: async () => ({}),
+  savedProjectStore: async () => ({}),
+}));
 // The content tools read the Blog, the FAQ and Careers through this one module (ADR-143 section 6).
 vi.mock("../../content-queries", () => ({ searchContent, readContentItem, searchJobs }));
 // The index also exports the chat page's screen; this test is about the tools, so the screen is a stand-in.
@@ -312,6 +325,8 @@ const VALID_INPUTS: Record<string, unknown> = {
     limit: null,
   },
   get_content_item: { id: CONTENT_ID, query: "registration charges" },
+  get_saved: { kind: null },
+  save_listing: { action: "save", homeId: null, slug: "kadal-vista" },
   propose_enquiry: { homeId: "k3x9a2bd", message: "Is this home still available?" },
   propose_project_enquiry: { slug: "kadal-vista", message: "Is a 2 BHK still available?" },
   propose_site_visit: {
@@ -340,7 +355,8 @@ const callEveryTool = () =>
       outcome: await runTool(
         AI_CHAT_TOOLS,
         { name: tool.name, input: VALID_INPUTS[tool.name] },
-        TOOL_CONTEXT,
+        // Everything counts as shown in this chat, so the write tool runs (ADR-228).
+        { ...TOOL_CONTEXT, shown: () => true },
       ),
     })),
   );
@@ -355,6 +371,21 @@ beforeEach(() => {
     builderId: null,
   });
   ownsHome.mockResolvedValue(false);
+  // A saved list longer than a result may hold: three projects and twelve homes, newest first (ADR-228).
+  savedRefs.mockResolvedValue([
+    ...["kadal-vista", "vana-heights", "nila-towers"].map((key) => ({
+      kind: "project",
+      key,
+      savedAt: READ_AT,
+    })),
+    ...Array.from("abcdefghjkmn", (letter) => ({
+      kind: "home",
+      key: letter.repeat(8),
+      savedAt: READ_AT,
+    })),
+  ]);
+  saveHome.mockResolvedValue({ saved: true });
+  saveProject.mockResolvedValue({ saved: true });
   // Fifteen homes and twenty-five localities, more than a result may hold, each carrying private fields a
   // read does not give today and third-party text in every field a lister can type.
   const homes = Array.from("abcdefghjkmnpqr", (letter) => ({
@@ -529,7 +560,7 @@ beforeEach(() => {
 // ---------------------------------------------------------------- the tests
 
 describe("UT-ai-tools-registry: the list", () => {
-  it("holds the fourteen read tools and the three propose tools", () => {
+  it("holds the fifteen read tools, the three propose tools and the one write tool", () => {
     const names = AI_CHAT_TOOLS.map((tool) => tool.name);
     expect(names).toEqual(
       expect.arrayContaining([
@@ -547,12 +578,14 @@ describe("UT-ai-tools-registry: the list", () => {
         "search_content",
         "search_jobs",
         "get_content_item",
+        "get_saved",
         "propose_enquiry",
         "propose_project_enquiry",
         "propose_site_visit",
+        "save_listing",
       ]),
     );
-    expect(names).toHaveLength(17);
+    expect(names).toHaveLength(19);
   });
 
   it("serves the search tool that has always existed while place search is off, and the place-aware one only with a lookup (ADR-142)", () => {
@@ -570,17 +603,20 @@ describe("UT-ai-tools-registry: the list", () => {
     const oldShape =
       (searchPropertiesTool.input as { shape?: Record<string, unknown> }).shape ?? {};
     expect(Object.keys(oldShape)).not.toContain("place");
-    // The same sixteen tools, every other one untouched.
+    // The same eighteen tools, every other one untouched.
     expect(withPlaces.slice(1)).toEqual(AI_CHAT_TOOLS.slice(1));
   });
 
-  it("gives every tool a kind: fourteen read tools the loop may run in parallel, and three propose tools that run alone", () => {
-    for (const tool of AI_CHAT_TOOLS) expect(["read", "propose"], tool.name).toContain(tool.kind);
+  it("gives every tool a kind: fifteen read tools the loop may run in parallel, three propose tools and one write tool that run alone", () => {
+    for (const tool of AI_CHAT_TOOLS) {
+      expect(["read", "propose", "write"], tool.name).toContain(tool.kind);
+    }
     expect(AI_CHAT_TOOLS.map((tool) => tool.kind)).toEqual([
-      ...Array<string>(14).fill("read"),
+      ...Array<string>(15).fill("read"),
       "propose",
       "propose",
       "propose",
+      "write",
     ]);
   });
 
@@ -815,12 +851,12 @@ describe("UT-ai-tools-registry: results are small (ADR-128 section 5)", () => {
     const lists = outcomes.flatMap(({ outcome }) =>
       recordLists(outcome.status === "ok" ? outcome.output : null),
     );
-    // Homes and projects (one page of 6 each, ADR-206), localities, unit sizes and builder projects (10 each), the builder's web pages (5), the compared homes (3) and projects (2), the seven content hits and the seven open jobs, each cut to 5.
+    // Homes and projects (one page of 6 each, ADR-206), localities, unit sizes and builder projects (10 each), the builder's web pages (5), the compared homes (3) and projects (2), the fifteen saved items cut to 10 (ADR-228), the seven content hits and the seven open jobs, each cut to 5.
     // After the homes and after the projects come their narrowing counts (owner, 29 Nov 2026): areas and bedrooms, and
     // for projects the status, each a few short records.
     // After the localities, the area rates' typical prices by bedrooms (piece D): at most three.
     expect(lists.map((list) => list.length)).toEqual([
-      6, 1, 2, 10, 1, 6, 1, 2, 1, 10, 10, 5, 3, 2, 5, 5,
+      6, 1, 2, 10, 1, 6, 1, 2, 1, 10, 10, 5, 3, 2, 10, 5, 5,
     ]);
   });
 
@@ -892,6 +928,7 @@ describe("UT-ai-tools-registry: results are small (ADR-128 section 5)", () => {
       research_builder: [],
       compare_properties: ["home"],
       compare_projects: ["project"],
+      get_saved: ["project", "home"],
       calculate_emi: [],
       search_content: ["article", "faq"],
       search_jobs: ["job"],
@@ -899,6 +936,7 @@ describe("UT-ai-tools-registry: results are small (ADR-128 section 5)", () => {
       propose_enquiry: ["home"],
       propose_project_enquiry: ["project"],
       propose_site_visit: ["project"],
+      save_listing: ["project"],
     });
   });
 });

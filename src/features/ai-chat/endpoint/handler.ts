@@ -201,6 +201,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
         session,
         memory,
         chosenCity: city?.name,
+        shown: shownKeys(pageContext),
       }),
     );
   } catch (error) {
@@ -231,6 +232,24 @@ async function readChosenCity(
 }
 
 // ---------------------------------------------------------------- page context
+
+/**
+ * The homes and projects the checked page context names (ADR-180), as `home:ID` and `project:SLUG`: the page the chat
+ * was opened from, the homes it compares, and the last answer's cards. `save_listing` may act on these (ADR-228).
+ */
+export function shownKeys(context: ChatContext | null): string[] {
+  if (context === null) return [];
+  const homes = [
+    ...(context.home === undefined ? [] : [context.home]),
+    ...(context.compare ?? []),
+    ...(context.shownHomes ?? []),
+  ];
+  const projects = [
+    ...(context.project === undefined ? [] : [context.project]),
+    ...(context.shownProjects ?? []),
+  ];
+  return [...homes.map((id) => `home:${id}`), ...projects.map((slug) => `project:${slug}`)];
+}
 
 /** The checked page context of the request (AI-P7-T01), or null; a failing read is logged and means no context. */
 async function readPageContext(
@@ -359,6 +378,8 @@ interface AnswerInput {
   readonly memory: TurnMemory;
   /** The city the customer chose in the site's header, when it is known. */
   readonly chosenCity: string | undefined;
+  /** The homes and projects the page context names as shown (ADR-228). */
+  readonly shown: readonly string[];
 }
 
 /** The confirm card for an offer; a failure gives no card (the answer stands alone) and never an error. */
@@ -418,6 +439,7 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
               }) ?? Promise.resolve(NO_SUGGESTIONS),
           }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
+      shown: input.shown,
       signal,
       timeLimit,
       ...(deps.confirmCard === undefined
