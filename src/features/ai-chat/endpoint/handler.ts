@@ -492,7 +492,7 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       topic: agent === null ? null : topicOf(agent.toolsRan),
       noMatch: noMatchOf(input.memory.noMatch()),
     });
-    await saveInterest(deps, input.session, agent, input.requestId);
+    await saveInterest(deps, input.session, agent, input.requestId, input.memory.aboutBefore());
   }
 }
 
@@ -506,11 +506,12 @@ async function saveInterest(
   session: SessionView | null,
   agent: AgentDone | null,
   requestId: string,
+  aboutBefore: string | null,
 ): Promise<void> {
   if (deps.recordInterest === undefined || session === null || agent === null) return;
   if (agent.outcome !== "answered" && agent.outcome !== "limit") return;
   try {
-    await deps.recordInterest(session.userId, agent, requestId);
+    await deps.recordInterest(session.userId, agent, requestId, aboutBefore);
   } catch (error) {
     logger.error("ai chat buyer interest could not be recorded", { error });
   }

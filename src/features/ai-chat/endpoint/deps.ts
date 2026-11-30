@@ -106,8 +106,12 @@ export function createChatDeps(): ChatDeps {
     // flag, so the model gets the same prompt and tool list either way (UT-buyer-interest-chat-unchanged).
     ...(env.FLAG_BUYER_INTEREST
       ? {
-          recordInterest: (userId: string, agent: AgentDone, requestId: string) =>
-            writeBuyerInterest(userId, chatInterestItems(agent), requestId),
+          recordInterest: (
+            userId: string,
+            agent: AgentDone,
+            requestId: string,
+            aboutBefore: string | null,
+          ) => writeBuyerInterest(userId, chatInterestItems(agent, aboutBefore), requestId),
         }
       : {}),
     visitorHash: requestVisitorHash,

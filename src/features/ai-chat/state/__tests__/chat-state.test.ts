@@ -204,3 +204,39 @@ describe("UT-ai-chat-see-all: the link to the results page", () => {
     expect(seeAllLink({ ...STATE.search, total: 2 }, translate)).toBeNull();
   });
 });
+
+// AI-BUG-002: the state also keeps the one home or project the chat was about, for buyer interest points only.
+describe("UT-ai-chat-state: the home or project the chat is about", () => {
+  it("reads back the remembered home, alone or with the rest of the state", () => {
+    const alone = { ...EMPTY_CHAT_STATE, about: "home:k3x9a2bd" };
+    expect(readChatState(signChatState(alone, NOW), NOW)).toEqual(alone);
+    const withRest = { ...STATE, about: "project:kadal-vista" };
+    expect(readChatState(signChatState(withRest, NOW), NOW)).toEqual(withRest);
+  });
+
+  it("signs exactly the old token when nothing is remembered, so old tokens still read back", () => {
+    expect(signChatState({ ...STATE, about: null }, NOW)).toBe(signChatState(STATE, NOW));
+    const read = readChatState(signChatState(STATE, NOW), NOW);
+    expect(read).toEqual(STATE);
+    expect(read !== null && "about" in read).toBe(false);
+  });
+
+  it("carries the remembered record through a message and drops a text that is not a record key", () => {
+    const memory = createTurnMemory({ ...STATE, about: "home:k3x9a2bd" });
+    expect(memory.aboutBefore()).toBe("home:k3x9a2bd");
+    expect(memory.next().about).toBe("home:k3x9a2bd");
+    memory.rememberAbout("project:kadal-vista");
+    expect(memory.next().about).toBe("project:kadal-vista");
+    expect(memory.aboutBefore()).toBe("home:k3x9a2bd");
+    memory.rememberAbout("user:someone");
+    expect("about" in memory.next()).toBe(false);
+    expect(createTurnMemory(null).aboutBefore()).toBeNull();
+  });
+
+  it("never reaches the prompt", () => {
+    expect(requirementsSection({ ...EMPTY_CHAT_STATE, about: "home:k3x9a2bd" })).toBeNull();
+    expect(requirementsSection({ ...STATE, about: "home:k3x9a2bd" })).toBe(
+      requirementsSection(STATE),
+    );
+  });
+});

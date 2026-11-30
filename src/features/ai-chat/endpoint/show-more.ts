@@ -126,6 +126,8 @@ export async function* showMoreEvents(input: {
   // No Show more button any more (owner, 29 Nov 2026): the next page comes only when the customer asks for it.
   const replies = homes && cards.length > 1 ? [replyItem("compareHomes", translate)] : [];
   if (replies.length > 0) yield { type: "replies", items: replies };
+  // A page of search results puts several homes in view, so the chat is no longer about one (AI-BUG-002).
+  memory.rememberAbout(null);
   const token = signChatState(memory.next());
   if (token !== null) yield { type: "state", token };
   return { outcome: "answered", toolsRan: [search.tool] };
