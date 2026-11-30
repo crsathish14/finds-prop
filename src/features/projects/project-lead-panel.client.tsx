@@ -23,10 +23,14 @@ type ProjectLeadPanelProps = {
   phone: string;
   visitDateMin: string;
   visitDateMax: string;
+  /** This customer already sent one for the project (read by the server, ADR-225): the card starts as "sent". */
+  alreadySent?: boolean;
 };
 
 const FIELDS = ["name", "email", "visitDate", "message"] as const;
 const DRAFT_NAME = "project-lead";
+/** Where "View my enquiries" leads: the dashboard's My enquiries tab. */
+const ENQUIRIES_HREF = "/dashboard?tab=sent";
 type Field = (typeof FIELDS)[number];
 
 const isField = (name: unknown): name is Field => FIELDS.some((field) => field === name);
@@ -38,7 +42,9 @@ const isField = (name: unknown): name is Field => FIELDS.some((field) => field =
  * and decides); and draws what comes back: the thank-you note, the field messages, "please wait" when
  * the visitor has sent five in the hour, or "try again" for anything else. A form that has not been
  * accepted stays as typed. When the session has ended it says so with a link to sign in again, which keeps
- * the request kind and what was typed for the way back (S5-T07); the card starts again with them.
+ * the request kind and what was typed for the way back (S5-T07); the card starts again with them. A customer who
+ * already sent one for this project sees the thank-you note first (ADR-225); from it they can open My enquiries or
+ * send another, which opens an empty form with a new idempotency key.
  */
 export function ProjectLeadPanel({
   slug,
@@ -46,11 +52,15 @@ export function ProjectLeadPanel({
   phone,
   visitDateMin,
   visitDateMax,
+  alreadySent = false,
 }: ProjectLeadPanelProps) {
   // The same cast the helper's own test uses: next-intl's strict translator type is wider than Translator.
   const translate = useTranslations() as unknown as Translator;
-  const [key] = useState(() => crypto.randomUUID());
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  // `sent` is a request sent from this page; `earlier` the one this customer sent before the page opened.
   const [sent, setSent] = useState(false);
+  const [earlier, setEarlier] = useState(alreadySent);
+  const [round, setRound] = useState(0);
   const [errors, setErrors] = useState<LeadErrors>({});
   const [rateLimited, setRateLimited] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -138,10 +148,21 @@ export function ProjectLeadPanel({
     });
   }
 
+  function sendAnother() {
+    setKey(crypto.randomUUID());
+    setRound((current) => current + 1);
+    setSent(false);
+    setEarlier(false);
+  }
+
+  // Answers kept for the way back after signing in again win over the earlier one: the visitor was sending them.
+  const showSent = sent || (earlier && draft === null);
   return (
     <ProjectLeadCard
-      key={draft ? "restored" : "fresh"}
-      state={sent ? "sent" : "form"}
+      key={`${draft ? "restored" : "fresh"}-${round}`}
+      state={showSent ? "sent" : "form"}
+      enquiriesHref={ENQUIRIES_HREF}
+      onSendAnother={sendAnother}
       defaultKind={keptKind}
       values={kept}
       phone={phone}

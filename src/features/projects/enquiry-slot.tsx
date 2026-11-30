@@ -7,6 +7,7 @@ import { visitDateWindow } from "./lead-view";
 import { ProjectAssignedForm } from "./project-assigned-form";
 import { ProjectLeadCard } from "./project-lead-card.client";
 import { ProjectLeadPanel } from "./project-lead-panel.client";
+import { hasSentProjectLead } from "./sent-lead";
 import { verifiedPhoneDigits } from "./service";
 
 /**
@@ -31,7 +32,8 @@ async function accountPhone(): Promise<string | null> {
  * in its own piece, and the page puts it behind a Suspense boundary: the details are not held back by
  * the sign-in check (the card has a skeleton while it waits). A visitor who is not signed in with a
  * phone sees the gate; one who is sees the project's form with the account's phone locked in: the
- * assigned form when the project shows one (BR-49), else the built-in Enquire / Site visit card.
+ * assigned form when the project shows one (BR-49), else the built-in Enquire / Site visit card. The built-in card
+ * starts as "sent" when this customer already sent one for the project, with a way to send another (ADR-225).
  */
 export async function ProjectEnquirySlot({
   slug,
@@ -68,11 +70,13 @@ export async function ProjectEnquirySlot({
       />
     );
   }
+  const alreadySent = await hasSentProjectLead(slug);
   // The window is counted from the moment the page is made, after the session is read.
   const { min, max } = visitDateWindow(new Date());
   return (
     <ProjectLeadPanel
       slug={slug}
+      alreadySent={alreadySent}
       developerName={developerName}
       phone={maskIndianMobile(`+${digits}`)}
       visitDateMin={min}

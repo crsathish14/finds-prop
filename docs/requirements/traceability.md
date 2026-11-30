@@ -63,21 +63,21 @@ Legend: **Stage** `S4` = Stage 4, `S4-T14` = a specific task. **E** = `E2E-nn`. 
 
 ### Account (buyer and seller)
 
-| Req       | Name                        | Modules                  | Stage          | UX                                  | Tests                                |
-| --------- | --------------------------- | ------------------------ | -------------- | ----------------------------------- | ------------------------------------ |
-| FR-ACC-01 | Dashboard tabs              | `account`                | S5-T04, S6-T03 | `dashboard`                         | E05, E06                             |
-| FR-ACC-02 | Save / unsave               | `saved`                  | S5-T01         | `dashboard#saved`, cards            | E03, DB-RLS-saved                    |
-| FR-ACC-03 | Send enquiry                | `enquiries`              | S5-T03         | `property#signedin…sent`            | DB-FN-submit_enquiry, E05            |
-| FR-ACC-04 | Received enquiries + status | `enquiries`              | S6-T03         | `dashboard#received`                | DB-RLS-enquiries, E05                |
-| FR-ACC-05 | Sent enquiries              | `enquiries`              | S5-T03         | `dashboard#sent`                    | E05                                  |
-| FR-ACC-06 | Post property (5 steps)     | `listings`               | S6-T02         | `post-property`                     | IT-actions-listing, E06              |
-| FR-ACC-07 | Photo upload                | `listings`, `media`      | S6-T01         | `post-property#step3`               | IT-media, DB-STO-listing-photos      |
-| FR-ACC-08 | Draft save/resume           | `listings`               | S6-T02         | `post-property#step2,draft`         | IT-actions-listing                   |
-| FR-ACC-09 | Edit listing                | `listings`               | S6-T03/T05     | `dashboard#listings`                | DB-TRG-properties-guard, E07         |
-| FR-ACC-10 | Mark sold / rented          | `listings`               | S6-T03         | `dashboard#listings,confirm-sold`   | DB-FN-lifecycle, E06                 |
-| FR-ACC-11 | Delete own listing          | `listings`               | S6-T03         | `dashboard#listings,confirm-delete` | DB-RLS-properties, IT-AUTHZ-customer |
-| FR-ACC-12 | Not approved + resubmit     | `listings`, `moderation` | S6-T05         | `dashboard#listings`                | E08, DB-TRG-properties-guard         |
-| FR-ACC-13 | No settings page            | —                        | as designed    | —                                   | —                                    |
+| Req       | Name                                | Modules                  | Stage           | UX                                  | Tests                                              |
+| --------- | ----------------------------------- | ------------------------ | --------------- | ----------------------------------- | -------------------------------------------------- |
+| FR-ACC-01 | Dashboard tabs                      | `account`                | S5-T04, S6-T03  | `dashboard`                         | E05, E06                                           |
+| FR-ACC-02 | Save / unsave                       | `saved`                  | S5-T01          | `dashboard#saved`, cards            | E03, DB-RLS-saved                                  |
+| FR-ACC-03 | Send enquiry                        | `enquiries`              | S5-T03          | `property#signedin…sent`            | DB-FN-submit_enquiry, E05                          |
+| FR-ACC-04 | Received enquiries + status         | `enquiries`              | S6-T03          | `dashboard#received`                | DB-RLS-enquiries, E05                              |
+| FR-ACC-05 | Sent enquiries (homes and projects) | `enquiries`, `projects`  | S5-T03, ADR-225 | `dashboard#sent`                    | E05, DB-FN-my_project_leads, UT-sent-project-leads |
+| FR-ACC-06 | Post property (5 steps)             | `listings`               | S6-T02          | `post-property`                     | IT-actions-listing, E06                            |
+| FR-ACC-07 | Photo upload                        | `listings`, `media`      | S6-T01          | `post-property#step3`               | IT-media, DB-STO-listing-photos                    |
+| FR-ACC-08 | Draft save/resume                   | `listings`               | S6-T02          | `post-property#step2,draft`         | IT-actions-listing                                 |
+| FR-ACC-09 | Edit listing                        | `listings`               | S6-T03/T05      | `dashboard#listings`                | DB-TRG-properties-guard, E07                       |
+| FR-ACC-10 | Mark sold / rented                  | `listings`               | S6-T03          | `dashboard#listings,confirm-sold`   | DB-FN-lifecycle, E06                               |
+| FR-ACC-11 | Delete own listing                  | `listings`               | S6-T03          | `dashboard#listings,confirm-delete` | DB-RLS-properties, IT-AUTHZ-customer               |
+| FR-ACC-12 | Not approved + resubmit             | `listings`, `moderation` | S6-T05          | `dashboard#listings`                | E08, DB-TRG-properties-guard                       |
+| FR-ACC-13 | No settings page                    | —                        | as designed     | —                                   | —                                                  |
 
 ### Builder portal
 

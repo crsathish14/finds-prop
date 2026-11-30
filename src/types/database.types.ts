@@ -531,14 +531,14 @@ isOneToOne: false
                   ]
                 },"project_leads": {
                   Row: {
-                    "created_at": string,"email": string | null,"id": string,"kind": string,"message": string | null,"name": string,"phone": string,"project_id": string,"status": string,"updated_at": string,"visit_date": string | null,"visitor_hash": string | null
+                    "created_at": string,"email": string | null,"id": string,"kind": string,"message": string | null,"name": string,"phone": string,"project_id": string,"status": string,"updated_at": string,"user_id": string | null,"visit_date": string | null,"visitor_hash": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind": string,"message"?: string | null,"name": string,"phone": string,"project_id": string,"status"?: string,"updated_at"?: string,"visit_date"?: string | null,"visitor_hash"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind": string,"message"?: string | null,"name": string,"phone": string,"project_id": string,"status"?: string,"updated_at"?: string,"user_id"?: string | null,"visit_date"?: string | null,"visitor_hash"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"project_id"?: string,"status"?: string,"updated_at"?: string,"visit_date"?: string | null,"visitor_hash"?: string | null
+                    "created_at"?: string,"email"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string,"phone"?: string,"project_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string | null,"visit_date"?: string | null,"visitor_hash"?: string | null
                   }
                   Relationships: [
                     {
@@ -1123,6 +1123,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"my_project_leads":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"id": string,"kind": string,"message": string,"project_name": string,"project_slug": string,"status": string,"visit_date": string
+            }[]
+                           },
 "my_projects":
 { Args: Record<PropertyKey, never>; Returns: {
               "address": string | null,
@@ -1376,7 +1381,7 @@ isOneToOne: false
 { Args: { "p_listing": string }; Returns: string
                            },
 "submit_project_lead":
-{ Args: { "p_email"?: string,"p_kind": string,"p_message"?: string,"p_name": string,"p_phone": string,"p_slug": string,"p_visit_date"?: string,"p_visitor_hash": string }; Returns: string
+{ Args: { "p_email"?: string,"p_kind": string,"p_message"?: string,"p_name": string,"p_phone": string,"p_slug": string,"p_user_id"?: string,"p_visit_date"?: string,"p_visitor_hash": string }; Returns: string
                            },
 "track_project_event":
 { Args: { "p_event_type": string,"p_slug": string,"p_visitor_hash": string }; Returns: boolean

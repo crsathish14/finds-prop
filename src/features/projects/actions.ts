@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { notifyEnquiryMail } from "@/features/enquiry-mail";
 import { defineAction } from "@/server/actions/define-action";
+import { ActionError } from "@/server/actions/normalise-error";
 import { submitProjectLeadConfig, trackProjectEventConfig } from "./action-config";
 import { recordProjectEvent, submitLead } from "./lead-service";
 import {
@@ -15,17 +16,21 @@ import {
 /**
  * Sends a lead for a project: an enquiry or a request for a site visit. The caller is a signed-in
  * visitor with a verified phone; the number stored is the account's own, and nothing in the form says
- * who the visitor is (R-BE-03). It answers only that the request was received. Once the lead is stored, the mails
+ * who the visitor is (R-BE-03). The lead keeps the account from the session, so it shows in the customer's My
+ * enquiries and the project page knows it was sent (ADR-225). It answers only that the request was received. Once the lead is stored, the mails
  * about it (to the builder, and a confirmation to the visitor who typed an email) are handed over after the answer,
  * by id only (ADR-188); a failure there is logged and never changes the answer.
  */
 export const submitProjectLead = defineAction({
   ...submitProjectLeadConfig,
-  handler: async ({ input, requestId, log }) => {
+  handler: async ({ input, session, requestId, log }) => {
+    // defineAction has already refused a visitor with no verified phone; this keeps the type honest.
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const { leadId } = await submitLead(createProjectWriteStore(requestId), {
       input,
       phone: await verifiedPhoneDigits(),
       visitor: await currentVisitor(),
+      userId: session.userId,
       onStored: (storedId) =>
         after(() =>
           notifyEnquiryMail(

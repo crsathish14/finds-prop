@@ -18,6 +18,39 @@ const sent = (overrides: Partial<SentEnquiry> = {}): SentEnquiry => ({
   ...overrides,
 });
 
+describe("UT-enquiry-list-projects: project rows in My enquiries (ADR-225)", () => {
+  it("says what a project's request was: an enquiry, or a site visit on its day", () => {
+    renderWithMessages(
+      <EnquiryList
+        enquiries={[
+          sent({
+            id: "p1",
+            home: { href: "/projects/kadal-vista", title: "Kadal Vista" },
+            request: { kind: "enquiry" },
+          }),
+          sent({
+            id: "p2",
+            home: { href: "/projects/kadal-vista", title: "Kadal Vista" },
+            request: { kind: "site_visit", visitDate: "2026-12-05" },
+          }),
+        ]}
+        now={NOW}
+      />,
+    );
+    expect(screen.getAllByRole("link", { name: "Kadal Vista" })[0]).toHaveAttribute(
+      "href",
+      "/projects/kadal-vista",
+    );
+    expect(screen.getByText(words.projectEnquiry)).toBeInTheDocument();
+    expect(screen.getByText("Site visit on 5 Dec 2026")).toBeInTheDocument();
+  });
+
+  it("draws a home enquiry without a request line", () => {
+    renderWithMessages(<EnquiryList enquiries={[sent()]} now={NOW} />);
+    expect(screen.queryByText(words.projectEnquiry)).toBeNull();
+  });
+});
+
 describe("EnquiryList: the My enquiries tab (S5-T03, FR-ACC-05)", () => {
   it("lists each enquiry with its home as a link, how long ago it was sent, the status and the message", () => {
     renderWithMessages(<EnquiryList enquiries={[sent()]} now={NOW} />);

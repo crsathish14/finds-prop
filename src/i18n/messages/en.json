@@ -901,7 +901,9 @@
       "sent": "Sent {when}",
       "justNow": "just now",
       "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
-      "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}"
+      "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+      "projectEnquiry": "Enquiry",
+      "siteVisitOn": "Site visit on {date}"
     }
   },
   "saved": {

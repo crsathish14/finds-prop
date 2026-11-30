@@ -22,15 +22,15 @@ update public.builders set active = false where id = '00000000-0000-4000-b000-00
 
 -- Only the server (service_role) may call the three functions
 select ok(
-  not has_function_privilege('anon', 'public.submit_project_lead(text,text,text,text,text,text,text,date)', 'execute'),
+  not has_function_privilege('anon', 'public.submit_project_lead(text,text,text,text,text,text,text,date,uuid)', 'execute'),
   'anon cannot call submit_project_lead'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.submit_project_lead(text,text,text,text,text,text,text,date)', 'execute'),
+  not has_function_privilege('authenticated', 'public.submit_project_lead(text,text,text,text,text,text,text,date,uuid)', 'execute'),
   'a signed-in user cannot call submit_project_lead directly'
 );
 select ok(
-  has_function_privilege('service_role', 'public.submit_project_lead(text,text,text,text,text,text,text,date)', 'execute'),
+  has_function_privilege('service_role', 'public.submit_project_lead(text,text,text,text,text,text,text,date,uuid)', 'execute'),
   'the server can call submit_project_lead'
 );
 select ok(

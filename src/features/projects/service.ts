@@ -31,6 +31,7 @@ export function createProjectWriteStore(requestId: string): ProjectWriteStore {
         ...(row.email === null ? {} : { p_email: row.email }),
         ...(row.message === null ? {} : { p_message: row.message }),
         ...(row.visitDate === null ? {} : { p_visit_date: row.visitDate }),
+        ...(row.userId === undefined ? {} : { p_user_id: row.userId }),
       });
       if (error || typeof data !== "string") {
         throw mapProjectWriteError({ code: error?.code, message: error?.message });
