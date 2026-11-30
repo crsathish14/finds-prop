@@ -16,6 +16,8 @@ export interface LeadRow {
   message: string | null;
   visitDate: string | null;
   visitor: string;
+  /** The signed-in account that sends it, from the server's session (ADR-225); never from the form. */
+  userId?: string;
 }
 
 export interface EventRow {
@@ -66,7 +68,8 @@ export function mapProjectWriteError(failure: DatabaseFailure): ActionError {
 }
 
 /**
- * Stores a lead for the signed-in visitor. The phone and the visitor come from the server, never from the form.
+ * Stores a lead for the signed-in visitor. The phone, the visitor and the account come from the server, never from
+ * the form; the account is what lets the customer find the lead in My enquiries (ADR-225).
  * `onStored` is told the new lead's id, only once the lead is stored (a project nobody can see or a refused value
  * throws before it, so nobody is mailed about them, ADR-188). A hook that throws is ignored.
  */
@@ -76,6 +79,7 @@ export async function submitLead(
     input: SubmitProjectLeadInput;
     phone: string;
     visitor: string;
+    userId?: string;
     onStored?: (leadId: string) => void;
   },
 ): Promise<{ leadId: string }> {
@@ -89,6 +93,7 @@ export async function submitLead(
     message: input.message ?? null,
     visitDate: input.kind === "site_visit" ? (input.visitDate ?? null) : null,
     visitor: parameters.visitor,
+    ...(parameters.userId === undefined ? {} : { userId: parameters.userId }),
   });
   try {
     parameters.onStored?.(leadId);

@@ -30,6 +30,11 @@ export type EnquiryConnection = {
   /** The account's own name, phone and verified email, to start with; the visitor can change them. */
   prefill: Partial<EnquiryValues>;
   enquiriesHref: string;
+  /**
+   * The visitor already sent an enquiry about this home in the last 24 hours (read by the server, ADR-225): the card
+   * starts as "already sent", as it would after the database refused a repeat, instead of an empty form.
+   */
+  alreadySent?: boolean;
 };
 
 const FIELDS = ["name", "phone", "email", "message"] as const;
@@ -71,7 +76,9 @@ export function useEnquiryForm(connection: EnquiryConnection | undefined): {
   // The same cast the helper's own test uses: next-intl's strict translator type is wider than Translator.
   const translate = useTranslations() as unknown as Translator;
   const [key] = useState(() => crypto.randomUUID());
-  const [outcome, setOutcome] = useState<"form" | "sent" | "already">("form");
+  const [outcome, setOutcome] = useState<"form" | "sent" | "already">(
+    connection?.alreadySent ? "already" : "form",
+  );
   const [errors, setErrors] = useState<EnquiryErrors>({});
   const [rateLimited, setRateLimited] = useState(false);
   const [ownHome, setOwnHome] = useState(false);

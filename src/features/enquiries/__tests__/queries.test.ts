@@ -22,6 +22,7 @@ vi.mock("@/server/logger", () => ({
 vi.mock("@/server/supabase/server", () => ({
   createServerSupabase: async () => ({
     auth: { getClaims: async () => db.claims },
+    rpc: () => ({ limit: async () => ({ data: [], error: null }) }),
     from: (table: string) => ({
       select: (select: string) => ({
         eq: (column: string, value: string) => {

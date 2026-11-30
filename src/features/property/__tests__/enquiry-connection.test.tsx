@@ -36,6 +36,21 @@ async function sendWith(result: ActionResult<{ received: true }>, prefill = {}) 
   return send;
 }
 
+describe("UT-home-enquiry-card-already: an enquiry sent before the page opened (ADR-225)", () => {
+  it("starts as already sent, with the link to My enquiries, instead of the form", () => {
+    const send = vi.fn(async () => ok);
+    renderWithMessages(
+      <ConnectedEnquiryCard connection={{ ...connect(send), alreadySent: true }} />,
+    );
+    expect(screen.getByText(card.already.title)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: card.sent.viewEnquiries })).toHaveAttribute(
+      "href",
+      "/dashboard?tab=sent",
+    );
+    expect(screen.queryByRole("button", { name: card.form.send })).toBeNull();
+  });
+});
+
 describe("the enquiry card connected to the action (S5-T03)", () => {
   it("starts with the account's own name, phone and email, which can be changed", () => {
     const send = vi.fn(async () => ok);

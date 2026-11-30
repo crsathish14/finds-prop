@@ -30,14 +30,44 @@ export function formatSentAgo(translate: Translate, sentAt: string, now: number)
   return formatListedAgo(translate, Math.floor(hours / HOURS_PER_DAY));
 }
 
-/** One enquiry in the sender's list, ready to draw. `home` is null when the home is no longer listed. */
+/** What a project's lead asked for (ADR-225): an enquiry, or a site visit on a day (`YYYY-MM-DD`). */
+export type SentProjectRequest = { kind: "enquiry" } | { kind: "site_visit"; visitDate: string };
+
+/**
+ * One enquiry in the sender's list, ready to draw. `home` is the home or project it was about (for customers a
+ * project is a home), null when it is no longer listed. `request` is there only for a project's enquiry or site
+ * visit (ADR-225).
+ */
 export type SentEnquiry = {
   id: string;
   sentAt: string;
   status: EnquiryStatus;
   message: string | null;
   home: { href: string; title: string } | null;
+  request?: SentProjectRequest;
 };
+
+/**
+ * The home enquiries and the project enquiries and site visits in one list, newest first, at most `limit` (each part
+ * is already read newest first and at most `limit`). Two sent at the same moment keep a fixed order (by id), so the
+ * list does not jump between requests. A time that is not a date goes last.
+ */
+export function mergeSent(
+  homes: readonly SentEnquiry[],
+  projects: readonly SentEnquiry[],
+  limit: number,
+): SentEnquiry[] {
+  const at = (row: SentEnquiry) => {
+    const time = Date.parse(row.sentAt);
+    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+  };
+  return [...homes, ...projects]
+    .sort(
+      (first, second) =>
+        at(second) - at(first) || (first.id < second.id ? 1 : first.id > second.id ? -1 : 0),
+    )
+    .slice(0, limit);
+}
 
 /**
  * One enquiry on the owner's own listing, ready to draw (S6-T03). The sender's details are the ones typed on

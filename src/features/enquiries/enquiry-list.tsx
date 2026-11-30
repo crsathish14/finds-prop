@@ -1,8 +1,8 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/components/ui/link";
 import { StatusBadge } from "@/components/patterns/status-badge";
 import { Text } from "@/components/ui/text";
-import type { Translate } from "@/lib/format";
+import { formatDate, type Translate } from "@/lib/format";
 import { formatSentAgo, sentStatusOf, type SentEnquiry } from "./view";
 
 type EnquiryListProps = {
@@ -13,13 +13,15 @@ type EnquiryListProps = {
 
 /**
  * The visitor's sent enquiries as the dashboard's My enquiries tab draws them (FR-ACC-05): each with the
- * home it was about (a link, or "a home that is no longer listed"), how long ago it was sent, the reply
+ * home it was about (a link, or "a home that is no longer listed"; for customers a project is a home), for a
+ * project what was asked ("Enquiry", or "Site visit on 5 Dec 2026", ADR-225), how long ago it was sent, the reply
  * status (read-only: "Waiting for owner", "Contacted" or "Closed") and the message that was sent. It
  * fetches nothing, so the Design Lab draws it with sample rows.
  */
 export function EnquiryList({ enquiries, now }: EnquiryListProps) {
   const translate = useTranslations();
   const words = useTranslations("enquiries.list");
+  const locale = useLocale();
   // The same cast the helpers' own tests use: next-intl's strict translator type is wider than Translate.
   const sayAgo = (sentAt: string) => formatSentAgo(translate as unknown as Translate, sentAt, now);
   return (
@@ -40,6 +42,13 @@ export function EnquiryList({ enquiries, now }: EnquiryListProps) {
                   {words("homeGone")}
                 </Text>
               )}
+              {enquiry.request ? (
+                <Text as="span" variant="caption">
+                  {enquiry.request.kind === "site_visit"
+                    ? words("siteVisitOn", { date: formatDate(locale, enquiry.request.visitDate) })
+                    : words("projectEnquiry")}
+                </Text>
+              ) : null}
               <Text as="span" variant="caption" tone="muted">
                 {words("sent", { when: sayAgo(enquiry.sentAt) })}
               </Text>
