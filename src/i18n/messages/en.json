@@ -926,7 +926,8 @@
         "saved": "Saved",
         "listings": "My listings",
         "received": "Enquiries received",
-        "sent": "My enquiries"
+        "sent": "My enquiries",
+        "settings": "Settings"
       },
       "empty": {
         "saved": {
@@ -4995,6 +4996,20 @@
       "metaTitle": "Pages for the AI assistant",
       "title": "Pages for the AI assistant: {name}",
       "back": "Back to builders"
+    }
+  },
+  "buyerInterest": {
+    "notice": {
+      "questionBuilder": "Interested in {home}? Would you like the builder to call you?",
+      "questionOwner": "Interested in {home}? Would you like the owner to call you?",
+      "callBack": "Call back",
+      "notNow": "Not now",
+      "thanksBuilder": "Thanks. We'll pass your request to the builder.",
+      "thanksAgent": "Thanks. We'll pass your request to the agent."
+    },
+    "settings": {
+      "contactLabel": "Let builders and agents contact me",
+      "contactHint": "When you show interest in a home, findsprop may share your name and phone with its builder or agent so they can contact you. You can turn this off at any time. Details already shared stay with them."
     }
   }
 }

@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { signalInterest } from "@/lib/interest-signals";
 import { recordInterestAction } from "./actions";
 import type { RecordInterestInput } from "./schemas";
-
-/** The browser event the call-back notice listens for (ADR-226): something just added points. */
-export const INTEREST_EVENT = "findsprop:interest";
 
 /**
  * Records one buyer interest action for the signed-in customer (ADR-226): a home's or a project's page was opened, or a
@@ -21,7 +19,7 @@ export function InterestTracker({ item }: { item: RecordInterestInput }) {
     recorded.current = name;
     recordInterestAction(item)
       .then((result) => {
-        if (result.ok && result.data.recorded) window.dispatchEvent(new Event(INTEREST_EVENT));
+        if (result.ok && result.data.recorded) signalInterest();
       })
       .catch(() => undefined);
     // `item` is read once per name: a new object with the same values must not record again.

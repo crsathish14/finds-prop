@@ -8,6 +8,7 @@ import {
   EmptyDemo,
   LoadingDemo,
 } from "./feedback-demos";
+import { ContactSettingDemo, InterestNoticeDemo } from "./feedback-interest-demos";
 
 export const FEEDBACK: LabEntry[] = [
   {
@@ -61,5 +62,21 @@ export const FEEDBACK: LabEntry[] = [
     description: "Spinner sizes and skeleton shapes; the shimmer stops under reduced motion.",
     sources: ["ui/spinner.tsx", "ui/skeleton.tsx"],
     Demo: LoadingDemo,
+  },
+  {
+    id: "interest-notice",
+    name: "Buyer interest notice",
+    description:
+      "The card that slides in at the top for 8 seconds and asks whether the builder (or, for a home, the owner) may call; it stops while hovered or focused, Escape closes it, and Call back turns it into the thank-you (ADR-226). Drawn in place here.",
+    sources: ["domain/interest-notice.tsx"],
+    Demo: InterestNoticeDemo,
+  },
+  {
+    id: "contact-setting",
+    name: "Contact setting",
+    description:
+      'The dashboard\'s Settings tab: "Let builders and agents contact me" with its hint, off, on and while the change is saved (ADR-226).',
+    sources: ["domain/contact-setting-card.tsx"],
+    Demo: ContactSettingDemo,
   },
 ];

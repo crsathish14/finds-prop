@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CompareBar } from "@/features/compare";
-import { PublicHeader } from "@/features/site";
+import { InterestNoticeHost } from "@/features/buyer-interest";
+import { getFeatureFlags, PublicHeader } from "@/features/site";
 
 // The AI search page has the site header and the compare bar, but no footer (owner, 24 Nov 2026, ADR-185) and no bottom
 // bar on phones (owner, 28 Nov 2026): the conversation and its message box are the page, and bars around them get in
@@ -12,6 +13,8 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
       <PublicHeader />
       <div className="flex flex-col lg:min-h-dvh">{children}</div>
       <CompareBar />
+      {/* The buyer interest call-back notice (ADR-226), only while FLAG_BUYER_INTEREST is on. */}
+      {getFeatureFlags().buyerInterest ? <InterestNoticeHost /> : null}
     </>
   );
 }

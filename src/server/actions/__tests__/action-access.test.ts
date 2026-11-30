@@ -58,7 +58,10 @@ const EXPECTED: Record<string, Level> = {
   "auth/resendEmailLink": "verified-phone",
   "auth/signOut": "none",
   "builder-research/readBuilderPagesAgain": "super_admin",
+  "buyer-interest/answerInterestNoticeAction": "user",
+  "buyer-interest/nextInterestNoticeAction": "user",
   "buyer-interest/recordInterestAction": "user",
+  "buyer-interest/setBuilderContactAction": "user",
   "builder-research/readMyPagesAgain": "builder",
   "builder-research/saveBuilderResearchPages": "super_admin",
   "builder-research/saveMyResearchPages": "builder",
@@ -190,7 +193,7 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     expect(Object.keys(table).length).toBe(declared);
   });
 
-  it("holds the counts by level: 70 super_admin, 12 builder, 22 verified-phone, 9 none, 2 user", () => {
+  it("holds the counts by level: 70 super_admin, 12 builder, 22 verified-phone, 9 none, 5 user", () => {
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
@@ -198,9 +201,9 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
       builder: 12,
       "verified-phone": 22,
       none: 9,
-      user: 2,
+      user: 5,
     });
-    expect(Object.keys(table)).toHaveLength(115);
+    expect(Object.keys(table)).toHaveLength(118);
   });
 
   it("matches the written list: a new action or a changed level must be changed here on purpose", () => {

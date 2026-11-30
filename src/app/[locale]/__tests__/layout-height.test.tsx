@@ -11,6 +11,15 @@ vi.mock("@/features/site", () => ({
   PublicHeader: () => <header data-testid="header" />,
   PublicFooter: () => <footer data-testid="footer" />,
   PublicBottomBar: () => <nav data-testid="bottom-bar" />,
+  getFeatureFlags: () => ({
+    aiSearch: false,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: true,
+  }),
+}));
+vi.mock("@/features/buyer-interest", () => ({
+  InterestNoticeHost: () => <aside data-testid="interest-notice" />,
 }));
 vi.mock("@/features/compare", () => ({ CompareBar: () => <aside data-testid="compare-bar" /> }));
 vi.mock("@/app/[locale]/_components/page-gate", () => ({

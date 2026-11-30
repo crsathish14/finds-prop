@@ -279,3 +279,18 @@
 @utility pb-bottombar {
   padding-bottom: var(--bottombar-h);
 }
+
+/* The buyer interest notice slides down into place (ADR-226). Use it under motion-safe: only. */
+@keyframes notice-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-notice-in {
+  animation: notice-slide-in var(--dur) var(--ease) both;
+}
