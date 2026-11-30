@@ -737,7 +737,7 @@ isOneToOne: false
                     "hits"?: number,"scope"?: string,"subject_hash"?: string,"window_start"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"saved_projects": {
                   Row: {
