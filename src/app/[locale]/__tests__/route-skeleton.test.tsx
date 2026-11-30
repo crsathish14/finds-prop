@@ -13,7 +13,12 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/features/site", () => ({
-  getFeatureFlags: () => ({ aiSearch: flags.aiSearch, mapView: false, pgListings: false }),
+  getFeatureFlags: () => ({
+    aiSearch: flags.aiSearch,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: false,
+  }),
 }));
 
 const appRoot = join(process.cwd(), "src", "app", "[locale]");

@@ -61,6 +61,8 @@ const serverEnvSchema = z.object({
   FLAG_CUSTOMER_EMAIL: flag,
   /** The AI chat's web search on the trusted sites (ADR-218): paid per search, needs AI_PROVIDER=openai; off by default. */
   FLAG_AI_WEB_SEARCH: flag,
+  /** Buyer interest (ADR-226): quiet points, the opt-in, the notice and the admin page. Off until the privacy text is approved. */
+  FLAG_BUYER_INTEREST: flag,
   DESIGN_LAB: flag,
 });
 

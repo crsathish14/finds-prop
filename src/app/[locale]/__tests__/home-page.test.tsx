@@ -37,7 +37,12 @@ vi.mock("@/features/site", async () => ({
   }),
   getSponsorAds: async () => state.ads,
   getSponsorStyle: async () => state.style,
-  getFeatureFlags: () => ({ aiSearch: state.aiSearch, mapView: false, pgListings: false }),
+  getFeatureFlags: () => ({
+    aiSearch: state.aiSearch,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: false,
+  }),
   buildHero: (_settings: unknown, _translate: unknown, cityName?: string) => ({
     title: cityName ? `Headline in ${cityName}` : "Headline",
     subtitle: "Line",

@@ -19,7 +19,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("../queries", () => ({ getSiteSettings: async () => state.settings }));
 vi.mock("../flags", () => ({
-  getFeatureFlags: () => ({ aiSearch: state.aiSearch, mapView: false, pgListings: false }),
+  getFeatureFlags: () => ({
+    aiSearch: state.aiSearch,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: false,
+  }),
 }));
 vi.mock("../current-year", () => ({ getCurrentYear: async () => 2026 }));
 vi.mock("../translator", () => ({

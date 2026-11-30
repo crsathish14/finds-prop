@@ -7,7 +7,12 @@ const state = vi.hoisted(() => ({ aiSearch: false }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/site", () => ({
-  getFeatureFlags: () => ({ aiSearch: state.aiSearch, mapView: false, pgListings: false }),
+  getFeatureFlags: () => ({
+    aiSearch: state.aiSearch,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: false,
+  }),
   getTranslate: async () => (key: string) => {
     const found = key
       .split(".")
