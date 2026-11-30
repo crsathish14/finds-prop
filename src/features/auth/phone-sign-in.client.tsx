@@ -18,7 +18,7 @@ import { AuthFrame } from "./auth-frame";
 import { CodeEntry } from "./code-entry.client";
 import { HumanCheck, type HumanCheckStatus } from "./human-check.client";
 import { EmailStep } from "./email-step.client";
-import { NameStep } from "./name-step.client";
+import { NameStep, type SaveBuilderContact } from "./name-step.client";
 import { goTo } from "./navigate";
 import { marker, withLinks } from "./with-links";
 
@@ -43,6 +43,8 @@ type PhoneSignInProps = {
   alreadySignedIn?: boolean;
   /** Whether the email step follows the name step. When off, the visitor goes straight on after the name. */
   emailStep?: boolean;
+  /** Saves "Let builders and agents contact me" from the name step; given only while FLAG_BUYER_INTEREST is on. */
+  saveBuilderContact?: SaveBuilderContact;
   /**
    * The flow inside another page's card (the login wall, ADR-171): the same number step, the same code step, the
    * same actions and limits, but no frame, no page links and no `h1`, and no navigation. Once the code is right this
@@ -70,6 +72,7 @@ export function PhoneSignIn({
   redirectTo = "/dashboard",
   alreadySignedIn = false,
   emailStep = true,
+  saveBuilderContact,
   onSignedIn,
 }: PhoneSignInProps) {
   const inline = onSignedIn !== undefined;
@@ -310,6 +313,7 @@ export function PhoneSignIn({
       <div className="mx-auto w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-card md:p-8">
         <NameStep
           reason="signup"
+          {...(saveBuilderContact ? { saveBuilderContact } : {})}
           onDone={() => (emailStep ? setEmailing(true) : goTo(redirectTo))}
         />
       </div>
