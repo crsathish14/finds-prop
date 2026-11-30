@@ -22,6 +22,7 @@ import {
   ProjectMediaDemo,
 } from "./admin-project-media-demos";
 import { LeadsTableDemo, UnitFormDemo, UnitsManagerDemo } from "./admin-units-leads-demos";
+import { BuyerInterestListDemo } from "./admin-buyer-interest-demos";
 import {
   ManagerDrawerDemo,
   ProjectsManagerDemo,
@@ -146,6 +147,14 @@ export const ADMIN: LabEntry[] = [
       "The people who enquired about projects, for the admin and for a builder: when, which project, what they asked for, name, phone (a call link), email, message and a box to change the lead's state, which is the only thing that can be changed. A table from 1024 px of room and cards below that. Shown with four leads (one saving, some with no email or message), the builder's line under the table, and a very long name, email and message.",
     sources: ["domain/leads-table.tsx"],
     Demo: LeadsTableDemo,
+  },
+  {
+    id: "buyer-interest-list",
+    name: "Buyer interest",
+    description:
+      'The admin\'s Buyer interest page (ADR-226): one section for each builder or agent, a card for each customer and home with the points, what earned them, the opt-in, the call back, a direct enquiry, the share and "Shared this week: n of 3". Send to builder opens a note box; a greyed Send says why; Dismiss moves the row to Closed. Shown with a call back on top and its note open, an opted-in customer, a direct enquiry and a share.',
+    sources: ["domain/buyer-interest-list.tsx"],
+    Demo: BuyerInterestListDemo,
   },
   {
     id: "insights-panel",

@@ -5,7 +5,13 @@ import { Logo } from "@/components/ui/logo";
 import { AccountMenu, getAccountSummary } from "@/features/auth";
 import { getFeedbackCounts } from "@/features/feedback";
 import { getQueueCounts } from "@/features/moderation";
-import { getSiteSettings, getTranslate, initialsFrom, resolveBrandName } from "@/features/site";
+import {
+  getFeatureFlags,
+  getSiteSettings,
+  getTranslate,
+  initialsFrom,
+  resolveBrandName,
+} from "@/features/site";
 import { getSessionView } from "@/server/auth/get-session-view";
 import { logger } from "@/server/logger";
 import { AdminShell } from "./admin-shell.client";
@@ -73,7 +79,7 @@ export async function AdminFrame({ children }: { children: ReactNode }) {
   );
   return (
     <AdminShell
-      groups={buildAdminNav(translate, pending, feedbackOpen)}
+      groups={buildAdminNav(translate, pending, feedbackOpen, getFeatureFlags().buyerInterest)}
       viewSite={{ label: translate("admin.shell.viewSite"), href: "/" }}
       labels={{
         nav: translate("admin.shell.navLabel"),
