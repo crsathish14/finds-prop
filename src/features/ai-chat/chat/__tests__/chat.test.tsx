@@ -20,6 +20,7 @@ const { ChatIsland } = await import("../chat.client");
 
 const controls = {
   Save: ({ shortId }: { shortId: string }) => <button type="button">Save {shortId}</button>,
+  SaveProject: ({ slug }: { slug: string }) => <button type="button">Save project {slug}</button>,
   Compare: ({ shortId }: { shortId: string }) => <span>Compare {shortId}</span>,
 };
 
@@ -400,6 +401,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
         {
           kind: "project",
           key: "project:kadal-vista",
+          slug: "kadal-vista",
           card: {
             href: "/projects/kadal-vista",
             name: "Kadal Vista",
@@ -436,6 +438,8 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
     // The home card keeps its heart and Compare control, handed in by the server screen.
     expect(screen.getByRole("button", { name: "Save aaaaaaaa" })).toBeVisible();
     expect(screen.getByText("Compare aaaaaaaa")).toBeVisible();
+    // The project card has its heart too (ADR-227), by the project's slug.
+    expect(screen.getByRole("button", { name: "Save project kadal-vista" })).toBeVisible();
     expect(cards.read).toHaveBeenLastCalledWith({
       references: [
         { kind: "home", homeId: "aaaaaaaa", slug: "two-bhk" },

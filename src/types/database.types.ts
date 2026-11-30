@@ -737,7 +737,27 @@ isOneToOne: false
                     "hits"?: number,"scope"?: string,"subject_hash"?: string,"window_start"?: string
                   }
                   Relationships: [
-                    
+
+                  ]
+                },"saved_projects": {
+                  Row: {
+                    "created_at": string,"id": string,"project_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"project_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"project_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_projects_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"saved_properties": {
                   Row: {

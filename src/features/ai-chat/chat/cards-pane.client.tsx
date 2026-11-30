@@ -24,7 +24,7 @@ function PageCards({
   const layout = mini ? "mini" : "compact";
   const grid = mini ? "grid" : "list";
   const { cards } = useChatCards(references);
-  const { Save, Compare } = controls;
+  const { Save, SaveProject, Compare } = controls;
   const shown = references.slice(0, AI_MAX_CARDS_PER_ANSWER);
   // Until the facts arrive each card has its box already (its kind is known from the reference), so nothing pops in.
   if (cards.length === 0) {
@@ -64,6 +64,7 @@ function PageCards({
             layout={layout}
             project={entry.card}
             priority={index === 0}
+            save={SaveProject ? <SaveProject slug={entry.slug} /> : undefined}
           />
         ),
       )}

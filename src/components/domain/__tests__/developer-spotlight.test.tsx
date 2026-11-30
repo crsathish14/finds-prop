@@ -115,3 +115,30 @@ describe("DeveloperSpotlight (ADR-193)", () => {
     expect(screen.queryByText("SH")).not.toBeInTheDocument();
   });
 });
+
+describe("DeveloperSpotlight: the heart on each project (ADR-227)", () => {
+  it("draws the page's heart for each project with a slug, outside its link", () => {
+    renderWithMessages(
+      <DeveloperSpotlight
+        developer={{
+          ...FULL,
+          projects: [
+            { ...PROJECT, slug: "lakeview-residences" },
+            { ...PROJECT, href: "/projects/x", name: "No slug" },
+          ],
+        }}
+        headingId="h"
+        eyebrowId="e"
+        renderSave={(slug) => <button type="button">{`Save ${slug}`}</button>}
+      />,
+    );
+    const heart = screen.getByRole("button", { name: "Save lakeview-residences" });
+    expect(heart.closest("a")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Save / })).toHaveLength(1);
+  });
+
+  it("draws no heart without renderSave", () => {
+    renderWithMessages(<DeveloperSpotlight developer={FULL} headingId="h" eyebrowId="e" />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});

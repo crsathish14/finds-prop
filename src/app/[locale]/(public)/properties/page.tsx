@@ -8,7 +8,7 @@ import { ProjectCard } from "@/components/domain/project-card";
 import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
 import { getSelectedCity } from "@/features/cities";
 import { CompareCardToggle } from "@/features/compare";
-import { SaveHomeButton } from "@/features/saved";
+import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { toPropertyCard } from "@/features/home";
 import { getRentProjects, PROJECTS_PATH, toProjectCard } from "@/features/projects";
 import {
@@ -179,6 +179,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
                       publicEnv.NEXT_PUBLIC_SUPABASE_URL,
                       settings.project_prime,
                     )}
+                    save={<SaveProjectButton slug={project.slug} />}
                   />
                 )),
               }

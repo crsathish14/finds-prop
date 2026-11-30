@@ -152,6 +152,7 @@ async function readDetails(
       const cover = project.images?.[0];
       return {
         href: `/projects/${project.slug}`,
+        slug: project.slug,
         name: project.name,
         locality: project.locality,
         bedrooms: project.bhk_options ?? [],

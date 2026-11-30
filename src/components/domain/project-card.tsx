@@ -8,7 +8,8 @@
  *   offerType ("sale" | "rent", a commercial project), bedrooms (the BHK sizes on offer, such as
  *   [2, 3]), status "new_launch" | "under_construction" | "ready_to_move", featured, prime (the
  *   admin's Prime amounts, worked out by the page, ADR-208), cover { src,
- *   alt }), layout ("grid" default | "compact" | "mini"), sizes (next/image `sizes` for this card's column),
+ *   alt }), layout ("grid" default | "compact" | "mini"), save (the heart, a SaveButton from
+ *   property-card-controls.client.tsx given by the page, ADR-227; none is drawn without it), sizes (next/image `sizes` for this card's column),
  *   priority (first cards on the page), className. Missing facts are left out, never shown blank or as zero. The one price is shown with
  *   what it means ("₹8,500 per sq ft"); a price with no known type is shown alone.
  * Responsive: a column of picture over text at every width; the grid around it sets the columns.
@@ -18,7 +19,7 @@
  *   The mini layout (the AI chat's cards page on a phone or tablet, two to a row) is a small card: a 3:2 picture with
  *   the badge, then the price, the name on one line, the BHK sizes and the locality.
  * Accessibility: the whole card is one link target: the project name link is stretched over the
- *   card. A keyboard ring is drawn around the card when that link has focus. The picture has the
+ *   card; the heart is a real button above it, in the top right corner of the picture (in the compact layout, of the card). A keyboard ring is drawn around the card when that link has focus. The picture has the
  *   project's alt text. The place is "locality, city", or the locality alone when no city is given.
  * States: default, hover (shadow and a stronger border), focus, picture missing or failed
  *   (illustrated tile), compact, loading (ProjectCardSkeleton, also compact).
@@ -27,6 +28,7 @@
  * UX reference: projects screen, project card and its loading state (c-cards.css .jcard).
  */
 import { MapPin } from "lucide-react";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
@@ -65,6 +67,8 @@ type ProjectCardLayout = "grid" | "compact" | "mini";
 type ProjectCardProps = {
   project: ProjectCardData;
   layout?: ProjectCardLayout;
+  /** The heart (ADR-227), given by the page; the card draws none without it. */
+  save?: ReactNode;
   sizes?: string;
   priority?: boolean;
   className?: string;
@@ -101,6 +105,7 @@ function ProjectCard({
   sizes = DEFAULT_SIZES,
   priority = false,
   className,
+  save,
 }: ProjectCardProps) {
   const translate = useTranslations() as unknown as Translate;
   const locale = useLocale();
@@ -157,6 +162,7 @@ function ProjectCard({
             {badge ? (
               <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>
             ) : null}
+            {save}
           </div>
           <div className="flex min-w-0 flex-1 flex-col px-2 pt-2 pb-2">
             {price ? (
@@ -208,7 +214,14 @@ function ProjectCard({
             <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-center py-1 pr-2">
+        {/* The heart sits flush at the top right of the card; the text keeps clear of it. */}
+        {save ? <div className="[&>button]:top-0 [&>button]:right-0">{save}</div> : null}
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col justify-center py-1",
+            save ? "pr-10" : "pr-2",
+          )}
+        >
           {price ? (
             <p className="truncate text-small font-bold text-ink lining-nums">{price}</p>
           ) : null}
@@ -255,7 +268,13 @@ function ProjectCard({
           priority={priority}
         />
         {project.featured || project.prime || project.status || project.offerType ? (
-          <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-2">
+          <div
+            className={cn(
+              "pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-2",
+              // With a heart in the top right corner, the badges wrap before they reach it.
+              save && "right-14",
+            )}
+          >
             {project.featured ? (
               <Badge tone="featured">{translate("domain.projectCard.featured")}</Badge>
             ) : null}
@@ -271,6 +290,7 @@ function ProjectCard({
           </div>
         ) : null}
       </div>
+      {save}
       <div className="flex flex-1 flex-col gap-2 p-4">
         {project.developerName ? (
           <span className="text-overline text-cta-text">{project.developerName}</span>

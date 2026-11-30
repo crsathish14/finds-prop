@@ -6,7 +6,11 @@ vi.mock("@/features/home", () => ({
   publicStorageUrl: (base: string, bucket: string, path: string) => `${base}/${bucket}/${path}`,
 }));
 
-const { toSavedCard } = await import("../cards");
+vi.mock("@/features/projects", async () => ({
+  toProjectCard: (await import("@/features/projects/cards")).toProjectCard,
+}));
+
+const { toSavedCard, toSavedProjectCard } = await import("../cards");
 
 const translate = Object.assign(
   (key: string, values?: Record<string, unknown>) => {
@@ -70,5 +74,42 @@ describe("toSavedCard: a saved home as the search card draws it", () => {
 
   it("leaves out the age when the home has none", () => {
     expect(toSavedCard({ ...home, ageDays: null }, context)).not.toHaveProperty("listedAgo");
+  });
+});
+
+describe("toSavedProjectCard: a saved project as the projects page draws it (ADR-227)", () => {
+  it("links to the project page and carries its facts and cover", () => {
+    const project = {
+      slug: "kadal-vista",
+      name: "Kadal Vista",
+      developer: { id: "b1", name: "Kadal Homes" },
+      status: "under_construction",
+      offerType: null,
+      price: 7800000,
+      priceType: "basic",
+      bhkOptions: [3, 2],
+      locality: "Adyar",
+      images: ["kadal/cover.webp"],
+      featured: false,
+    } as never;
+    const card = toSavedProjectCard(project, "https://db.example", {
+      ratePerSqft: null,
+      totalPrice: null,
+      rentPerMonth: null,
+      rentPerSqftMonth: null,
+    });
+    expect(card).toMatchObject({
+      href: "/projects/kadal-vista",
+      name: "Kadal Vista",
+      developerName: "Kadal Homes",
+      locality: "Adyar",
+      priceRupees: 7800000,
+      priceType: "basic",
+      bedrooms: [3, 2],
+      status: "under_construction",
+      featured: false,
+      prime: false,
+    });
+    expect(card.cover?.src).toContain("kadal/cover.webp");
   });
 });

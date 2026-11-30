@@ -10,11 +10,14 @@ const session: SessionView = {
 };
 
 describe("readSavedForSession", () => {
-  it("says signed in and lists the saved homes for a visitor with a session", async () => {
-    const readShortIds = vi.fn().mockResolvedValue(["seedaabr", "seedaabs"]);
-    await expect(readSavedForSession(session, readShortIds)).resolves.toEqual({
+  it("says signed in and lists the saved homes and projects for a visitor with a session", async () => {
+    const readKeys = vi
+      .fn()
+      .mockResolvedValue({ shortIds: ["seedaabr", "seedaabs"], projectSlugs: ["kadal-vista"] });
+    await expect(readSavedForSession(session, readKeys)).resolves.toEqual({
       signedIn: true,
       shortIds: ["seedaabr", "seedaabs"],
+      projectSlugs: ["kadal-vista"],
     });
   });
 
@@ -23,6 +26,7 @@ describe("readSavedForSession", () => {
     await expect(readSavedForSession(null, readShortIds)).resolves.toEqual({
       signedIn: false,
       shortIds: [],
+      projectSlugs: [],
     });
     expect(readShortIds).not.toHaveBeenCalled();
   });

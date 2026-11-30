@@ -20,6 +20,7 @@ import {
   ProjectViewTracker,
 } from "@/features/projects";
 import { enquiryLinks } from "@/features/property";
+import { SaveProjectAction } from "@/features/saved";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
 import { InterestTracker } from "@/features/buyer-interest";
 import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
@@ -99,7 +100,12 @@ export default async function ProjectPage({ params }: PageProps) {
       />
       <ProjectScreen
         project={project}
-        actions={<AskAboutButton subject={{ kind: "project", slug: project.slug }} />}
+        actions={
+          <>
+            <SaveProjectAction slug={project.slug} />
+            <AskAboutButton subject={{ kind: "project", slug: project.slug }} />
+          </>
+        }
         imageSources={imageSources}
         floorPlanSources={project.floorPlans.map(source)}
         brochureSource={project.brochurePath === null ? null : source(project.brochurePath)}
