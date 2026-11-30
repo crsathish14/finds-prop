@@ -125,10 +125,16 @@ export interface ChatDeps {
   recordUsage(record: ChatUsageRecord): Promise<void>;
   /**
    * Buyer interest points (ADR-226), present only with `FLAG_BUYER_INTEREST` on: called after a signed-in customer's
-   * answer with the agent's result. It reads the tools that ran, never the text, and it never changes the prompt, the
-   * tools or the answer. A failure is logged and changes nothing.
+   * answer with the agent's result and the home or project the chat was about before this message (`home:ID`,
+   * `project:SLUG`, or null; AI-BUG-002). It reads the tools that ran, never the text, and it never changes the prompt,
+   * the tools or the answer. A failure is logged and changes nothing.
    */
-  recordInterest?(userId: string, agent: AgentDone, requestId: string): Promise<void>;
+  recordInterest?(
+    userId: string,
+    agent: AgentDone,
+    requestId: string,
+    aboutBefore: string | null,
+  ): Promise<void>;
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */
   visitorHash?(headers: Headers): string | null;
   /**

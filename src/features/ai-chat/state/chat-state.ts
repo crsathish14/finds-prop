@@ -23,7 +23,10 @@ import { logger } from "@/server/logger";
  *   the ids it has shown so far in its ranked order (the pages already given) and how many match in all;
  * - `seen`: every home and project shown in this chat (`home:ID`, `project:SLUG`), so a new search can say which
  *   ones the customer saw before;
- * - `offered`: the homes and projects an enquiry or a site visit was already offered for, so it is not offered again.
+ * - `offered`: the homes and projects an enquiry or a site visit was already offered for, so it is not offered again;
+ * - `about`: the one home or project the chat was last about (the latest message whose lookups returned exactly one),
+ *   read only after the answer for buyer interest points (ADR-226, AI-BUG-002) and never put in the prompt. It is
+ *   optional, so a token signed before it existed still reads back.
  */
 
 /** The label every signature starts with: it keeps this use of the secret apart from the proposals and the visitor hash. */
@@ -57,6 +60,7 @@ const stateSchema = z.strictObject({
   search: searchSchema.nullable(),
   seen: z.array(z.string().regex(RECORD_KEY)).max(AI_CHAT_STATE_MAX_SEEN),
   offered: z.array(z.string().regex(RECORD_KEY)).max(AI_CHAT_STATE_MAX_OFFERED),
+  about: z.string().regex(RECORD_KEY).nullable().optional(),
 });
 
 /** The state as it is signed and read back, without its time. */
@@ -64,6 +68,11 @@ export type ChatState = Omit<z.infer<typeof stateSchema>, "version" | "expiresAt
 export type RememberedSearch = NonNullable<ChatState["search"]>;
 
 export const EMPTY_CHAT_STATE: ChatState = { search: null, seen: [], offered: [] };
+
+/** Whether a text is a remembered record key (`home:<id>` or `project:<slug>`), the only form the state holds. */
+export function isRecordKey(key: string): boolean {
+  return RECORD_KEY.test(key);
+}
 
 function signatureOf(body: string, secret: string): Buffer {
   return createHmac("sha256", secret).update(`${SIGNATURE_LABEL}.${body}`).digest();
@@ -91,7 +100,15 @@ function newestUnique(list: readonly string[], max: number): string[] {
  * (the chat then works without a state, as it did before), or when the token would be longer than the endpoint reads.
  */
 export function signChatState(state: ChatState, now: Date = new Date()): string | null {
-  if (state.search === null && state.seen.length === 0 && state.offered.length === 0) return null;
+  const about = state.about ?? null;
+  if (
+    state.search === null &&
+    state.seen.length === 0 &&
+    state.offered.length === 0 &&
+    about === null
+  ) {
+    return null;
+  }
   const secret = env.RATE_LIMIT_HMAC_SECRET;
   if (secret === undefined) {
     logger.error("ai chat state could not be signed, the secret is not set");
@@ -106,6 +123,8 @@ export function signChatState(state: ChatState, now: Date = new Date()): string 
         : { ...state.search, shown: state.search.shown.slice(-AI_CHAT_STATE_MAX_SEEN) },
     seen: newestUnique(state.seen, AI_CHAT_STATE_MAX_SEEN),
     offered: newestUnique(state.offered, AI_CHAT_STATE_MAX_OFFERED),
+    // Left out when there is none, so the token is exactly what it was before `about` existed.
+    ...(about === null ? {} : { about }),
   };
   // What does not fit the schema is never signed, so a token the server made always reads back.
   if (!stateSchema.safeParse(signed).success) return null;
@@ -137,6 +156,6 @@ export function readChatState(token: unknown, now: Date = new Date()): ChatState
   }
   if (!parsed.success) return null;
   if (parsed.data.expiresAt * 1000 <= now.getTime()) return null;
-  const { search, seen, offered } = parsed.data;
-  return { search, seen, offered };
+  const { search, seen, offered, about } = parsed.data;
+  return { search, seen, offered, ...(about === undefined || about === null ? {} : { about }) };
 }

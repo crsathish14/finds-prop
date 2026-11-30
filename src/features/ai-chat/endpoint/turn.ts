@@ -17,6 +17,7 @@ import { SITE_LINKS } from "../site-links";
 import { sourceHref } from "../source-links";
 import { askedForLink } from "./link-request";
 import type { ProposalOffer } from "../tools/proposal-offer";
+import { aboutAfter } from "../interest-points";
 import { signChatState } from "../state/chat-state";
 import type { TurnMemory } from "../state/memory";
 import { offerKey, offeredByReplies } from "../state/offers";
@@ -341,7 +342,9 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   if (agent.noticeKey !== null && agent.outcome === "limit") {
     yield { type: "notice", key: agent.noticeKey, text: translate(agent.noticeKey) };
   }
-  // The state for the next message, only after an answer that was let through.
+  // The state for the next message, only after an answer that was let through. It also keeps the one home or project
+  // the chat is about, from the tools that ran (buyer interest points, AI-BUG-002); nothing in the prompt reads it.
+  memory?.rememberAbout(aboutAfter(agent, memory.aboutBefore()));
   const token = memory === undefined ? null : signChatState(memory.next());
   if (token !== null) yield { type: "state", token };
   return { outcome: agent.outcome, agent, output, extraUsage: suggested?.usage ?? null };

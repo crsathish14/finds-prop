@@ -1,6 +1,6 @@
 import "server-only";
 import type { PagedSearchName, SearchMemory, SearchPage } from "../tools/types";
-import { EMPTY_CHAT_STATE, type ChatState } from "./chat-state";
+import { EMPTY_CHAT_STATE, isRecordKey, type ChatState } from "./chat-state";
 
 /**
  * The requirements state of one message, from the state the browser sent back to the state the answer hands on
@@ -61,6 +61,13 @@ export interface TurnMemory extends SearchMemory {
   noMatch(): { readonly tool: string; readonly filters: Readonly<Record<string, unknown>> } | null;
   /** The areas the last search of this message offers as reply buttons (none when no search ran or it was small). */
   narrowAreas(): readonly string[];
+  /**
+   * The home or project the chat was about before this message (`home:ID`, `project:SLUG`), as the browser sent it
+   * back; null when none. Read after the answer for buyer interest points only (ADR-226), never by the prompt.
+   */
+  aboutBefore(): string | null;
+  /** What the chat is about after this message; a text that is not a record key is remembered as none. */
+  rememberAbout(key: string | null): void;
   /** The state to sign for the next message. */
   next(): ChatState;
 }
@@ -73,6 +80,8 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
   let areas: readonly string[] = [];
   const seen = [...before.seen];
   const offered = [...before.offered];
+  const aboutBefore = before.about ?? null;
+  let about = aboutBefore;
   return {
     shownBefore(tool, filters) {
       if (search === null || search.tool !== tool || !sameFilters(search.filters, filters)) {
@@ -109,6 +118,15 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
     searched: () => recorded,
     noMatch: () => empty,
     narrowAreas: () => areas,
-    next: () => ({ search, seen: [...seen], offered: [...offered] }),
+    aboutBefore: () => aboutBefore,
+    rememberAbout(key) {
+      about = key !== null && isRecordKey(key) ? key : null;
+    },
+    next: () => ({
+      search,
+      seen: [...seen],
+      offered: [...offered],
+      ...(about === null ? {} : { about }),
+    }),
   };
 }
