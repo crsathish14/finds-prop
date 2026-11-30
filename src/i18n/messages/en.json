@@ -4483,7 +4483,6 @@
         "enquiredDirectly": "The customer enquired directly in the last 30 days.",
         "noConsent": "The customer has not opted in or asked for a call back.",
         "weekLimit": "This customer was already shared with 3 builders or agents this week.",
-        "noName": "The customer has no name in their profile, so nothing was sent.",
         "noPhone": "The customer has no verified phone, so nothing was sent.",
         "notFound": "This home or customer is no longer there.",
         "closed": "Moved to Closed.",

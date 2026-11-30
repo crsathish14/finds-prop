@@ -81,8 +81,6 @@ function outcomeText(translate: Translate, outcome: ShareOutcome, builder: strin
       return translate("outcomes.noConsent");
     case "week_limit":
       return translate("outcomes.weekLimit");
-    case "no_name":
-      return translate("outcomes.noName");
     case "no_phone":
       return translate("outcomes.noPhone");
     case "not_found":
