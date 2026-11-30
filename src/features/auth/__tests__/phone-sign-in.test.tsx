@@ -354,6 +354,51 @@ describe("phone sign-in: a new account's next steps", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the name step's contact switch only when the page hands over its save (FLAG_BUYER_INTEREST on)", async () => {
+    const saveBuilderContact = vi.fn().mockResolvedValue({ ok: true, data: { on: true } });
+    answer({ ok: true, data: { resendAfter: 60 } });
+    vi.mocked(verifyPhoneCode).mockResolvedValueOnce({
+      ok: true,
+      data: { signedIn: true, needsName: true },
+    });
+    renderWithMessages(
+      <PhoneSignInScreen
+        siteKey="site-key"
+        gate={false}
+        redirectTo="/dashboard"
+        alreadySignedIn={false}
+        saveBuilderContact={saveBuilderContact}
+      />,
+    );
+    await userEvent.type(field(), "9876543210");
+    await userEvent.click(sendButton());
+    await userEvent.type(await screen.findByLabelText(codeWords.label), "482916");
+    const contact = await screen.findByRole("switch", {
+      name: en.buyerInterest.settings.contactLabel,
+    });
+    expect(contact).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(contact);
+    await userEvent.click(screen.getByRole("button", { name: en.auth.name.skip }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: en.auth.email.title }),
+    ).toBeInTheDocument();
+    expect(saveBuilderContact).toHaveBeenCalledExactlyOnceWith({ on: true });
+  });
+
+  it("shows no contact switch on the name step without it (FLAG_BUYER_INTEREST off)", async () => {
+    answer({ ok: true, data: { resendAfter: 60 } });
+    vi.mocked(verifyPhoneCode).mockResolvedValueOnce({
+      ok: true,
+      data: { signedIn: true, needsName: true },
+    });
+    renderScreen();
+    await userEvent.type(field(), "9876543210");
+    await userEvent.click(sendButton());
+    await userEvent.type(await screen.findByLabelText(codeWords.label), "482916");
+    await screen.findByRole("heading", { level: 1, name: en.auth.name.title });
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
   it("with customer email switched off, goes on from the name straight to where the visitor was headed", async () => {
     answer({ ok: true, data: { resendAfter: 60 } });
     vi.mocked(verifyPhoneCode).mockResolvedValueOnce({
