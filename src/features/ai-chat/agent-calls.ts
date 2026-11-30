@@ -94,7 +94,7 @@ export async function runRoundCalls(options: {
     }
     firstSlotOf.set(key, index);
     const tool = tools.find((candidate) => candidate.name === call.name);
-    if (tool?.kind === "propose" && calls.length > 1) {
+    if ((tool?.kind === "propose" || tool?.kind === "write") && calls.length > 1) {
       slots.push(Promise.resolve(toolError("call_alone")));
     } else if (attempted >= MAX_PARALLEL_READ_CALLS) {
       slots.push(Promise.resolve(toolError("too_many_calls")));

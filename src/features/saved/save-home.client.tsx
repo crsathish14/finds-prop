@@ -11,6 +11,7 @@ import {
   ensureSavedLoaded,
   getSavedSnapshot,
   projectKey,
+  reloadSaved,
   subscribeSaved,
   toggleSaved,
 } from "./saved-state";
@@ -91,4 +92,15 @@ function SaveAction({ itemKey }: { itemKey: string }) {
       {saved ? translate("buttonSaved") : translate("button")}
     </Button>
   );
+}
+
+/**
+ * Reads the saved homes again each time `version` goes up (the AI chat saved or removed one in words, ADR-228), so
+ * every heart on the page shows it. It draws nothing; version 0 reads nothing.
+ */
+export function SavedSync({ version }: { version: number }) {
+  useEffect(() => {
+    if (version > 0) void reloadSaved();
+  }, [version]);
+  return null;
 }

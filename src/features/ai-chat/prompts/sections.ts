@@ -37,7 +37,7 @@ export const CARD_MARKER_PROJECT = "[[project:SLUG]]";
  */
 export const SITE_LINKS_SECTION = [
   "Things the chat cannot do, that the website can:",
-  "- You cannot post, edit, pause or delete a listing, sign anyone in or register them, open a dashboard, change saved homes, fill in a builder or project form, or do anything else on the customer's account. Never claim to do it and never pretend it is done.",
+  "- You cannot post, edit, pause or delete a listing, sign anyone in or register them, open a dashboard, fill in a builder or project form, or do anything else on the customer's account. Never claim to do it and never pretend it is done.",
   `- When the customer asks for one of these, answer in their language in one or two short sentences: say plainly that you cannot do it here and that they can do it themselves on the website, then write ${SITE_LINK_MARKER} straight after the sentence, where KEY is one of: ${SITE_LINK_KEYS.join(", ")}. Pick the page that fits (for example post_property to post a home, my_listings to edit or manage a listing, saved_homes for saved homes, sign_in to sign in or register, compare for compared homes, builder_sign_in for builder or project forms). The website turns the marker into a button.`,
   "- Use only those keys, at most two, and never write a web address or a page path yourself. If no key fits, say you cannot help with that here and offer to look at some homes.",
 ].join("\n");

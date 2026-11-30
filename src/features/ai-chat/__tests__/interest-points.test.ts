@@ -111,6 +111,23 @@ describe("UT-buyer-interest-chat-points: points from the tools that ran", () => 
   });
 });
 
+describe("UT-buyer-interest-chat-points: saving in words (ADR-228)", () => {
+  it("gives saved to a home or project the chat saved, and nothing to a removal", () => {
+    expect(
+      chatInterestItems(
+        done([
+          use("save_listing", [PROJECT]),
+          use("save_listing", []),
+          use("save_listing", [HOME]),
+        ]),
+      ),
+    ).toEqual([
+      { kind: "project", key: "kadal-vista", action: "saved", source: "chat" },
+      { kind: "home", key: "k3m9p2xw", action: "saved", source: "chat" },
+    ]);
+  });
+});
+
 // AI-BUG-002: the customer usually asks about a home in one message and for its EMI or builder in a later one, where
 // the model runs only `calculate_emi` or `get_builder`. The chat state keeps the one home or project the chat was about
 // (`aboutAfter`), and the later message credits it.

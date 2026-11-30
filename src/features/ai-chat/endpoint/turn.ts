@@ -83,6 +83,12 @@ export interface TurnInput {
    * of them when it points to none), and every button is the AI's. Absent means `weak`.
    */
   readonly capacity?: AiCapacityMode;
+  /**
+   * The homes (`home:ID`) and projects (`project:SLUG`) the page context names as shown (ADR-180): the page the chat was
+   * opened from and the last answer's cards, checked against what is listed now. With the searches this message
+   * remembers, they are what `save_listing` may act on (ADR-228).
+   */
+  readonly shown?: readonly string[];
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -92,6 +98,26 @@ export interface TurnSummary {
   readonly output: OutputSummary | null;
   /** The tokens of the suggestion call, counted in the message's usage row with the agent's. */
   readonly extraUsage?: AiUsage | null;
+}
+
+/** The write tool whose success tells the page to read its hearts again. */
+const SAVE_LISTING_TOOL = "save_listing";
+
+/**
+ * Whether a home or project was shown in this chat (ADR-228): named by the page context, or a search page, an offer
+ * or a result this chat remembers. The agent adds the results of this message's earlier rounds.
+ */
+export function shownCheck(input: Pick<TurnInput, "shown" | "memory">): (key: string) => boolean {
+  const named = new Set(input.shown ?? []);
+  const { memory } = input;
+  return (key) => {
+    if (named.has(key)) return true;
+    if (memory === undefined) return false;
+    if (memory.wasOffered(key)) return true;
+    if (key.startsWith("home:")) return memory.seenBefore("search_properties", key.slice(5));
+    if (key.startsWith("project:")) return memory.seenBefore("search_projects", key.slice(8));
+    return false;
+  };
 }
 
 function fallbackReplace(translate: Translate): ChatStreamEvent {
@@ -200,6 +226,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       signedIn: input.signedIn,
       ...(input.memory === undefined ? {} : { search: input.memory }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
+      shown: shownCheck(input),
     },
     signal: input.signal,
     timeLimit: input.timeLimit,
@@ -214,6 +241,8 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     yield fallbackReplace(translate);
     return { outcome: "fallback", agent, output: null };
   }
+  // The chat saved or removed a home or project in words (ADR-228): the page reads its hearts again, whatever the answer.
+  if (agent.toolUses.some((use) => use.tool === SAVE_LISTING_TOOL)) yield { type: "saved" };
   if (agent.outcome === "aborted") return { outcome: "aborted", agent, output: null };
   if (agent.outcome === "fallback") {
     yield fallbackReplace(translate);

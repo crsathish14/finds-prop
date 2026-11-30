@@ -43,6 +43,7 @@ const eventSchema = z.discriminatedUnion("type", [
     href: z.string().max(400),
   }),
   z.object({ type: z.literal("state"), token: z.string().max(AI_CHAT_STATE_MAX_CHARACTERS) }),
+  z.object({ type: z.literal("saved") }),
   z.object({ type: z.literal("notice"), key: z.string(), text: z.string() }),
   z.object({
     type: z.literal("replace"),

@@ -169,6 +169,22 @@ export async function toggleSaved(
   return saved ? "saved" : "removed";
 }
 
+/**
+ * Reads the visitor's saved homes again, after something other than a heart changed them (the AI chat saved or removed
+ * one in words, ADR-228). Before the first read there is nothing to refresh: that read will see the change. A failed
+ * read keeps what the hearts show.
+ */
+export async function reloadSaved(): Promise<void> {
+  if (!snapshot.ready) return;
+  const result = await readSavedHomes({});
+  if (!result.ok) return;
+  emit({
+    ready: true,
+    signedIn: result.data.signedIn,
+    saved: new Set([...result.data.shortIds, ...result.data.projectSlugs.map(projectKey)]),
+  });
+}
+
 /** Test helper: forget everything, as a new page load would. */
 export function resetSavedForTests() {
   snapshot = EMPTY;

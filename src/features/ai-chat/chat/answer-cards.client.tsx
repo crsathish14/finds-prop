@@ -15,6 +15,8 @@ export type ChatCardControls = {
   Save: ComponentType<{ shortId: string }>;
   /** The heart on a project card (ADR-227). Absent in tests that need none. */
   SaveProject?: ComponentType<{ slug: string }>;
+  /** Reads the hearts again when `version` goes up: the chat saved or removed one in words (ADR-228). */
+  SavedSync?: ComponentType<{ version: number }>;
   Compare: ComponentType<{ shortId: string; title: string; cover: string | null }>;
   /** The compare bar of the chat: reports the ticked homes' ids and links to the comparison. Absent in tests that need neither. */
   CompareBar?: ComponentType<{ onIds: (ids: readonly string[]) => void }>;

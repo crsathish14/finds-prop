@@ -154,6 +154,8 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
         calls: round.calls,
         context: {
           ...context,
+          // A home or project a tool returned earlier in this message counts as shown too (ADR-228).
+          shown: (key) => references.has(key) || (context.shown?.(key) ?? false),
           earlierResults: [...toolsAnswered],
           spend: (spent) => {
             usage.inputTokens += spent.inputTokens;
