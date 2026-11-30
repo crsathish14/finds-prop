@@ -294,3 +294,17 @@
 @utility animate-notice-in {
   animation: notice-slide-in var(--dur) var(--ease) both;
 }
+
+/* The line under the buyer interest notice shrinks to nothing over the time left (--notice-countdown, ADR-226). */
+@keyframes notice-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@utility animate-notice-countdown {
+  transform-origin: left;
+  animation: notice-countdown var(--notice-countdown, 8s) linear forwards;
+}

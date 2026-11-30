@@ -70,6 +70,24 @@ describe("UT-interest-notice: the call-back notice", () => {
     notice({ pending: true });
     expect(screen.getByRole("button", { name: "Not now" })).toBeDisabled();
   });
+
+  it("draws a line that shrinks over the time left, standing full while stopped", () => {
+    notice({ countdown: { ms: 8_000, running: true } });
+    const line = document.querySelector<HTMLElement>('[data-slot="notice-countdown"]');
+    expect(line).not.toBeNull();
+    expect(line).toHaveAttribute("aria-hidden", "true");
+    expect(line).toHaveClass("animate-notice-countdown");
+    expect(line?.style.getPropertyValue("--notice-countdown")).toBe("8000ms");
+    document.body.innerHTML = "";
+    notice({ countdown: { ms: 8_000, running: false } });
+    const stopped = document.querySelector('[data-slot="notice-countdown"]');
+    expect(stopped).not.toHaveClass("animate-notice-countdown");
+  });
+
+  it("draws no line without a countdown", () => {
+    notice();
+    expect(document.querySelector('[data-slot="notice-countdown"]')).toBeNull();
+  });
 });
 
 describe("UT-interest-notice: the contact setting", () => {

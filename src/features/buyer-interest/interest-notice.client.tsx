@@ -195,6 +195,7 @@ export function InterestNoticeHost() {
       onClose={() => (thanks ? hide() : void answer("close"))}
       onPause={() => setPaused(true)}
       onResume={() => setPaused(false)}
+      countdown={{ ms: thanks ? THANKS_SHOW_MS : NOTICE_SHOW_MS, running: !paused && !pending }}
     />
   );
 }

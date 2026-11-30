@@ -68,14 +68,24 @@ describe("UT-buyer-interest-notice-host", () => {
     expect(screen.queryByText(/Interested in Kadal Vista/)).toBeNull();
   });
 
-  it("stays while hovered", async () => {
+  it("stays while hovered, its line standing full, and counts down again in full after", async () => {
     actions.next.mockResolvedValue({ ok: true, data: { notice: PROJECT } });
     await mount();
+    const line = () => document.querySelector('[data-slot="notice-countdown"]');
+    expect(line()).toHaveAttribute("data-running", "true");
+    expect(line()).toHaveStyle({ "--notice-countdown": `${NOTICE_SHOW_MS}ms` });
     fireEvent.pointerEnter(screen.getByRole("region"));
+    expect(line()).toHaveAttribute("data-running", "false");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(NOTICE_SHOW_MS * 2);
     });
     expect(screen.getByText(/Interested in Kadal Vista/)).toBeVisible();
+    fireEvent.pointerLeave(screen.getByRole("region"));
+    expect(line()).toHaveAttribute("data-running", "true");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(NOTICE_SHOW_MS);
+    });
+    expect(screen.queryByText(/Interested in Kadal Vista/)).toBeNull();
   });
 
   it("asks the owner question for a home, and thanks naming the agent after Call back", async () => {
