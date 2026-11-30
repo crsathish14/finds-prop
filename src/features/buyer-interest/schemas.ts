@@ -23,10 +23,8 @@ export const recordInterestInputSchema = z.discriminatedUnion("kind", [
 
 export type RecordInterestInput = z.infer<typeof recordInterestInputSchema>;
 
-/** Asking for the notice: the chat's signed state kept in this tab, if any (the server checks its signature). */
-export const nextNoticeInputSchema = z.object({
-  chatState: z.string().max(32_000).nullable(),
-});
+/** Asking for the notice takes nothing: the database knows who is asking and applies every rule. */
+export const nextNoticeInputSchema = z.object({});
 export type NextNoticeInput = z.infer<typeof nextNoticeInputSchema>;
 
 /** A home's public id or a project's slug, as the notice names it. */
