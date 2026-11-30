@@ -55,3 +55,6 @@ export { chatContextHref } from "./context/page-context";
 export type { ChatContext, ContextSubject } from "./context/page-context";
 export { AiChatScreen, AiChatScreenSkeleton } from "./chat-screen";
 export { HomeAiSearch } from "./home-ai-search.client";
+
+/** The chat's signed state (ADR-206), read back on the server; the buyer interest notice skips the homes it offered. */
+export { readChatState } from "./state/chat-state";

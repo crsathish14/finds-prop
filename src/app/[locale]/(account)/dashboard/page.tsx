@@ -22,8 +22,9 @@ import {
   getMyContactEmail,
   saveContactEmail,
 } from "@/features/listings";
+import { SettingsTab } from "@/features/buyer-interest";
 import { SavedTab, countSavedHomes } from "@/features/saved";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 import { getSessionView } from "@/server/auth/get-session-view";
 
 type PageProps = {
@@ -66,7 +67,10 @@ async function readTabCounts() {
  * enquiries are mailed to: the prompt when there is none, the address with Change when there is one (ADR-186).
  */
 export default async function DashboardPage({ searchParams }: PageProps) {
-  const tab = parseTab((await searchParams)["tab"]);
+  // The Settings tab exists only while FLAG_BUYER_INTEREST is on (ADR-226); otherwise its address shows the default tab.
+  const showSettings = getFeatureFlags().buyerInterest;
+  const parsedTab = parseTab((await searchParams)["tab"]);
+  const tab = parsedTab === "settings" && !showSettings ? parseTab(undefined) : parsedTab;
   const [person, email, { counts, homes }] = await Promise.all([
     getDashboardPerson(),
     getEmailState(),
@@ -87,6 +91,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         active={tab}
         postHref="/post-property"
         counts={counts}
+        showSettings={showSettings}
         emailPending={email.kind === "pending"}
         notice={
           // One address, not two (ADR-196): while the account email is being asked for or waited on, the box for
@@ -116,6 +121,8 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           <ReceivedEnquiriesTab
             fallback={<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />}
           />
+        ) : tab === "settings" ? (
+          <SettingsTab />
         ) : (
           <MyEnquiriesTab
             fallback={<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />}

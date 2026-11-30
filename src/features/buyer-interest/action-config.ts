@@ -1,4 +1,9 @@
-import { recordInterestInputSchema } from "./schemas";
+import {
+  builderContactInputSchema,
+  nextNoticeInputSchema,
+  noticeAnswerInputSchema,
+  recordInterestInputSchema,
+} from "./schemas";
 
 /**
  * How the website's buyer interest action runs (ADR-226), kept apart from the "use server" file so a test can build it.
@@ -10,4 +15,29 @@ export const recordInterestConfig = {
   input: recordInterestInputSchema,
   auth: "user" as const,
   rateLimit: { scope: "project_event" as const },
+};
+
+/**
+ * The notice (ADR-226): asking for it, and answering it. A signed-in customer only; asking shares the event limit, and
+ * answering has its own small limit. The database keeps every rule (one a day, the pauses).
+ */
+export const nextInterestNoticeConfig = {
+  name: "nextInterestNotice",
+  input: nextNoticeInputSchema,
+  auth: "user" as const,
+  rateLimit: { scope: "project_event" as const },
+};
+
+export const answerInterestNoticeConfig = {
+  name: "answerInterestNotice",
+  input: noticeAnswerInputSchema,
+  auth: "user" as const,
+  rateLimit: { scope: "project_event" as const },
+};
+
+/** The customer's own setting "Let builders and agents contact me"; the database writes the audit entry. */
+export const setBuilderContactConfig = {
+  name: "setBuilderContact",
+  input: builderContactInputSchema,
+  auth: "user" as const,
 };

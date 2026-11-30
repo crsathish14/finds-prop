@@ -1,3 +1,4 @@
+import { signalInterest } from "@/lib/interest-signals";
 import { notify } from "@/lib/notify";
 import { isSessionEnded } from "@/lib/session-ended";
 import { readSavedHomes, saveHomeAction, unsaveHomeAction } from "./actions";
@@ -75,7 +76,11 @@ function setOne(shortId: string, saved: boolean) {
 async function change(shortId: string, saved: boolean): Promise<"ok" | "failed" | "ended"> {
   setOne(shortId, saved);
   const result = saved ? await saveHomeAction({ shortId }) : await unsaveHomeAction({ shortId });
-  if (result.ok) return "ok";
+  if (result.ok) {
+    // A save may have earned buyer interest points (ADR-226): the notice, if any, may now ask.
+    if (saved) signalInterest();
+    return "ok";
+  }
   setOne(shortId, !saved);
   return isSessionEnded(result) ? "ended" : "failed";
 }
