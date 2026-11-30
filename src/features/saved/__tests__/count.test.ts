@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  answer: { count: 0 as number | null, error: null as null | { code: string } },
+  answers: {} as Record<string, { count: number | null; error: null | { code: string } }>,
   asked: [] as string[],
   logged: [] as unknown[][],
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/features/property", () => ({ getProperty: vi.fn() }));
+vi.mock("@/features/projects", () => ({ getProject: vi.fn() }));
 vi.mock("@/server/logger", () => ({
   logger: { error: (...args: unknown[]) => db.logged.push(args) },
 }));
@@ -16,7 +17,7 @@ vi.mock("@/server/supabase/server", () => ({
     from: (table: string) => ({
       select: async (columns: string, options: unknown) => {
         db.asked.push(`${table}:${columns}:${JSON.stringify(options)}`);
-        return db.answer;
+        return db.answers[table] ?? { count: 0, error: null };
       },
     }),
   }),
@@ -25,28 +26,41 @@ vi.mock("@/server/supabase/server", () => ({
 const { countSavedHomes } = await import("../queries");
 
 beforeEach(() => {
-  db.answer = { count: 0, error: null };
+  db.answers = {};
   db.asked = [];
   db.logged = [];
 });
 
-describe("countSavedHomes: the number on the Saved tab (S6-T03)", () => {
-  it("counts through the same inner join as the list, so a home no longer shown is not counted", async () => {
-    db.answer = { count: 3, error: null };
-    expect(await countSavedHomes()).toBe(3);
+describe("countSavedHomes: the number on the Saved tab (S6-T03, ADR-227)", () => {
+  it("counts homes and projects through the same inner joins as the list", async () => {
+    db.answers = {
+      saved_properties: { count: 3, error: null },
+      saved_projects: { count: 2, error: null },
+    };
+    expect(await countSavedHomes()).toBe(5);
     expect(db.asked).toEqual([
       'saved_properties:properties!inner(short_id):{"count":"exact","head":true}',
+      'saved_projects:projects!inner(slug):{"count":"exact","head":true}',
     ]);
   });
 
   it("is 0 when the database gives no count", async () => {
-    db.answer = { count: null, error: null };
+    db.answers = {
+      saved_properties: { count: null, error: null },
+      saved_projects: { count: null, error: null },
+    };
     expect(await countSavedHomes()).toBe(0);
   });
 
-  it("logs the code and throws when the read fails", async () => {
-    db.answer = { count: null, error: { code: "XX000" } };
+  it("logs the code and throws when the homes read fails", async () => {
+    db.answers = { saved_properties: { count: null, error: { code: "XX000" } } };
     await expect(countSavedHomes()).rejects.toEqual({ code: "XX000" });
     expect(db.logged).toEqual([["saved homes could not be counted", { errorCode: "XX000" }]]);
+  });
+
+  it("logs the code and throws when the projects read fails", async () => {
+    db.answers = { saved_projects: { count: null, error: { code: "XX001" } } };
+    await expect(countSavedHomes()).rejects.toEqual({ code: "XX001" });
+    expect(db.logged).toEqual([["saved projects could not be counted", { errorCode: "XX001" }]]);
   });
 });

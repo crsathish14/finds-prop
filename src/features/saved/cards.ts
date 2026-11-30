@@ -1,8 +1,11 @@
+import type { ProjectCardData } from "@/components/domain/project-card";
 import type { PropertyCardData } from "@/components/domain/property-card";
 import { PROPERTY_TYPE_WORDS } from "@/config/search-options";
 import { LISTING_BUCKET, publicStorageUrl } from "@/features/home";
+import { toProjectCard, type ProjectData } from "@/features/projects";
 import type { PropertyData } from "@/features/property";
 import { formatListedAgo, type Translate } from "@/lib/format";
+import type { ProjectPrimeRules } from "@/lib/project-prime";
 
 export type SavedCardContext = {
   translate: Translate;
@@ -38,4 +41,32 @@ export function toSavedCard(home: PropertyData, context: SavedCardContext): Prop
         }
       : null,
   };
+}
+
+/**
+ * A saved project as the project card takes it (ADR-227): the same card the projects page draws. The Prime badge
+ * comes from the admin's current Prime amounts (ADR-208), which the page reads from the site settings.
+ */
+export function toSavedProjectCard(
+  project: ProjectData,
+  supabaseUrl: string,
+  primeRules: ProjectPrimeRules,
+): ProjectCardData {
+  return toProjectCard(
+    {
+      slug: project.slug,
+      name: project.name,
+      developerName: project.developer.name,
+      status: project.status,
+      offerType: project.offerType,
+      price: project.price,
+      priceType: project.priceType,
+      bhkOptions: project.bhkOptions,
+      locality: project.locality,
+      coverPath: project.images[0] ?? null,
+      featured: project.featured,
+    },
+    supabaseUrl,
+    primeRules,
+  );
 }

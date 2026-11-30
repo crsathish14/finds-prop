@@ -1,8 +1,11 @@
 import type { SessionView } from "@/server/auth/session";
 
-/** What the hearts need to know: who is signed in, and which homes they saved. */
-export type SavedHomesRead =
-  { signedIn: true; shortIds: string[] } | { signedIn: false; shortIds: string[] };
+/** What the hearts need to know: who is signed in, and which homes and projects (ADR-227) they saved. */
+export type SavedHomesRead = {
+  signedIn: boolean;
+  shortIds: string[];
+  projectSlugs: string[];
+};
 
 /**
  * Puts the visitor's session and their saved homes together. The action that calls this is open to
@@ -12,8 +15,8 @@ export type SavedHomesRead =
  */
 export async function readSavedForSession(
   session: SessionView | null,
-  readShortIds: () => Promise<string[]>,
+  readKeys: () => Promise<{ shortIds: string[]; projectSlugs: string[] }>,
 ): Promise<SavedHomesRead> {
-  if (!session) return { signedIn: false, shortIds: [] };
-  return { signedIn: true, shortIds: await readShortIds() };
+  if (!session) return { signedIn: false, shortIds: [], projectSlugs: [] };
+  return { signedIn: true, ...(await readKeys()) };
 }

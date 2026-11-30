@@ -13,6 +13,8 @@ import type { ChatReference } from "./chat-model";
  */
 export type ChatCardControls = {
   Save: ComponentType<{ shortId: string }>;
+  /** The heart on a project card (ADR-227). Absent in tests that need none. */
+  SaveProject?: ComponentType<{ slug: string }>;
   Compare: ComponentType<{ shortId: string; title: string; cover: string | null }>;
   /** The compare bar of the chat: reports the ticked homes' ids and links to the comparison. Absent in tests that need neither. */
   CompareBar?: ComponentType<{ onIds: (ids: readonly string[]) => void }>;

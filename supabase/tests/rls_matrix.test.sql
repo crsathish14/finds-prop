@@ -153,6 +153,10 @@ insert into public.project_leads (id, project_id, kind, name, phone) values
 insert into public.project_events (project_id, event_type, visitor_hash) values
   ('00000000-0000-4000-c000-000000000001', 'view', repeat('1', 40)),
   ('00000000-0000-4000-c000-000000000003', 'view', repeat('3', 40));
+-- Saved projects: customer A saved pr3, customer B saved pr1.
+insert into public.saved_projects (user_id, project_id) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000003'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-c000-000000000001');
 
 -- Forms, a CRM connection with a secret, a submission and a log line, a setting, and the service-only tables.
 insert into public.forms (id, name, slug, kind, active) values
@@ -264,6 +268,7 @@ insert into exp_grants values
   ('projects', '', 'S,I,U,D', 'S,I,U,D,T'),
   ('properties', '', 'S,I,U,D', 'S,I,U,D,T'),
   ('public_rate_limits', '', '', 'S,I,U,D,T'),
+  ('saved_projects', '', 'S,I,D', 'S,I,U,D,T'),
   ('saved_properties', '', 'S,I,D', 'S,I,U,D,T'),
   ('site_settings', 'S', 'S,I,U', 'S,I,U,D,T'),
   ('sponsor_seen', '', '', 'S,I,U,D,T'),
@@ -300,6 +305,8 @@ insert into probe values
   ('builders', 'g1', 'id = ''{BA}'''), ('builders', 'g2', 'id = ''{BB}'''), ('builders', 'g3', 'id = ''{BC}'''),
   ('projects', 'pr1', 'id = ''{pr1}'''), ('projects', 'pr2', 'id = ''{pr2}'''), ('projects', 'pr3', 'id = ''{pr3}'''),
   ('projects', 'pr4', 'id = ''{pr4}'''), ('projects', 'pr5', 'id = ''{pr5}'''),
+  ('saved_projects', 's1', 'user_id = ''{uC1}'' and project_id = ''{pr3}'''),
+  ('saved_projects', 's2', 'user_id = ''{uC2}'' and project_id = ''{pr1}'''),
   ('project_units', 'u1', 'id = ''{u1}'''), ('project_units', 'u2', 'id = ''{u2}'''), ('project_units', 'u3', 'id = ''{u3}'''),
   ('project_price_trends', 't1', 'id = ''{t1}'''), ('project_price_trends', 't2', 'id = ''{t2}'''),
   ('project_leads', 'l1', 'id = ''{l1}'''), ('project_leads', 'l3', 'id = ''{l3}'''),
@@ -368,6 +375,7 @@ from (values
   ('listing_media', array['', 'm1,m2', 'm1', 'm1', 'm1', 'm1', 'm1,m2']),
   ('enquiries', array['', 'e1,e2', 'e1,e2,e3', 'e3', '', '', 'e1,e2,e3']),
   ('saved_properties', array['', 's1', 's2', '', '', '', 's1,s2']),
+  ('saved_projects', array['', 's1', 's2', '', '', '', 's1,s2']),
   ('profiles', array['', 'u1', 'u2', 'u3', '', '', 'u1,u2,u3']),
   ('user_roles', array['', 'r1', 'r2', 'r3', '', '', 'r1,r2,r3']),
   ('builders', array['g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2,g3']),
@@ -473,6 +481,13 @@ insert into exp_write (label, who, stmt, expected) values
   ('saved_properties: a customer saves a live listing', 'ca', $q$insert into public.saved_properties (property_id) values ('{p1}')$q$, 'yes'),
   ('saved_properties: without a verified phone, no', 'ba', $q$insert into public.saved_properties (property_id) values ('{p1}')$q$, 'no'),
   ('saved_properties: a listing that is not live, no', 'ca', $q$insert into public.saved_properties (property_id) values ('{p2}')$q$, 'no'),
+  -- saved_projects: the same rules as saved homes (ADR-227)
+  ('saved_projects: a customer removes their own save', 'ca', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'yes'),
+  ('saved_projects: another customer removes it', 'cb', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'no'),
+  ('saved_projects: a visitor removes it', 'anon', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'no'),
+  ('saved_projects: a customer saves a live project', 'ca', $q$insert into public.saved_projects (project_id) values ('{pr1}')$q$, 'yes'),
+  ('saved_projects: without a verified phone, no', 'ba', $q$insert into public.saved_projects (project_id) values ('{pr1}')$q$, 'no'),
+  ('saved_projects: a project that is not live, no', 'ca', $q$insert into public.saved_projects (project_id) values ('{pr2}')$q$, 'no'),
   -- profiles: a person changes their own name only
   ('profiles: a customer changes their own name', 'ca', $q$update public.profiles set full_name = 'Matrix' where id = '{uC1}'$q$, 'yes'),
   ('profiles: another customer cannot', 'cb', $q$update public.profiles set full_name = 'Matrix' where id = '{uC1}'$q$, 'no'),

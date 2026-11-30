@@ -21,7 +21,13 @@ export type ChatCardView =
       readonly shortId: string;
       readonly card: PropertyCardData;
     }
-  | { readonly kind: "project"; readonly key: string; readonly card: ProjectCardData };
+  | {
+      readonly kind: "project";
+      readonly key: string;
+      /** The project's slug, for the heart (ADR-227). */
+      readonly slug: string;
+      readonly card: ProjectCardData;
+    };
 
 /**
  * The words on a card come from the English catalogue directly, as the chat endpoint does for its fixed replies. This
@@ -67,6 +73,7 @@ export async function readChatCards(
       return {
         kind: "project",
         key: `project:${project.slug}`,
+        slug: project.slug,
         card: toProjectCard(
           {
             slug: project.slug,

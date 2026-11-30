@@ -8,12 +8,13 @@
  *   which developer it is (one per visit) and where it goes.
  * Props: developer (DeveloperSpotlightData: name, logo, about, years, delivered, listed, launching, website, projects:
  *   up to three of { href, name, locality, bedrooms, priceRupees, priceType, status, cover }), headingId (the id of the
- *   name, so the section around can be named by it), eyebrowId (the id of the "Developer spotlight" line), className.
+ *   name, so the section around can be named by it), eyebrowId (the id of the "Developer spotlight" line), renderSave
+ *   (optional: the heart for a project, by its slug, given by the page; ADR-227), className.
  * Responsive: on phones the developer sits above the projects, which scroll sideways one card at a time, each settling in the centre (the first and last stay at the ends, with the
  *   band's padding); from 768 px
  *   the projects are three in a row; from 1024 px the developer sits beside them.
  * Accessibility: the name is a heading; the figures are a description list (the label read with its number); each
- *   project card is one link named by its heading; the pictures only decorate (empty alt text); the website link says
+ *   project card is one link named by its heading, with the heart (when given) a separate button beside it in the picture's top right corner; the pictures only decorate (empty alt text); the website link says
  *   it opens in a new tab and is marked sponsored. The card lift on hover is left out with reduced motion.
  * States: every detail, little given (no logo: initials; no tagline or figures: left out, never blank or zero), one
  *   project, a project with no cover (the dark ground shows), a long name.
@@ -22,6 +23,7 @@
  * UX reference: none in the approved UX; the owner's sponsor concepts of 23 Nov 2026 (concept D).
  */
 import { ArrowUpRight, MapPin } from "lucide-react";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import NextLink from "next/link";
@@ -37,6 +39,8 @@ type SpotlightStatus = "new_launch" | "under_construction" | "ready_to_move";
 
 type DeveloperSpotlightProject = {
   href: string;
+  /** The project's slug, for the heart (ADR-227). */
+  slug?: string;
   name: string;
   locality: string;
   bedrooms: number[];
@@ -62,6 +66,8 @@ type DeveloperSpotlightProps = {
   developer: DeveloperSpotlightData;
   headingId: string;
   eyebrowId: string;
+  /** The heart for one project, by its slug (ADR-227); without it the cards have none. */
+  renderSave?: (slug: string) => ReactNode;
   className?: string;
 };
 
@@ -100,10 +106,12 @@ function ProjectCard({
   project,
   translate,
   locale,
+  save,
 }: {
   project: DeveloperSpotlightProject;
   translate: Translate;
   locale: string;
+  save?: ReactNode;
 }) {
   const sizes = [...new Set(project.bedrooms)]
     .filter((size) => size > 0)
@@ -117,10 +125,14 @@ function ProjectCard({
       ? translate(PRICE_TYPE_KEYS[project.priceType], { price: amount })
       : amount;
   }
-  return (
+  const link = (
     <NextLink
       href={project.href}
-      className="group flex h-full flex-col overflow-hidden rounded-lg border border-dark-line bg-dark-hover transition-[transform,border-color] duration-(--dur-fast) hover:border-on-dark-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-on-dark motion-safe:hover:-translate-y-1"
+      className={cn(
+        "group flex h-full flex-col overflow-hidden rounded-lg border border-dark-line bg-dark-hover transition-[transform,border-color] duration-(--dur-fast) hover:border-on-dark-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-on-dark",
+        // With a heart, the box around both lifts, so the heart moves with the card.
+        !save && "motion-safe:hover:-translate-y-1",
+      )}
     >
       <div className="relative aspect-4/3 bg-dark-active">
         {project.cover ? (
@@ -153,12 +165,20 @@ function ProjectCard({
       </div>
     </NextLink>
   );
+  if (!save) return link;
+  return (
+    <div className="relative h-full transition-transform duration-(--dur-fast) motion-safe:hover:-translate-y-1">
+      {link}
+      {save}
+    </div>
+  );
 }
 
 function DeveloperSpotlight({
   developer,
   headingId,
   eyebrowId,
+  renderSave,
   className,
 }: DeveloperSpotlightProps) {
   const translate = useTranslations() as unknown as Translate;
@@ -247,6 +267,7 @@ function DeveloperSpotlight({
               project={project}
               translate={translate}
               locale={locale}
+              save={renderSave && project.slug ? renderSave(project.slug) : undefined}
             />
           ))}
         </SpotlightProjects>

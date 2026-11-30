@@ -5,6 +5,8 @@ const actions = vi.hoisted(() => ({
   read: vi.fn(),
   save: vi.fn(),
   unsave: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveProject: vi.fn(),
 }));
 const notes = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
@@ -12,13 +14,18 @@ vi.mock("../actions", () => ({
   readSavedHomes: actions.read,
   saveHomeAction: actions.save,
   unsaveHomeAction: actions.unsave,
+  saveProjectAction: actions.saveProject,
+  unsaveProjectAction: actions.unsaveProject,
 }));
 vi.mock("@/lib/notify", () => ({ notify: notes }));
 
 const state = await import("../saved-state");
 
-const SIGNED_IN = { ok: true, data: { signedIn: true, shortIds: ["aaaaaaaa"] } };
-const SIGNED_OUT = { ok: true, data: { signedIn: false, shortIds: [] } };
+const SIGNED_IN = {
+  ok: true,
+  data: { signedIn: true, shortIds: ["aaaaaaaa"], projectSlugs: ["kadal-vista"] },
+};
+const SIGNED_OUT = { ok: true, data: { signedIn: false, shortIds: [], projectSlugs: [] } };
 const OK = { ok: true, data: { saved: true } };
 const REFUSED = { ok: false, code: "FORBIDDEN" };
 
@@ -27,6 +34,8 @@ beforeEach(() => {
   actions.read.mockReset();
   actions.save.mockReset();
   actions.unsave.mockReset();
+  actions.saveProject.mockReset();
+  actions.unsaveProject.mockReset();
   notes.success.mockReset();
   notes.error.mockReset();
   window.sessionStorage.clear();
@@ -141,5 +150,48 @@ describe("saved-state: the visitor's saved homes in the browser (S5-T01)", () =>
     expect(await state.toggleSaved("aaaaaaaa", "/auth?gate=save", go)).toBe("signed-out");
     expect(go).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage.getItem("findsprop:pending-save:v1")).toBeNull();
+  });
+});
+
+describe("saved-state: saved projects share the set (ADR-227)", () => {
+  it("reads the saved projects with the homes, each under its project key", async () => {
+    actions.read.mockResolvedValue(SIGNED_IN);
+    await state.ensureSavedLoaded("saved");
+    const { saved } = state.getSavedSnapshot();
+    expect(saved.has(state.projectKey("kadal-vista"))).toBe(true);
+    expect(saved.has("kadal-vista")).toBe(false);
+  });
+
+  it("saves a project through the project action, never the home action", async () => {
+    actions.read.mockResolvedValue(SIGNED_IN);
+    actions.saveProject.mockResolvedValue(OK);
+    const outcome = await state.toggleSaved(state.projectKey("green-park"), "/auth", vi.fn());
+    expect(outcome).toBe("saved");
+    expect(actions.saveProject).toHaveBeenCalledWith({ slug: "green-park" });
+    expect(actions.save).not.toHaveBeenCalled();
+    expect(state.getSavedSnapshot().saved.has(state.projectKey("green-park"))).toBe(true);
+  });
+
+  it("removes a saved project through the project action", async () => {
+    actions.read.mockResolvedValue(SIGNED_IN);
+    actions.unsaveProject.mockResolvedValue({ ok: true, data: { saved: false } });
+    const outcome = await state.toggleSaved(state.projectKey("kadal-vista"), "/auth", vi.fn());
+    expect(outcome).toBe("removed");
+    expect(actions.unsaveProject).toHaveBeenCalledWith({ slug: "kadal-vista" });
+    expect(actions.unsave).not.toHaveBeenCalled();
+  });
+
+  it("remembers a project for a signed-out visitor and saves it after sign-in", async () => {
+    actions.read.mockResolvedValueOnce(SIGNED_OUT);
+    const go = vi.fn();
+    expect(await state.toggleSaved(state.projectKey("green-park"), "/auth", go)).toBe("signed-out");
+    expect(window.sessionStorage.getItem("findsprop:pending-save:v1")).toBe("project:green-park");
+    state.resetSavedForTests();
+    window.sessionStorage.setItem("findsprop:pending-save:v1", "project:green-park");
+    actions.read.mockResolvedValue(SIGNED_IN);
+    actions.saveProject.mockResolvedValue(OK);
+    await state.ensureSavedLoaded("Saved to your dashboard");
+    expect(actions.saveProject).toHaveBeenCalledWith({ slug: "green-park" });
+    expect(notes.success).toHaveBeenCalledWith("Saved to your dashboard");
   });
 });

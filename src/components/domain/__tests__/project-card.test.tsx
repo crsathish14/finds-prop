@@ -242,3 +242,29 @@ describe("ProjectCardSkeleton, compact", () => {
     expect(container.querySelector(".aspect-16\\/10")).not.toBeInTheDocument();
   });
 });
+
+describe("ProjectCard: the heart slot (ADR-227)", () => {
+  const heart = (
+    <button type="button" className="absolute top-2 right-2" aria-label="Save to shortlist" />
+  );
+
+  it("draws no heart unless the page gives one", () => {
+    renderWithMessages(<ProjectCard project={project} />);
+    expect(screen.queryByRole("button", { name: "Save to shortlist" })).not.toBeInTheDocument();
+  });
+
+  it.each(["grid", "compact", "mini"] as const)(
+    "draws the given heart inside the card in the %s layout, beside the one link",
+    (layout) => {
+      const { container } = renderWithMessages(
+        <ProjectCard project={project} layout={layout} save={heart} />,
+      );
+      const card = container.querySelector('[data-slot="project-card"]');
+      expect(card).not.toBeNull();
+      expect(
+        within(card as HTMLElement).getByRole("button", { name: "Save to shortlist" }),
+      ).toBeInTheDocument();
+      expect(within(card as HTMLElement).getAllByRole("link")).toHaveLength(1);
+    },
+  );
+});

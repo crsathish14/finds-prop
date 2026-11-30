@@ -6,7 +6,7 @@ import { Heading } from "@/components/ui/heading";
 import { CompareCardToggle } from "@/features/compare";
 import { toPropertyCard } from "@/features/home";
 import { toProjectCard } from "@/features/projects";
-import { SaveHomeButton } from "@/features/saved";
+import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { getSiteSettings, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 import { getAgentListings } from "./queries";
@@ -63,6 +63,7 @@ export async function AgentListings({ agentId }: { agentId: string }) {
               <ProjectCard
                 key={project.slug}
                 project={toProjectCard(project, supabaseUrl, settings.project_prime)}
+                save={<SaveProjectButton slug={project.slug} />}
               />
             ))}
           </SectionGrid>
