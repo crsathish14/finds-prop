@@ -6,6 +6,7 @@ import { RateLimitedError } from "@/server/rate-limit/enforce";
 import { AI_CHAT_RATE_LIMIT_SCOPES } from "@/server/rate-limit/limits";
 import type { AiChatRateLimitScope } from "@/server/rate-limit/rate-limit";
 import { readRequestId } from "@/server/request-id";
+import type { AgentDone } from "../agent-types";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ChatContext } from "../context/page-context";
 import { resolveContext } from "../context/resolve";
@@ -469,6 +470,27 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       topic: agent === null ? null : topicOf(agent.toolsRan),
       noMatch: noMatchOf(input.memory.noMatch()),
     });
+    await saveInterest(deps, input.session, agent, input.requestId);
+  }
+}
+
+/**
+ * Buyer interest points (ADR-226): only with the setting on (the dependency is present), only for a signed-in customer
+ * and only after an answer. It runs after the last event, so nothing the customer sees waits for it, and a failure
+ * never changes the answer.
+ */
+async function saveInterest(
+  deps: ChatDeps,
+  session: SessionView | null,
+  agent: AgentDone | null,
+  requestId: string,
+): Promise<void> {
+  if (deps.recordInterest === undefined || session === null || agent === null) return;
+  if (agent.outcome !== "answered" && agent.outcome !== "limit") return;
+  try {
+    await deps.recordInterest(session.userId, agent, requestId);
+  } catch (error) {
+    logger.error("ai chat buyer interest could not be recorded", { error });
   }
 }
 

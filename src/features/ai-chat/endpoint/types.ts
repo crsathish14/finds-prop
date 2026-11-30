@@ -4,7 +4,7 @@ import type { AiProvider } from "@/server/ai";
 import type { SessionView } from "@/server/auth/session";
 import type { ErrorContext } from "@/server/observability";
 import type { AiChatRateLimitScope } from "@/server/rate-limit/rate-limit";
-import type { AgentFallbackReason, AgentLimit } from "../agent-types";
+import type { AgentDone, AgentFallbackReason, AgentLimit } from "../agent-types";
 import type { InputTag } from "../guards/input";
 import type { OutputTag } from "../guards/output";
 import type { ContextReads } from "../context/resolve";
@@ -123,6 +123,12 @@ export interface ChatDeps {
   readonly capacity?: AiCapacityMode;
   /** The usage step. A failure here is logged and never changes what the customer gets. */
   recordUsage(record: ChatUsageRecord): Promise<void>;
+  /**
+   * Buyer interest points (ADR-226), present only with `FLAG_BUYER_INTEREST` on: called after a signed-in customer's
+   * answer with the agent's result. It reads the tools that ran, never the text, and it never changes the prompt, the
+   * tools or the answer. A failure is logged and changes nothing.
+   */
+  recordInterest?(userId: string, agent: AgentDone, requestId: string): Promise<void>;
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */
   visitorHash?(headers: Headers): string | null;
   /**

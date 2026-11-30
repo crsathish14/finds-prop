@@ -9,6 +9,7 @@ const envFake = {
   FLAG_AI_PLACE_SEARCH: true,
   FLAG_AI_WEB_SEARCH: true,
   FLAG_AI_NEARBY_PLACES: false,
+  FLAG_BUYER_INTEREST: false,
   AI_PROVIDER: "openai",
 };
 const createRealPlaceLookup = vi.fn();
@@ -21,6 +22,7 @@ vi.mock("@/features/site", () => ({
 vi.mock("@/server/env", () => ({ env: envFake }));
 vi.mock("@/server/ai", () => ({ chooseAiProvider: vi.fn(), chooseWebSearch }));
 vi.mock("@/server/audit/ai-usage", () => ({ writeAiUsage: vi.fn() }));
+vi.mock("@/server/audit/buyer-interest", () => ({ writeBuyerInterest: vi.fn() }));
 vi.mock("@/server/audit/web-answers", () => ({
   SERVER_WEB_ANSWER_STORE: { find: vi.fn(), markUsed: vi.fn(), save: vi.fn() },
 }));
@@ -70,6 +72,7 @@ beforeEach(() => {
   envFake.FLAG_AI_SEARCH = true;
   envFake.FLAG_AI_PLACE_SEARCH = true;
   envFake.FLAG_AI_NEARBY_PLACES = false;
+  envFake.FLAG_BUYER_INTEREST = false;
 });
 
 async function searchToolFields(): Promise<{ fields: string[]; placeSearch: boolean | undefined }> {
@@ -158,5 +161,29 @@ describe("UT-ai-endpoint-deps: the AI's suggested reply buttons (owner, 29 Nov 2
   it("are asked for in the real deps while the switch is on", async () => {
     const { createChatDeps } = await import("../deps");
     expect(createChatDeps().suggestReplies).toBeTypeOf("function");
+  });
+});
+
+// UT-buyer-interest-chat-unchanged, the real deps (ADR-226): FLAG_BUYER_INTEREST adds only the after-turn recorder. The
+// tools and everything the system prompt is built from are the same with it on and off.
+describe("UT-buyer-interest-chat-unchanged: the deps with the flag on and off", () => {
+  it("serves the same tools and prompt inputs, and adds only the recorder", async () => {
+    const { createChatDeps } = await import("../deps");
+    const shape = (deps: ReturnType<typeof createChatDeps>) => ({
+      tools: deps.tools.map((tool) => ({
+        name: tool.name,
+        fields: Object.keys((tool.input as { shape?: Record<string, unknown> }).shape ?? {}),
+      })),
+      placeSearch: deps.placeSearch,
+      capacity: deps.capacity,
+      webSearch: deps.webSearch?.tool.name,
+    });
+    envFake.FLAG_BUYER_INTEREST = false;
+    const off = createChatDeps();
+    envFake.FLAG_BUYER_INTEREST = true;
+    const on = createChatDeps();
+    expect(shape(on)).toEqual(shape(off));
+    expect(off.recordInterest).toBeUndefined();
+    expect(on.recordInterest).toBeTypeOf("function");
   });
 });

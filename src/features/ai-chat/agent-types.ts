@@ -6,7 +6,7 @@ import type { StatusMessageKey } from "./tools/types";
  */
 import type { AiMessage, AiProvider } from "@/server/ai";
 import type { ProposalOffer } from "./tools/proposal-offer";
-import type { AnyAiChatTool, ToolContext, ToolReference } from "./tools/types";
+import type { AnyAiChatTool, CardReference, ToolContext, ToolReference } from "./tools/types";
 
 /** The customer-visible wording the loop points at, as `en.json` keys (approved 13 Nov 2026, gate G-G). */
 export const AGENT_MESSAGE_KEYS = {
@@ -106,6 +106,19 @@ export type AgentEvent =
        * they ran. Never taken from the model's words; the endpoint builds the card from the last one.
        */
       readonly offers: readonly ProposalOffer[];
+      /**
+       * Each tool call that came back with data this message, in order: the tool's name, the homes and projects its
+       * result named and the offer it made. Read after the turn only (buyer interest points, ADR-226); never shown,
+       * never sent to the model.
+       */
+      readonly toolUses: readonly ToolUse[];
     };
 
 export type AgentDone = Extract<AgentEvent, { type: "done" }>;
+
+/** One tool call that came back with data: which tool, the homes and projects it named, and its offer if any. */
+export interface ToolUse {
+  readonly tool: string;
+  readonly cards: readonly CardReference[];
+  readonly offer: ProposalOffer | null;
+}

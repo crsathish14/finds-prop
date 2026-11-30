@@ -29,6 +29,7 @@ function done(overrides: Partial<AgentDone>): AgentDone {
     references: [ARTICLE],
     toolResults: [],
     offers: [],
+    toolUses: [],
     ...overrides,
   };
 }
