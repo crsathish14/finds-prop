@@ -21,7 +21,8 @@ import {
 } from "@/features/projects";
 import { enquiryLinks } from "@/features/property";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
-import { getSiteSettings, getTranslate } from "@/features/site";
+import { InterestTracker } from "@/features/buyer-interest";
+import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
 import { isPrimeProject } from "@/lib/project-prime";
 import { publicEnv } from "@/lib/public-env";
 
@@ -85,6 +86,9 @@ export default async function ProjectPage({ params }: PageProps) {
     // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
     <main id="main" className="flex-1 pb-24 lg:pb-0">
       <ProjectViewTracker slug={project.slug} />
+      {getFeatureFlags().buyerInterest ? (
+        <InterestTracker item={{ kind: "project", key: project.slug, action: "page_view" }} />
+      ) : null}
       <JsonLd data={projectStructuredData(project, { url, images: imageSources })} />
       <JsonLd
         data={breadcrumbList([

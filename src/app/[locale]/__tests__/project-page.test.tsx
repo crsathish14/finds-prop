@@ -19,7 +19,20 @@ vi.mock("next/navigation", () => ({
     throw new Signal(`REDIRECT ${to}`);
   },
 }));
+const interest = vi.hoisted(() => ({ on: false, items: [] as unknown[] }));
+vi.mock("@/features/buyer-interest", () => ({
+  InterestTracker: ({ item }: { item: unknown }) => {
+    interest.items.push(item);
+    return null;
+  },
+}));
 vi.mock("@/features/site", () => ({
+  getFeatureFlags: () => ({
+    aiSearch: false,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: interest.on,
+  }),
   getTranslate: async () => (key: string) => key,
   getSiteSettings: async () => ({ project_fields: { fields: [] } }),
 }));
