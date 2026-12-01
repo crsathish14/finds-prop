@@ -1,4 +1,5 @@
 import { MAX_INPUT_CHARACTERS } from "@/config/ai";
+import { CHAT_TAB_PREFIX } from "@/lib/chat-tab";
 
 /**
  * The question written in the home page's search bar, handed to the chat (owner's change of 22 Nov 2026, ADR-150).
@@ -6,7 +7,7 @@ import { MAX_INPUT_CHARACTERS } from "@/config/ai";
  * a link from another site cannot send a message in the visitor's name. The chat takes it once and removes it, so a
  * refresh does not send it again. An empty question means "open the chat with the cursor in the box".
  */
-export const HOME_QUESTION_KEY = "findsprop:ai-chat:home-question:v1";
+export const HOME_QUESTION_KEY = `${CHAT_TAB_PREFIX}home-question:v1`;
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 

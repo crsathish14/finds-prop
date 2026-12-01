@@ -10,6 +10,7 @@ import type { AgentDone } from "../agent-types";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ChatContext } from "../context/page-context";
 import { resolveContext } from "../context/resolve";
+import { chatOwnerTag } from "../state/chat-owner";
 import { readChatState } from "../state/chat-state";
 import { createTurnMemory, type TurnMemory } from "../state/memory";
 import { chatIdOf, noMatchOf, topicOf } from "./measures";
@@ -146,8 +147,10 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       );
     }
 
-    // The requirements state (ADR-206): checked by its signature; one that does not verify is no state at all.
-    const state = readChatState(parsed.request.state);
+    // The requirements state (ADR-206): checked by its signature; one that does not verify is no state at all. It must
+    // have been made for this account or for a guest (AI-BUG-003): another account's state is no state either.
+    const owner = chatOwnerTag(session?.userId ?? null);
+    const state = readChatState(parsed.request.state, new Date(), owner);
     // The Show more button with a remembered search: the next page with no model call, so it counts toward the short
     // limit only, like a refusal (it spends neither a free message nor the daily budget).
     if (parsed.request.more === true && canShowMore(state, deps.tools)) {
@@ -155,7 +158,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       if (limited !== null) return limited;
       const signedIn = session !== null;
       return streamResponse(requestId, deps, () =>
-        moreEvents(deps, requestId, state, signedIn, usage, inputTags),
+        moreEvents(deps, requestId, state, { signedIn, owner }, usage, inputTags),
       );
     }
 
@@ -200,6 +203,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
         stop,
         session,
         memory,
+        owner,
         chosenCity: city?.name,
         shown: shownKeys(pageContext),
       }),
@@ -334,7 +338,7 @@ async function* moreEvents(
   deps: ChatDeps,
   requestId: string,
   state: ShowMoreState,
-  signedIn: boolean,
+  viewer: { readonly signedIn: boolean; readonly owner: string },
   usage: UsageWriter,
   inputTags: ChatUsageRecord["inputTags"],
 ): AsyncGenerator<ChatStreamEvent> {
@@ -342,7 +346,13 @@ async function* moreEvents(
   let toolsRan: readonly string[] = [];
   try {
     yield { type: "start", requestId };
-    const more = showMoreEvents({ tools: deps.tools, translate: deps.translate, signedIn, state });
+    const more = showMoreEvents({
+      tools: deps.tools,
+      translate: deps.translate,
+      signedIn: viewer.signedIn,
+      owner: viewer.owner,
+      state,
+    });
     while (true) {
       const next = await more.next();
       if (next.done) {
@@ -376,6 +386,8 @@ interface AnswerInput {
   readonly session: SessionView | null;
   /** The requirements state of this message (ADR-206). */
   readonly memory: TurnMemory;
+  /** The caller's owner tag (AI-BUG-003): the next state is signed for it. */
+  readonly owner: string;
   /** The city the customer chose in the site's header, when it is known. */
   readonly chosenCity: string | undefined;
   /** The homes and projects the page context names as shown (ADR-228). */
@@ -428,6 +440,7 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       customerMessage: latest.text,
       signedIn: input.session !== null,
       memory: input.memory,
+      owner: input.owner,
       ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
       ...(deps.suggestReplies === undefined
         ? {}

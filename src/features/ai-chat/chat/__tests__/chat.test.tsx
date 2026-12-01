@@ -93,7 +93,7 @@ afterEach(() => {
 
 describe("the chat page's first screen (AI-P5-T02)", () => {
   it("shows the heading, the line, the five example prompts and the composer", async () => {
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     expect(screen.getByRole("heading", { level: 1, name: words.heading })).toBeVisible();
     expect(screen.getByText(words.intro)).toBeVisible();
@@ -105,7 +105,7 @@ describe("the chat page's first screen (AI-P5-T02)", () => {
 
   it("fills the box and moves focus there when a prompt is chosen, and sends nothing", async () => {
     const user = userEvent.setup();
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     await user.click(screen.getByRole("button", { name: words.examples.emi }));
     expect(box()).toHaveValue(words.examples.emi);
@@ -119,21 +119,21 @@ describe("the page's disclaimer sits under the example questions (ADR-152)", () 
 
   it("shows it under the examples and draws nothing when it is empty", async () => {
     const { unmount } = renderWithMessages(
-      <ChatIsland signedIn={false} controls={controls} disclaimer={disclaimer} />,
+      <ChatIsland owner="guest" controls={controls} disclaimer={disclaimer} />,
     );
     await ready();
     const text = screen.getByText(disclaimer);
     const example = screen.getByRole("button", { name: words.examples.emi });
     expect(example.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     expect(screen.queryByText(disclaimer)).toBeNull();
   });
 
   it("is gone once the visitor sends a message", async () => {
     fetchMock.mockResolvedValueOnce(answered("I found one home."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} disclaimer={disclaimer} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} disclaimer={disclaimer} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -145,7 +145,7 @@ describe("the page's disclaimer sits under the example questions (ADR-152)", () 
 describe("the time of the visitor's message is shown beside it (ADR-185)", () => {
   it("shows the time under the visitor's message and none inside the assistant's answer", async () => {
     fetchMock.mockResolvedValueOnce(answered("I found one home."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -165,7 +165,7 @@ describe("the assistant's questions are drawn in bold (ADR-184)", () => {
     fetchMock.mockResolvedValueOnce(
       answered("I found one home for ₹1.29 Cr. Shall I prepare an enquiry for it? Tell me if not."),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("homes in Velachery");
     await user.click(sendButton());
@@ -193,7 +193,7 @@ describe("the reply buttons under an answer (ADR-175)", () => {
 
   it("draws the buttons in a labelled list under the newest answer only", async () => {
     fetchMock.mockResolvedValueOnce(withReplies("I found one home."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -209,7 +209,7 @@ describe("the reply buttons under an answer (ADR-175)", () => {
     fetchMock
       .mockResolvedValueOnce(withReplies("I found one home."))
       .mockResolvedValueOnce(answered("I can prepare it."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -232,7 +232,7 @@ describe("the reply buttons under an answer (ADR-175)", () => {
         { type: "replies", items: [{ key: "suggested", text: fillIn }] },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("I want to rent");
     await user.click(sendButton());
@@ -250,7 +250,7 @@ describe("the reply buttons under an answer (ADR-175)", () => {
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ error: { state: "sign_in_required" } }), { status: 401 }),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -263,7 +263,7 @@ describe("the reply buttons under an answer (ADR-175)", () => {
 describe("sending a message and reading the answer (AI-P5-T02)", () => {
   it("sends the text, draws the answer, keeps focus in the box and keeps the transcript", async () => {
     fetchMock.mockResolvedValueOnce(answered("I found two homes in Velachery."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -286,7 +286,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
   it("says Searching… and turns Send off while the answer is written, with the box still usable", async () => {
     let finish: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("hello");
     await user.click(sendButton());
@@ -308,7 +308,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
     fetchMock
       .mockResolvedValueOnce(answered("First answer."))
       .mockResolvedValueOnce(answered("Second."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("first");
     await user.click(sendButton());
@@ -330,7 +330,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
         { type: "notice", key: "ai.disclaimer", text: words.disclaimer },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("call me");
     await user.click(sendButton());
@@ -353,7 +353,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
         { type: "done", outcome: "fallback" },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("anything");
     await user.click(sendButton());
@@ -372,7 +372,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
         { type: "done", outcome: "fallback" },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("anything");
     await user.click(sendButton());
@@ -424,7 +424,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
         { type: "card", reference: { kind: "project", slug: "kadal-vista" } },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -460,7 +460,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
         ),
       ),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -476,7 +476,7 @@ describe("when an answer cannot be given (AI-P5-T02)", () => {
     fetchMock
       .mockResolvedValueOnce(serverErrorResponse("r", translate))
       .mockResolvedValueOnce(answered("Now it works."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK");
     await user.click(sendButton());
@@ -494,7 +494,7 @@ describe("when an answer cannot be given (AI-P5-T02)", () => {
 
   it("treats a network failure and a stream that stops before done as an error", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("first");
     await user.click(sendButton());
@@ -516,7 +516,7 @@ describe("the limits (AI-P5-T02)", () => {
   it("shows the wait, keeps the draft, turns the composer off and turns it on again", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fetchMock.mockResolvedValueOnce(limitResponse("ai_chat_burst", 30, "r", translate));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.type(box(), "hello");
@@ -545,7 +545,7 @@ describe("the limits (AI-P5-T02)", () => {
 
   it("shows the daily limit with the composer off", async () => {
     fetchMock.mockResolvedValueOnce(limitResponse("ai_chat_user_day", 3600, "r", translate));
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("hello");
     await user.click(sendButton());
@@ -555,7 +555,7 @@ describe("the limits (AI-P5-T02)", () => {
 
   it("shows that the assistant is unavailable, with a link to the filters", async () => {
     fetchMock.mockResolvedValueOnce(limitResponse("ai_chat_global_day", 3600, "r", translate));
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("hello");
     await user.click(sendButton());
@@ -575,7 +575,7 @@ describe("the sign-in gate and the way back (AI-P5-T02)", () => {
       .mockResolvedValueOnce(answered("Answer one."))
       .mockResolvedValueOnce(answered("Answer two."))
       .mockResolvedValueOnce(limitResponse("ai_chat_trial", undefined, "r", translate));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("one");
     await user.click(sendButton());
@@ -604,10 +604,12 @@ describe("the sign-in gate and the way back (AI-P5-T02)", () => {
   });
 
   it("brings the conversation and the draft back after signing in, and sends nothing by itself", async () => {
+    // Kept by the guest's tab, which tags it as a guest's (AI-BUG-003).
     const chat: StoredChat = {
       version: 1,
       gate: true,
       account: false,
+      owner: "guest",
       draft: "Same size in Adyar?",
       entries: [
         { id: "a", role: "user", text: "3 BHK in Velachery", masked: false },
@@ -622,7 +624,7 @@ describe("the sign-in gate and the way back (AI-P5-T02)", () => {
       ],
     };
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chat));
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
 
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent(words.returnedTitle);
@@ -645,6 +647,8 @@ describe("the sign-in gate and the way back (AI-P5-T02)", () => {
     ]);
     expect(screen.queryByText(words.returnedTitle)).toBeNull();
     expect(stored()?.gate).toBe(false);
+    // The guest's chat is now the account's.
+    expect(stored()?.owner).toBe("account-a");
   });
 
   it("keeps the gate when the visitor comes back without having signed in", async () => {
@@ -656,7 +660,7 @@ describe("the sign-in gate and the way back (AI-P5-T02)", () => {
       entries: [],
     };
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chat));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     expect(await screen.findByRole("heading", { name: words.signInGateTitle })).toBeVisible();
     expect(screen.getByText("next question")).toBeVisible();
     expect(screen.queryByText(words.returnedTitle)).toBeNull();
@@ -666,7 +670,7 @@ describe("the sign-in gate and the way back (AI-P5-T02)", () => {
 
   it("starts empty when what the tab kept is not a conversation", async () => {
     window.sessionStorage.setItem(STORAGE_KEY, "{broken");
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     expect(box()).toHaveValue("");
     expect(screen.queryByRole("list", { name: words.thread.label })).toBeNull();
@@ -677,7 +681,7 @@ describe("what the tab keeps, and for whom (AI-P5-T02)", () => {
   it("keeps what the visitor typed while waiting when the message is refused", async () => {
     let refuse: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (refuse = resolve)));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("third message");
     await user.click(sendButton());
@@ -698,7 +702,7 @@ describe("what the tab keeps, and for whom (AI-P5-T02)", () => {
       entries: [{ id: "a", role: "user", text: "my earlier question", masked: false }],
     };
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chat));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     expect(screen.queryByText("my earlier question")).toBeNull();
     expect(box()).toHaveValue("");
@@ -709,7 +713,7 @@ describe("what the tab keeps, and for whom (AI-P5-T02)", () => {
     fetchMock.mockResolvedValueOnce(
       answered("Noted.", [{ type: "notice", key: "ai.maskedNotice", text: words.maskedNotice }]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("call me on 98400 12345");
     await user.click(sendButton());
@@ -727,7 +731,7 @@ describe("the cards under an answer, when they cannot be read (AI-P5-T02)", () =
         { type: "card", reference: { kind: "home", homeId: "bbbbbbbb", slug: "x" } },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -742,7 +746,7 @@ describe("the cards under an answer, when they cannot be read (AI-P5-T02)", () =
         { type: "card", reference: { kind: "home", homeId: "cccccccc", slug: "x" } },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -760,7 +764,7 @@ describe("the question from the home page's search bar (ADR-150)", () => {
   it("sends it as the first message once, and not again after a reload", async () => {
     fetchMock.mockResolvedValueOnce(answered("I found two homes in Velachery."));
     keep("3 BHK near Velachery under 90 lakh");
-    const view = renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    const view = renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
 
     expect(await screen.findByText("I found two homes in Velachery.")).toBeVisible();
     expect(sentMessages(0)).toEqual([{ role: "user", text: "3 BHK near Velachery under 90 lakh" }]);
@@ -769,7 +773,7 @@ describe("the question from the home page's search bar (ADR-150)", () => {
     expect(box()).toHaveFocus();
 
     view.unmount();
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     expect(await screen.findByText("I found two homes in Velachery.")).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -795,7 +799,7 @@ describe("the question from the home page's search bar (ADR-150)", () => {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chat));
     fetchMock.mockResolvedValueOnce(answered("Two villas in Adyar."));
     keep("Villas in Adyar");
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
 
     expect(await screen.findByText("Two villas in Adyar.")).toBeVisible();
     expect(screen.getByText("Here are three plots.")).toBeVisible();
@@ -808,7 +812,7 @@ describe("the question from the home page's search bar (ADR-150)", () => {
 
   it("only puts the cursor in the box when the search bar was empty", async () => {
     keep("");
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     await waitFor(() => expect(box()).toHaveFocus());
     expect(box()).toHaveValue("");
@@ -820,7 +824,7 @@ describe("the question from the home page's search bar (ADR-150)", () => {
     const chat: StoredChat = { version: 1, gate: true, account: false, draft: "", entries: [] };
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(chat));
     keep("Same size in Adyar?");
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
 
     const gate = await screen.findByRole("region", { name: words.signInGateTitle });
     expect(within(gate).getByText("Same size in Adyar?")).toBeVisible();
@@ -854,7 +858,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
     fetchMock
       .mockResolvedValueOnce(answered("I have prepared an enquiry. Press Send.", [readyCard]))
       .mockResolvedValueOnce(answered("Please press the Send button on the card."));
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("please ask the owner");
     await user.click(sendButton());
@@ -877,7 +881,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
     fetchMock.mockResolvedValueOnce(
       answered("I have prepared an enquiry. Press Send.", [readyCard]),
     );
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("please ask the owner");
     await user.click(sendButton());
@@ -898,7 +902,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
     fetchMock.mockResolvedValueOnce(
       answered("I have prepared an enquiry. Press Send.", [readyCard]),
     );
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("please ask the owner");
     await user.click(sendButton());
@@ -913,7 +917,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
 
   it("brings the message back into the box after the visitor signs in from the card, and sends nothing by itself", async () => {
     fetchMock.mockResolvedValueOnce(answered("Please sign in to send this.", [signedOut]));
-    const first = renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    const first = renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("please ask the owner");
     await user.click(sendButton());
@@ -923,7 +927,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
     first.unmount();
 
     // The way back: signed in, the same page, the same tab.
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await screen.findByText("Please sign in to send this.");
     await waitFor(() => expect(box()).toHaveValue(MESSAGE));
     expect(screen.getByText("Please sign in to send this.")).toBeVisible();
@@ -934,7 +938,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
 
   it("does not overwrite what the visitor was typing when the kept message comes back", async () => {
     fetchMock.mockResolvedValueOnce(answered("Please sign in to send this.", [signedOut]));
-    const first = renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    const first = renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("please ask the owner");
     await user.click(sendButton());
@@ -942,7 +946,7 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
     await user.click(await screen.findByRole("link", { name: cardWords.signInToSend }));
     first.unmount();
 
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await screen.findByText("Please sign in to send this.");
     await waitFor(() => expect(box()).toHaveValue("my next question"));
   });
@@ -959,7 +963,7 @@ describe("the homes the last answer showed travel with the next message (ADR-180
         ]),
       )
       .mockResolvedValueOnce(answered("Compared."));
-    renderWithMessages(<ChatIsland signedIn controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("homes in Velachery");
     await user.click(sendButton());
@@ -987,7 +991,9 @@ describe("the ticked homes travel with the message (AI chat compare)", () => {
   it("sends the ids as compare context, and none when nothing is ticked", async () => {
     fetchMock.mockImplementation(async () => answered("Done."));
     const user = userEvent.setup();
-    renderWithMessages(<ChatIsland signedIn controls={{ ...controls, CompareBar: Bar }} />);
+    renderWithMessages(
+      <ChatIsland owner="account-a" controls={{ ...controls, CompareBar: Bar }} />,
+    );
     await ready();
     await user.type(box(), "any news");
     await user.click(sendButton());
@@ -1015,7 +1021,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
         ]),
       )
       .mockResolvedValueOnce(answered("Six more."));
-    renderWithMessages(<ChatIsland signedIn={true} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("2 BHK homes");
     await user.click(sendButton());
@@ -1035,7 +1041,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
     fetchMock
       .mockResolvedValueOnce(answered("Six homes.", [{ type: "state", token: "signed.state-one" }]))
       .mockResolvedValueOnce(answered("Sure."));
-    renderWithMessages(<ChatIsland signedIn={true} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("2 BHK homes");
     await user.click(sendButton());
@@ -1059,7 +1065,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
         { type: "see_all", text: "See all 45 matching homes", href: "/properties?bhk=2" },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={true} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("2 BHK homes");
     await user.click(sendButton());
@@ -1075,7 +1081,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
         { type: "see_all", text: "See all", href: "/auth?redirect=x" },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={true} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("2 BHK homes");
     await user.click(sendButton());
@@ -1097,7 +1103,7 @@ describe("the phone keyboard after a send (owner, 28 Nov 2026)", () => {
   it("takes the cursor out of the box on a touch screen, so the keyboard closes", async () => {
     pointer(true);
     fetchMock.mockResolvedValueOnce(answered("I found two homes in Velachery."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     expect(box()).toHaveFocus();
@@ -1117,7 +1123,7 @@ describe("the phone keyboard after a send (owner, 28 Nov 2026)", () => {
         ]),
       )
       .mockResolvedValueOnce(answered("Six more."));
-    renderWithMessages(<ChatIsland signedIn={true} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
     await ready();
     const user = await type("2 BHK homes");
     await user.click(sendButton());
@@ -1130,7 +1136,7 @@ describe("the phone keyboard after a send (owner, 28 Nov 2026)", () => {
   it("keeps the cursor in the box on a laptop (a mouse and a keyboard)", async () => {
     pointer(false);
     fetchMock.mockResolvedValueOnce(answered("I found two homes in Velachery."));
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("3 BHK in Velachery");
     await user.click(sendButton());
@@ -1167,7 +1173,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
 
   it("shows one quiet line on the right before any cards exist", async () => {
     desktop(true);
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     expect(await screen.findByText(words.cardsPage.empty)).toBeVisible();
   });
@@ -1184,7 +1190,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
         { type: "card", reference: { kind: "home", homeId: "bbbbbbbb", slug: "bright" } },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -1211,7 +1217,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
         { type: "card", reference: { kind: "home", homeId: "aaaaaaaa", slug: "two-bhk" } },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -1249,7 +1255,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
 
   it("does not inert either pane from lg, where both are shown", async () => {
     desktop(true);
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     expect(document.querySelector('[data-slot="ai-cards-aside"]')).not.toHaveAttribute("inert");
     expect(document.querySelector('[data-slot="ai-chat-pane"]')).not.toHaveAttribute("inert");
@@ -1283,7 +1289,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
     });
 
     async function askAndWait() {
-      renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+      renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
       await ready();
       const user = await type("show me");
       await user.click(sendButton());
@@ -1357,7 +1363,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
           { type: "card", reference: { kind: "home", homeId: "bbbbbbbb", slug: "b" } },
         ]),
       );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await ready();
     const user = await type("show me");
     await user.click(sendButton());
@@ -1379,7 +1385,7 @@ describe("the hearts after the chat saved in words (ADR-228)", () => {
       return null;
     };
     fetchMock.mockResolvedValueOnce(answered("Saved it.", [{ type: "saved" }]));
-    renderWithMessages(<ChatIsland signedIn={false} controls={{ ...controls, SavedSync }} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={{ ...controls, SavedSync }} />);
     await ready();
     const user = await type("save the first one");
     await user.click(sendButton());

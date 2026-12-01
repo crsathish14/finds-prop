@@ -113,6 +113,26 @@ export function dropDraft(form: string, path: string) {
   }
 }
 
+/**
+ * Forgets every kept draft of one form, on every page, including what this page has already read (AI-BUG-003: the
+ * chat's confirm-card message goes when the customer signs out or another account takes the tab).
+ */
+export function dropDraftsOf(form: string) {
+  const start = `${PREFIX}${form}:`;
+  for (const key of looked.keys()) if (key.startsWith(start)) looked.set(key, null);
+  try {
+    const storage = window.sessionStorage;
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key?.startsWith(start) === true) keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+  } catch {
+    // Nothing to remove.
+  }
+}
+
 /** Test helper: forget what was read, as a new page load would. */
 export function resetDraftsForTests() {
   looked.clear();

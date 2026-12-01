@@ -40,7 +40,8 @@ import {
   AI_TRIAL_MESSAGES,
   MAX_INPUT_CHARACTERS,
 } from "@/config/ai";
-import { saveDraft } from "@/lib/form-draft";
+import { CHAT_CONFIRM_DRAFT_NAME } from "@/lib/chat-tab";
+import { dropDraftsOf, saveDraft } from "@/lib/form-draft";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useRestoredDraft, useRestoredNotice } from "@/lib/use-restored-draft";
 import type { ChatContext } from "../context/page-context";
@@ -51,7 +52,9 @@ import { buildAnswerGroups, describeCards } from "./chat-pages";
 import { useActiveAnswer } from "./use-active-answer";
 import {
   browserStorage,
+  chatForViewer,
   EMPTY_CHAT,
+  GUEST_OWNER,
   buildHistory,
   contextField,
   isSeeAllPath,
@@ -91,7 +94,7 @@ const NEWEST_BREATHING_ROOM = 16;
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
 /** The name the unsent message of a confirm card is kept under while the customer signs in (the way forms keep theirs). */
-const CONFIRM_DRAFT_NAME = "ai-chat-confirm";
+const CONFIRM_DRAFT_NAME = CHAT_CONFIRM_DRAFT_NAME;
 
 /** What the assistant has written so far for the message in flight. */
 type LiveAnswer = {
@@ -329,15 +332,20 @@ function answerParts(
  * `POST /api/ai/chat`, reads the stream and draws it with the chat parts. It holds no rule of the assistant: the
  * server counts the free messages, checks every word and builds every card link. What it does keep is the
  * transcript and the unsent draft in `sessionStorage`, so a visitor who signs in to keep chatting comes back to the
- * same conversation and presses Send themself (nothing is sent automatically).
+ * same conversation and presses Send themself (nothing is sent automatically). What it keeps carries the viewer's
+ * owner tag (AI-BUG-003), so it is shown again only to the same account, or to a guest's own sign-in.
  */
 export function ChatIsland({
-  signedIn,
+  owner,
   controls,
   context = null,
   disclaimer = "",
 }: {
-  signedIn: boolean;
+  /**
+   * Who is looking (AI-BUG-003): `GUEST_OWNER` for a visitor who is not signed in, otherwise the opaque tag the server
+   * made for the account (never its id). What the tab kept for anyone else is dropped when the chat loads.
+   */
+  owner: string;
   /** The super admin's disclaimer for this page (ADR-152): shown under the example questions, gone once chatting starts. */
   disclaimer?: string;
   /** The page the chat was opened from, as the server checked it: public ids only. Sent with each message. */
@@ -346,6 +354,9 @@ export function ChatIsland({
 }) {
   const translate = useTranslations("ai");
   const restoredWords = useTranslations("domain.sessionEnded");
+  const signedIn = owner !== GUEST_OWNER;
+  // True when the tab held another person's chat and it was dropped: a confirm card's message they kept goes too.
+  const [foreign, setForeign] = useState(false);
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [draft, setDraft] = useState("");
   const [gate, setGate] = useState(false);
@@ -393,15 +404,18 @@ export function ChatIsland({
   // its first hydration agree). A visitor who was shown the gate and is now signed in has come back from signing in.
   useEffect(() => {
     const storage = browserStorage();
-    let stored = loadChat(storage);
-    // What was kept while signed in is not shown to whoever uses the tab after the visitor has signed out.
-    if (stored.account && !signedIn) {
-      stored = EMPTY_CHAT;
+    // What was kept for another account (or kept while signed in, for a visitor who no longer is) is not shown to
+    // whoever uses the tab now (AI-BUG-003): it is removed, with any confirm-card message kept beside it.
+    const mine = chatForViewer(loadChat(storage), owner);
+    const stored = mine ?? EMPTY_CHAT;
+    /* eslint-disable react-hooks/set-state-in-effect -- the browser's storage can only be read after hydration */
+    if (mine === null) {
       saveChat(storage, EMPTY_CHAT);
+      dropDraftsOf(CONFIRM_DRAFT_NAME);
+      setForeign(true);
     }
     chatState.current = stored.state;
     chatId.current = stored.chat;
-    /* eslint-disable react-hooks/set-state-in-effect -- the browser's storage can only be read after hydration */
     setEntries(stored.entries);
     setDraft(stored.draft);
     if (signedIn && stored.gate) {
@@ -419,7 +433,7 @@ export function ChatIsland({
     }
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [signedIn]);
+  }, [owner, signedIn]);
 
   useEffect(() => {
     if (ready && returned) focusComposer();
@@ -427,17 +441,18 @@ export function ChatIsland({
 
   // The message of a confirm card the customer left to sign in again comes back into an empty box, as the forms
   // bring back what was typed; nothing is sent until they press Send themself.
-  const keptMessage = useRestoredDraft(CONFIRM_DRAFT_NAME);
+  const restoredMessage = useRestoredDraft(CONFIRM_DRAFT_NAME);
+  const keptMessage = foreign ? null : restoredMessage;
   useRestoredNotice(CONFIRM_DRAFT_NAME, keptMessage, restoredWords("restored"));
   useEffect(() => {
     const message = keptMessage?.["message"];
-    if (!ready || typeof message !== "string") return;
+    if (!ready || foreign || typeof message !== "string") return;
     /* eslint-disable react-hooks/set-state-in-effect -- the kept message can only be read in the browser, after hydration */
     setDraft((current) =>
       current.trim() === "" ? message.slice(0, MAX_INPUT_CHARACTERS) : current,
     );
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [ready, keptMessage]);
+  }, [ready, foreign, keptMessage]);
 
   useEffect(() => {
     if (!ready) return;
@@ -447,10 +462,11 @@ export function ChatIsland({
       draft,
       gate,
       account: signedIn,
+      owner,
       ...(chatState.current === undefined ? {} : { state: chatState.current }),
       ...(chatId.current === undefined ? {} : { chat: chatId.current }),
     });
-  }, [ready, entries, draft, gate, signedIn]);
+  }, [ready, entries, draft, gate, signedIn, owner]);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -800,6 +816,7 @@ export function ChatIsland({
       draft,
       gate,
       account: signedIn,
+      owner,
       ...(chatState.current === undefined ? {} : { state: chatState.current }),
       ...(chatId.current === undefined ? {} : { chat: chatId.current }),
     });

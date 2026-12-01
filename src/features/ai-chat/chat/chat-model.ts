@@ -9,6 +9,7 @@ import {
   AI_REPLY_BUTTONS_MAX,
   MAX_INPUT_CHARACTERS,
 } from "@/config/ai";
+import { CHAT_TAB_PREFIX } from "@/lib/chat-tab";
 import { confirmCardSchema } from "../confirm/confirm-card";
 
 /**
@@ -86,6 +87,11 @@ export const chatEntrySchema = z.discriminatedUnion("role", [
 /** The most turns kept in the tab. Older ones are dropped first; the endpoint only ever sees the last twelve. */
 export const MAX_STORED_ENTRIES = 60;
 
+/** The owner of a guest's chat (AI-BUG-003); every other owner is a tag the server made for one account. */
+export const GUEST_OWNER = "guest";
+/** What an owner tag may look like: `guest`, or the server's base64url tag. */
+const OWNER_TAG = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * The stored value, with the entries still unchecked: each one is checked on its own when it is read back, so one bad
  * entry costs that entry and not the whole conversation.
@@ -107,6 +113,12 @@ const storedShellSchema = z.object({
    * count chats and how long they last. No person in it; a new conversation gets a new one.
    */
   chat: z.uuid().optional(),
+  /**
+   * Whose chat this is (AI-BUG-003): `GUEST_OWNER` for a visitor who is not signed in, otherwise the opaque tag the
+   * server made for the account (`state/chat-owner.ts`, an HMAC of the account with a server-only secret). Never the
+   * account's id or phone. A value kept before the tag existed has none.
+   */
+  owner: z.string().regex(OWNER_TAG).optional(),
 });
 
 export type ChatEntry = z.infer<typeof chatEntrySchema>;
@@ -123,9 +135,10 @@ export type StoredChat = {
   account: boolean;
   state?: string | undefined;
   chat?: string | undefined;
+  owner?: string | undefined;
 };
 
-export const STORAGE_KEY = "findsprop:ai-chat:v1";
+export const STORAGE_KEY = `${CHAT_TAB_PREFIX}v1`;
 
 export const EMPTY_CHAT: StoredChat = {
   version: 1,
@@ -190,6 +203,29 @@ export function loadChat(storage: Pick<Storage, "getItem"> | null): StoredChat {
   }
 }
 
+/** Whether a kept chat holds nothing a person wrote or was shown: then it belongs to nobody. */
+function holdsNothing(chat: StoredChat): boolean {
+  return chat.entries.length === 0 && chat.draft === "" && !chat.gate;
+}
+
+/**
+ * The kept chat if the viewer may see it, tagged with the viewer, or null when it must be dropped (AI-BUG-003). The
+ * chat checks this every time it loads, with the viewer's tag from the server, so a chat kept for one account never
+ * shows to another, whether the tab was signed out, the session ran out, or another tab signed in as someone else.
+ * - kept for this viewer: kept;
+ * - kept for a guest, viewer now signed in: kept and tagged with the account (signing in to keep chatting, ADR-057);
+ * - kept for an account, viewer is a guest or another account: dropped;
+ * - kept before the tag existed: a guest's chat to a guest, otherwise dropped.
+ */
+export function chatForViewer(stored: StoredChat, viewer: string): StoredChat | null {
+  if (holdsNothing(stored))
+    return { ...EMPTY_CHAT, owner: viewer, account: viewer !== GUEST_OWNER };
+  const owner =
+    stored.owner ?? (viewer === GUEST_OWNER && !stored.account ? GUEST_OWNER : undefined);
+  if (owner !== viewer && owner !== GUEST_OWNER) return null;
+  return { ...stored, owner: viewer, account: viewer !== GUEST_OWNER };
+}
+
 export function saveChat(
   storage: Pick<Storage, "setItem" | "removeItem"> | null,
   chat: StoredChat,
@@ -197,7 +233,7 @@ export function saveChat(
   if (storage === null) return;
   const kept = { ...chat, entries: forStorage(chat.entries) };
   try {
-    if (kept.entries.length === 0 && kept.draft === "" && !kept.gate) {
+    if (holdsNothing(kept)) {
       storage.removeItem(STORAGE_KEY);
     } else {
       storage.setItem(STORAGE_KEY, JSON.stringify(kept));
