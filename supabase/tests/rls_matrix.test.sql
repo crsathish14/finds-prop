@@ -211,6 +211,8 @@ insert into public.interest_states (user_id, project_id, not_now_count) values
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', 1);
 insert into public.interest_shares (user_id, project_id, builder_id, referral_kind) values
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-b000-000000000001', 'interest');
+insert into public.lead_inbox (source, project_id, name, phone, campaign) values
+  ('meta_ad', '00000000-0000-4000-c000-000000000001', 'Matrix Inbox', '919100000009', 'matrix_probe');
 insert into public.ai_web_answers (query_key, query, answer, expires_at) values ('matrix probe', 'matrix probe', 'Matrix answer', now() + interval '7 days');
 insert into public.places_usage_daily (day, api, caller, outcome, calls) values (current_date, 'matrix_probe', 'search_box', 'ok', 1);
 insert into public.sponsor_stats (day, slot, sponsor_key, views, clicks) values (current_date, 'hero', 'matrix_probe', 1, 0);
@@ -257,6 +259,7 @@ insert into exp_grants values
   ('interest_actions', '', '', 'S,I,U,D,T'),
   ('interest_shares', '', '', 'S,I,U,D,T'),
   ('interest_states', '', '', 'S,I,U,D,T'),
+  ('lead_inbox', '', 'S', 'S,I,U,D,T'),
   ('internal_cron_tokens', '', '', 'S,I,U,D,T'),
   ('listing_media', '', 'S,U,D', 'S,I,U,D,T'),
   ('places_usage_daily', '', '', 'S,I,U,D,T'),
@@ -328,6 +331,7 @@ insert into probe values
   ('interest_actions', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
   ('interest_states', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
   ('interest_shares', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
+  ('lead_inbox', 'x1', 'campaign = ''matrix_probe'''),
   ('ai_assistant_settings', 'x1', 'id = 1'),
   ('ai_web_answers', 'x1', 'query_key = ''matrix probe'''),
   ('places_usage_daily', 'x1', 'api = ''matrix_probe'''),
@@ -404,6 +408,7 @@ from (values
   ('interest_actions', array['', '', '', '', '', '', '']),
   ('interest_states', array['', '', '', '', '', '', '']),
   ('interest_shares', array['', '', '', '', '', '', '']),
+  ('lead_inbox', array['', '', '', '', '', '', 'x1']),
   ('ai_assistant_settings', array['', '', '', '', '', '', 'x1']),
   ('ai_web_answers', array['', '', '', '', '', '', '']),
   ('places_usage_daily', array['', '', '', '', '', '', '']),
@@ -639,7 +644,11 @@ insert into exp_write (label, who, stmt, expected) values
   ('interest_actions: the admin cannot delete points', 'ad', $q$delete from public.interest_actions where user_id = '{uC1}'$q$, 'no'),
   ('interest_states: a customer cannot clear their own pause', 'ca', $q$update public.interest_states set paused_until = null where user_id = '{uC1}'$q$, 'no'),
   ('interest_shares: the admin cannot write a share directly', 'ad', $q$insert into public.interest_shares (user_id, project_id, builder_id, referral_kind) values ('{uC2}', '{pr1}', '{BA}', 'interest')$q$, 'no'),
-  ('interest_shares: a builder cannot read or change a share', 'ba', $q$update public.interest_shares set note = 'x' where user_id = '{uC1}'$q$, 'no');
+  ('interest_shares: a builder cannot read or change a share', 'ba', $q$update public.interest_shares set note = 'x' where user_id = '{uC1}'$q$, 'no'),
+  -- lead_inbox: only the admin's functions write it; the builder of the project can neither read nor change it
+  ('lead_inbox: the admin cannot write an inbox lead directly', 'ad', $q$update public.lead_inbox set campaign = 'x' where campaign = 'matrix_probe'$q$, 'no'),
+  ('lead_inbox: the project''s builder cannot change it', 'ba', $q$update public.lead_inbox set campaign = 'x' where campaign = 'matrix_probe'$q$, 'no'),
+  ('lead_inbox: a customer cannot add one', 'ca', $q$insert into public.lead_inbox (source, name, phone) values ('other', 'Matrix', '919100000001')$q$, 'no');
 
 select plan((
   (select count(*) from exp_grants) * 3

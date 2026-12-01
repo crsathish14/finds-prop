@@ -1,0 +1,38 @@
+# ADR-229 · The admin's Lead inbox: leads typed in or sent by ad platforms wait for the admin before a builder sees them
+
+- Status: Accepted. Owner in chat, 1 Dec 2026: `MANUAL_LEAD_ENTRY_PLAN.md` (outside the repo) approved with every recommended answer, and "start the build".
+- Date: 2026-12-01
+- Related: ADR-082 and ADR-085 (the admin Leads page), ADR-188 (the lead mail), ADR-225 (project leads keep the account), ADR-226 (referral leads), ADR-124 (retention), FR-ADM-07, BR-31, BR-47
+- Class: C2. A migration (a new table, admin functions), the retention job, and later the admin's actions and screens.
+
+## Context
+
+The owner runs Meta and Google ads for projects. Their leads stay inside Meta Leads Center and Google Ads; nothing brings them to findsprop. The owner wants to type them in on the admin's Leads page and pass each one to the project's builder, and later have Meta and Google send them by themselves. Two rules from the owner:
+
+1. The builder must never know a lead came from an ad or was typed in by the admin. To the builder it is a lead like any other.
+2. Nothing reaches the builder until the admin has checked it and pressed **Send to builder**. Sending by itself may come later, as a switch, once the flow has run without problems.
+
+A builder reads every `project_leads` row of their projects (the policy and the column grants of ADR-225), so neither the ad details nor a lead still waiting for review may live in `project_leads`.
+
+## Decision
+
+1. **`lead_inbox`**, one table for every lead the admin reviews: origin (`manual` now; `meta` and `google` when the platforms send them), the platform's own lead and form ids (unique per platform, so a lead sent twice is stored once), source (Meta ad, Google ad, Phone call, WhatsApp, Walk-in, Other), campaign, the project (may be empty while waiting), the type (enquiry, site visit, brochure), visit date, name, phone (digits), email, message, state (`waiting`, `sent`, `discarded`, `test`), the discard reason, the project lead it became, who typed, changed, sent or discarded it and when.
+2. **Only the super admin reads it** (RLS policy `is_super_admin()`); no client writes it. A builder, a customer and a visitor read nothing of it.
+3. **Admin functions** (each checks `is_super_admin()`, security definer, `search_path` pinned):
+   - `admin_save_inbox_lead`: a new manual lead (name, phone and source required) or the admin's corrections to a waiting lead. An ad lead keeps its platform's source.
+   - `admin_send_inbox_lead`: needs a project, a name, a phone and, for a site visit, a date. Makes the `project_leads` row exactly like a website lead (status New, no account, no visitor hash, time = now) and marks the inbox lead sent, in one transaction, under a row lock. Once only: a second press gets `lead_inbox.already_sent`.
+   - `admin_discard_inbox_lead`: a reason from Spam, Wrong or fake number, Duplicate, Not interested, Other.
+   - `admin_inbox_duplicates`: for the duplicate warning (warn, never block): the newest lead for the same project and phone in the last 30 days, and how many other inbox leads for the pair are waiting. Dates and a count only.
+4. **Audit.** `lead_inbox.created`, `lead_inbox.edited`, `lead_inbox.sent`, `lead_inbox.discarded`, with ids, origin, source and type only: never the name, phone, email, message or campaign.
+5. **Retention.** Discarded and test inbox leads are deleted 90 days after their last change (owner, 1 Dec 2026); waiting and sent ones after 24 months, like project leads (provisional, DEC-28). `run_retention` is replaced whole with one more count, `lead_inbox`.
+6. **Not here** (later changes of the same plan): the admin's actions, the builder mail at send time without the confirmation to the person (ADR-188's enquirer mail is skipped for inbox leads), the Lead inbox tab and Add lead drawer, the Source column for the admin, the Meta and Google webhooks with the ad-form-to-project links, and the "Send automatically" switch.
+
+## Consequences
+
+- Production gets the two migrations (`20261201100000_lead_inbox.sql`, `20261201100100_lead_inbox_retention.sql`) when the release reaches `main` (the release workflow applies them).
+- A sent lead counts as a project lead everywhere (the admin's Overview included); a waiting or discarded one counts nowhere.
+- The source of a sent lead is found through `lead_inbox.project_lead_id`; website leads have no inbox row and read as "Website".
+
+## Tests
+
+`DB-RLS-lead-inbox`, `DB-FN-admin_save_inbox_lead`, `DB-FN-admin_send_inbox_lead`, `DB-FN-admin_discard_inbox_lead`, `DB-FN-admin_inbox_duplicates`, `DB-RET-lead-inbox` (`supabase/tests/lead_inbox.test.sql`), the `lead_inbox` rows of the RLS matrix, the function catalogue, and the retention counts.

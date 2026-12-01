@@ -109,7 +109,7 @@ select is(
     'form_submissions', 0, 'crm_api_logs', 0, 'project_events', 0, 'enquiries', 0, 'project_leads', 0,
     'public_rate_limits', 0, 'idempotency_keys', 0, 'ai_usage_events', 0, 'places_usage_daily', 0,
     'faqs', 0, 'blog_posts', 0, 'job_postings', 0,
-    'interest_actions', 0, 'interest_states', 0, 'interest_shares', 0)),
+    'interest_actions', 0, 'interest_states', 0, 'interest_shares', 0, 'lead_inbox', 0)),
   'a run with nothing left in Trash past 30 days purges nothing'
 );
 
