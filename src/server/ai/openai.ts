@@ -112,41 +112,11 @@ function inputForOpenAi(messages: readonly AiMessage[]): ResponseInputItem[] {
   return items;
 }
 
-/** The reasoning levels from least to most thinking. */
-const REASONING_ORDER: readonly OpenAiReasoningEffort[] = [
-  "none",
-  "minimal",
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "max",
-];
-
-/** The level a `light` call asks for: low thinking, accepted by every reasoning model. */
-const LIGHT_REASONING_EFFORT: OpenAiReasoningEffort = "low";
-
-/**
- * The level sent for one call. A `light` call gets the configured level lowered to `low` (never raised: a model set
- * to `none` stays at `none`). With no level configured nothing is sent, because the model may not take a reasoning
- * field at all.
- */
-export function reasoningEffortFor(
-  call: Pick<AiCall, "reasoning">,
-  configured: OpenAiReasoningEffort | undefined,
-): OpenAiReasoningEffort | undefined {
-  if (configured === undefined || call.reasoning !== "light") return configured;
-  return REASONING_ORDER.indexOf(configured) < REASONING_ORDER.indexOf(LIGHT_REASONING_EFFORT)
-    ? configured
-    : LIGHT_REASONING_EFFORT;
-}
-
 export function buildOpenAiRequest(
   call: AiCall,
   model: string,
-  configuredEffort?: OpenAiReasoningEffort,
+  reasoningEffort?: OpenAiReasoningEffort,
 ): ResponseCreateParamsStreaming {
-  const reasoningEffort = reasoningEffortFor(call, configuredEffort);
   const request: ResponseCreateParamsStreaming = {
     model,
     instructions: call.system,
