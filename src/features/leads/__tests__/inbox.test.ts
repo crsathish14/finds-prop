@@ -188,7 +188,7 @@ const INBOX_ROW: InboxDbRow = {
   discard_reason: null,
   created_at: "2026-12-01T08:00:00Z",
   sent_at: null,
-  projects: { name: "Kadal Vista" },
+  projects: { name: "Kadal Vista", builders: { name: "Kadal Homes" } },
 };
 
 const LEAD_ROW: LeadDbRow = {
@@ -220,6 +220,7 @@ describe("UT-lead-inbox-view: the inbox rows and the admin's source of a lead (A
         campaign: null,
         projectId: PROJECT_ID,
         projectName: "Kadal Vista",
+        builderName: "Kadal Homes",
         kind: "site_visit",
         visitDate: "2026-12-20",
         name: "Meena",

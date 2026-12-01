@@ -188,6 +188,8 @@ export interface InboxLeadView {
   campaign: string | null;
   projectId: string | null;
   projectName: string | null;
+  /** The builder of the project, named in the Send question. */
+  builderName: string | null;
   kind: InboxKind;
   visitDate: string | null;
   name: string | null;
@@ -224,7 +226,7 @@ export interface InboxDbRow {
   discard_reason: string | null;
   created_at: string;
   sent_at: string | null;
-  projects: { name: string } | null;
+  projects: { name: string; builders: { name: string } | null } | null;
 }
 
 /** Pure: the inbox rows as views. A row with a value this page does not know is left out and counted. */
@@ -252,6 +254,7 @@ export function toInboxViews(rows: InboxDbRow[]): { leads: InboxLeadView[]; skip
       campaign: row.campaign,
       projectId: row.project_id,
       projectName: row.projects?.name ?? null,
+      builderName: row.projects?.builders?.name ?? null,
       kind: row.kind,
       visitDate: row.visit_date,
       name: row.name,

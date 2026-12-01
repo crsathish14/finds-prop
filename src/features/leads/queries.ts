@@ -128,7 +128,7 @@ async function readSentSources(
 }
 
 const INBOX_COLUMNS =
-  "id, origin, source, campaign, project_id, kind, visit_date, name, phone, email, message, state, discard_reason, created_at, sent_at, projects(name)";
+  "id, origin, source, campaign, project_id, kind, visit_date, name, phone, email, message, state, discard_reason, created_at, sent_at, projects(name, builders(name))";
 
 /** One page of the Lead inbox in one state, newest first, with the number of inbox leads in that state (ADR-229). */
 export async function readInboxPage(supabase: Client, filters: InboxFilters): Promise<InboxPage> {
