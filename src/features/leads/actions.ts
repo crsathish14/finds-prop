@@ -7,16 +7,19 @@ import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
   checkInboxDuplicatesConfig,
+  deleteAdFormConfig,
   discardInboxLeadConfig,
   loadMoreInboxConfig,
   loadMoreLeadsConfig,
   loadMoreMyLeadsConfig,
   loadMoreSubmissionsConfig,
+  saveAdFormConfig,
   saveInboxLeadConfig,
   sendInboxLeadConfig,
   setLeadStatusConfig,
   setMyLeadStatusConfig,
 } from "./action-config";
+import { deleteAdForm as removeAdForm, saveAdForm as storeAdForm } from "./ad-form-service";
 import { decodeCursor } from "./cursor";
 import {
   checkInboxDuplicates as readInboxDuplicates,
@@ -26,7 +29,7 @@ import {
 } from "./inbox-service";
 import { changeLeadStatus } from "./lead-service";
 import { getInboxPage, getLeadsPage, getSubmissionsPage } from "./queries";
-import { createInboxStore, createLeadStore } from "./service";
+import { createAdFormStore, createInboxStore, createLeadStore } from "./service";
 
 /** Sets a lead's state (New, Contacted, Closed), as the signed-in super admin. The state is the only thing about a lead that can change (BR-47). */
 export const setLeadStatus = defineAction({
@@ -158,5 +161,27 @@ export const loadMoreMyLeads = defineAction({
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     requireCursor(input.after);
     return getLeadsPage(input);
+  },
+});
+
+/** Links a Meta or Google lead form to a project, or changes a link (ADR-229 part B), as the signed-in super admin. */
+export const saveAdForm = defineAction({
+  ...saveAdFormConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await storeAdForm(await createAdFormStore(), input);
+    log.info(input.id ? "ad form link changed" : "ad form linked", { adFormId: done.adFormId });
+    return done;
+  },
+});
+
+/** Removes a link. Leads that already came in keep their project. */
+export const deleteAdForm = defineAction({
+  ...deleteAdFormConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await removeAdForm(await createAdFormStore(), input);
+    log.info("ad form link removed", { adFormId: done.adFormId });
+    return done;
   },
 });

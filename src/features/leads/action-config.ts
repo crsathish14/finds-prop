@@ -1,8 +1,10 @@
 import {
+  deleteAdFormSchema,
   discardInboxLeadSchema,
   inboxDuplicatesSchema,
   inboxFilterSchema,
   leadFilterSchema,
+  saveAdFormSchema,
   saveInboxLeadSchema,
   sendInboxLeadSchema,
   setLeadStatusSchema,
@@ -107,4 +109,23 @@ export const loadMoreInboxConfig = {
   name: "loadMoreInbox",
   input: inboxFilterSchema,
   auth: { role: "super_admin" as const },
+};
+
+/**
+ * The ad form links (ADR-229 part B), for the super admin only, limited with the admin's other edits. The table's
+ * trigger writes the audit entries (`ad_lead_form.created`, `.updated`, `.deleted`, ids only). A link is set, not
+ * made twice (one form id per platform), so no idempotency key. Nothing public is cached from it.
+ */
+export const saveAdFormConfig = {
+  name: "saveAdForm",
+  input: saveAdFormSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+};
+
+export const deleteAdFormConfig = {
+  name: "deleteAdForm",
+  input: deleteAdFormSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
 };

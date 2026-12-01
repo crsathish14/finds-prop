@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  AD_PLATFORMS,
   CRM_STATUSES,
   DISCARD_REASONS,
   INBOX_KINDS,
@@ -9,6 +10,7 @@ import {
   LEAD_KINDS,
   LEAD_STATUSES,
   REFERRAL_KINDS,
+  type AdPlatform,
   type CrmStatus,
   type DiscardReason,
   type InboxKind,
@@ -44,6 +46,8 @@ export interface LeadView {
   source?: InboxSource | "website";
   /** The campaign the admin typed for a sent inbox lead, for the admin only. */
   campaign?: string | null;
+  /** True when Meta or Google sent the lead by itself (ADR-229 part B), for the admin only. */
+  automatic?: boolean;
 }
 
 export interface LeadsPage {
@@ -129,7 +133,7 @@ export interface LeadDbRow {
   created_at: string;
   projects: { name: string } | null;
   /** Read only by the admin's list: the inbox row the lead was sent from, if any (an embedded list of one or none). */
-  lead_inbox?: { source: string; campaign: string | null }[] | null;
+  lead_inbox?: { source: string; campaign: string | null; origin?: string }[] | null;
 }
 
 const isOneOf = <T extends string>(list: readonly T[], value: string): value is T =>
@@ -171,13 +175,20 @@ export function toLeadViews(rows: LeadDbRow[]): { leads: LeadView[]; skipped: nu
 }
 
 /** The admin's source and campaign of a lead: from the inbox row it was sent from, or "website" when there is none. */
-function sourceOf(inbox: { source: string; campaign: string | null }[] | null): {
+function sourceOf(inbox: { source: string; campaign: string | null; origin?: string }[] | null): {
   source: InboxSource | "website";
   campaign: string | null;
+  automatic: boolean;
 } {
   const sent = inbox?.[0];
-  if (!sent || !isOneOf(INBOX_SOURCES, sent.source)) return { source: "website", campaign: null };
-  return { source: sent.source, campaign: sent.campaign };
+  if (!sent || !isOneOf(INBOX_SOURCES, sent.source)) {
+    return { source: "website", campaign: null, automatic: false };
+  }
+  return {
+    source: sent.source,
+    campaign: sent.campaign,
+    automatic: sent.origin === "meta" || sent.origin === "google",
+  };
 }
 
 /** One lead of the admin's Lead inbox (ADR-229). Dates are ISO text; the screen formats them. */
@@ -186,6 +197,8 @@ export interface InboxLeadView {
   origin: InboxOrigin;
   source: InboxSource;
   campaign: string | null;
+  /** The ad platform's form id of a lead Meta or Google sent; null for a lead typed in. */
+  formId: string | null;
   projectId: string | null;
   projectName: string | null;
   /** The builder of the project, named in the Send question. */
@@ -221,6 +234,7 @@ export interface InboxDbRow {
   origin: string;
   source: string;
   campaign: string | null;
+  platform_form_id: string | null;
   project_id: string | null;
   kind: string;
   visit_date: string | null;
@@ -258,6 +272,7 @@ export function toInboxViews(rows: InboxDbRow[]): { leads: InboxLeadView[]; skip
       origin: row.origin,
       source: row.source,
       campaign: row.campaign,
+      formId: row.platform_form_id,
       projectId: row.project_id,
       projectName: row.projects?.name ?? null,
       builderName: row.projects?.builders?.name ?? null,
@@ -382,4 +397,50 @@ export function toSources(rows: { source: string | null }[]): string[] {
   return [...new Set(rows.flatMap((row) => (row.source ? [row.source] : [])))].sort(
     (first, second) => first.localeCompare(second),
   );
+}
+
+/** One link from a Meta or Google lead form to a project (ADR-229 part B), as the Ad forms tab shows it. */
+export interface AdFormView {
+  id: string;
+  platform: AdPlatform;
+  formId: string;
+  projectId: string;
+  projectName: string;
+  label: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface AdFormDbRow {
+  id: string;
+  platform: string;
+  form_id: string;
+  project_id: string;
+  label: string | null;
+  active: boolean;
+  created_at: string;
+  projects: { name: string } | null;
+}
+
+/** Pure: the links as views. A row with a platform this page does not know is left out and counted. */
+export function toAdFormViews(rows: AdFormDbRow[]): { forms: AdFormView[]; skipped: number } {
+  const forms: AdFormView[] = [];
+  let skipped = 0;
+  for (const row of rows) {
+    if (!isOneOf(AD_PLATFORMS, row.platform)) {
+      skipped += 1;
+      continue;
+    }
+    forms.push({
+      id: row.id,
+      platform: row.platform,
+      formId: row.form_id,
+      projectId: row.project_id,
+      projectName: row.projects?.name ?? "",
+      label: row.label,
+      active: row.active,
+      createdAt: row.created_at,
+    });
+  }
+  return { forms, skipped };
 }

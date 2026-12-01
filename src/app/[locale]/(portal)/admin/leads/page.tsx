@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { retryCrmDelivery } from "@/features/crm";
 import {
   checkInboxDuplicates,
+  deleteAdForm,
   discardInboxLead,
+  getAdForms,
   getFilterOptions,
   getInboxPage,
   getLeadCounts,
@@ -14,6 +16,7 @@ import {
   loadMoreInbox,
   loadMoreLeads,
   loadMoreSubmissions,
+  saveAdForm,
   saveInboxLead,
   sendInboxLead,
   setLeadStatus,
@@ -55,7 +58,26 @@ export default async function LeadsPage({ searchParams }: PageProps) {
       duplicates: checkInboxDuplicates,
       loadMore: loadMoreInbox,
     },
+    adForms: { save: saveAdForm, remove: deleteAdForm },
   };
+
+  // The Ad forms tab (ADR-229 part B): every Meta or Google lead form linked to a project.
+  if (first(params.tab) === "forms") {
+    const [counts, forms, options] = await Promise.all([
+      getLeadCounts(),
+      getAdForms(),
+      getFilterOptions(),
+    ]);
+    return (
+      <LeadsBoard
+        tab="forms"
+        counts={counts}
+        actions={actions}
+        forms={forms}
+        projects={options.projects}
+      />
+    );
+  }
 
   // The Lead inbox (ADR-229): the state is in the address (`?tab=inbox&state=sent`); Waiting by default.
   if (first(params.tab) === "inbox") {

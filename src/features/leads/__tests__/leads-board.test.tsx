@@ -110,6 +110,10 @@ function actions(extra: Partial<LeadsBoardActions> = {}): LeadsBoardActions {
         data: { leads: [], total: 0, nextCursor: null },
       })),
     },
+    adForms: {
+      save: vi.fn(async () => ({ ok: true as const, data: { adFormId: "f" } })),
+      remove: vi.fn(async () => ({ ok: true as const, data: { adFormId: "f" } })),
+    },
     ...extra,
   };
 }

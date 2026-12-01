@@ -23,6 +23,7 @@ import {
 } from "./admin-project-media-demos";
 import { LeadsTableDemo, UnitFormDemo, UnitsManagerDemo } from "./admin-units-leads-demos";
 import { LeadInboxFormDemo, LeadInboxTableDemo } from "./admin-lead-inbox-demos";
+import { AdFormLinkFormDemo, AdFormsTableDemo } from "./admin-ad-forms-demos";
 import { BuyerInterestListDemo } from "./admin-buyer-interest-demos";
 import {
   ManagerDrawerDemo,
@@ -164,6 +165,22 @@ export const ADMIN: LabEntry[] = [
       "The fields of the Add lead and Edit lead drawer (ADR-229): project, type (with the visit date for a site visit), name, phone, email, message (the builder sees it), source and campaign (only admins see them). Empty, a filled site visit with the duplicate warning above it, with errors, and a lead Google sent (its source cannot be changed) while saving.",
     sources: ["domain/lead-inbox-form.tsx"],
     Demo: LeadInboxFormDemo,
+  },
+  {
+    id: "ad-forms-table",
+    name: "Ad forms table",
+    description:
+      "The admin's Ad forms tab (ADR-229 part B): each Meta or Google lead form linked to the project it advertises, so its leads arrive in the Lead inbox with the project chosen. Platform, the admin's name for the form with its form id, project, On or Off, and Edit and Remove. A table from 1024 px of room and cards below that. Shown with a named form, one with no name, and one switched off with a long project.",
+    sources: ["domain/ad-forms-table.tsx"],
+    Demo: AdFormsTableDemo,
+  },
+  {
+    id: "ad-form-link-form",
+    name: "Ad form link form",
+    description:
+      "The fields of the Link a form and Edit link drawer (ADR-229 part B): platform, form ID, project, an optional name only admins see, and whether the link is on. Empty, a filled Meta form, with errors (the form is already linked, no project), and switched off while saving.",
+    sources: ["domain/ad-form-link-form.tsx"],
+    Demo: AdFormLinkFormDemo,
   },
   {
     id: "buyer-interest-list",

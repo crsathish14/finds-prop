@@ -396,7 +396,9 @@
     "locationOutOfRegion": "That place is outside Tamil Nadu. Choose a place in Tamil Nadu.",
     "wholeRupees": "Enter a whole number of rupees, or leave it empty.",
     "promotionDatesOrder": "The end date must be on or after the start date.",
-    "blogMarkdownRefused": "The pasted text cannot be made into an article. Check the notes beside the preview."
+    "blogMarkdownRefused": "The pasted text cannot be made into an article. Check the notes beside the preview.",
+    "adFormId": "Enter the form ID: letters, numbers, dots, dashes or underscores only.",
+    "adFormTaken": "This form is already linked to a project."
   },
   "format": {
     "rupees": "₹{value}",
@@ -2177,12 +2179,15 @@
         "label": "Lead sources",
         "leads": "Project leads",
         "submissions": "Form submissions",
-        "inbox": "Lead inbox"
+        "inbox": "Lead inbox",
+        "forms": "Ad forms"
       },
       "sources": {
         "website": "Website",
         "metaAd": "Meta ad",
+        "metaAdAuto": "Meta ad (auto)",
         "googleAd": "Google ad",
+        "googleAdAuto": "Google ad (auto)",
         "phoneCall": "Phone call",
         "whatsapp": "WhatsApp",
         "walkIn": "Walk-in",
@@ -2292,6 +2297,61 @@
           "discarded": "Lead discarded",
           "changed": "This lead has changed since the page was loaded. The page has been refreshed.",
           "needsProject": "Choose a project before you send this lead."
+        },
+        "formLabel": "Form {form}"
+      },
+      "adForms": {
+        "intro": "Link each Meta or Google lead form to the project it advertises. Its leads then arrive in the Lead inbox with the project already chosen. Leads from a form that is not linked arrive with no project.",
+        "add": "Link a form",
+        "edit": "Edit",
+        "remove": "Remove",
+        "on": "On",
+        "off": "Off",
+        "count": "{count, plural, one {# linked form} other {# linked forms}}",
+        "platforms": {
+          "meta": "Meta",
+          "google": "Google"
+        },
+        "empty": {
+          "title": "No forms linked yet",
+          "text": "Link a Meta or Google lead form so its leads arrive with their project."
+        },
+        "table": {
+          "caption": "Linked ad forms",
+          "platform": "Platform",
+          "form": "Form",
+          "project": "Project",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "form": {
+          "addTitle": "Link a form",
+          "editTitle": "Edit link",
+          "description": "One form sends its leads to one project.",
+          "platform": "Platform",
+          "formId": "Form ID",
+          "formIdHint": "The number of the lead form in Meta Ads Manager or Google Ads.",
+          "project": "Project",
+          "chooseProject": "Choose a project",
+          "label": "Name",
+          "labelHint": "A name to recognise the form, such as \"Cauvery Nest – Dec Meta\". Only admins see it.",
+          "optional": "(optional)",
+          "active": "Link is on",
+          "activeHint": "When off, new leads from this form arrive with no project.",
+          "save": "Save link",
+          "cancel": "Cancel"
+        },
+        "toast": {
+          "saved": "Form linked",
+          "edited": "Link updated",
+          "removed": "Link removed",
+          "changed": "This link has changed since the page was loaded. The page has been refreshed."
+        },
+        "removeDialog": {
+          "title": "Remove this link?",
+          "text": "New leads from {form} will arrive with no project instead of {project}. Leads already in the inbox keep their project.",
+          "confirm": "Remove link",
+          "cancel": "Cancel"
         }
       },
       "kinds": {

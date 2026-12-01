@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { normaliseIndianMobile } from "@/lib/phone";
 import {
+  AD_FORM_ID_PATTERN,
+  AD_FORM_LABEL_MAX,
+  AD_PLATFORMS,
   CAMPAIGN_MAX,
   CRM_FILTERS,
   DEFAULT_SUBMISSION_RANGE,
@@ -168,3 +171,32 @@ export const inboxFilterSchema = z.object({
   after: cursor,
 });
 export type InboxFilters = z.infer<typeof inboxFilterSchema>;
+
+/**
+ * Linking an ad form to a project (ADR-229 part B): a new link (no id) or a change to one. One form id points to one
+ * project per platform; the database says so too.
+ */
+export const saveAdFormSchema = z.object({
+  id: uuid.optional(),
+  platform: z.enum(AD_PLATFORMS, { error: "validation.invalid" }),
+  formId: z
+    .string({ error: "validation.required" })
+    .trim()
+    .min(1, { error: "validation.required" })
+    .refine((value) => value === "" || AD_FORM_ID_PATTERN.test(value), {
+      error: "validation.adFormId",
+    }),
+  projectId: z.uuid({ error: "validation.required" }).transform((value) => value.toLowerCase()),
+  label: z
+    .string()
+    .trim()
+    .max(AD_FORM_LABEL_MAX, { error: "validation.tooLong" })
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+  active: z.boolean({ error: "validation.invalid" }),
+});
+export type SaveAdFormInput = z.infer<typeof saveAdFormSchema>;
+
+/** Removing a link. Leads already in the inbox keep their project. */
+export const deleteAdFormSchema = z.object({ id: uuid });
+export type DeleteAdFormInput = z.infer<typeof deleteAdFormSchema>;
