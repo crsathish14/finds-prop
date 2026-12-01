@@ -145,3 +145,109 @@ export function parseGoogleLead(rawBody: string): GoogleLeadParse {
     },
   };
 }
+
+// --------------------------------------------------------------------------------------------- Meta Lead Ads
+
+/** One `leadgen` change in Meta's webhook body: the ids only (the answers are read from the Graph API). */
+export interface MetaLeadNotice {
+  leadId: string;
+  formId: string | null;
+  adId: string | null;
+}
+
+const metaBodySchema = z.object({
+  object: z.string(),
+  entry: z
+    .array(
+      z.object({
+        changes: z
+          .array(
+            z.object({
+              field: z.string(),
+              value: z
+                .object({
+                  leadgen_id: z.string().max(40).optional(),
+                  form_id: z.string().max(40).optional(),
+                  ad_id: z.string().max(40).optional(),
+                })
+                .optional(),
+            }),
+          )
+          .max(100)
+          .default([]),
+      }),
+    )
+    .max(100)
+    .default([]),
+});
+
+const META_LONG_IDS = /"(id|leadgen_id|form_id|ad_id|adgroup_id|page_id)"\s*:\s*(\d+)/g;
+
+/**
+ * Reads Meta's webhook body (`object: "page"`, `entry[].changes[]` with `field: "leadgen"`). Other fields and objects
+ * are ignored. Null when the body is not readable at all; an empty list when it holds no lead.
+ */
+export function parseMetaNotices(rawBody: string): MetaLeadNotice[] | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(rawBody.replace(META_LONG_IDS, '"$1":"$2"'));
+  } catch {
+    return null;
+  }
+  const parsed = metaBodySchema.safeParse(json);
+  if (!parsed.success) return null;
+  if (parsed.data.object !== "page") return [];
+  return parsed.data.entry.flatMap((entry) =>
+    entry.changes.flatMap((change) => {
+      const leadId = change.value?.leadgen_id?.trim();
+      if (change.field !== "leadgen" || !leadId) return [];
+      return [
+        {
+          leadId,
+          formId: change.value?.form_id?.trim() || null,
+          adId: change.value?.ad_id?.trim() || null,
+        },
+      ];
+    }),
+  );
+}
+
+const META_ROLES: Record<string, AdAnswer["role"]> = {
+  full_name: "full_name",
+  first_name: "first_name",
+  last_name: "last_name",
+  phone_number: "phone",
+  phone: "phone",
+  email: "email",
+};
+
+/** The lead as the Graph API gave it (see `server/meta-leads`), in the shape this module needs. */
+export interface MetaLeadAnswers {
+  id: string;
+  adId: string | null;
+  formId: string | null;
+  campaignName: string | null;
+  isOrganic: boolean | null;
+  fields: readonly { name: string; values: readonly string[] }[];
+}
+
+/**
+ * Turns a Meta lead into an inbox lead. Meta has no test flag: a lead from the Lead Ads testing tool is "not
+ * associated with any ads" (Meta's testing guide), so a lead with no ad that Meta does not call organic is a test.
+ */
+export function metaLeadToAdLead(lead: MetaLeadAnswers, notice: MetaLeadNotice): AdLead {
+  const answers: AdAnswer[] = lead.fields.map((field) => ({
+    role: META_ROLES[field.name.trim().toLowerCase()] ?? null,
+    label: questionLabel(field.name.replace(/\?+$/, "")),
+    value: field.values.join(", "),
+  }));
+  const adId = lead.adId ?? notice.adId;
+  return {
+    platform: "meta",
+    leadId: notice.leadId,
+    formId: lead.formId ?? notice.formId,
+    campaign: lead.campaignName ? lead.campaignName.slice(0, 120) : null,
+    ...adLeadFields(answers),
+    isTest: adId === null && lead.isOrganic !== true,
+  };
+}

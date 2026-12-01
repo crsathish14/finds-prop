@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { adLeadFields, adLeadPhone, parseGoogleLead, questionLabel } from "../ad-lead-map";
+import {
+  adLeadFields,
+  adLeadPhone,
+  metaLeadToAdLead,
+  parseGoogleLead,
+  parseMetaNotices,
+  questionLabel,
+} from "../ad-lead-map";
 
 const googleBody = (overrides: Record<string, unknown> = {}) =>
   JSON.stringify({
@@ -127,5 +134,58 @@ describe("UT-google-lead-parse: the Google webhook body (ADR-229)", () => {
     ["answers that are not a list", JSON.stringify({ lead_id: "x", user_column_data: "x" })],
   ])("refuses %s", (_label, body) => {
     expect(parseGoogleLead(body)).toEqual({ ok: false });
+  });
+});
+
+describe("UT-meta-lead-map: Meta notices and leads (ADR-229)", () => {
+  it("finds the leadgen changes and keeps the long ids exact", () => {
+    const raw =
+      '{"object":"page","entry":[{"id":1,"time":2,"changes":[' +
+      '{"field":"leadgen","value":{"leadgen_id":123456789012345678,"form_id":987654321098765,"page_id":1}},' +
+      '{"field":"feed","value":{"post_id":"x"}}]}]}';
+    expect(parseMetaNotices(raw)).toEqual([
+      { leadId: "123456789012345678", formId: "987654321098765", adId: null },
+    ]);
+  });
+
+  it("ignores other objects and refuses an unreadable body", () => {
+    expect(parseMetaNotices('{"object":"instagram","entry":[]}')).toEqual([]);
+    expect(parseMetaNotices("{oops")).toBeNull();
+  });
+
+  const lead = {
+    id: "1",
+    adId: null,
+    formId: "9",
+    campaignName: null,
+    isOrganic: null,
+    fields: [
+      { name: "first_name", values: ["Meena"] },
+      { name: "last_name", values: ["S"] },
+      { name: "phone_number", values: ["98765 43210"] },
+      { name: "preferred_area", values: ["Adyar", "Besant Nagar"] },
+    ],
+  };
+
+  it("maps the answers and treats a lead with no ad as Meta's test lead", () => {
+    expect(metaLeadToAdLead(lead, { leadId: "1", formId: null, adId: null })).toEqual({
+      platform: "meta",
+      leadId: "1",
+      formId: "9",
+      campaign: null,
+      name: "Meena S",
+      phone: "919876543210",
+      email: null,
+      message: "Preferred area: Adyar, Besant Nagar",
+      isTest: true,
+    });
+  });
+
+  it("keeps a lead with an ad, or an organic one, as a real lead", () => {
+    expect(metaLeadToAdLead(lead, { leadId: "1", formId: "9", adId: "5" }).isTest).toBe(false);
+    expect(
+      metaLeadToAdLead({ ...lead, isOrganic: true }, { leadId: "1", formId: "9", adId: null })
+        .isTest,
+    ).toBe(false);
   });
 });
