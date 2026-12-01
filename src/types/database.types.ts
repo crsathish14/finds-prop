@@ -557,6 +557,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lead_inbox": {
+                  Row: {
+                    "campaign": string | null,"created_at": string,"created_by": string | null,"discard_reason": string | null,"discarded_at": string | null,"discarded_by": string | null,"email": string | null,"id": string,"kind": string,"message": string | null,"name": string | null,"origin": string,"phone": string | null,"platform_form_id": string | null,"platform_lead_id": string | null,"project_id": string | null,"project_lead_id": string | null,"sent_at": string | null,"sent_by": string | null,"source": string,"state": string,"updated_at": string,"updated_by": string | null,"visit_date": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campaign"?: string | null,"created_at"?: string,"created_by"?: string | null,"discard_reason"?: string | null,"discarded_at"?: string | null,"discarded_by"?: string | null,"email"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string | null,"origin"?: string,"phone"?: string | null,"platform_form_id"?: string | null,"platform_lead_id"?: string | null,"project_id"?: string | null,"project_lead_id"?: string | null,"sent_at"?: string | null,"sent_by"?: string | null,"source": string,"state"?: string,"updated_at"?: string,"updated_by"?: string | null,"visit_date"?: string | null
+                  }
+                  Update: {
+                    "campaign"?: string | null,"created_at"?: string,"created_by"?: string | null,"discard_reason"?: string | null,"discarded_at"?: string | null,"discarded_by"?: string | null,"email"?: string | null,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string | null,"origin"?: string,"phone"?: string | null,"platform_form_id"?: string | null,"platform_lead_id"?: string | null,"project_id"?: string | null,"project_lead_id"?: string | null,"sent_at"?: string | null,"sent_by"?: string | null,"source"?: string,"state"?: string,"updated_at"?: string,"updated_by"?: string | null,"visit_date"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lead_inbox_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lead_inbox_project_lead_id_fkey"
+      columns: ["project_lead_id"]
+isOneToOne: false
+      referencedRelation: "project_leads"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"listing_media": {
                   Row: {
                     "alt_text": string | null,"bytes": number,"created_at": string,"height": number,"id": string,"is_cover": boolean,"listing_id": string,"mime": string,"position": number,"storage_path": string,"width": number
@@ -893,6 +919,9 @@ isOneToOne: false
               "active": boolean,"base_url": string,"body_mapping": Json,"created_at": string,"endpoint": string,"forms": number,"has_access_token": boolean,"has_api_key": boolean,"has_api_secret": boolean,"headers": Json,"id": string,"lead_id_path": string,"lead_source": string,"method": string,"name": string,"project_codes": Json,"updated_at": string
             }[]
                            },
+"admin_discard_inbox_lead":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_feedback_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "not_reviewed": number,"total": number
@@ -925,6 +954,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"admin_inbox_duplicates":
+{ Args: { "p_exclude"?: string,"p_phone": string,"p_project_id": string }; Returns: {
+              "last_lead_at": string,"waiting": number
+            }[]
+                           },
 "admin_listing_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "approved": number,"closed": number,"pending": number,"rejected": number,"total": number
@@ -1057,6 +1091,12 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"admin_save_inbox_lead":
+{ Args: { "p_campaign"?: string,"p_email"?: string,"p_id"?: string,"p_kind": string,"p_message"?: string,"p_name"?: string,"p_phone"?: string,"p_project_id"?: string,"p_source"?: string,"p_visit_date"?: string }; Returns: string
+                           },
+"admin_send_inbox_lead":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "admin_set_feedback_reviewed":
 { Args: { "p_id": string,"p_reviewed": boolean }; Returns: boolean
                            },
@@ -1202,6 +1242,9 @@ isOneToOne: false
                            },
 "is_super_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"lead_inbox_check_fields":
+{ Args: { "p_campaign": string,"p_email": string,"p_kind": string,"p_message": string,"p_name": string,"p_phone": string,"p_visit_date": string }; Returns: undefined
                            },
 "listed_cities":
 { Args: Record<PropertyKey, never>; Returns: {

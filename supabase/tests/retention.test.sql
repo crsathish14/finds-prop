@@ -155,7 +155,7 @@ select is(
     (select diff from public.audit_log where action = 'retention.ran' order by id desc limit 1)
   ) as key),
   array['ai_usage_events', 'blog_posts', 'crm_api_logs', 'enquiries', 'faqs', 'form_submissions', 'idempotency_keys', 'interest_actions', 'interest_shares', 'interest_states',
-        'job_postings', 'places_usage_daily',
+        'job_postings', 'lead_inbox', 'places_usage_daily',
         'project_events', 'project_leads', 'public_rate_limits', 'skipped'],
   'an entry holds the counts of each table and of what was left alone'
 );
