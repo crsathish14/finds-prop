@@ -68,12 +68,6 @@ export interface AiCall {
    * suggested reply buttons). Left out, the model chooses whether to call a tool.
    */
   readonly toolChoice?: "required";
-  /**
-   * `light`: a small side call (such as the suggested reply buttons) that should think as little as the model
-   * allows, so it is quick and its short output budget is not spent on reasoning. The adapter lowers its configured
-   * reasoning level for this call only, never raises it. Left out, the configured level applies.
-   */
-  readonly reasoning?: "light";
   /** Aborting it cancels the request; the stream then ends with a `timeout` failure. */
   readonly signal?: AbortSignal;
 }
