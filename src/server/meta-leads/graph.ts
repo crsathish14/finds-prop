@@ -80,7 +80,9 @@ function failureFor(status: number, code: number | null): MetaLeadReadError {
       `graph refused the token or permission (${status}/${code ?? "-"})`,
     );
   }
-  if (status === 404 || code === 803 || (status === 400 && code === 100)) {
+  // Code 100 is left out on purpose: Meta also answers it for a missing permission, and a real lead must be retried,
+  // never skipped.
+  if (status === 404 || code === 803) {
     return new MetaLeadReadError("not_found", `graph has no such lead (${status}/${code ?? "-"})`);
   }
   return new MetaLeadReadError("failed", `graph answered ${status}/${code ?? "-"}`);

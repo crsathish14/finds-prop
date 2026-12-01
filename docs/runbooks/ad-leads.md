@@ -37,7 +37,7 @@ Meta's side takes 1–4 weeks (business verification and App Review). In order:
 4. **System user** in Business Manager (Users → System users), give it the Page and the ad account, and generate a token with `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `pages_manage_ads`, `ads_management`. Store it as `META_LEADS_ACCESS_TOKEN`. Redeploy.
 5. **Webhooks** in the app dashboard → Page → subscribe to `leadgen`, callback URL `https://findsprop.com/api/webhooks/meta-leads` (or the dev URL with the bypass), verify token from step 3. Meta calls GET once; a 403 means the token differs.
 6. **Subscribe the Page** to the app (the Lead Ads use case does this, or `POST /{page-id}/subscribed_apps` with `subscribed_fields=leadgen`), and allow the app in the Page's **Leads Access Manager**.
-7. **Test** with Meta's Lead Ads Testing Tool. A test lead has no ad, so it arrives as **Test** and can never be sent. The dashboard's "Test" button sends a made-up lead id; it is logged as `graph has no such lead` and skipped.
+7. **Test** with Meta's Lead Ads Testing Tool. A test lead has no ad, so it arrives as **Test** and can never be sent. The dashboard's "Test" button sends a made-up lead id that Meta then cannot read; the webhook answers 503 and logs `meta lead not stored` until Meta gives up. Ignore it and use the Lead Ads Testing Tool instead.
 8. **App Review** for the permissions above: a screencast of a test lead going from the form into the Lead inbox, the privacy policy URL and a data-deletion URL. The app must be **Live** to read real leads.
 
 Meta has no test flag on a lead: a lead with no ad that Meta does not call organic is stored as Test. The campaign name is stored when Meta gives it.

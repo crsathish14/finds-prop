@@ -29,8 +29,8 @@ export interface MetaLead {
 }
 
 /**
- * Why a lead could not be read. `not_found`: Meta has no such lead (a sample from the dashboard's Test button, or a
- * deleted lead), so trying again will not help. `auth`: the token or permissions are wrong. `timeout` and `failed`:
+ * Why a lead could not be read. `not_found`: Meta says plainly it has no such lead (404 or code 803), so trying
+ * again will not help. `auth`: the token or permissions are wrong. `timeout` and `failed`:
  * try again later.
  */
 export type MetaLeadFailure = "not_found" | "auth" | "timeout" | "failed";
