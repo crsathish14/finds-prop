@@ -1,18 +1,32 @@
 "use server";
 
+import { after } from "next/server";
+import { notifyEnquiryMail } from "@/features/enquiry-mail";
+import { createLeadMailFinder } from "@/features/projects";
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  checkInboxDuplicatesConfig,
+  discardInboxLeadConfig,
+  loadMoreInboxConfig,
   loadMoreLeadsConfig,
   loadMoreMyLeadsConfig,
   loadMoreSubmissionsConfig,
+  saveInboxLeadConfig,
+  sendInboxLeadConfig,
   setLeadStatusConfig,
   setMyLeadStatusConfig,
 } from "./action-config";
 import { decodeCursor } from "./cursor";
+import {
+  checkInboxDuplicates as readInboxDuplicates,
+  discardInboxLead as discardLead,
+  saveInboxLead as saveLead,
+  sendInboxLead as sendLead,
+} from "./inbox-service";
 import { changeLeadStatus } from "./lead-service";
-import { getLeadsPage, getSubmissionsPage } from "./queries";
-import { createLeadStore } from "./service";
+import { getInboxPage, getLeadsPage, getSubmissionsPage } from "./queries";
+import { createInboxStore, createLeadStore } from "./service";
 
 /** Sets a lead's state (New, Contacted, Closed), as the signed-in super admin. The state is the only thing about a lead that can change (BR-47). */
 export const setLeadStatus = defineAction({
@@ -41,7 +55,7 @@ export const loadMoreLeads = defineAction({
   handler: async ({ input, session }) => {
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     requireCursor(input.after);
-    return getLeadsPage(input);
+    return getLeadsPage(input, { withSource: true });
   },
 });
 
@@ -52,6 +66,71 @@ export const loadMoreSubmissions = defineAction({
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     requireCursor(input.after);
     return getSubmissionsPage(input);
+  },
+});
+
+/**
+ * The Lead inbox (ADR-229), for the super admin. A lead typed in, or a waiting one corrected: answers its inbox id.
+ */
+export const saveInboxLead = defineAction({
+  ...saveInboxLeadConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveLead(await createInboxStore(), input);
+    log.info(input.id ? "inbox lead corrected" : "inbox lead saved", { inboxId: done.inboxId });
+    return done;
+  },
+});
+
+/**
+ * Sends a waiting inbox lead to its project's builder. Once the project lead is stored, the builder's mail is handed
+ * over after the answer, by id only (ADR-188); the person gets no confirmation (the mail finder knows an inbox lead).
+ */
+export const sendInboxLead = defineAction({
+  ...sendInboxLeadConfig,
+  handler: async ({ input, session, requestId, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await sendLead(await createInboxStore(), input, (leadId) =>
+      after(() =>
+        notifyEnquiryMail(
+          { kind: "project_lead.received", leadId },
+          createLeadMailFinder(requestId),
+          requestId,
+        ),
+      ),
+    );
+    log.info("inbox lead sent to the builder", { inboxId: done.inboxId, leadId: done.leadId });
+    return done;
+  },
+});
+
+/** Discards a waiting inbox lead with its reason. */
+export const discardInboxLead = defineAction({
+  ...discardInboxLeadConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await discardLead(await createInboxStore(), input);
+    log.info("inbox lead discarded", { inboxId: done.inboxId, reason: input.reason });
+    return done;
+  },
+});
+
+/** The duplicate warning: the newest lead for the project and phone in 30 days, and the other waiting ones. */
+export const checkInboxDuplicates = defineAction({
+  ...checkInboxDuplicatesConfig,
+  handler: async ({ input, session }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return readInboxDuplicates(await createInboxStore(), input);
+  },
+});
+
+/** The next page of the Lead inbox after the cursor the last page gave, for "Show more". */
+export const loadMoreInbox = defineAction({
+  ...loadMoreInboxConfig,
+  handler: async ({ input, session }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    requireCursor(input.after);
+    return getInboxPage(input);
   },
 });
 

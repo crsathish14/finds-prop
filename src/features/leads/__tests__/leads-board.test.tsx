@@ -24,7 +24,7 @@ type ChosenFilters = {
   project: string;
   source: string;
 };
-const COUNTS: LeadCounts = { leads: 862, submissions: 1104 };
+const COUNTS: LeadCounts = { leads: 862, submissions: 1104, waiting: 3 };
 const READ_AT = Date.parse("2026-11-08T10:00:00.000Z");
 
 const lead = (id: string, extra: Partial<LeadView> = {}): LeadView => ({

@@ -27,6 +27,13 @@ A builder reads every `project_leads` row of their projects (the policy and the 
 5. **Retention.** Discarded and test inbox leads are deleted 90 days after their last change (owner, 1 Dec 2026); waiting and sent ones after 24 months, like project leads (provisional, DEC-28). `run_retention` is replaced whole with one more count, `lead_inbox`.
 6. **Not here** (later changes of the same plan): the admin's actions, the builder mail at send time without the confirmation to the person (ADR-188's enquirer mail is skipped for inbox leads), the Lead inbox tab and Add lead drawer, the Source column for the admin, the Meta and Google webhooks with the ad-form-to-project links, and the "Send automatically" switch.
 
+## The server (PR 2)
+
+- `features/leads`: Server Actions `saveInboxLead`, `sendInboxLead`, `discardInboxLead` (super admin, `admin_edit` rate limit; a save carries the drawer's idempotency key), and the reads `checkInboxDuplicates` and `loadMoreInbox`. They call the admin functions as the signed-in admin (no service role); the functions write the audit entries. The database's refusals (`lead_inbox.phone` and so on) become action errors on the field they are about.
+- The phone is any common form of a 10-digit Indian mobile and is stored as its digits with 91, like every lead.
+- **The builder's mail.** After a send, `sendInboxLead` hands `project_lead.received` to the enquiry mail in `after()`, exactly as a website lead does (ADR-188), so the builder gets the same mail and the same daily cap counts. The projects feature's mail finder (now exported) reads whether the lead came from the inbox and, if so, leaves out the confirmation to the person: they never wrote to findsprop.
+- **The admin's source.** The admin's Leads list and its "Show more" read each lead's inbox row (source and campaign; "website" when there is none). The builder's list does not ask, so a builder's page never reads or receives it. The tab counts gain the number of waiting inbox leads.
+
 ## Consequences
 
 - Production gets the two migrations (`20261201100000_lead_inbox.sql`, `20261201100100_lead_inbox_retention.sql`) when the release reaches `main` (the release workflow applies them).

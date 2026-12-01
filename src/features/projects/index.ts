@@ -19,6 +19,7 @@ export {
   type ProjectResult,
 } from "./queries";
 export { submitProjectLead } from "./actions";
+export { createLeadMailFinder } from "./service";
 export { RENT_PROJECTS_MAX } from "./rent-projects";
 export { getRentProjects } from "./rent-projects.server";
 export { indiaToday, visitDateProblem } from "./lead-view";
