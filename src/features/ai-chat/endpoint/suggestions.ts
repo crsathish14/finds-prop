@@ -173,6 +173,9 @@ export async function suggestReplies(input: {
       ],
       tools: [theSuggestTool()],
       toolChoice: "required",
+      // Three short buttons need little thought: a light call is quick and keeps the small output budget for the
+      // buttons instead of reasoning (the full level made it time out or run out of tokens, 1 Dec 2026).
+      reasoning: "light",
       maxOutputTokens: AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS,
       signal,
     })) {
@@ -184,8 +187,12 @@ export async function suggestReplies(input: {
       } else if (event.type === "tool_call" && event.name === TOOL_NAME) {
         const parsed = suggestInputSchema.safeParse(event.input);
         if (parsed.success) texts = parsed.data.suggestions;
+        else logger.warn("ai reply suggestions failed", { kind: "wrong_shape" });
       } else if (event.type === "stop" && event.reason === "error") {
         logger.warn("ai reply suggestions failed", { kind: event.failure.kind });
+      } else if (event.type === "stop" && event.reason === "length") {
+        // The output budget ran out before the tool call was written: no buttons, and it used to be silent.
+        logger.warn("ai reply suggestions failed", { kind: "cut_off" });
       }
     }
   } catch {

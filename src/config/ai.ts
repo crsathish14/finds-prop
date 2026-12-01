@@ -103,8 +103,9 @@ export const AI_SUGGESTED_REPLIES_MAX_MODERATE = 4;
 export const AI_REPLY_BUTTONS_MAX = 4;
 export const AI_SUGGESTED_REPLY_MAX_CHARACTERS = 60;
 export const AI_SUGGESTED_REPLIES_TIMEOUT_MS = 6000;
-/** The most tokens the suggestion call may write: three short lines in a tool call. */
-export const AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS = 200;
+/** The most tokens the suggestion call may write: three short lines in a tool call, plus room for a reasoning model's
+ * own thinking, which counts against the same budget (200 ran out before the buttons were written, 1 Dec 2026). */
+export const AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS = 600;
 
 /**
  * The requirements state of the chat (ADR-206): a token the server signs and the browser sends back with the next
