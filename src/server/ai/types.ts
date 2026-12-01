@@ -68,6 +68,11 @@ export interface AiCall {
    * suggested reply buttons). Left out, the model chooses whether to call a tool.
    */
   readonly toolChoice?: "required";
+  /**
+   * A fixed name for a call to measure, such as `suggestions`. With it the adapter logs how long the call took and
+   * where the time went (timings and event names only, never text). Left out, nothing extra is logged.
+   */
+  readonly timingLabel?: string;
   /** Aborting it cancels the request; the stream then ends with a `timeout` failure. */
   readonly signal?: AbortSignal;
 }

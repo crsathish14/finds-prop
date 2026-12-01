@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { logger } from "@/server/logger";
 import { ActionError } from "@/server/actions/normalise-error";
 import { MAX_OUTPUT_TOKENS } from "@/config/ai";
 import {
@@ -422,5 +423,46 @@ describe("UT-ai-openai: choosing the provider", () => {
 
   it("still refuses a provider that is not wired, and never falls back to the fake", () => {
     expect(() => chooseAiProvider("gemini")).toThrow(ActionError);
+  });
+});
+
+describe("UT-ai-provider-timing: a measured call logs where its time went", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs one timing line with the label, the outcome and OpenAI's event names, never any text", async () => {
+    const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    const { provider } = providerFor([streamReply(textRound("secret answer words"))]);
+    await collect(provider, { ...call, timingLabel: "suggestions" });
+    const timing = info.mock.calls.filter(([message]) => message === "ai provider call timing");
+    expect(timing).toHaveLength(1);
+    const fields = timing[0]?.[1] as Record<string, unknown>;
+    expect(fields).toMatchObject({ label: "suggestions", outcome: "finished" });
+    expect(typeof fields.totalMs).toBe("number");
+    expect(typeof fields.repliedMs).toBe("number");
+    expect(typeof fields.firstEventMs).toBe("number");
+    expect(JSON.stringify(fields)).not.toContain("secret");
+  });
+
+  it("logs the cut-off when the caller's deadline stops the call", async () => {
+    const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    const { provider } = providerFor([HANGING_REPLY]);
+    const controller = new AbortController();
+    const pending = collect(provider, {
+      ...call,
+      timingLabel: "suggestions",
+      signal: controller.signal,
+    });
+    setTimeout(() => controller.abort(), 20);
+    await pending;
+    const timing = info.mock.calls.filter(([message]) => message === "ai provider call timing");
+    expect(timing).toHaveLength(1);
+    expect(timing[0]?.[1]).toMatchObject({ label: "suggestions", outcome: "cancelled" });
+  });
+
+  it("logs nothing extra for a call without a label", async () => {
+    const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    const { provider } = providerFor([streamReply(textRound("ok"))]);
+    await collect(provider);
+    expect(info.mock.calls.some(([message]) => message === "ai provider call timing")).toBe(false);
   });
 });
