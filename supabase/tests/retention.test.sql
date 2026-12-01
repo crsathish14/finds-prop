@@ -85,7 +85,7 @@ select is(
   '{"form_submissions": 2, "crm_api_logs": 2, "project_events": 2, "enquiries": 2, "project_leads": 2,
     "public_rate_limits": 2, "idempotency_keys": 2, "ai_usage_events": 2,
     "places_usage_daily": 2, "faqs": 0, "blog_posts": 0, "job_postings": 0,
-    "interest_actions": 0, "interest_states": 0, "interest_shares": 0,
+    "interest_actions": 0, "interest_states": 0, "interest_shares": 0, "lead_inbox": 0,
     "skipped": {"form_submissions_with_files": 1, "form_submissions_pending": 1}}'::jsonb,
   'a limited run deletes at most one batch of each table, and counts what it leaves alone'
 );
@@ -99,7 +99,7 @@ select is(
   '{"form_submissions": 0, "crm_api_logs": 1, "project_events": 0, "enquiries": 0, "project_leads": 0,
     "public_rate_limits": 0, "idempotency_keys": 0, "ai_usage_events": 0,
     "places_usage_daily": 0, "faqs": 0, "blog_posts": 0, "job_postings": 0,
-    "interest_actions": 0, "interest_states": 0, "interest_shares": 0}'::jsonb,
+    "interest_actions": 0, "interest_states": 0, "interest_shares": 0, "lead_inbox": 0}'::jsonb,
   'the next run takes the rest, over as many small batches as it needs'
 );
 select is(
@@ -107,7 +107,7 @@ select is(
   '{"form_submissions": 0, "crm_api_logs": 0, "project_events": 0, "enquiries": 0, "project_leads": 0,
     "public_rate_limits": 0, "idempotency_keys": 0, "ai_usage_events": 0,
     "places_usage_daily": 0, "faqs": 0, "blog_posts": 0, "job_postings": 0,
-    "interest_actions": 0, "interest_states": 0, "interest_shares": 0, "skipped": {"form_submissions_with_files": 1, "form_submissions_pending": 1}}'::jsonb,
+    "interest_actions": 0, "interest_states": 0, "interest_shares": 0, "lead_inbox": 0, "skipped": {"form_submissions_with_files": 1, "form_submissions_pending": 1}}'::jsonb,
   'a run with nothing left to delete deletes nothing, and still counts what it leaves alone'
 );
 

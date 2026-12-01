@@ -1,7 +1,7 @@
 -- The admin's Lead inbox (ADR-229). Tests: DB-RLS-lead-inbox, DB-FN-admin_save_inbox_lead,
 -- DB-FN-admin_send_inbox_lead, DB-FN-admin_discard_inbox_lead, DB-FN-admin_inbox_duplicates, DB-RET-lead-inbox.
 begin;
-select plan(47);
+select plan(48);
 
 -- ad is the reserved admin; b1 owns builder A and project pr1; b2 owns builder B; c1 is a customer.
 insert into auth.users (id, email, email_confirmed_at) values
@@ -158,13 +158,13 @@ select isnt(
 );
 select results_eq(
   $$select lead.project_id::text, lead.kind, lead.name, lead.phone, lead.email, lead.message, lead.status,
-           lead.user_id is null, lead.visitor_hash is null
+           lead.visitor_hash is null
     from public.project_leads as lead
     join public.lead_inbox as inbox on inbox.project_lead_id = lead.id
     where inbox.id = (select id from saved where name = 'one')$$,
   $$values ('00000000-0000-4000-c000-000000000001'::text, 'enquiry'::text, 'Ravi Kumar'::text, '919800000001'::text,
-            'ravi@example.com'::text, 'Wants 2 BHK'::text, 'new'::text, true, true)$$,
-  'the project lead looks like a website lead: no account, no visitor, status New'
+            'ravi@example.com'::text, 'Wants 2 BHK'::text, 'new'::text, true)$$,
+  'the project lead looks like a website lead: no visitor, status New'
 );
 select results_eq(
   $$select state, sent_by::text, sent_at is not null from public.lead_inbox where id = (select id from saved where name = 'one')$$,
@@ -263,6 +263,12 @@ select is(
   'another builder does not'
 );
 reset role;
+
+select is(
+  (select count(*)::int from public.project_leads where phone = '919800000001' and user_id is null),
+  1,
+  'the sent lead names no account'
+);
 
 -- Platform leads: one per platform lead id, and the source follows the platform.
 insert into public.lead_inbox (origin, platform_lead_id, source, name, phone, state)
