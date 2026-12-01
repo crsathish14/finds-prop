@@ -69,7 +69,7 @@ export default async function LeadsPage({ searchParams }: PageProps) {
 
   const [counts, leads] = await Promise.all([
     getLeadCounts(),
-    getLeadsPage(leadFilterSchema.parse({})),
+    getLeadsPage(leadFilterSchema.parse({}), { withSource: true }),
   ]);
   return <LeadsBoard tab="leads" counts={counts} actions={actions} leads={leads} />;
 }

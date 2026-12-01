@@ -4,19 +4,22 @@ import { logger } from "@/server/logger";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { Database } from "@/types/database.types";
 import {
+  INBOX_PAGE_SIZE,
   LEADS_PAGE_SIZE,
   SOURCE_SAMPLE,
   SUBMISSIONS_PAGE_SIZE,
   type SubmissionRange,
 } from "./constants";
 import { decodeCursor, encodeCursor } from "./cursor";
-import type { LeadFilters, SubmissionFilters } from "./schemas";
+import type { InboxFilters, LeadFilters, SubmissionFilters } from "./schemas";
 import {
   toFieldLabels,
+  toInboxViews,
   toLeadViews,
   toSources,
   toSubmissionViews,
   type FilterOptions,
+  type InboxPage,
   type LeadCounts,
   type LeadsPage,
   type SubmissionsPage,
@@ -42,8 +45,16 @@ const SUBMISSION_COLUMNS =
 const olderThan = (cursor: { at: string; id: string }) =>
   `created_at.lt.${cursor.at},and(created_at.eq.${cursor.at},id.lt.${cursor.id})`;
 
-/** One page of project leads, newest first, with the number of leads the filters match. */
-export async function readLeadsPage(supabase: Client, filters: LeadFilters): Promise<LeadsPage> {
+/**
+ * One page of project leads, newest first, with the number of leads the filters match. With `withSource` (the admin's
+ * list only, ADR-229) each lead also says where it came from: the inbox row it was sent from, or "website". The
+ * builder's list never asks, so nothing about the source is read for a builder.
+ */
+export async function readLeadsPage(
+  supabase: Client,
+  filters: LeadFilters,
+  options: { withSource?: boolean } = {},
+): Promise<LeadsPage> {
   const cursor = decodeCursor(filters.after);
   let page = supabase.from("project_leads").select(LEAD_COLUMNS);
   let counted = supabase.from("project_leads").select("id", { count: "exact", head: true });
@@ -73,8 +84,81 @@ export async function readLeadsPage(supabase: Client, filters: LeadFilters): Pro
   }
   const hasMore = rows.data.length > LEADS_PAGE_SIZE;
   const shownRows = hasMore ? rows.data.slice(0, LEADS_PAGE_SIZE) : rows.data;
-  const { leads, skipped } = toLeadViews(shownRows);
+  const sources = options.withSource
+    ? await readSentSources(
+        supabase,
+        shownRows.map((row) => row.id),
+      )
+    : null;
+  const { leads, skipped } = toLeadViews(
+    sources === null
+      ? shownRows
+      : shownRows.map((row) => ({ ...row, lead_inbox: sources.get(row.id) ?? [] })),
+  );
   if (skipped > 0) logger.warn("admin lead rows could not be read", { skipped });
+  const last = leads.at(-1);
+  return {
+    leads,
+    total: count.count ?? leads.length,
+    nextCursor: hasMore && last ? encodeCursor(last) : null,
+  };
+}
+
+/** The inbox source and campaign of the leads that were sent from the Lead inbox, by project lead id (admin only). */
+async function readSentSources(
+  supabase: Client,
+  leadIds: string[],
+): Promise<Map<string, { source: string; campaign: string | null }[]>> {
+  const found = new Map<string, { source: string; campaign: string | null }[]>();
+  if (leadIds.length === 0) return found;
+  const { data, error } = await supabase
+    .from("lead_inbox")
+    .select("project_lead_id, source, campaign")
+    .in("project_lead_id", leadIds);
+  if (error) {
+    logger.error("admin lead sources could not be read", { errorCode: error.code });
+    throw error;
+  }
+  for (const row of data) {
+    if (row.project_lead_id) {
+      found.set(row.project_lead_id, [{ source: row.source, campaign: row.campaign }]);
+    }
+  }
+  return found;
+}
+
+const INBOX_COLUMNS =
+  "id, origin, source, campaign, project_id, kind, visit_date, name, phone, email, message, state, discard_reason, created_at, sent_at, projects(name)";
+
+/** One page of the Lead inbox in one state, newest first, with the number of inbox leads in that state (ADR-229). */
+export async function readInboxPage(supabase: Client, filters: InboxFilters): Promise<InboxPage> {
+  const cursor = decodeCursor(filters.after);
+  const ordered = supabase
+    .from("lead_inbox")
+    .select(INBOX_COLUMNS)
+    .eq("state", filters.state)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(INBOX_PAGE_SIZE + 1);
+  const [rows, count] = await Promise.all([
+    cursor ? ordered.or(olderThan(cursor)) : ordered,
+    supabase
+      .from("lead_inbox")
+      .select("id", { count: "exact", head: true })
+      .eq("state", filters.state),
+  ]);
+  if (rows.error) {
+    logger.error("the lead inbox could not be read", { errorCode: rows.error.code });
+    throw rows.error;
+  }
+  if (count.error) {
+    logger.error("the lead inbox could not be counted", { errorCode: count.error.code });
+    throw count.error;
+  }
+  const hasMore = rows.data.length > INBOX_PAGE_SIZE;
+  const shownRows = hasMore ? rows.data.slice(0, INBOX_PAGE_SIZE) : rows.data;
+  const { leads, skipped } = toInboxViews(shownRows);
+  if (skipped > 0) logger.warn("lead inbox rows could not be read", { skipped });
   const last = leads.at(-1);
   return {
     leads,
@@ -182,24 +266,58 @@ export async function readFilterOptions(supabase: Client): Promise<FilterOptions
   };
 }
 
-/** The numbers on the two tabs: all project leads and all form submissions. */
+/** The numbers on the tabs: all project leads, all form submissions and the inbox leads waiting for the admin. */
 export async function readLeadCounts(supabase: Client): Promise<LeadCounts> {
-  const [leads, submissions] = await Promise.all([
+  const [leads, submissions, waiting] = await Promise.all([
     supabase.from("project_leads").select("id", { count: "exact", head: true }),
     supabase.from("form_submissions").select("id", { count: "exact", head: true }),
+    supabase.from("lead_inbox").select("id", { count: "exact", head: true }).eq("state", "waiting"),
   ]);
-  for (const result of [leads, submissions]) {
+  for (const result of [leads, submissions, waiting]) {
     if (result.error) {
       logger.error("admin lead counts could not be read", { errorCode: result.error.code });
       throw result.error;
     }
   }
-  return { leads: leads.count ?? 0, submissions: submissions.count ?? 0 };
+  return {
+    leads: leads.count ?? 0,
+    submissions: submissions.count ?? 0,
+    waiting: waiting.count ?? 0,
+  };
 }
 
-/** The page of project leads for the signed-in admin. */
-export async function getLeadsPage(filters: LeadFilters): Promise<LeadsPage> {
-  return readLeadsPage(await createServerSupabase(), filters);
+/** The number of inbox leads waiting for the signed-in admin, for the sidebar (ADR-229). */
+export async function readWaitingCount(supabase: Client): Promise<number> {
+  const { count, error } = await supabase
+    .from("lead_inbox")
+    .select("id", { count: "exact", head: true })
+    .eq("state", "waiting");
+  if (error) {
+    logger.error("the waiting inbox leads could not be counted", { errorCode: error.code });
+    throw error;
+  }
+  return count ?? 0;
+}
+
+/**
+ * The page of project leads for the signed-in user. The admin's page and "Show more" pass `withSource`; the
+ * builder's never do.
+ */
+export async function getLeadsPage(
+  filters: LeadFilters,
+  options: { withSource?: boolean } = {},
+): Promise<LeadsPage> {
+  return readLeadsPage(await createServerSupabase(), filters, options);
+}
+
+/** A page of the Lead inbox for the signed-in admin. */
+export async function getInboxPage(filters: InboxFilters): Promise<InboxPage> {
+  return readInboxPage(await createServerSupabase(), filters);
+}
+
+/** The number of waiting inbox leads for the signed-in admin. */
+export async function getWaitingCount(): Promise<number> {
+  return readWaitingCount(await createServerSupabase());
 }
 
 /** The page of form submissions for the signed-in admin, counted from now. */

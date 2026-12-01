@@ -25,6 +25,7 @@ const { createLeadMailFinder } = await import("../service");
 const LEAD = {
   name: "Priya Raman",
   email: "priya@example.test",
+  lead_inbox: [],
   projects: {
     name: "Kadal Vista",
     slug: "kadal-vista",
@@ -54,11 +55,21 @@ describe("UT-lead-mail-finder: what the mail reads about a lead (ADR-188)", () =
     expect(reads).toEqual([
       {
         table: "project_leads",
-        columns: "name, email, projects(name, slug, builder_id, builders(email))",
+        columns: "name, email, lead_inbox(id), projects(name, slug, builder_id, builders(email))",
         column: "id",
         value: "lead-1",
       },
     ]);
+  });
+
+  it("mails only the builder for a lead the admin sent from the Lead inbox (ADR-229)", async () => {
+    answers.set("project_leads", {
+      data: { ...LEAD, lead_inbox: [{ id: "inbox-1" }] },
+      error: null,
+    });
+    const facts = await createLeadMailFinder("req-1")(EVENT);
+    expect(facts?.posterEmail).toBe("sales@builder.example.test");
+    expect(facts?.enquirerEmail).toBeNull();
   });
 
   it("never selects the phone, the message or the visit date of the lead", async () => {

@@ -1,10 +1,20 @@
 import { z } from "zod";
 import {
   CRM_STATUSES,
+  DISCARD_REASONS,
+  INBOX_KINDS,
+  INBOX_ORIGINS,
+  INBOX_SOURCES,
+  INBOX_STATES,
   LEAD_KINDS,
   LEAD_STATUSES,
   REFERRAL_KINDS,
   type CrmStatus,
+  type DiscardReason,
+  type InboxKind,
+  type InboxOrigin,
+  type InboxSource,
+  type InboxState,
   type LeadKind,
   type LeadStatus,
   type ReferralKind,
@@ -27,6 +37,13 @@ export interface LeadView {
   visitDate: string | null;
   status: LeadStatus;
   createdAt: string;
+  /**
+   * Where the lead came from, for the admin only (ADR-229): the inbox source of a lead the admin sent, "website" for
+   * any other. Left out of the builder's list, which never reads it.
+   */
+  source?: InboxSource | "website";
+  /** The campaign the admin typed for a sent inbox lead, for the admin only. */
+  campaign?: string | null;
 }
 
 export interface LeadsPage {
@@ -87,6 +104,8 @@ export interface SubmissionsPage {
 export interface LeadCounts {
   leads: number;
   submissions: number;
+  /** Inbox leads waiting for the admin (ADR-229). */
+  waiting: number;
 }
 
 /** The choices of the filters. */
@@ -109,6 +128,8 @@ export interface LeadDbRow {
   status: string;
   created_at: string;
   projects: { name: string } | null;
+  /** Read only by the admin's list: the inbox row the lead was sent from, if any (an embedded list of one or none). */
+  lead_inbox?: { source: string; campaign: string | null }[] | null;
 }
 
 const isOneOf = <T extends string>(list: readonly T[], value: string): value is T =>
@@ -143,6 +164,104 @@ export function toLeadViews(rows: LeadDbRow[]): { leads: LeadView[]; skipped: nu
       visitDate: row.visit_date,
       status: row.status,
       createdAt: row.created_at,
+      ...(row.lead_inbox === undefined ? {} : sourceOf(row.lead_inbox)),
+    });
+  }
+  return { leads, skipped };
+}
+
+/** The admin's source and campaign of a lead: from the inbox row it was sent from, or "website" when there is none. */
+function sourceOf(inbox: { source: string; campaign: string | null }[] | null): {
+  source: InboxSource | "website";
+  campaign: string | null;
+} {
+  const sent = inbox?.[0];
+  if (!sent || !isOneOf(INBOX_SOURCES, sent.source)) return { source: "website", campaign: null };
+  return { source: sent.source, campaign: sent.campaign };
+}
+
+/** One lead of the admin's Lead inbox (ADR-229). Dates are ISO text; the screen formats them. */
+export interface InboxLeadView {
+  id: string;
+  origin: InboxOrigin;
+  source: InboxSource;
+  campaign: string | null;
+  projectId: string | null;
+  projectName: string | null;
+  kind: InboxKind;
+  visitDate: string | null;
+  name: string | null;
+  /** Digits only, as stored. */
+  phone: string | null;
+  email: string | null;
+  message: string | null;
+  state: InboxState;
+  discardReason: DiscardReason | null;
+  createdAt: string;
+  sentAt: string | null;
+}
+
+export interface InboxPage {
+  leads: InboxLeadView[];
+  /** The number of inbox leads in this state in all. */
+  total: number;
+  nextCursor: string | null;
+}
+
+export interface InboxDbRow {
+  id: string;
+  origin: string;
+  source: string;
+  campaign: string | null;
+  project_id: string | null;
+  kind: string;
+  visit_date: string | null;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  message: string | null;
+  state: string;
+  discard_reason: string | null;
+  created_at: string;
+  sent_at: string | null;
+  projects: { name: string } | null;
+}
+
+/** Pure: the inbox rows as views. A row with a value this page does not know is left out and counted. */
+export function toInboxViews(rows: InboxDbRow[]): { leads: InboxLeadView[]; skipped: number } {
+  const leads: InboxLeadView[] = [];
+  let skipped = 0;
+  for (const row of rows) {
+    if (
+      !isOneOf(INBOX_ORIGINS, row.origin) ||
+      !isOneOf(INBOX_SOURCES, row.source) ||
+      !isOneOf(INBOX_KINDS, row.kind) ||
+      !isOneOf(INBOX_STATES, row.state)
+    ) {
+      skipped += 1;
+      continue;
+    }
+    const reason =
+      row.discard_reason !== null && isOneOf(DISCARD_REASONS, row.discard_reason)
+        ? row.discard_reason
+        : null;
+    leads.push({
+      id: row.id,
+      origin: row.origin,
+      source: row.source,
+      campaign: row.campaign,
+      projectId: row.project_id,
+      projectName: row.projects?.name ?? null,
+      kind: row.kind,
+      visitDate: row.visit_date,
+      name: row.name,
+      phone: row.phone,
+      email: row.email,
+      message: row.message,
+      state: row.state,
+      discardReason: reason,
+      createdAt: row.created_at,
+      sentAt: row.sent_at,
     });
   }
   return { leads, skipped };
