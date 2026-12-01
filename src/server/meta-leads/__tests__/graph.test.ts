@@ -77,6 +77,8 @@ describe("UT-meta-graph-reader: reading one lead from the Graph API (ADR-229)", 
     [401, '{"error":{"code":190}}', "auth"],
     [403, '{"error":{"code":200}}', "auth"],
     [404, "{}", "not_found"],
+    // Meta gives code 100 for a missing permission too: tried again later, never skipped.
+    [400, '{"error":{"code":100}}', "failed"],
     [500, "oops", "failed"],
   ])("reads a %s answer as %s", async (status, body, failure) => {
     const { fetcher } = fakeFetch([{ status, body }]);

@@ -74,7 +74,7 @@ export function signatureMatches(
 /**
  * `POST /api/webhooks/meta-leads` (ADR-229 part B). Order: size, signature (`X-Hub-Signature-256`, app secret), parse,
  * then for each `leadgen` change read the lead from the Graph API (adapter with a timeout) and put it in the inbox.
- * Meta retries anything but a 200, so: a lead Meta does not know (the dashboard's sample) is skipped and logged; a
+ * Meta retries anything but a 200, so: a lead Meta plainly says it does not have (404, code 803) is skipped and logged; a
  * lead that could not be read or stored makes the answer 503, and Meta sends the batch again (a lead already stored
  * is stored once). Logs hold ids only.
  */
