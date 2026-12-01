@@ -213,6 +213,8 @@ insert into public.interest_shares (user_id, project_id, builder_id, referral_ki
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-b000-000000000001', 'interest');
 insert into public.lead_inbox (source, project_id, name, phone, campaign) values
   ('meta_ad', '00000000-0000-4000-c000-000000000001', 'Matrix Inbox', '919100000009', 'matrix_probe');
+insert into public.ad_lead_forms (platform, form_id, project_id, label) values
+  ('google', 'matrix_probe', '00000000-0000-4000-c000-000000000001', 'Matrix form link');
 insert into public.ai_web_answers (query_key, query, answer, expires_at) values ('matrix probe', 'matrix probe', 'Matrix answer', now() + interval '7 days');
 insert into public.places_usage_daily (day, api, caller, outcome, calls) values (current_date, 'matrix_probe', 'search_box', 'ok', 1);
 insert into public.sponsor_stats (day, slot, sponsor_key, views, clicks) values (current_date, 'hero', 'matrix_probe', 1, 0);
@@ -260,6 +262,7 @@ insert into exp_grants values
   ('interest_shares', '', '', 'S,I,U,D,T'),
   ('interest_states', '', '', 'S,I,U,D,T'),
   ('lead_inbox', '', 'S', 'S,I,U,D,T'),
+  ('ad_lead_forms', '', 'S,I,U,D', 'S,I,U,D,T'),
   ('internal_cron_tokens', '', '', 'S,I,U,D,T'),
   ('listing_media', '', 'S,U,D', 'S,I,U,D,T'),
   ('places_usage_daily', '', '', 'S,I,U,D,T'),
@@ -332,6 +335,7 @@ insert into probe values
   ('interest_states', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
   ('interest_shares', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
   ('lead_inbox', 'x1', 'campaign = ''matrix_probe'''),
+  ('ad_lead_forms', 'x1', 'form_id = ''matrix_probe'''),
   ('ai_assistant_settings', 'x1', 'id = 1'),
   ('ai_web_answers', 'x1', 'query_key = ''matrix probe'''),
   ('places_usage_daily', 'x1', 'api = ''matrix_probe'''),
@@ -409,6 +413,7 @@ from (values
   ('interest_states', array['', '', '', '', '', '', '']),
   ('interest_shares', array['', '', '', '', '', '', '']),
   ('lead_inbox', array['', '', '', '', '', '', 'x1']),
+  ('ad_lead_forms', array['', '', '', '', '', '', 'x1']),
   ('ai_assistant_settings', array['', '', '', '', '', '', 'x1']),
   ('ai_web_answers', array['', '', '', '', '', '', '']),
   ('places_usage_daily', array['', '', '', '', '', '', '']),
@@ -648,7 +653,15 @@ insert into exp_write (label, who, stmt, expected) values
   -- lead_inbox: only the admin's functions write it; the builder of the project can neither read nor change it
   ('lead_inbox: the admin cannot write an inbox lead directly', 'ad', $q$update public.lead_inbox set campaign = 'x' where campaign = 'matrix_probe'$q$, 'no'),
   ('lead_inbox: the project''s builder cannot change it', 'ba', $q$update public.lead_inbox set campaign = 'x' where campaign = 'matrix_probe'$q$, 'no'),
-  ('lead_inbox: a customer cannot add one', 'ca', $q$insert into public.lead_inbox (source, name, phone) values ('other', 'Matrix', '919100000001')$q$, 'no');
+  ('lead_inbox: a customer cannot add one', 'ca', $q$insert into public.lead_inbox (source, name, phone) values ('other', 'Matrix', '919100000001')$q$, 'no'),
+  -- ad_lead_forms: the admin alone links an ad form to a project
+  ('ad_lead_forms: the admin moves a link', 'ad', $q$update public.ad_lead_forms set project_id = '{pr3}' where form_id = 'matrix_probe'$q$, 'yes'),
+  ('ad_lead_forms: the project''s builder cannot', 'ba', $q$update public.ad_lead_forms set active = false where form_id = 'matrix_probe'$q$, 'no'),
+  ('ad_lead_forms: the admin adds a link', 'ad', $q$insert into public.ad_lead_forms (platform, form_id, project_id) values ('meta', 'matrix_new', '{pr1}')$q$, 'yes'),
+  ('ad_lead_forms: a builder cannot add one', 'ba', $q$insert into public.ad_lead_forms (platform, form_id, project_id) values ('meta', 'matrix_new', '{pr1}')$q$, 'no'),
+  ('ad_lead_forms: a customer cannot add one', 'ca', $q$insert into public.ad_lead_forms (platform, form_id, project_id) values ('meta', 'matrix_new', '{pr1}')$q$, 'no'),
+  ('ad_lead_forms: the admin removes a link', 'ad', $q$delete from public.ad_lead_forms where form_id = 'matrix_probe'$q$, 'yes'),
+  ('ad_lead_forms: a builder cannot remove one', 'ba', $q$delete from public.ad_lead_forms where form_id = 'matrix_probe'$q$, 'no');
 
 select plan((
   (select count(*) from exp_grants) * 3

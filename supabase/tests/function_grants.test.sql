@@ -72,7 +72,7 @@ select is(
        'claim_crm_deliveries', 'finalize_listing_media', 'orphan_listing_photos', 'arm_crm_retry',
        'disarm_crm_retry', 'arm_media_sweep', 'disarm_media_sweep', 'record_places_call', 'orphan_blog_files',
        'guest_search_properties', 'poster_mail_address', 'apply_featured_dates',
-       'record_builder_research_read', 'record_interest'
+       'record_builder_research_read', 'record_interest', 'record_ad_lead'
      )
      and not has_function_privilege('service_role', proc.oid, 'execute')),
   '',
@@ -90,7 +90,7 @@ select is(
        'claim_crm_deliveries', 'finalize_listing_media', 'orphan_listing_photos', 'arm_crm_retry',
        'disarm_crm_retry', 'arm_media_sweep', 'disarm_media_sweep', 'record_places_call', 'orphan_blog_files',
        'guest_search_properties', 'poster_mail_address', 'apply_featured_dates',
-       'record_builder_research_read', 'record_interest'
+       'record_builder_research_read', 'record_interest', 'record_ad_lead'
      )
      and (has_function_privilege('anon', proc.oid, 'execute')
           or has_function_privilege('authenticated', proc.oid, 'execute'))),

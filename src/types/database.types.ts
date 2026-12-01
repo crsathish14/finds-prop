@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "ai_assistant_settings": {
+            "ad_lead_forms": {
+                  Row: {
+                    "active": boolean,"created_at": string,"form_id": string,"id": string,"label": string | null,"platform": string,"project_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"form_id": string,"id"?: string,"label"?: string | null,"platform": string,"project_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"form_id"?: string,"id"?: string,"label"?: string | null,"platform"?: string,"project_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_lead_forms_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_assistant_settings": {
                   Row: {
                     "credit_bought_usd": number | null,"id": number,"updated_at": string,"updated_by": string | null
                   }
@@ -1476,6 +1496,9 @@ isOneToOne: false
 { Args: { "limit_scope": string,"limit_subject": string,"max_hits": number,"window_seconds": number }; Returns: {
               "allowed": boolean,"retry_after": number
             }[]
+                           },
+"record_ad_lead":
+{ Args: { "p_campaign"?: string,"p_email"?: string,"p_form_id"?: string,"p_is_test"?: boolean,"p_lead_id": string,"p_message"?: string,"p_name"?: string,"p_phone"?: string,"p_platform": string }; Returns: string
                            },
 "record_builder_research_read":
 { Args: { "p_builder": string,"p_kind": string,"p_ok": boolean,"p_problem"?: string,"p_url": string }; Returns: undefined
