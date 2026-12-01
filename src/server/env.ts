@@ -40,6 +40,12 @@ const serverEnvSchema = z.object({
   RATE_LIMIT_HMAC_SECRET: z.string().min(32).optional(),
   /** The key typed into each Google Ads lead form's webhook settings (ADR-229). Unset: the Google lead webhook answers 503. */
   GOOGLE_LEADS_WEBHOOK_KEY: z.string().min(16).optional(),
+  /** The Meta app's secret: checks each lead notice's signature and makes the Graph appsecret_proof (ADR-229). */
+  META_APP_SECRET: z.string().min(16).optional(),
+  /** The token typed into the Meta app's webhook settings, for Meta's one-time check (ADR-229). */
+  META_LEADS_VERIFY_TOKEN: z.string().min(16).optional(),
+  /** The Business Manager system user's token that reads leads from the Graph API (ADR-229). */
+  META_LEADS_ACCESS_TOKEN: z.string().min(20).optional(),
   SENTRY_DSN: z.url().optional(),
   SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
   VERCEL_GIT_COMMIT_SHA: z.string().min(1).optional(),

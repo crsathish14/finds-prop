@@ -93,6 +93,7 @@ export type {
 } from "./view";
 export { LEADS_PATH, leadsHref } from "./format";
 export { handleGoogleLeadWebhook } from "./google-webhook";
+export { handleMetaLeadVerify, handleMetaLeadWebhook } from "./meta-webhook";
 export { BuilderLeadsBoard } from "./builder-leads-board.client";
 export { LeadsBoard } from "./leads-board.client";
 export type { LeadsBoardActions } from "./leads-board.client";
