@@ -82,6 +82,8 @@ select is(
 -- The server records ad leads.
 create temp table saved (name text primary key, id uuid);
 grant all on saved to service_role, authenticated;
+-- The webhooks call with no signed-in person.
+select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 set local role service_role;
 insert into saved
 select 'linked', public.record_ad_lead(
