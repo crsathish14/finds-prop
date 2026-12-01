@@ -97,6 +97,19 @@ function actions(extra: Partial<LeadsBoardActions> = {}): LeadsBoardActions {
       ok: true as const,
       data: { submissionId: input.submissionId, ok: true, status: 200 },
     })),
+    inbox: {
+      save: vi.fn(async () => ({ ok: true as const, data: { inboxId: "i" } })),
+      send: vi.fn(async () => ({ ok: true as const, data: { inboxId: "i", leadId: "l" } })),
+      discard: vi.fn(async () => ({ ok: true as const, data: { inboxId: "i" } })),
+      duplicates: vi.fn(async () => ({
+        ok: true as const,
+        data: { lastLeadAt: null, waiting: 0 },
+      })),
+      loadMore: vi.fn(async () => ({
+        ok: true as const,
+        data: { leads: [], total: 0, nextCursor: null },
+      })),
+    },
     ...extra,
   };
 }

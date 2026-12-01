@@ -1,5 +1,6 @@
 import { ActionError } from "@/server/actions/normalise-error";
 import type { FieldError } from "@/types/action";
+import type { InboxDuplicates } from "./view";
 import type {
   DiscardInboxLeadInput,
   InboxDuplicatesInput,
@@ -143,11 +144,7 @@ export async function discardInboxLead(
   return { inboxId: input.id };
 }
 
-/** What the duplicate warning shows: the newest lead for the project and phone in 30 days, and the other waiting ones. */
-export interface InboxDuplicates {
-  lastLeadAt: string | null;
-  waiting: number;
-}
+export type { InboxDuplicates };
 
 export async function checkInboxDuplicates(
   store: InboxStore,

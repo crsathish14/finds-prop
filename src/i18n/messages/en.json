@@ -2176,7 +2176,123 @@
       "tabs": {
         "label": "Lead sources",
         "leads": "Project leads",
-        "submissions": "Form submissions"
+        "submissions": "Form submissions",
+        "inbox": "Lead inbox"
+      },
+      "sources": {
+        "website": "Website",
+        "metaAd": "Meta ad",
+        "googleAd": "Google ad",
+        "phoneCall": "Phone call",
+        "whatsapp": "WhatsApp",
+        "walkIn": "Walk-in",
+        "other": "Other"
+      },
+      "inbox": {
+        "intro": "Leads you add, and leads from ads, wait here. A builder sees a lead only after you send it.",
+        "add": "Add lead",
+        "show": "Show",
+        "states": {
+          "waiting": "Waiting",
+          "sent": "Sent",
+          "discarded": "Discarded",
+          "test": "Test"
+        },
+        "table": {
+          "caption": "Lead inbox",
+          "received": "Received",
+          "name": "Name",
+          "phone": "Phone",
+          "project": "Project",
+          "type": "Type",
+          "source": "Source",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "noProject": "No project yet",
+        "noName": "No name yet",
+        "sentOn": "Sent {date}",
+        "discardedFor": "Discarded: {reason}",
+        "edit": "Edit",
+        "send": "Send",
+        "discard": "Discard",
+        "count": "{shown} of {total, plural, one {# lead} other {# leads}}",
+        "note": "Only admins see the source and campaign.",
+        "showMore": "Show more leads",
+        "empty": {
+          "waiting": {
+            "title": "Nothing waiting",
+            "text": "Leads you add, and leads from ads, wait here until you send them."
+          },
+          "sent": {
+            "title": "Nothing sent yet",
+            "text": "Leads you send to builders are listed here."
+          },
+          "discarded": {
+            "title": "Nothing discarded",
+            "text": "Leads you discard are kept here for 90 days."
+          },
+          "test": {
+            "title": "No test leads",
+            "text": "Test leads from Meta and Google are kept here and are never sent."
+          }
+        },
+        "form": {
+          "addTitle": "Add lead",
+          "editTitle": "Edit lead",
+          "description": "The lead waits in the inbox until you send it to the builder.",
+          "project": "Project",
+          "chooseProject": "Choose a project",
+          "kind": "Type",
+          "visitDate": "Visit date",
+          "name": "Name",
+          "phone": "Phone",
+          "phoneHint": "A 10-digit mobile number.",
+          "email": "Email",
+          "message": "Message",
+          "messageHint": "The builder sees this message. Do not mention ads here.",
+          "source": "Source",
+          "campaign": "Campaign",
+          "campaignHint": "Only admins see the source and campaign.",
+          "optional": "(optional)",
+          "save": "Save to inbox",
+          "saveAnyway": "Save anyway",
+          "cancel": "Cancel"
+        },
+        "duplicate": {
+          "title": "This number may already be a lead",
+          "recent": "It has a lead for this project from {date}.",
+          "waiting": "{count, plural, one {# other lead for this number and project is} other {# other leads for this number and project are}} waiting here."
+        },
+        "sendDialog": {
+          "title": "Send this lead to {builder}?",
+          "titleNoBuilder": "Send this lead to the builder?",
+          "text": "The builder of {project} will see it in their leads and get an email. You cannot take it back.",
+          "confirm": "Send to builder",
+          "cancel": "Cancel"
+        },
+        "discardDialog": {
+          "title": "Discard this lead?",
+          "text": "It will not be sent. Discarded leads are deleted after 90 days.",
+          "reason": "Reason",
+          "confirm": "Discard",
+          "cancel": "Cancel"
+        },
+        "reasons": {
+          "spam": "Spam",
+          "wrongNumber": "Wrong or fake number",
+          "duplicate": "Duplicate",
+          "notInterested": "Not interested",
+          "other": "Other"
+        },
+        "toast": {
+          "saved": "Lead saved to the inbox",
+          "edited": "Lead updated",
+          "sent": "Lead sent to the builder",
+          "discarded": "Lead discarded",
+          "changed": "This lead has changed since the page was loaded. The page has been refreshed.",
+          "needsProject": "Choose a project before you send this lead."
+        }
       },
       "kinds": {
         "enquiry": "Enquiry",

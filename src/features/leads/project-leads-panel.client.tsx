@@ -12,7 +12,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import type { ActionResult } from "@/types/action";
 import { LEAD_STATUSES, type LeadStatus } from "./constants";
-import { KIND_KEYS, phoneParts, REFERRAL_KIND_KEYS } from "./format";
+import { KIND_KEYS, phoneParts, REFERRAL_KIND_KEYS, SOURCE_KEYS } from "./format";
 import type { LeadFilters } from "./schemas";
 import type { LeadView, LeadsPage } from "./view";
 
@@ -114,15 +114,24 @@ export function ProjectLeadsPanel({
     date: `${formatDate(locale, lead.createdAt, "medium")}, ${formatTime(locale, lead.createdAt)}`,
     project: lead.projectName,
     type: (
-      <Badge tone={KIND_TONES[lead.kind]}>
-        {lead.referralKind === null
-          ? everything(`admin.leads.kinds.${KIND_KEYS[lead.kind]}`)
-          : everything("admin.leads.kinds.referralWith", {
-              kind: everything(
-                `admin.leads.referralKinds.${REFERRAL_KIND_KEYS[lead.referralKind]}`,
-              ),
-            })}
-      </Badge>
+      <div className="flex flex-col items-start gap-1">
+        <Badge tone={KIND_TONES[lead.kind]}>
+          {lead.referralKind === null
+            ? everything(`admin.leads.kinds.${KIND_KEYS[lead.kind]}`)
+            : everything("admin.leads.kinds.referralWith", {
+                kind: everything(
+                  `admin.leads.referralKinds.${REFERRAL_KIND_KEYS[lead.referralKind]}`,
+                ),
+              })}
+        </Badge>
+        {/* Where it came from, for the admin only (ADR-229): the builder's list never carries a source. */}
+        {lead.source ? (
+          <small className="text-caption text-muted [overflow-wrap:anywhere]">
+            {everything(`admin.leads.sources.${SOURCE_KEYS[lead.source]}`)}
+            {lead.campaign ? ` · ${lead.campaign}` : ""}
+          </small>
+        ) : null}
+      </div>
     ),
     name: lead.name,
     phone: phoneParts(lead.phone),

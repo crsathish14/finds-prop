@@ -45,6 +45,8 @@ export function buildAdminNav(
   feedbackNotReviewed = 0,
   /** Buyer interest (ADR-226): the page is listed under Leads only while FLAG_BUYER_INTEREST is on. */
   buyerInterest = false,
+  /** Leads waiting in the Lead inbox for the admin to send (ADR-229), the number beside Leads. */
+  leadsWaiting = 0,
 ): AdminNavGroup[] {
   return [
     {
@@ -102,7 +104,13 @@ export function buildAdminNav(
     {
       label: translate("admin.nav.leadsAndCrm"),
       items: [
-        { key: "leads", href: "/admin/leads", label: translate("admin.nav.leads"), icon: "leads" },
+        {
+          key: "leads",
+          href: "/admin/leads",
+          label: translate("admin.nav.leads"),
+          icon: "leads",
+          ...(leadsWaiting > 0 ? { count: leadsWaiting } : {}),
+        },
         ...(buyerInterest
           ? [
               {

@@ -76,7 +76,8 @@ export type {
   SetLeadStatusInput,
   SubmissionFilters,
 } from "./schemas";
-export type { InboxDuplicates } from "./inbox-service";
+export type { InboxDuplicates } from "./view";
+export type { InboxActions, InboxSaveInput } from "./inbox-panel.client";
 export type {
   AnswerValue,
   FilterOptions,
