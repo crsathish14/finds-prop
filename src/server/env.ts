@@ -38,6 +38,8 @@ const serverEnvSchema = z.object({
   /** The manual kill switch for place search (ADR-131): 1 and every lookup says "off" without calling the provider. */
   PLACES_DISABLED: flag,
   RATE_LIMIT_HMAC_SECRET: z.string().min(32).optional(),
+  /** The key typed into each Google Ads lead form's webhook settings (ADR-229). Unset: the Google lead webhook answers 503. */
+  GOOGLE_LEADS_WEBHOOK_KEY: z.string().min(16).optional(),
   SENTRY_DSN: z.url().optional(),
   SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
   VERCEL_GIT_COMMIT_SHA: z.string().min(1).optional(),

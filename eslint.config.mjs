@@ -283,6 +283,7 @@ const eslintConfig = defineConfig([
       "src/features/projects/service.ts",
       "src/features/sponsored/service.ts",
       "src/features/enquiries/service.ts",
+      "src/features/leads/ad-lead-service.ts",
       "src/app/api/internal/**/route.ts",
     ],
     rules: { "no-restricted-imports": ["error", { patterns: [TANSTACK] }] },
