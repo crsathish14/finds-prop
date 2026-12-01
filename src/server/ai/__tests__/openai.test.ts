@@ -232,6 +232,19 @@ describe("UT-ai-openai: the request the adapter sends", () => {
     }
   });
 
+  it("lowers the reasoning level to low for a light call, never raises it, and sends none when none is set", () => {
+    const light = { ...call, reasoning: "light" as const };
+    const effortOf = (request: ReturnType<typeof buildOpenAiRequest>) => request.reasoning?.effort;
+    for (const configured of ["medium", "high", "xhigh", "max"] as const) {
+      expect(effortOf(buildOpenAiRequest(light, TEST_MODEL, configured))).toBe("low");
+      expect(effortOf(buildOpenAiRequest(call, TEST_MODEL, configured))).toBe(configured);
+    }
+    for (const configured of ["none", "minimal", "low"] as const) {
+      expect(effortOf(buildOpenAiRequest(light, TEST_MODEL, configured))).toBe(configured);
+    }
+    expect(buildOpenAiRequest(light, TEST_MODEL)).not.toHaveProperty("reasoning");
+  });
+
   it("never asks for more output tokens than the configured cap, nor fewer than the API allows", () => {
     expect(
       buildOpenAiRequest({ ...call, maxOutputTokens: 50_000 }, TEST_MODEL).max_output_tokens,

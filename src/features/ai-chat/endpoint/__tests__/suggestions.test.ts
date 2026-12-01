@@ -101,6 +101,8 @@ describe("UT-ai-suggested-replies: the extra call", () => {
     expect(result.usage).toMatchObject({ inputTokens: 300, outputTokens: 20 });
     const [call] = provider.calls;
     expect(call?.toolChoice).toBe("required");
+    // A light call: little reasoning, so it is quick and the output budget goes to the buttons.
+    expect(call?.reasoning).toBe("light");
     expect(call?.tools.map((tool) => tool.name)).toEqual(["suggest_replies"]);
     expect(call?.messages).toHaveLength(1);
   });
