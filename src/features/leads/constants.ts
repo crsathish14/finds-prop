@@ -70,6 +70,14 @@ export type DiscardReason = (typeof DISCARD_REASONS)[number];
 export const INBOX_ORIGINS = ["manual", "meta", "google"] as const;
 export type InboxOrigin = (typeof INBOX_ORIGINS)[number];
 
+/** The ad platforms whose lead forms the admin links to projects (ADR-229 part B), as `ad_lead_forms.platform` holds them. */
+export const AD_PLATFORMS = ["meta", "google"] as const;
+export type AdPlatform = (typeof AD_PLATFORMS)[number];
+/** A platform's form id: digits for both today; letters and simple marks are allowed, like the database check. */
+export const AD_FORM_ID_PATTERN = /^[A-Za-z0-9_.:-]{1,200}$/;
+/** The longest label the admin gives a link (`ad_lead_forms.label` holds 120). */
+export const AD_FORM_LABEL_MAX = 120;
+
 /** Inbox leads on one page. */
 export const INBOX_PAGE_SIZE = 25;
 /** The longest campaign name (`lead_inbox.campaign` holds 120) and message (1000). */

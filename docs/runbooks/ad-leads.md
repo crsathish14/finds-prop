@@ -12,7 +12,7 @@ The webhook is `POST /api/webhooks/google-leads`. It answers only to the form's 
    - Webhook URL: `https://findsprop.com/api/webhooks/google-leads` (production), or the dev URL with the bypass below.
    - Key: the same key as step 2.
 4. Press **Send test data**. A **Test** lead appears in the Lead inbox (Show: Test). It can never be sent.
-5. Link the form to its project on the Ad forms page (PR 7). Until then each lead arrives with no project and the admin picks one before sending.
+5. Link the form to its project: **Admin → Leads → Ad forms → Link a form** (platform Google, the form ID, the project). Until then each lead arrives with no project and the admin picks one before sending.
 
 Google sends `form_id` and `campaign_id` (numbers), not the campaign's name; the inbox shows the campaign id until the admin edits the campaign text.
 
@@ -36,9 +36,10 @@ Meta's side takes 1–4 weeks (business verification and App Review). In order:
 3. **Verify token:** make one like the Google key (step 1 above) and store it as `META_LEADS_VERIFY_TOKEN`.
 4. **System user** in Business Manager (Users → System users), give it the Page and the ad account, and generate a token with `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `pages_manage_ads`, `ads_management`. Store it as `META_LEADS_ACCESS_TOKEN`. Redeploy.
 5. **Webhooks** in the app dashboard → Page → subscribe to `leadgen`, callback URL `https://findsprop.com/api/webhooks/meta-leads` (or the dev URL with the bypass), verify token from step 3. Meta calls GET once; a 403 means the token differs.
-6. **Subscribe the Page** to the app (the Lead Ads use case does this, or `POST /{page-id}/subscribed_apps` with `subscribed_fields=leadgen`), and allow the app in the Page's **Leads Access Manager**.
-7. **Test** with Meta's Lead Ads Testing Tool. A test lead has no ad, so it arrives as **Test** and can never be sent. The dashboard's "Test" button sends a made-up lead id; it is logged as `graph has no such lead` and skipped.
-8. **App Review** for the permissions above: a screencast of a test lead going from the form into the Lead inbox, the privacy policy URL and a data-deletion URL. The app must be **Live** to read real leads.
+6. **Link each Meta lead form** on **Admin → Leads → Ad forms** (platform Meta, the form ID from Ads Manager, the project).
+7. **Subscribe the Page** to the app (the Lead Ads use case does this, or `POST /{page-id}/subscribed_apps` with `subscribed_fields=leadgen`), and allow the app in the Page's **Leads Access Manager**.
+8. **Test** with Meta's Lead Ads Testing Tool. A test lead has no ad, so it arrives as **Test** and can never be sent. The dashboard's "Test" button sends a made-up lead id; it is logged as `graph has no such lead` and skipped.
+9. **App Review** for the permissions above: a screencast of a test lead going from the form into the Lead inbox, the privacy policy URL and a data-deletion URL. The app must be **Live** to read real leads.
 
 Meta has no test flag on a lead: a lead with no ad that Meta does not call organic is stored as Test. The campaign name is stored when Meta gives it.
 

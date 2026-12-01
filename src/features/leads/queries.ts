@@ -13,11 +13,13 @@ import {
 import { decodeCursor, encodeCursor } from "./cursor";
 import type { InboxFilters, LeadFilters, SubmissionFilters } from "./schemas";
 import {
+  toAdFormViews,
   toFieldLabels,
   toInboxViews,
   toLeadViews,
   toSources,
   toSubmissionViews,
+  type AdFormView,
   type FilterOptions,
   type InboxPage,
   type LeadCounts,
@@ -109,11 +111,11 @@ async function readSentSources(
   supabase: Client,
   leadIds: string[],
 ): Promise<Map<string, { source: string; campaign: string | null }[]>> {
-  const found = new Map<string, { source: string; campaign: string | null }[]>();
+  const found = new Map<string, { source: string; campaign: string | null; origin: string }[]>();
   if (leadIds.length === 0) return found;
   const { data, error } = await supabase
     .from("lead_inbox")
-    .select("project_lead_id, source, campaign")
+    .select("project_lead_id, source, campaign, origin")
     .in("project_lead_id", leadIds);
   if (error) {
     logger.error("admin lead sources could not be read", { errorCode: error.code });
@@ -121,14 +123,16 @@ async function readSentSources(
   }
   for (const row of data) {
     if (row.project_lead_id) {
-      found.set(row.project_lead_id, [{ source: row.source, campaign: row.campaign }]);
+      found.set(row.project_lead_id, [
+        { source: row.source, campaign: row.campaign, origin: row.origin },
+      ]);
     }
   }
   return found;
 }
 
 const INBOX_COLUMNS =
-  "id, origin, source, campaign, project_id, kind, visit_date, name, phone, email, message, state, discard_reason, created_at, sent_at, projects(name, builders(name))";
+  "id, origin, source, campaign, platform_form_id, project_id, kind, visit_date, name, phone, email, message, state, discard_reason, created_at, sent_at, projects(name, builders(name))";
 
 /** One page of the Lead inbox in one state, newest first, with the number of inbox leads in that state (ADR-229). */
 export async function readInboxPage(supabase: Client, filters: InboxFilters): Promise<InboxPage> {
@@ -333,4 +337,28 @@ export async function getLeadCounts(): Promise<LeadCounts> {
 /** The filter choices for the signed-in admin. */
 export async function getFilterOptions(): Promise<FilterOptions> {
   return readFilterOptions(await createServerSupabase());
+}
+
+/**
+ * Every link from a Meta or Google lead form to a project (ADR-229 part B), newest first, for the Ad forms tab. Only
+ * the super admin can read them (the table's policy); there are a handful per project at most, so there is no paging.
+ */
+export async function readAdForms(supabase: Client): Promise<AdFormView[]> {
+  const { data, error } = await supabase
+    .from("ad_lead_forms")
+    .select("id, platform, form_id, project_id, label, active, created_at, projects(name)")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+  if (error) {
+    logger.error("ad forms could not be read", { errorCode: error.code });
+    throw error;
+  }
+  const { forms, skipped } = toAdFormViews(data);
+  if (skipped > 0) logger.warn("ad form rows could not be read", { skipped });
+  return forms;
+}
+
+/** The ad form links for the signed-in admin. */
+export async function getAdForms(): Promise<AdFormView[]> {
+  return readAdForms(await createServerSupabase());
 }

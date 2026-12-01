@@ -34,6 +34,16 @@ export const SOURCE_KEYS = {
   other: "other",
 } as const satisfies Record<InboxSource | "website", string>;
 
+/**
+ * The words key of a lead's source for the admin: a lead Meta or Google sent by itself reads "Meta ad (auto)" or
+ * "Google ad (auto)" (ADR-229 part B); a lead typed in reads its source.
+ */
+export function sourceKey(source: InboxSource | "website", automatic: boolean): string {
+  if (automatic && source === "meta_ad") return "metaAdAuto";
+  if (automatic && source === "google_ad") return "googleAdAuto";
+  return SOURCE_KEYS[source];
+}
+
 /** The name of each discard reason among the words (ADR-229). */
 export const REASON_KEYS = {
   spam: "spam",
@@ -98,7 +108,7 @@ export const LEADS_PATH = "/admin/leads";
  * address (R-FE-11), and the page cursor is never in it: "Show more" adds rows to the page in place.
  */
 export function leadsHref(choice: {
-  tab: "leads" | "submissions" | "inbox";
+  tab: "leads" | "submissions" | "inbox" | "forms";
   range?: SubmissionRange | undefined;
   form?: string | undefined;
   project?: string | undefined;
@@ -108,6 +118,7 @@ export function leadsHref(choice: {
   state?: InboxState | undefined;
 }): string {
   if (choice.tab === "leads") return LEADS_PATH;
+  if (choice.tab === "forms") return `${LEADS_PATH}?tab=forms`;
   if (choice.tab === "inbox") {
     const inbox = new URLSearchParams({ tab: "inbox" });
     if (choice.state && choice.state !== "waiting") inbox.set("state", choice.state);

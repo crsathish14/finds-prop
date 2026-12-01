@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { Database } from "@/types/database.types";
 import { LEAD_STATUSES, type LeadStatus } from "./constants";
+import type { AdFormStore } from "./ad-form-service";
 import type { InboxStore } from "./inbox-service";
 import { mapLeadError, type LeadStore } from "./lead-service";
 
@@ -81,6 +82,53 @@ export function leadStore(supabase: SupabaseClient<Database>): LeadStore {
       if (!data) return null;
       if (!isStatus(data.status)) throw mapLeadError({});
       return { leadId: data.id, projectId: data.project_id, status: data.status };
+    },
+  };
+}
+
+/**
+ * The ad form links (ADR-229 part B), written as the signed-in admin through their cookies: the table's policies let
+ * only the super admin change them, and a trigger audits each change. The service role is not used.
+ */
+export async function createAdFormStore(): Promise<AdFormStore> {
+  return adFormStore(await createServerSupabase());
+}
+
+/** The same store for any client that acts as the user. */
+export function adFormStore(supabase: SupabaseClient<Database>): AdFormStore {
+  const columns = (input: Parameters<AdFormStore["insert"]>[0]) => ({
+    platform: input.platform,
+    form_id: input.formId,
+    project_id: input.projectId,
+    label: input.label ?? null,
+    active: input.active,
+  });
+  return {
+    async insert(input) {
+      const { data, error } = await supabase
+        .from("ad_lead_forms")
+        .insert(columns(input))
+        .select("id")
+        .maybeSingle();
+      return { id: data?.id ?? null, error };
+    },
+    async update(id, input) {
+      const { data, error } = await supabase
+        .from("ad_lead_forms")
+        .update(columns(input))
+        .eq("id", id)
+        .select("id")
+        .maybeSingle();
+      return { id: data?.id ?? null, error };
+    },
+    async remove(id) {
+      const { data, error } = await supabase
+        .from("ad_lead_forms")
+        .delete()
+        .eq("id", id)
+        .select("id")
+        .maybeSingle();
+      return { id: data?.id ?? null, error };
     },
   };
 }

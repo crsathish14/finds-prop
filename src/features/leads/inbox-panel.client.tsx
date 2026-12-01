@@ -31,7 +31,7 @@ import {
   type DiscardReason,
   type InboxState,
 } from "./constants";
-import { KIND_KEYS, leadsHref, phoneParts, REASON_KEYS, SOURCE_KEYS } from "./format";
+import { KIND_KEYS, leadsHref, phoneParts, REASON_KEYS, SOURCE_KEYS, sourceKey } from "./format";
 import type {
   DiscardInboxLeadInput,
   InboxDuplicatesInput,
@@ -328,7 +328,16 @@ export function InboxPanel({
     ),
     source: (
       <>
-        <span>{sourceWord(lead.source)}</span>
+        <span>
+          {lead.origin === "manual"
+            ? sourceWord(lead.source)
+            : everything(`admin.leads.sources.${sourceKey(lead.source, true)}`)}
+        </span>
+        {lead.formId ? (
+          <small className="text-caption text-muted">
+            {translate("formLabel", { form: lead.formId })}
+          </small>
+        ) : null}
         {lead.campaign ? <small className="text-caption text-muted">{lead.campaign}</small> : null}
       </>
     ),
