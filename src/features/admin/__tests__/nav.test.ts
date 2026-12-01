@@ -86,6 +86,13 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
     expect(keys.indexOf("buyerInterest")).toBe(keys.indexOf("leads") + 1);
   });
 
+  it("shows the number of leads waiting in the Lead inbox beside Leads (ADR-229)", () => {
+    const items = buildAdminNav(translate, 0, 0, false, 5).flatMap((group) => group.items);
+    expect(
+      items.filter((item) => item.count !== undefined).map((item) => [item.key, item.count]),
+    ).toEqual([["leads", 5]]);
+  });
+
   it("shows no number when nothing is pending", () => {
     const items = buildAdminNav(translate, 0).flatMap((group) => group.items);
     expect(items.some((item) => "count" in item)).toBe(false);

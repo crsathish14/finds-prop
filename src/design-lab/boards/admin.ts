@@ -22,6 +22,7 @@ import {
   ProjectMediaDemo,
 } from "./admin-project-media-demos";
 import { LeadsTableDemo, UnitFormDemo, UnitsManagerDemo } from "./admin-units-leads-demos";
+import { LeadInboxFormDemo, LeadInboxTableDemo } from "./admin-lead-inbox-demos";
 import { BuyerInterestListDemo } from "./admin-buyer-interest-demos";
 import {
   ManagerDrawerDemo,
@@ -147,6 +148,22 @@ export const ADMIN: LabEntry[] = [
       "The people who enquired about projects, for the admin and for a builder: when, which project, what they asked for, name, phone (a call link), email, message and a box to change the lead's state, which is the only thing that can be changed. A table from 1024 px of room and cards below that. Shown with four leads (one saving, some with no email or message), the builder's line under the table, and a very long name, email and message.",
     sources: ["domain/leads-table.tsx"],
     Demo: LeadsTableDemo,
+  },
+  {
+    id: "lead-inbox-table",
+    name: "Lead inbox table",
+    description:
+      "The admin's Lead inbox (ADR-229): leads typed in, and later leads from Meta and Google ads, wait here until the admin sends them to the project's builder. When the lead came in, name, phone (a call link), project, type, source with the campaign (only admins see them), where it stands, and for a waiting lead Edit, Discard and Send. A table from 1024 px of room and cards below that. Shown waiting (one sending, one with no project yet), sent and discarded.",
+    sources: ["domain/lead-inbox-table.tsx"],
+    Demo: LeadInboxTableDemo,
+  },
+  {
+    id: "lead-inbox-form",
+    name: "Lead inbox form",
+    description:
+      "The fields of the Add lead and Edit lead drawer (ADR-229): project, type (with the visit date for a site visit), name, phone, email, message (the builder sees it), source and campaign (only admins see them). Empty, a filled site visit with the duplicate warning above it, with errors, and a lead Google sent (its source cannot be changed) while saving.",
+    sources: ["domain/lead-inbox-form.tsx"],
+    Demo: LeadInboxFormDemo,
   },
   {
     id: "buyer-interest-list",

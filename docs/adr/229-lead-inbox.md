@@ -34,6 +34,15 @@ A builder reads every `project_leads` row of their projects (the policy and the 
 - **The builder's mail.** After a send, `sendInboxLead` hands `project_lead.received` to the enquiry mail in `after()`, exactly as a website lead does (ADR-188), so the builder gets the same mail and the same daily cap counts. The projects feature's mail finder (now exported) reads whether the lead came from the inbox and, if so, leaves out the confirmation to the person: they never wrote to findsprop.
 - **The admin's source.** The admin's Leads list and its "Show more" read each lead's inbox row (source and campaign; "website" when there is none). The builder's list does not ask, so a builder's page never reads or receives it. The tab counts gain the number of waiting inbox leads.
 
+## The screens (PR 3)
+
+- **Admin → Leads gains a third tab, "Lead inbox"**, with the number of leads waiting; the sidebar's Leads item shows the same number (none when zero). The state (Waiting, Sent, Discarded, Test) is a "Show" box, in the address (`?tab=inbox&state=sent`; Waiting is the default and is left out).
+- **Add lead** opens the side drawer (`LeadInboxForm` in `ManagerDrawer`): project (may stay empty), type and, for a site visit, the visit date (today to a year ahead), name, phone, email, message ("The builder sees this message. Do not mention ads here."), source and campaign ("Only admins see the source and campaign."). An ad lead keeps its platform's source (the box is off).
+- **Duplicate warning**: before a save, when a project and phone are given, the drawer asks `checkInboxDuplicates`; if the number already has a lead for the project in 30 days, or other waiting leads, it shows a warning above the fields and the button becomes "Save anyway". It never blocks; a failed check does not stop the save.
+- **Each waiting row** has Edit, Discard and Send (`LeadInboxTable`). Send asks "Send this lead to {builder}?" (the project's builder); a lead with no project opens the drawer instead. Discard asks for one of the five reasons. After each change the page is read again.
+- **Project leads tab**: under each lead's type, the admin sees where it came from ("Website", "Meta ad · campaign", …). The builder's Leads page is unchanged.
+- **Words** are under `admin.leads.inbox` and `admin.leads.sources` in en.json; the owner approves them with this change. No screen was drawn for this in the UX files: the parts follow the admin-units drawer and the admin-leads list.
+
 ## Consequences
 
 - Production gets the two migrations (`20261201100000_lead_inbox.sql`, `20261201100100_lead_inbox_retention.sql`) when the release reaches `main` (the release workflow applies them).

@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import { retryCrmDelivery } from "@/features/crm";
 import {
+  checkInboxDuplicates,
+  discardInboxLead,
   getFilterOptions,
+  getInboxPage,
   getLeadCounts,
   getLeadsPage,
   getSubmissionsPage,
+  inboxFilterSchema,
   LeadsBoard,
   leadFilterSchema,
+  loadMoreInbox,
   loadMoreLeads,
   loadMoreSubmissions,
+  saveInboxLead,
+  sendInboxLead,
   setLeadStatus,
   submissionFilterSchema,
 } from "@/features/leads";
+import { visitDateWindow } from "@/features/projects";
 import { getTranslate } from "@/features/site";
 
 type PageProps = {
@@ -40,7 +48,35 @@ export default async function LeadsPage({ searchParams }: PageProps) {
     loadMore: loadMoreLeads,
     loadMoreSubmissions,
     retryDelivery: retryCrmDelivery,
+    inbox: {
+      save: saveInboxLead,
+      send: sendInboxLead,
+      discard: discardInboxLead,
+      duplicates: checkInboxDuplicates,
+      loadMore: loadMoreInbox,
+    },
   };
+
+  // The Lead inbox (ADR-229): the state is in the address (`?tab=inbox&state=sent`); Waiting by default.
+  if (first(params.tab) === "inbox") {
+    const filters = inboxFilterSchema.parse(params);
+    const [counts, inbox, options] = await Promise.all([
+      getLeadCounts(),
+      getInboxPage(filters),
+      getFilterOptions(),
+    ]);
+    return (
+      <LeadsBoard
+        tab="inbox"
+        counts={counts}
+        actions={actions}
+        inbox={inbox}
+        state={filters.state}
+        projects={options.projects}
+        visitDateRange={visitDateWindow(new Date())}
+      />
+    );
+  }
 
   if (first(params.tab) === "submissions") {
     const filters = submissionFilterSchema.parse(params);

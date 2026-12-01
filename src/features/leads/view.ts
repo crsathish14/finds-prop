@@ -203,6 +203,12 @@ export interface InboxLeadView {
   sentAt: string | null;
 }
 
+/** What the duplicate warning shows: the newest lead for the project and phone in 30 days, and the other waiting ones. */
+export interface InboxDuplicates {
+  lastLeadAt: string | null;
+  waiting: number;
+}
+
 export interface InboxPage {
   leads: InboxLeadView[];
   /** The number of inbox leads in this state in all. */

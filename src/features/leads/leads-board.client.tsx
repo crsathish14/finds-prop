@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/patterns/tabs";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
-import type { CrmFilter, SubmissionRange } from "./constants";
+import type { CrmFilter, InboxState, SubmissionRange } from "./constants";
 import { leadsHref } from "./format";
+import { InboxPanel, type InboxActions } from "./inbox-panel.client";
 import { ProjectLeadsPanel, type ProjectLeadsActions } from "./project-leads-panel.client";
 import { SubmissionsPanel, type SubmissionsActions } from "./submissions-panel.client";
-import type { FilterOptions, LeadCounts, LeadsPage, SubmissionsPage } from "./view";
+import type { FilterOptions, InboxPage, LeadCounts, LeadsPage, SubmissionsPage } from "./view";
 
 export type LeadsBoardActions = ProjectLeadsActions & {
   loadMoreSubmissions: SubmissionsActions["loadMore"];
   retryDelivery: SubmissionsActions["retry"];
+  inbox: InboxActions;
 };
 
 type LeadsBoardProps = {
@@ -33,12 +35,23 @@ type LeadsBoardProps = {
       };
       options: FilterOptions;
     }
+  | {
+      tab: "inbox";
+      inbox: InboxPage;
+      state: InboxState;
+      projects: { id: string; name: string }[];
+      visitDateRange: { min: string; max: string };
+    }
 );
 
+const TABS = ["leads", "submissions", "inbox"] as const;
+const isTab = (value: string): value is (typeof TABS)[number] =>
+  (TABS as readonly string[]).includes(value);
+
 /**
- * The admin's Leads page (S7-T07, FR-ADM-06): the heading and two tabs, "Project leads" and "Form submissions",
- * each with its number. The tab and, on the submissions tab, its filters are in the address, so the page is read
- * again for them; only the open tab's list is on the page.
+ * The admin's Leads page (S7-T07, FR-ADM-06): the heading and three tabs, "Project leads", "Form submissions" and
+ * "Lead inbox" (ADR-229, with the number of leads waiting), each with its number. The tab and its filters are in the
+ * address, so the page is read again for them; only the open tab's list is on the page.
  */
 export function LeadsBoard(props: LeadsBoardProps) {
   const translate = useTranslations("admin.leads");
@@ -57,9 +70,7 @@ export function LeadsBoard(props: LeadsBoardProps) {
       </div>
       <Tabs
         value={tab}
-        onValueChange={(value) =>
-          router.push(leadsHref({ tab: value === "submissions" ? "submissions" : "leads" }))
-        }
+        onValueChange={(value) => router.push(leadsHref({ tab: isTab(value) ? value : "leads" }))}
       >
         <TabsList aria-label={translate("tabs.label")}>
           <TabsTrigger value="leads" count={number.format(counts.leads)}>
@@ -68,6 +79,9 @@ export function LeadsBoard(props: LeadsBoardProps) {
           <TabsTrigger value="submissions" count={number.format(counts.submissions)}>
             {translate("tabs.submissions")}
           </TabsTrigger>
+          <TabsTrigger value="inbox" count={number.format(counts.waiting)}>
+            {translate("tabs.inbox")}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value={tab} className="flex flex-col gap-4 pt-4">
           {props.tab === "leads" ? (
@@ -75,13 +89,24 @@ export function LeadsBoard(props: LeadsBoardProps) {
               page={props.leads}
               actions={{ setStatus: actions.setStatus, loadMore: actions.loadMore }}
             />
-          ) : (
+          ) : props.tab === "submissions" ? (
             <SubmissionsPanel
               page={props.submissions}
               filters={props.filters}
               options={props.options}
               actions={{ loadMore: actions.loadMoreSubmissions, retry: actions.retryDelivery }}
             />
+          ) : (
+            <>
+              <Text tone="muted">{translate("inbox.intro")}</Text>
+              <InboxPanel
+                page={props.inbox}
+                state={props.state}
+                projects={props.projects}
+                visitDateRange={props.visitDateRange}
+                actions={actions.inbox}
+              />
+            </>
           )}
         </TabsContent>
       </Tabs>

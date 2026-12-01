@@ -22,7 +22,7 @@ export { submitProjectLead } from "./actions";
 export { createLeadMailFinder } from "./service";
 export { RENT_PROJECTS_MAX } from "./rent-projects";
 export { getRentProjects } from "./rent-projects.server";
-export { indiaToday, visitDateProblem } from "./lead-view";
+export { indiaToday, visitDateProblem, visitDateWindow } from "./lead-view";
 export { OFFER_TYPES, PRICE_TYPES, PROJECT_STATUSES } from "./schemas";
 export type {
   OfferType,
