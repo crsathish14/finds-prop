@@ -68,6 +68,8 @@ export type FooterModel = {
   contacts: FooterContactModel[];
   legalLinks: { label: string; href: string }[];
   copyright: string;
+  /** The business's GST number line, shown beside the legal links. */
+  gstin: string;
 };
 
 export type BottomBarKey = "home" | "search" | "ai" | "post" | "saved" | "me";
@@ -214,6 +216,9 @@ export function buildFooterContacts(
   return contacts;
 }
 
+/** The business's GST number, fixed in code at the owner's request (1 Dec 2026, WEB-BL-015). */
+export const GSTIN = "33EWFPP3165J1ZA";
+
 export function buildFooter(
   settings: Pick<SiteSettings, "header" | "footer">,
   flags: FeatureFlags,
@@ -254,7 +259,8 @@ export function buildFooter(
       { label: translate("site.footer.privacy"), href: "/privacy" },
       { label: translate("site.footer.terms"), href: "/terms" },
     ],
-    copyright: footer.copyright ?? translate("site.footer.copyright", { year, brandName }),
+    copyright: footer.copyright ?? translate("site.footer.copyright", { year }),
+    gstin: translate("site.footer.gstin", { gstin: GSTIN }),
   };
 }
 

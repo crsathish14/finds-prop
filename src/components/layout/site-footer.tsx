@@ -5,7 +5,7 @@
  * Props: logo (a Link around Logo with tone "on-dark"), about (the short description), columns
  *   ({ heading, links: { label, href, external? }[] }), contacts ({ icon, text, href? }[], the
  *   address, phone and email lines), contactHeading (a small heading over the contact lines, phones only), disclaimer (plain text the super admin writes, shown above the legal line; none
- *   when empty), legal ({ copyright, links }), navLabel (required, already-
+ *   when empty), legal ({ copyright, note, links }; note is a short line such as the GST number, shown before the links), navLabel (required, already-
  *   translated, names the link columns), className.
  * Link columns: each group's links are spread over up to 3 columns of at most 6 links (src/lib/spread-links.ts); links past
  *   the 18th are not shown.
@@ -35,7 +35,7 @@ type SiteFooterProps = {
   contacts?: FooterContact[];
   contactHeading?: string;
   disclaimer?: string;
-  legal: { copyright: string; links?: FooterLink[] };
+  legal: { copyright: string; note?: string; links?: FooterLink[] };
   className?: string;
 };
 
@@ -159,19 +159,24 @@ function SiteFooter({
           )}
         >
           <p>{legal.copyright}</p>
-          {legal.links && legal.links.length > 0 ? (
-            <ul className="flex flex-wrap gap-x-6 gap-y-1">
-              {legal.links.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="py-2 text-small font-normal text-on-dark-muted no-underline hover:text-on-dark hover:underline"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {legal.note || (legal.links && legal.links.length > 0) ? (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              {legal.note ? <p data-slot="site-footer-note">{legal.note}</p> : null}
+              {legal.links && legal.links.length > 0 ? (
+                <ul className="flex flex-wrap gap-x-6 gap-y-1">
+                  {legal.links.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="py-2 text-small font-normal text-on-dark-muted no-underline hover:text-on-dark hover:underline"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </Container>
