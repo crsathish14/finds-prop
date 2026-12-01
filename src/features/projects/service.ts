@@ -31,6 +31,7 @@ export function createProjectWriteStore(requestId: string): ProjectWriteStore {
         ...(row.email === null ? {} : { p_email: row.email }),
         ...(row.message === null ? {} : { p_message: row.message }),
         ...(row.visitDate === null ? {} : { p_visit_date: row.visitDate }),
+        ...(row.userId === undefined ? {} : { p_user_id: row.userId }),
       });
       if (error || typeof data !== "string") {
         throw mapProjectWriteError({ code: error?.code, message: error?.message });
@@ -69,6 +70,7 @@ export { verifiedPhoneDigits } from "@/server/auth/verified-phone";
 const leadMailRowSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
+  lead_inbox: z.array(z.object({ id: z.string() })).nullable(),
   projects: z
     .object({
       name: z.string(),
@@ -85,7 +87,9 @@ const leadMailRowSchema = z.object({
  * above, and the only caller is the lead action's `after()`. The event holds the lead's id; the name, the optional
  * email, the project and the builder's email are read here. The phone, the message and the visit date are not
  * selected at all. Answers null for an event of another kind and for a lead or project that is gone; throws when
- * the database cannot be read (the notifier logs the code and goes on).
+ * the database cannot be read (the notifier logs the code and goes on). A lead the admin sent from the Lead inbox
+ * (ADR-229) mails the builder only: the person never wrote to findsprop, so they get no confirmation, whatever email
+ * was typed. It is also the admin's "Send to builder" that calls this, from the leads feature.
  */
 export function createLeadMailFinder(requestId: string): EnquiryMailFinder {
   const client = createAdminSupabase(requestId);
@@ -93,7 +97,7 @@ export function createLeadMailFinder(requestId: string): EnquiryMailFinder {
     if (event.kind !== "project_lead.received") return null;
     const { data, error } = await client
       .from("project_leads")
-      .select("name, email, projects(name, slug, builder_id, builders(email))")
+      .select("name, email, lead_inbox(id), projects(name, slug, builder_id, builders(email))")
       .eq("id", event.leadId)
       .maybeSingle();
     if (error) throw new ActionError("INTERNAL", "The lead could not be read for its mail");
@@ -104,7 +108,7 @@ export function createLeadMailFinder(requestId: string): EnquiryMailFinder {
       posterId: project.builder_id,
       posterEmail: project.builders?.email ?? null,
       enquirerName: row.data.name,
-      enquirerEmail: row.data.email,
+      enquirerEmail: (row.data.lead_inbox ?? []).length > 0 ? null : row.data.email,
       title: project.name,
       pagePath: `/projects/${project.slug}`,
       dashboardPath: "/builder/leads",

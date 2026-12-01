@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_TOOL_RESULT_ITEMS } from "@/config/ai";
+import { AI_SEARCH_PAGE_SIZE } from "@/config/ai";
 import { AS_OF_TEXT, injected, projectListItem, READ_AT, TOOL_CONTEXT } from "./fixtures";
 
 // UT-ai-tool-projects-search (ADR-128 section 5.1): `search_projects` over the projects page's own cached
@@ -7,6 +7,32 @@ import { AS_OF_TEXT, injected, projectListItem, READ_AT, TOOL_CONTEXT } from "./
 
 const getProjects = vi.fn();
 const error = vi.fn();
+const getPromotionLists = vi.fn();
+const getProjectExtras = vi.fn();
+const getPrimeRules = vi.fn();
+
+// The ranking's own reads (ADR-205): the admin's promotion lists and the projects' amenities, stood in for here.
+vi.mock("../../ranking/reads.server", () => ({
+  getPromotionLists,
+  getProjectExtras,
+  getPrimeRules,
+  getHomeExtras: vi.fn(),
+}));
+
+/** The admin's Prime amounts in these tests (ADR-208): a total of ₹70 L or more, a rate of ₹2,000 per sq ft or more. */
+const PRIME_RULES = {
+  ratePerSqft: 2_000,
+  totalPrice: 7_000_000,
+  rentPerMonth: null,
+  rentPerSqftMonth: null,
+};
+
+const NO_PROMOTIONS = {
+  sponsoredBuilders: new Set<string>(),
+  sponsoredProjects: new Set<string>(),
+  spotlightBuilders: new Set<string>(),
+  topBuilders: new Set<string>(),
+};
 
 vi.mock("@/server/logger", () => ({ logger: { error, warn: vi.fn() } }));
 // The projects feature is stood in for by its read (a stand-in) and its real page rules.
@@ -27,10 +53,21 @@ vi.mock("@/features/projects", async () => {
 
 const { toPortableJsonSchema } = await import("@/server/ai");
 const { runTool } = await import("../run");
+const { createTurnMemory } = await import("../../state/memory");
 const { searchProjectsInputSchema, searchProjectsOutputSchema, searchProjectsTool } =
   await import("../search-projects");
 
-const NO_FILTERS = { locality: null, status: null, bhk: null, maxPrice: null, limit: null };
+const NO_FILTERS = {
+  city: null,
+  locality: null,
+  status: null,
+  bhk: null,
+  maxPrice: null,
+  prime: null,
+  preferLocalities: null,
+  preferAmenities: null,
+  page: null,
+};
 const search = (filters: Record<string, unknown> = {}) =>
   runTool(
     [searchProjectsTool],
@@ -85,10 +122,13 @@ const PROJECTS = [
 beforeEach(() => {
   vi.clearAllMocks();
   getProjects.mockResolvedValue({ status: "ok", projects: PROJECTS, readAt: READ_AT });
+  getPromotionLists.mockResolvedValue(NO_PROMOTIONS);
+  getProjectExtras.mockResolvedValue(new Map());
+  getPrimeRules.mockResolvedValue(PRIME_RULES);
 });
 
 describe("UT-ai-tool-projects-search: the input", () => {
-  it("is called search_projects, is a read tool, and takes the five filters, each required", () => {
+  it("is called search_projects, is a read tool, and takes the seven filters and two preferences, each required", () => {
     expect(searchProjectsTool.name).toBe("search_projects");
     expect(searchProjectsTool.kind).toBe("read");
     const schema = toPortableJsonSchema(searchProjectsInputSchema) as {
@@ -96,7 +136,17 @@ describe("UT-ai-tool-projects-search: the input", () => {
       required: string[];
     };
     expect(Object.keys(schema.properties).sort()).toEqual(
-      ["bhk", "limit", "locality", "maxPrice", "status"].sort(),
+      [
+        "bhk",
+        "city",
+        "locality",
+        "maxPrice",
+        "page",
+        "preferAmenities",
+        "prime",
+        "preferLocalities",
+        "status",
+      ].sort(),
     );
     expect([...schema.required].sort()).toEqual(Object.keys(schema.properties).sort());
   });
@@ -111,10 +161,11 @@ describe("UT-ai-tool-projects-search: the input", () => {
     ["half a bedroom", { bhk: 2.5 }],
     ["a negative price", { maxPrice: -1 }],
     ["a price above twelve digits", { maxPrice: 1_000_000_000_000 }],
-    ["a limit of eleven", { limit: 11 }],
-    ["a limit of zero", { limit: 0 }],
+    ["a page this tool does not have", { page: "previous" }],
     ["a locality over 80 characters", { locality: "x".repeat(81) }],
     ["a missing field", { status: undefined }],
+    ["a missing Prime filter", { prime: undefined }],
+    ["a Prime filter that is not true or false", { prime: "yes" }],
   ])("refuses %s and reads nothing", async (_case, filters) => {
     const outcome = await search(filters);
     expect(outcome).toMatchObject({ status: "error", code: "invalid_input" });
@@ -123,12 +174,27 @@ describe("UT-ai-tool-projects-search: the input", () => {
 });
 
 describe("UT-ai-tool-projects-search: the filters", () => {
-  it("gives every project when nothing is asked for, in the order the page lists them", async () => {
+  it("searches the city chosen in the header when none is named, and a named city wins (owner, 28 Nov 2026)", async () => {
+    const run = (filters: Record<string, unknown>) =>
+      runTool(
+        [searchProjectsTool],
+        { name: "search_projects", input: { ...NO_FILTERS, ...filters } },
+        { ...TOOL_CONTEXT, chosenCity: "Chennai" },
+      );
+    getProjects.mockClear();
+    await run({});
+    expect(getProjects).toHaveBeenLastCalledWith("chennai");
+    await run({ city: "Coimbatore" });
+    expect(getProjects).toHaveBeenLastCalledWith("coimbatore");
+  });
+
+  it("gives every project when nothing is asked for, best match first (ADR-205)", async () => {
+    // All four are featured, so the order is the relevance (the one with no price is the least complete), then the slug.
     expect(await slugsFor({})).toEqual([
       "kadal-vista",
+      "plot-gardens",
       "velan-heights",
       "no-price-yet",
-      "plot-gardens",
     ]);
   });
 
@@ -136,6 +202,13 @@ describe("UT-ai-tool-projects-search: the filters", () => {
     expect(await slugsFor({ locality: "velachery" })).toEqual(["velan-heights", "no-price-yet"]);
     expect(await slugsFor({ locality: "OMR" })).toEqual(["kadal-vista"]);
     expect(await slugsFor({ locality: "t nagar" })).toEqual(["plot-gardens"]);
+  });
+
+  it("reads every area of a part of the city (ADR-224)", async () => {
+    // South Chennai holds Velachery and Navalur, not T Nagar.
+    expect([...(await slugsFor({ locality: "South Chennai" }))].sort()).toEqual(
+      ["kadal-vista", "no-price-yet", "velan-heights"].sort(),
+    );
   });
 
   it("matches nothing, not everything, for a locality made only of punctuation", async () => {
@@ -180,7 +253,20 @@ describe("UT-ai-tool-projects-search: the filters", () => {
     });
     expect(await slugsFor({ maxPrice: 999_999_999_999 })).toEqual(["a-total"]);
     expect(await slugsFor({ maxPrice: 3_000 })).toEqual([]);
-    expect(await slugsFor({})).toEqual(["by-the-sqft", "office-for-rent", "a-total"]);
+    expect((await slugsFor({})).sort()).toEqual(["a-total", "by-the-sqft", "office-for-rent"]);
+  });
+
+  it("keeps only the Prime projects on true, and only the others on false, under the admin's current amounts (ADR-208)", async () => {
+    expect((await slugsFor({ prime: true })).sort()).toEqual(["kadal-vista", "plot-gardens"]);
+    expect((await slugsFor({ prime: false })).sort()).toEqual(["no-price-yet", "velan-heights"]);
+    getPrimeRules.mockResolvedValue({ ...PRIME_RULES, totalPrice: null });
+    expect(await slugsFor({ prime: true })).toEqual(["plot-gardens"]);
+  });
+
+  it("never ranks a Prime project higher for being Prime", async () => {
+    const all = await slugsFor({});
+    getPrimeRules.mockResolvedValue({ ...PRIME_RULES, ratePerSqft: null, totalPrice: null });
+    expect(await slugsFor({})).toEqual(all);
   });
 
   it("combines every filter", async () => {
@@ -205,6 +291,7 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
         asOf: AS_OF_TEXT,
         total: 1,
         searchedAll: true,
+        shownSoFar: 1,
         projects: [
           {
             slug: "kadal-vista",
@@ -214,6 +301,11 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
             priceText: "₹78 L basic price",
             priceType: "basic",
             offerType: null,
+            prime: true,
+            matchReasons: [],
+            missedPreferences: [],
+            lowestPriceOfMatches: true,
+            seenBefore: false,
             untrustedText: {
               name: "Kadal Vista",
               developerName: "Kadal Homes",
@@ -221,6 +313,8 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
             },
           },
         ],
+        slightlyAboveBudget: null,
+        narrowBy: null,
       },
       references: [{ kind: "project", slug: "kadal-vista" }],
       content: expect.any(String),
@@ -233,11 +327,13 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
       priceRupees: 5_500_000,
       priceText: "₹55 L all inclusive",
       priceType: "all_inclusive",
+      prime: false,
     });
     expect(projects[1]).toMatchObject({
       priceRupees: null,
       priceText: null,
       priceType: null,
+      prime: false,
     });
   });
 
@@ -271,20 +367,22 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
   });
 
   it("names every project it gives, and no other, in the references", async () => {
-    const outcome = await search({ limit: 2 });
-    expect(outcome.status === "ok" && outcome.references).toEqual([
-      { kind: "project", slug: "kadal-vista" },
-      { kind: "project", slug: "velan-heights" },
-    ]);
+    const outcome = await search();
+    const slugs = outcome.status === "ok" ? outcome.output : null;
+    expect(outcome.status === "ok" && outcome.references).toEqual(
+      ((slugs as { projects: { slug: string }[] } | null)?.projects ?? []).map((project) => ({
+        kind: "project",
+        slug: project.slug,
+      })),
+    );
   });
 
-  it("gives the number that match in all, though fewer are returned", async () => {
-    const outcome = await search({ limit: 1 });
-    expect(outcome).toMatchObject({ status: "ok", output: { total: 4 } });
-    expect(await projectsFor({ limit: 1 })).toHaveLength(1);
+  it("gives the number that match in all, and how many it has shown", async () => {
+    const outcome = await search();
+    expect(outcome).toMatchObject({ status: "ok", output: { total: 4, shownSoFar: 4 } });
   });
 
-  it("gives at most ten projects, though the list holds more", async () => {
+  it("gives one page of at most six projects, though the list holds more, and the next six on page next", async () => {
     getProjects.mockResolvedValue({
       status: "ok",
       projects: Array.from({ length: 25 }, (_, index) =>
@@ -294,10 +392,27 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
     });
     const outcome = await search();
     expect(outcome).toMatchObject({ status: "ok", output: { total: 25 } });
-    expect(outcome.status === "ok" && outcome.references).toHaveLength(MAX_TOOL_RESULT_ITEMS);
+    expect(outcome.status === "ok" && outcome.references).toHaveLength(AI_SEARCH_PAGE_SIZE);
     expect(
       searchProjectsOutputSchema.safeParse(outcome.status === "ok" ? outcome.output : null).success,
     ).toBe(true);
+    const memory = createTurnMemory(null);
+    const context = { ...TOOL_CONTEXT, search: memory };
+    const pages: string[][] = [];
+    for (const page of [null, "next", "next", "next", "next"]) {
+      const result = await runTool(
+        [searchProjectsTool],
+        { name: "search_projects", input: { ...NO_FILTERS, page } },
+        context,
+      );
+      pages.push(
+        result.status === "ok"
+          ? (result.output as { projects: { slug: string }[] }).projects.map((item) => item.slug)
+          : [],
+      );
+    }
+    expect(pages.map((page) => page.length)).toEqual([6, 6, 6, 6, 1]);
+    expect(new Set(pages.flat()).size).toBe(25);
   });
 
   it("says when the list it searched was at its size limit", async () => {
@@ -309,6 +424,21 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
       readAt: READ_AT,
     });
     expect(await search()).toMatchObject({ status: "ok", output: { searchedAll: false } });
+  });
+
+  it("reads the projects of the city asked for, as a city key, and every city without one (ADR-204)", async () => {
+    getProjects.mockResolvedValue({ status: "ok", projects: PROJECTS, readAt: READ_AT });
+    await search({ city: " Coimbatore " });
+    expect(getProjects).toHaveBeenLastCalledWith("coimbatore");
+    await search({ city: null });
+    expect(getProjects).toHaveBeenLastCalledWith();
+    // A name with no Latin letter or digit in it cannot be a listed city: the search runs without a city.
+    await search({ city: "சென்னை" });
+    expect(getProjects).toHaveBeenLastCalledWith();
+  });
+
+  it("refuses a city longer than 80 characters", async () => {
+    expect(await search({ city: "x".repeat(81) })).toMatchObject({ status: "error" });
   });
 
   it("gives an empty list, not an error, when no project is listed", async () => {
@@ -356,5 +486,119 @@ describe("UT-ai-tool-projects-search: when the read fails", () => {
     const outcome = await search();
     expect(outcome).toMatchObject({ status: "error", code: "unavailable" });
     expect(outcome.content).not.toContain("the database said no");
+  });
+});
+
+describe("UT-ai-tool-projects-search: the ranking (ADR-205)", () => {
+  const regular = (slug: string, builderId: string, price: number) =>
+    projectListItem({
+      slug,
+      builderId,
+      price,
+      priceType: "basic",
+      featured: false,
+      locality: "OMR",
+    });
+
+  it("puts the promotion tiers in order among the matches: sponsored, featured, spotlight, top, the rest", async () => {
+    getProjects.mockResolvedValue({
+      status: "ok",
+      projects: [
+        regular("plain", "b-plain", 7_000_000),
+        regular("top-one", "b-top", 7_100_000),
+        regular("spot-one", "b-spot", 7_200_000),
+        { ...regular("featured-one", "b-other", 7_300_000), featured: true },
+        regular("sponsored-one", "b-sponsor", 7_400_000),
+      ],
+      readAt: READ_AT,
+    });
+    getPromotionLists.mockResolvedValue({
+      ...NO_PROMOTIONS,
+      sponsoredBuilders: new Set(["b-sponsor"]),
+      spotlightBuilders: new Set(["b-spot", "b-sponsor"]),
+      topBuilders: new Set(["b-top", "b-sponsor"]),
+    });
+    expect(await slugsFor({ maxPrice: 8_000_000 })).toEqual([
+      "sponsored-one",
+      "featured-one",
+      "spot-one",
+      "top-one",
+      "plain",
+    ]);
+  });
+
+  it("never shows a sponsored project over the budget as a match, and offers it apart when it is at most 10% over", async () => {
+    getProjects.mockResolvedValue({
+      status: "ok",
+      projects: [
+        regular("sponsored-a", "b-sponsor", 12_000_000),
+        { ...regular("featured-b", "b-other", 7_500_000), featured: true },
+        regular("spotlight-c", "b-spot", 7_800_000),
+        regular("regular-d", "b-plain", 7_200_000),
+        regular("sponsored-e", "b-sponsor", 8_500_000),
+      ],
+      readAt: READ_AT,
+    });
+    getPromotionLists.mockResolvedValue({
+      ...NO_PROMOTIONS,
+      sponsoredBuilders: new Set(["b-sponsor"]),
+      spotlightBuilders: new Set(["b-spot"]),
+    });
+    const outcome = await search({ maxPrice: 8_000_000 });
+    if (outcome.status !== "ok") throw new Error("the search failed");
+    const output = outcome.output as {
+      total: number;
+      projects: Summary[];
+      slightlyAboveBudget: Summary | null;
+    };
+    expect(output.projects.map((project) => project.slug)).toEqual([
+      "featured-b",
+      "spotlight-c",
+      "regular-d",
+    ]);
+    expect(output.total).toBe(3);
+    // 1.2 Cr is 50% over: never offered. 85 L is 6.25% over: offered apart, once.
+    expect(output.slightlyAboveBudget).toMatchObject({ slug: "sponsored-e" });
+    expect(outcome.references.map((reference) => "slug" in reference && reference.slug)).toEqual([
+      "featured-b",
+      "spotlight-c",
+      "regular-d",
+      "sponsored-e",
+    ]);
+  });
+
+  it("ranks a project with the preferred amenities first, keeps the others, and says why in plain facts", async () => {
+    getProjects.mockResolvedValue({
+      status: "ok",
+      projects: [regular("no-pool", "b-1", 7_000_000), regular("with-pool", "b-2", 7_000_000)],
+      readAt: READ_AT,
+    });
+    getProjectExtras.mockResolvedValue(
+      new Map([
+        ["no-pool", { amenities: ["Gym"], createdAt: null, areaMinSqft: null }],
+        ["with-pool", { amenities: ["Swimming pool", "Gym"], createdAt: null, areaMinSqft: null }],
+      ]),
+    );
+    const projects = await projectsFor({ preferAmenities: ["pool"] });
+    expect(projects.map((project) => project.slug)).toEqual(["with-pool", "no-pool"]);
+    expect(projects[0]).toMatchObject({ matchReasons: ["has pool"], missedPreferences: [] });
+    expect(projects[1]).toMatchObject({ matchReasons: [], missedPreferences: ["pool not listed"] });
+  });
+
+  it("never names a promotion in what the model reads", async () => {
+    getPromotionLists.mockResolvedValue({
+      ...NO_PROMOTIONS,
+      sponsoredProjects: new Set(["kadal-vista"]),
+    });
+    const outcome = await search({ maxPrice: 9_000_000 });
+    expect(outcome.status === "ok" && outcome.content).not.toMatch(
+      /sponsor|spotlight|promot|tier/iu,
+    );
+  });
+
+  it("still answers, unranked by promotion, when the promotion lists cannot be read", async () => {
+    getPromotionLists.mockResolvedValue(NO_PROMOTIONS);
+    getProjectExtras.mockResolvedValue(new Map());
+    expect(await slugsFor({})).toHaveLength(4);
   });
 });

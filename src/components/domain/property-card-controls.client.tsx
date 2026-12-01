@@ -82,7 +82,17 @@ function CompareToggle({ compared, disabled = false, onToggle, className }: Comp
       >
         <Icon icon={Check} size="sm" className="opacity-0 group-aria-pressed/compare:opacity-100" />
       </span>
-      {compared ? translate("compared") : translate("compare")}
+      {compared ? (
+        <>
+          {/* The compact card has no room for "Added to compare": it shows "Compare" with the ticked box, and screen readers still hear the full words. */}
+          <span className="group-data-[layout=compact]/card:sr-only">{translate("compared")}</span>
+          <span aria-hidden="true" className="hidden group-data-[layout=compact]/card:inline">
+            {translate("compare")}
+          </span>
+        </>
+      ) : (
+        translate("compare")
+      )}
     </button>
   );
 }

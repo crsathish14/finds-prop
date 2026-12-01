@@ -43,6 +43,10 @@ export function buildAdminNav(
   translate: Translate,
   pendingListings: number,
   feedbackNotReviewed = 0,
+  /** Buyer interest (ADR-226): the page is listed under Leads only while FLAG_BUYER_INTEREST is on. */
+  buyerInterest = false,
+  /** Leads waiting in the Lead inbox for the admin to send (ADR-229), the number beside Leads. */
+  leadsWaiting = 0,
 ): AdminNavGroup[] {
   return [
     {
@@ -84,6 +88,12 @@ export function buildAdminNav(
           icon: "projects",
         },
         {
+          key: "primeProjects",
+          href: "/admin/prime-projects",
+          label: translate("admin.nav.primeProjects"),
+          icon: "projects",
+        },
+        {
           key: "builders",
           href: "/admin/builders",
           label: translate("admin.nav.builders"),
@@ -94,7 +104,23 @@ export function buildAdminNav(
     {
       label: translate("admin.nav.leadsAndCrm"),
       items: [
-        { key: "leads", href: "/admin/leads", label: translate("admin.nav.leads"), icon: "leads" },
+        {
+          key: "leads",
+          href: "/admin/leads",
+          label: translate("admin.nav.leads"),
+          icon: "leads",
+          ...(leadsWaiting > 0 ? { count: leadsWaiting } : {}),
+        },
+        ...(buyerInterest
+          ? [
+              {
+                key: "buyerInterest",
+                href: "/admin/buyer-interest",
+                label: translate("admin.nav.buyerInterest"),
+                icon: "leads" as const,
+              },
+            ]
+          : []),
         { key: "forms", href: "/admin/forms", label: translate("admin.nav.forms"), icon: "forms" },
         { key: "crm", href: "/admin/crm", label: translate("admin.nav.crm"), icon: "crm" },
         {
@@ -157,6 +183,12 @@ export function buildAdminNav(
           key: "sponsor-report",
           href: "/admin/sponsor-report",
           label: translate("admin.nav.sponsorReport"),
+          icon: "insights",
+        },
+        {
+          key: "ai-assistant",
+          href: "/admin/ai-assistant",
+          label: translate("admin.nav.aiAssistant"),
           icon: "insights",
         },
         {

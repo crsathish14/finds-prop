@@ -29,7 +29,7 @@ vi.mock(import("@/server/places"), async (importOriginal) => {
 });
 
 const { createFakePlaceProvider, PlaceLookupError } = await import("@/server/places");
-const { createPlaceLookup, toLookupResult } = await import("../place-lookup");
+const { createPlaceLookup, placesToSearch, toLookupResult } = await import("../place-lookup");
 const { createRealPlaceLookup, withPlacesLimit } = await import("../real-place-lookup");
 const { RateLimitedError } = await import("@/server/rate-limit/enforce");
 
@@ -259,5 +259,87 @@ describe("UT-ai-place-lookup: the same places limit as the search box (ADR-142)"
     const failure = await broken.autocomplete("KK Nagar").catch((error: unknown) => error);
     expect(failure).toMatchObject({ failure: "error" });
     expect(String((failure as Error).message)).not.toContain("KK Nagar");
+  });
+});
+
+describe("UT-ai-place-lookup: several places (owner, 28 Nov 2026)", () => {
+  const venue = (
+    id: string,
+    label: string,
+    lat: number,
+    detail = "Chennai, Tamil Nadu, India",
+  ) => ({
+    id,
+    label,
+    detail,
+    kind: "venue" as const,
+    lat,
+    lng: 80.2,
+  });
+
+  it("searches near the venues only, dropping a road or an area of the same name", () => {
+    const places = placesToSearch(
+      [
+        venue("a", "Kasi Theatre", 13.03),
+        { ...venue("r", "Theatre Road", 13.04), kind: "street" as const },
+        venue("b", "Udhayam Theatre", 13.05),
+        { ...venue("c", "Theatre Colony", 13.06), kind: "area" as const },
+      ],
+      undefined,
+    );
+    expect(places).toEqual([
+      { name: "Kasi Theatre", lat: 13.03, lng: 80.2 },
+      { name: "Udhayam Theatre", lat: 13.05, lng: 80.2 },
+    ]);
+  });
+
+  it("keeps the places in the chosen city when some are, counts one place listed twice once, and keeps at most five", () => {
+    const places = placesToSearch(
+      [
+        venue("a", "Theatre A", 13.01),
+        venue("a2", "Theatre A again", 13.0101),
+        venue("m", "Theatre M", 9.92, "Madurai, Tamil Nadu, India"),
+        ...[2, 3, 4, 5, 6, 7].map((step) => venue(`x${step}`, `Theatre ${step}`, 13 + step / 50)),
+      ],
+      "Chennai",
+    );
+    expect(places).toHaveLength(5);
+    expect(places.map((place) => place.name)).not.toContain("Theatre A again");
+    expect(places.map((place) => place.name)).not.toContain("Theatre M");
+    expect(
+      placesToSearch([venue("m", "Theatre M", 9.92, "Madurai, Tamil Nadu")], "Chennai"),
+    ).toEqual([{ name: "Theatre M", lat: 9.92, lng: 80.2 }]);
+  });
+
+  it("is several for two or more venues, found for one, and still a question for several areas", () => {
+    expect(
+      toLookupResult({
+        status: "choose",
+        suggestions: [venue("a", "Kasi Theatre", 13.03), venue("b", "Udhayam Theatre", 13.05)],
+      }),
+    ).toEqual({
+      status: "several",
+      places: [
+        { name: "Kasi Theatre", lat: 13.03, lng: 80.2 },
+        { name: "Udhayam Theatre", lat: 13.05, lng: 80.2 },
+      ],
+    });
+    expect(
+      toLookupResult({ status: "choose", suggestions: [venue("a", "Kasi Theatre", 13.03)] }),
+    ).toEqual({ status: "found", lat: 13.03, lng: 80.2 });
+    const area = (id: string, label: string) => ({
+      ...venue(id, label, 13),
+      kind: "area" as const,
+    });
+    expect(
+      toLookupResult({
+        status: "choose",
+        suggestions: [
+          area("a", "Anna Nagar East"),
+          area("b", "Anna Nagar West"),
+          venue("v", "A mall", 13.1),
+        ],
+      }),
+    ).toEqual({ status: "ambiguous" });
   });
 });

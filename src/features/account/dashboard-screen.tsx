@@ -26,6 +26,8 @@ type DashboardScreenProps = {
   counts?: TabCounts;
   /** What the active tab shows. */
   children: ReactNode;
+  /** Whether the Settings tab is shown (ADR-226, only while `FLAG_BUYER_INTEREST` is on). */
+  showSettings?: boolean;
   /** Design Lab only: change the tab without going anywhere. */
   onSelect?: (tab: DashboardTab) => void;
   /** Design Lab only: several screens on one board need their own heading level and id. */
@@ -47,6 +49,7 @@ export function DashboardScreen({
   notice,
   counts,
   children,
+  showSettings = false,
   onSelect,
   titleAs = "h1",
   titleId = "dashboard-title",
@@ -62,7 +65,9 @@ export function DashboardScreen({
       listings: translate("tabs.listings"),
       received: translate("tabs.received"),
       sent: translate("tabs.sent"),
+      settings: translate("tabs.settings"),
     },
+    showSettings,
   };
   return (
     <Container className="py-6 md:py-8">

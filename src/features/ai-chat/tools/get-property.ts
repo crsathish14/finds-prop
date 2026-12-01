@@ -128,7 +128,14 @@ export const getPropertyTool: AiChatTool<GetPropertyInput, GetPropertyOutput> = 
     const { property } = result;
     return {
       output: { status: "found", asOf, home: toHomeDetail(property, context) },
-      references: [{ kind: "home", homeId: property.shortId, slug: property.slug }],
+      references: [
+        {
+          kind: "home",
+          homeId: property.shortId,
+          slug: property.slug,
+          ...(property.listingType === "rent" ? { forRent: true as const } : {}),
+        },
+      ],
     };
   },
 };

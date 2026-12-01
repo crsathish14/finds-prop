@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TOOL_CONTEXT } from "./fixtures";
 
-// UT-ai-tool-sign-in (ADR-171): a guest (a customer who is not signed in, inside the 2-chat limit) may search homes, and
-// nothing about projects. Every project tool, the localities and a builder's projects refuse a guest with
-// `sign_in_required` and make no read at all; a signed-in customer gets homes and projects.
+// UT-ai-tool-sign-in (ADR-171): a guest (a customer who is not signed in, inside the free messages) may search homes and,
+// since 29 Nov 2026 (owner: guests see projects in the chat), projects, through the server-only reads. A project's own
+// details, the comparison, the localities and a builder's projects still refuse a guest with `sign_in_required` and make
+// no read at all; a signed-in customer gets everything.
 
 const reads = {
   getSearchResults: vi.fn(),
   getProjects: vi.fn(),
+  getProjectsForGuest: vi.fn(),
   getLocalityCounts: vi.fn(),
   getBuilderDirectory: vi.fn(),
   getBuilderProfile: vi.fn(),
@@ -24,7 +26,15 @@ vi.mock("@/features/projects", async () => {
   const schemas = await vi.importActual<Record<string, unknown>>("@/features/projects/schemas");
   const view = await vi.importActual<Record<string, unknown>>("@/features/projects/view");
   const address = await vi.importActual<Record<string, unknown>>("@/features/projects/address");
-  return { ...schemas, ...view, ...address, getProjects: reads.getProjects, getProject: vi.fn() };
+  return {
+    ...schemas,
+    ...view,
+    ...address,
+    getProjects: reads.getProjects,
+    getProjectsForGuest: reads.getProjectsForGuest,
+    getProject: vi.fn(),
+    PROJECT_LIST_LIMIT: 120,
+  };
 });
 vi.mock("../../queries", () => ({
   getLocalityCounts: reads.getLocalityCounts,
@@ -38,6 +48,7 @@ const { getProjectTool } = await import("../get-project");
 const { searchProjectsTool } = await import("../search-projects");
 const { listLocalitiesTool } = await import("../list-localities");
 const { getBuilderTool } = await import("../get-builder");
+const { compareProjectsTool } = await import("../compare-projects");
 const { TOOL_ERROR_HINTS } = await import("../types");
 
 const SIGNED_OUT = { ...TOOL_CONTEXT, signedIn: false };
@@ -48,27 +59,86 @@ const NO_FILTERS = {
   bhk: null,
   minPrice: null,
   maxPrice: null,
+  city: null,
   locality: null,
   keyword: null,
   label: null,
+  preferLocalities: null,
+  preferAmenities: null,
+  preferFurnishing: null,
   sort: null,
-  limit: null,
+  page: null,
+};
+
+const PROJECT_FILTERS = {
+  city: null,
+  locality: null,
+  status: null,
+  bhk: null,
+  maxPrice: null,
+  prime: null,
+  preferLocalities: null,
+  preferAmenities: null,
+  page: null,
 };
 
 const CASES = [
   ["get_project", getProjectTool, { slug: "kadal-vista" }],
-  [
-    "search_projects",
-    searchProjectsTool,
-    { locality: null, status: null, bhk: null, maxPrice: null, limit: null },
-  ],
   ["list_localities", listLocalitiesTool, { search: null }],
   ["get_builder", getBuilderTool, { builderId: null, name: "Casagrand" }],
+  ["compare_projects", compareProjectsTool, { slugs: ["kadal-vista", "vana-heights"] }],
 ] as const;
 
-beforeEach(() => vi.clearAllMocks());
+const GUEST_HOMES = {
+  status: "ok",
+  homes: [],
+  total: 0,
+  readAt: "2026-11-13T10:12:00.000Z",
+};
 
-describe("UT-ai-tool-sign-in: every project tool refuses a guest", () => {
+const NO_PROJECTS = { status: "ok", projects: [], readAt: "2026-11-13T10:12:00.000Z" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  reads.getProjects.mockResolvedValue(NO_PROJECTS);
+  reads.getProjectsForGuest.mockResolvedValue(NO_PROJECTS);
+});
+
+describe("UT-ai-tool-sign-in: a guest's project tools (owner, 29 Nov 2026)", () => {
+  it("lets a guest search projects, through the server-only read and never the customer's own", async () => {
+    const outcome = await runTool(
+      [searchProjectsTool],
+      { name: "search_projects", input: PROJECT_FILTERS },
+      SIGNED_OUT,
+    );
+    expect(outcome.status).toBe("ok");
+    expect(reads.getProjectsForGuest).toHaveBeenCalledTimes(1);
+    expect(reads.getProjects).not.toHaveBeenCalled();
+  });
+
+  it("reads a signed-in customer's projects as themself", async () => {
+    await runTool(
+      [searchProjectsTool],
+      { name: "search_projects", input: PROJECT_FILTERS },
+      TOOL_CONTEXT,
+    );
+    expect(reads.getProjects).toHaveBeenCalledTimes(1);
+    expect(reads.getProjectsForGuest).not.toHaveBeenCalled();
+  });
+
+  it("lists a guest's matching projects with the homes, through the server-only read", async () => {
+    reads.getSearchResults.mockResolvedValue(GUEST_HOMES);
+    await runTool(
+      [searchPropertiesTool],
+      { name: "search_properties", input: NO_FILTERS },
+      SIGNED_OUT,
+    );
+    expect(reads.getProjectsForGuest).toHaveBeenCalledTimes(1);
+    expect(reads.getProjects).not.toHaveBeenCalled();
+  });
+});
+
+describe("UT-ai-tool-sign-in: the tools that still refuse a guest", () => {
   it.each(CASES)("%s answers sign_in_required and reads nothing", async (name, tool, input) => {
     const outcome = await runTool([tool], { name, input }, SIGNED_OUT);
     expect(outcome.status).toBe("error");
@@ -102,13 +172,6 @@ describe("UT-ai-tool-sign-in: every project tool refuses a guest", () => {
     expect(reads.getLocalityCounts).toHaveBeenCalledTimes(1);
   });
 });
-
-const GUEST_HOMES = {
-  status: "ok",
-  homes: [],
-  total: 0,
-  readAt: "2026-11-13T10:12:00.000Z",
-};
 
 describe("UT-ai-tool-guest-homes: a guest searches homes through the narrow read", () => {
   it("asks for the guest read when the customer is not signed in, and answers", async () => {

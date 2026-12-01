@@ -25,3 +25,7 @@ A guest has two free messages (`AI_TRIAL_MESSAGES`). A guest who wrote "2bhk nea
 ## Tests
 
 `UT-ai-system-prompt` (the guest rules are in a guest's prompt only, after the place rules, no forbidden word, no run of words the output check would block); `UT-ai-endpoint` (an anonymous caller's prompt carries the section, a signed-in caller's does not); golden cases `G-guest-01` (one question, no search) and `G-guest-02` (near an area is searched by name, no place).
+
+## Amended 29 Nov 2026
+
+Owner decision: guests see projects in the chat too. A guest's home search lists the matching projects and a guest may search projects, through server-only reads (ADR-215, amended). A project's full details, builders and the localities still need sign-in. The guest prompt now says so.

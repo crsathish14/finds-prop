@@ -52,6 +52,10 @@ type ProjectLeadCardProps = {
   sessionEnded?: { href: string; onSignIn: () => void };
   submitting?: boolean;
   onSubmit?: (kind: LeadKind, values: LeadValues) => void;
+  /** The confirmation's link to the dashboard's My enquiries tab, where the request now shows (ADR-225). */
+  enquiriesHref?: string;
+  /** The confirmation's way to send another request: it opens an empty form again (ADR-225). */
+  onSendAnother?: () => void;
   className?: string;
 };
 
@@ -90,6 +94,8 @@ export function ProjectLeadCard({
   sessionEnded,
   submitting = false,
   onSubmit,
+  enquiriesHref,
+  onSendAnother,
   className,
 }: ProjectLeadCardProps) {
   const translate = useTranslations("projects.page.lead");
@@ -181,6 +187,27 @@ export function ProjectLeadCard({
             {translate("sent.title")}
           </Heading>
           <p className="text-small text-muted">{translate("sent.body")}</p>
+          {enquiriesHref ? (
+            <Button asChild variant="primary" className="w-full">
+              <Link
+                href={enquiriesHref}
+                className="text-on-primary no-underline hover:text-on-primary"
+              >
+                {shared("sent.viewEnquiries")}
+              </Link>
+            </Button>
+          ) : null}
+          {onSendAnother ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              iconStart={<Icon icon={Send} />}
+              onClick={onSendAnother}
+            >
+              {translate("enquire")}
+            </Button>
+          ) : null}
         </div>
       </div>
     );

@@ -8,6 +8,7 @@ import { getProjects, PROJECTS_PATH, ProjectsScreen, toProjectCard } from "@/fea
 import { getSelectedCity } from "@/features/cities";
 import { pageMetadata } from "@/features/seo";
 import { getSiteSettings, getTranslate } from "@/features/site";
+import { SaveProjectButton } from "@/features/saved";
 import { getFeaturedProject, trackSponsorEvent } from "@/features/sponsored";
 import { publicEnv } from "@/lib/public-env";
 import { RESULTS_SPONSOR_AFTER } from "@/lib/sponsors";
@@ -52,8 +53,9 @@ export default async function ProjectsPage() {
   const cards = projects.map((project, index) => (
     <ProjectCard
       key={project.slug}
-      project={toProjectCard(project, publicEnv.NEXT_PUBLIC_SUPABASE_URL)}
+      project={toProjectCard(project, publicEnv.NEXT_PUBLIC_SUPABASE_URL, settings.project_prime)}
       priority={index < PRIORITY_CARDS}
+      save={<SaveProjectButton slug={project.slug} />}
     />
   ));
   return (

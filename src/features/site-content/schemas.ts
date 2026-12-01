@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { SPONSORED_BUILDERS_MAX } from "@/lib/sponsored-builders";
 import { HOME_SECTION_KEYS } from "@/lib/home-sections";
+import { PROJECT_PRIME_AMOUNT_MAX } from "@/lib/project-prime";
+import { dayNumber } from "@/lib/india-days";
+import { endsBeforeStart } from "@/lib/promotion-dates";
 import { TOP_DEVELOPERS_MAX } from "@/lib/top-developers";
 import {
   FOOTER_ABOUT_MAX,
@@ -276,14 +279,68 @@ export const contentModulesInputSchema = z.object({
 });
 export type ContentModulesInput = z.infer<typeof contentModulesInputSchema>;
 
+/**
+ * A promotion's first and last day as typed in two date boxes (ADR-210): an empty box is no day, anything else must be a
+ * real calendar day, and the last day may not come before the first (the error sits on the end date's box).
+ */
+const promotionDay = z.preprocess(
+  (typed) => (isBlank(typed) ? undefined : typed),
+  z
+    .string({ error: "validation.invalid" })
+    .refine((day) => dayNumber(day) !== null, { error: "validation.invalid" })
+    .optional(),
+);
+export const promotionDatesInput = z
+  .object({ startsOn: promotionDay, endsOn: promotionDay })
+  .superRefine((dates, context) => {
+    if (endsBeforeStart(dates)) {
+      context.addIssue({
+        code: "custom",
+        path: ["endsOn"],
+        message: "validation.promotionDatesOrder",
+      });
+    }
+  });
+export type PromotionDatesInput = z.infer<typeof promotionDatesInput>;
+const datesByIdInput = z.record(z.uuid({ error: "validation.invalid" }), promotionDatesInput);
+
 /** The chosen developers of the home page, in order: at most 10, each once, each a real id. The whole list is sent. */
 export const topDevelopersInputSchema = z.object({
   builderIds: z
     .array(z.uuid({ error: "validation.invalid" }))
     .max(TOP_DEVELOPERS_MAX, { error: "validation.invalid" })
     .refine((ids) => new Set(ids).size === ids.length, { error: "validation.invalid" }),
+  /** Each chosen developer's first and last day (ADR-210), by id; none means it runs until removed. */
+  dates: datesByIdInput.optional(),
 });
 export type TopDevelopersInput = z.infer<typeof topDevelopersInputSchema>;
+
+/**
+ * One Prime amount as typed (ADR-208): an empty box is null (no project priced that way is Prime), otherwise a whole
+ * number of rupees from 1 to twelve digits. Commas and spaces between the digits are allowed and dropped.
+ */
+const primeAmountInput = z.preprocess(
+  (typed) => {
+    if (isBlank(typed)) return null;
+    if (typeof typed !== "string") return typed;
+    const digits = typed.replace(/[,\s]/g, "");
+    return /^\d+$/.test(digits) ? Number(digits) : typed;
+  },
+  z
+    .int({ error: "validation.wholeRupees" })
+    .min(1, { error: "validation.wholeRupees" })
+    .max(PROJECT_PRIME_AMOUNT_MAX, { error: "validation.wholeRupees" })
+    .nullable(),
+);
+
+/** The four Prime project amounts (ADR-208). All four are sent; an empty one is saved as null. */
+export const projectPrimeInputSchema = z.object({
+  ratePerSqft: primeAmountInput,
+  totalPrice: primeAmountInput,
+  rentPerMonth: primeAmountInput,
+  rentPerSqftMonth: primeAmountInput,
+});
+export type ProjectPrimeInput = z.infer<typeof projectPrimeInputSchema>;
 
 /** One sponsored slot's builders and agents: at most 10, each once, each a real id. */
 const sponsoredList = z
@@ -295,5 +352,8 @@ const sponsoredList = z
 export const sponsoredBuildersInputSchema = z.object({
   featured: sponsoredList,
   spotlight: sponsoredList,
+  /** Each pick's first and last day in that slot (ADR-210), by id. */
+  featuredDates: datesByIdInput.optional(),
+  spotlightDates: datesByIdInput.optional(),
 });
 export type SponsoredBuildersInput = z.infer<typeof sponsoredBuildersInputSchema>;

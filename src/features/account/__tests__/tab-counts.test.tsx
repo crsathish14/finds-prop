@@ -10,6 +10,7 @@ const LABELS = {
   listings: "My listings",
   received: "Enquiries received",
   sent: "My enquiries",
+  settings: "Settings",
 };
 
 function tabs(counts?: TabCounts) {
@@ -48,9 +49,11 @@ describe("DashboardTabsView: the numbers on the tabs (S6-T03)", () => {
 
   it("is the same as before when no numbers are given", () => {
     tabs();
-    for (const label of Object.values(LABELS)) {
+    for (const label of Object.values(LABELS).filter((label) => label !== LABELS.settings)) {
       expect(screen.getByRole("tab", { name: label })).toBeVisible();
     }
+    // The Settings tab is shown only when asked for (ADR-226, FLAG_BUYER_INTEREST).
+    expect(screen.queryByRole("tab", { name: LABELS.settings })).toBeNull();
   });
 
   it("shows a zero when the count is zero, because the caller decides what to show", () => {

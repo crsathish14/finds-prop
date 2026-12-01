@@ -1,4 +1,12 @@
-import { DEFAULT_SUBMISSION_RANGE, type LeadKind, type SubmissionRange } from "./constants";
+import {
+  DEFAULT_SUBMISSION_RANGE,
+  type DiscardReason,
+  type InboxSource,
+  type InboxState,
+  type LeadKind,
+  type ReferralKind,
+  type SubmissionRange,
+} from "./constants";
 import type { AnswerValue } from "./view";
 
 /** The name of each kind among the words (keys are plain names, so "site_visit" is "siteVisit"). */
@@ -6,7 +14,44 @@ export const KIND_KEYS = {
   enquiry: "enquiry",
   site_visit: "siteVisit",
   brochure: "brochure",
+  referral: "referral",
 } as const satisfies Record<LeadKind, string>;
+
+/** The name of each referral kind among the words (ADR-226). */
+export const REFERRAL_KIND_KEYS = {
+  call_back: "callBack",
+  interest: "interest",
+} as const satisfies Record<ReferralKind, string>;
+
+/** The name of each lead source among the words (ADR-229); "website" is a lead with no inbox row. */
+export const SOURCE_KEYS = {
+  website: "website",
+  meta_ad: "metaAd",
+  google_ad: "googleAd",
+  phone_call: "phoneCall",
+  whatsapp: "whatsapp",
+  walk_in: "walkIn",
+  other: "other",
+} as const satisfies Record<InboxSource | "website", string>;
+
+/**
+ * The words key of a lead's source for the admin: a lead Meta or Google sent by itself reads "Meta ad (auto)" or
+ * "Google ad (auto)" (ADR-229 part B); a lead typed in reads its source.
+ */
+export function sourceKey(source: InboxSource | "website", automatic: boolean): string {
+  if (automatic && source === "meta_ad") return "metaAdAuto";
+  if (automatic && source === "google_ad") return "googleAdAuto";
+  return SOURCE_KEYS[source];
+}
+
+/** The name of each discard reason among the words (ADR-229). */
+export const REASON_KEYS = {
+  spam: "spam",
+  wrong_number: "wrongNumber",
+  duplicate: "duplicate",
+  not_interested: "notInterested",
+  other: "other",
+} as const satisfies Record<DiscardReason, string>;
 
 /** The name of each date choice among the words (keys start with a letter, so "7" is "days7"). */
 export const RANGE_KEYS = {
@@ -63,14 +108,22 @@ export const LEADS_PATH = "/admin/leads";
  * address (R-FE-11), and the page cursor is never in it: "Show more" adds rows to the page in place.
  */
 export function leadsHref(choice: {
-  tab: "leads" | "submissions";
+  tab: "leads" | "submissions" | "inbox" | "forms";
   range?: SubmissionRange | undefined;
   form?: string | undefined;
   project?: string | undefined;
   source?: string | undefined;
   crm?: string | undefined;
+  /** The Lead inbox's state (ADR-229); Waiting is the default and is left out. */
+  state?: InboxState | undefined;
 }): string {
   if (choice.tab === "leads") return LEADS_PATH;
+  if (choice.tab === "forms") return `${LEADS_PATH}?tab=forms`;
+  if (choice.tab === "inbox") {
+    const inbox = new URLSearchParams({ tab: "inbox" });
+    if (choice.state && choice.state !== "waiting") inbox.set("state", choice.state);
+    return `${LEADS_PATH}?${inbox.toString()}`;
+  }
   const query = new URLSearchParams({ tab: "submissions" });
   if (choice.range && choice.range !== DEFAULT_SUBMISSION_RANGE) query.set("range", choice.range);
   if (choice.form) query.set("form", choice.form);

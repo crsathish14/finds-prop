@@ -38,3 +38,9 @@ The chat could prepare an enquiry about a home and a site visit for a project, b
 - The assistant has fourteen tools. Every model call carries the new tool's definition.
 - A customer who asks the assistant for a visit three weeks away is served, and one who asks for a day two months away is asked for a nearer day or can use the project page.
 - **Draft customer-facing wording, awaiting approval:** the assistant's own sentences (see the example lines in the new eval cases, for example "I can only prepare a site visit for a day within the next month. Which day suits you?"). The enquiry card's existing sent text says "The owner can now see your details and message"; for a project enquiry that word is slightly off ("the developer"). It is left as it is until the owner decides the wording.
+
+## Amendment, 29 Nov 2026: the assistant is told today's date
+
+On dev a customer asked for a site visit "this weekend" and then "30 nov"; both were refused, and the assistant ended up saying the project was not open for visits. The model was never told the date, so it had to guess the day and the year. The system prompt now ends (beside the city) with a short "Today" section: today's date in India time with its weekday and `YYYY-MM-DD`, how to count a named day forward from it (this weekend is the coming Saturday and Sunday, counting today), and the first and last day a visit may be prepared for (`aiVisitWindow`, computed by the endpoint). The tool's own check is unchanged. The section changes once a day, at the end of the prompt, so the cached start of the prompt stays the same. Prompt version `2026-11-29.5`.
+
+Tests: `UT-ai-system-prompt` "today's date"; `UT-ai-endpoint` places test with a fixed clock.

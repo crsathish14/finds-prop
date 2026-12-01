@@ -4,8 +4,15 @@ import { Link } from "@/components/ui/link";
 import { Logo } from "@/components/ui/logo";
 import { AccountMenu, getAccountSummary } from "@/features/auth";
 import { getFeedbackCounts } from "@/features/feedback";
+import { getWaitingCount } from "@/features/leads";
 import { getQueueCounts } from "@/features/moderation";
-import { getSiteSettings, getTranslate, initialsFrom, resolveBrandName } from "@/features/site";
+import {
+  getFeatureFlags,
+  getSiteSettings,
+  getTranslate,
+  initialsFrom,
+  resolveBrandName,
+} from "@/features/site";
 import { getSessionView } from "@/server/auth/get-session-view";
 import { logger } from "@/server/logger";
 import { AdminShell } from "./admin-shell.client";
@@ -38,6 +45,17 @@ async function readFeedbackOpen(): Promise<number> {
   }
 }
 
+/** How many leads wait in the Lead inbox (ADR-229), for the number beside Leads; a failed read shows no number. */
+async function readLeadsWaiting(): Promise<number> {
+  try {
+    return await getWaitingCount();
+  } catch (error) {
+    unstable_rethrow(error);
+    logger.warn("the admin sidebar could not read the waiting leads, showing no number");
+    return 0;
+  }
+}
+
 /**
  * The frame around every admin page (S6-T04, FR-ADM-02): the sidebar, the top bar with the account menu and its
  * Sign out, and the page. The role gate is the layout's job (`PageGate`, around this); this only needs to know who
@@ -46,10 +64,11 @@ async function readFeedbackOpen(): Promise<number> {
 export async function AdminFrame({ children }: { children: ReactNode }) {
   const translate = await getTranslate();
   const session = await getSessionView();
-  const [settings, pending, feedbackOpen, summary] = await Promise.all([
+  const [settings, pending, feedbackOpen, leadsWaiting, summary] = await Promise.all([
     getSiteSettings(),
     readPending(),
     readFeedbackOpen(),
+    readLeadsWaiting(),
     session ? getAccountSummary(session.userId) : Promise.resolve(null),
   ]);
   const brandName = resolveBrandName(settings.header, translate);
@@ -73,7 +92,13 @@ export async function AdminFrame({ children }: { children: ReactNode }) {
   );
   return (
     <AdminShell
-      groups={buildAdminNav(translate, pending, feedbackOpen)}
+      groups={buildAdminNav(
+        translate,
+        pending,
+        feedbackOpen,
+        getFeatureFlags().buyerInterest,
+        leadsWaiting,
+      )}
       viewSite={{ label: translate("admin.shell.viewSite"), href: "/" }}
       labels={{
         nav: translate("admin.shell.navLabel"),

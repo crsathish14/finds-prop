@@ -50,12 +50,23 @@ function readInventory(): { table: Record<string, Level>; declared: number; unre
 const EXPECTED: Record<string, Level> = {
   "ai-chat/readChatCardsAction": "none",
   "ai-chat/confirmChatProposal": "verified-phone",
+  "ai-assistant/saveAiAssistant": "super_admin",
   "auth/sendPhoneCode": "none",
   "auth/verifyPhoneCode": "none",
   "auth/saveProfileName": "user",
   "auth/addEmail": "verified-phone",
   "auth/resendEmailLink": "verified-phone",
   "auth/signOut": "none",
+  "builder-research/readBuilderPagesAgain": "super_admin",
+  "buyer-interest/answerInterestNoticeAction": "user",
+  "buyer-interest/closeInterestAction": "super_admin",
+  "buyer-interest/nextInterestNoticeAction": "user",
+  "buyer-interest/recordInterestAction": "user",
+  "buyer-interest/setBuilderContactAction": "user",
+  "buyer-interest/shareInterestAction": "super_admin",
+  "builder-research/readMyPagesAgain": "builder",
+  "builder-research/saveBuilderResearchPages": "super_admin",
+  "builder-research/saveMyResearchPages": "builder",
   "builders/inviteBuilder": "super_admin",
   "builders/resendInvitation": "super_admin",
   "builders/setBuilderActive": "super_admin",
@@ -65,6 +76,7 @@ const EXPECTED: Record<string, Level> = {
   "crm/deleteCrmIntegration": "super_admin",
   "crm/testCrmIntegration": "super_admin",
   "crm/retryCrmDelivery": "super_admin",
+  "agents/revealAgentContact": "verified-phone",
   "enquiries/sendEnquiry": "verified-phone",
   "enquiries/setEnquiryStatus": "verified-phone",
   "form-builder/createForm": "super_admin",
@@ -77,6 +89,13 @@ const EXPECTED: Record<string, Level> = {
   "leads/setLeadStatus": "super_admin",
   "leads/loadMoreLeads": "super_admin",
   "leads/loadMoreSubmissions": "super_admin",
+  "leads/saveInboxLead": "super_admin",
+  "leads/sendInboxLead": "super_admin",
+  "leads/discardInboxLead": "super_admin",
+  "leads/checkInboxDuplicates": "super_admin",
+  "leads/loadMoreInbox": "super_admin",
+  "leads/saveAdForm": "super_admin",
+  "leads/deleteAdForm": "super_admin",
   "leads/setMyLeadStatus": "builder",
   "legal/saveLegal": "super_admin",
   "mail-templates/saveMailTemplate": "super_admin",
@@ -106,6 +125,8 @@ const EXPECTED: Record<string, Level> = {
   "sponsored/trackSponsorEvent": "none",
   "saved/saveHomeAction": "verified-phone",
   "saved/unsaveHomeAction": "verified-phone",
+  "saved/saveProjectAction": "verified-phone",
+  "saved/unsaveProjectAction": "verified-phone",
   "saved/readSavedHomes": "none",
   "site-content/saveHeader": "super_admin",
   "site-content/saveHero": "super_admin",
@@ -116,6 +137,7 @@ const EXPECTED: Record<string, Level> = {
   "site-content/saveDisclaimers": "super_admin",
   "site-content/saveProjectFields": "super_admin",
   "site-content/saveTopDevelopers": "super_admin",
+  "site-content/saveProjectPrime": "super_admin",
   // The builders and agents the Featured card and the Developer spotlight draw from (ADR-191).
   "site-content/saveSponsoredBuilders": "super_admin",
   "content-categories/createContentCategory": "super_admin",
@@ -182,17 +204,17 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     expect(Object.keys(table).length).toBe(declared);
   });
 
-  it("holds the counts by level: 66 super_admin, 10 builder, 21 verified-phone, 9 none, 1 user", () => {
+  it("holds the counts by level: 79 super_admin, 12 builder, 24 verified-phone, 9 none, 5 user", () => {
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
-      super_admin: 66,
-      builder: 10,
-      "verified-phone": 21,
+      super_admin: 79,
+      builder: 12,
+      "verified-phone": 24,
       none: 9,
-      user: 1,
+      user: 5,
     });
-    expect(Object.keys(table)).toHaveLength(107);
+    expect(Object.keys(table)).toHaveLength(129);
   });
 
   it("matches the written list: a new action or a changed level must be changed here on purpose", () => {

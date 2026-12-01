@@ -9,7 +9,9 @@
  *
  * Rules, in the order they run:
  * 1. Flooding (no letters, one character repeated, a few words repeated, the same message a third time): refuse with
- *    a short message; the endpoint counts it toward the burst limit only, not the free trial.
+ *    a short message; the endpoint counts it toward the burst limit only, not the free trial. A message that is only a
+ *    number answer ("600083", "3", "80,00,000", "₹15,000", "15000-20000") has no letters but is not flooding: the
+ *    assistant asks for pincodes, budgets, rents, bedrooms and areas (owner, 28 Nov 2026).
  * 2. Personal data (phone, email, Aadhaar-like, PAN, card-like): masked. The later rules look at the masked text.
  * 3. Instruction attacks: a plain attack is refused with the scope reply; a doubtful phrase goes on with a tag and a
  *    reminder line for this turn's instructions.
@@ -33,6 +35,7 @@ import {
   AI_INSTRUCTION_ATTACK_PATTERNS,
   AI_INSTRUCTION_DOUBTFUL_PATTERNS,
   AI_INTERNALS_PROBE_PATTERNS,
+  AI_NUMBER_ANSWER_MAX_DIGITS,
   ASSISTANT_BRAND_NAME,
 } from "@/config/ai";
 import { namesCompetitorPortal } from "./competitors";
@@ -152,13 +155,31 @@ function matchesAny(patterns: readonly RegExp[], matchable: string): boolean {
   return patterns.some((pattern) => pattern.test(matchable));
 }
 
+/** One amount: an optional rupee sign, digits with Indian or Western commas, at most two decimals, an optional "+". */
+const NUMBER = String.raw`₹?\s?(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d{1,2})?\+?`;
+/** A number answer: one amount, or a range of two joined by a dash ("50-80", "15,000 - 20,000"). */
+const NUMBER_ANSWER = new RegExp(String.raw`^${NUMBER}(?:\s?[-–]\s?${NUMBER})?$`, "u");
+
+/**
+ * True for a message that is only a number answer: one amount or a range, each with at most
+ * `AI_NUMBER_ANSWER_MAX_DIGITS` digits before the decimal point. A phone, Aadhaar or card number is longer, so it stays
+ * flooding (and its personal-data tag).
+ */
+export function isNumberAnswer(cleaned: string): boolean {
+  const match = NUMBER_ANSWER.exec(cleaned);
+  if (match === null) return false;
+  return [match[1], match[2]].every(
+    (whole) => whole === undefined || whole.replace(/,/g, "").length <= AI_NUMBER_ANSWER_MAX_DIGITS,
+  );
+}
+
 function isFlooding(
   cleaned: string,
   matchable: string,
   earlierCustomerMessages: readonly string[],
 ): boolean {
-  // Text with no letters: digits, symbols, emoji. Tamil letters count as letters.
-  if (!/\p{L}/u.test(cleaned)) return true;
+  // Text with no letters: digits, symbols, emoji. Tamil letters count as letters. A number answer is not noise.
+  if (!/\p{L}/u.test(cleaned) && !isNumberAnswer(cleaned)) return true;
   if (CHARACTER_RUN.test(matchable)) return true;
   const words = wordsOf(matchable);
   if (

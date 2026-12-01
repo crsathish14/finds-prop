@@ -35,6 +35,7 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
       "/admin/projects",
       "/admin/units",
       "/admin/project-fields",
+      "/admin/prime-projects",
       "/admin/builders",
       "/admin/leads",
       "/admin/forms",
@@ -50,6 +51,7 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
       "/admin/top-developers",
       "/admin/sponsored-builders",
       "/admin/sponsor-report",
+      "/admin/ai-assistant",
       "/admin/footer",
       "/admin/disclaimers",
       "/admin/privacy",
@@ -73,6 +75,22 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
     expect(
       items.filter((item) => item.count !== undefined).map((item) => [item.key, item.count]),
     ).toEqual([["feedback", 3]]);
+  });
+
+  it("UT-admin-nav-buyer-interest: lists Buyer interest under Leads only while the flag is on (ADR-226)", () => {
+    const without = buildAdminNav(translate, 0).flatMap((group) => group.items);
+    expect(without.some((item) => item.key === "buyerInterest")).toBe(false);
+    const keys = buildAdminNav(translate, 0, 0, true).flatMap((group) =>
+      group.items.map((item) => item.key),
+    );
+    expect(keys.indexOf("buyerInterest")).toBe(keys.indexOf("leads") + 1);
+  });
+
+  it("shows the number of leads waiting in the Lead inbox beside Leads (ADR-229)", () => {
+    const items = buildAdminNav(translate, 0, 0, false, 5).flatMap((group) => group.items);
+    expect(
+      items.filter((item) => item.count !== undefined).map((item) => [item.key, item.count]),
+    ).toEqual([["leads", 5]]);
   });
 
   it("shows no number when nothing is pending", () => {

@@ -62,6 +62,17 @@ describe("UT-project-lead-service: storing a lead (S4-T09 step D)", () => {
     ]);
   });
 
+  it("UT-project-lead-account: keeps the account the server gave, so My enquiries finds it (ADR-225)", async () => {
+    const { store, leads } = fakeStore();
+    await submitLead(store, {
+      input: input(),
+      phone: "919840012345",
+      visitor: VISITOR,
+      userId: "user-1",
+    });
+    expect(leads[0]).toMatchObject({ userId: "user-1" });
+  });
+
   it("keeps the date of a site visit and drops a date that came with an enquiry", async () => {
     const { store, leads } = fakeStore();
     await submitLead(store, {

@@ -13,7 +13,7 @@ describe("parseTab: reading ?tab= (FR-ACC-01, R-FE-11)", () => {
   });
 
   it("drops a value that is not a tab, whatever it looks like", () => {
-    for (const bad of ["", "SAVED", "settings", "saved ", "__proto__", "1", "listings,sent"]) {
+    for (const bad of ["", "SAVED", "account", "saved ", "__proto__", "1", "listings,sent"]) {
       expect(parseTab(bad)).toBe("saved");
     }
   });

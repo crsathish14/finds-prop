@@ -12,10 +12,12 @@ import {
   type UnitStatus,
 } from "@/features/projects";
 import { formatAcres, formatPerSqft, formatPrice } from "@/lib/format";
+import type { ProjectPrimeRules } from "@/lib/project-prime";
+import { getPrimeRules } from "../ranking/reads.server";
 import { asOfText } from "./as-of";
 import { countedBedrooms } from "./home-facts";
 import { publicPhone } from "./public-contacts";
-import { monthText, projectPrices, projectPriceShape } from "./project-facts";
+import { monthText, projectPrices, projectPriceShape, rentAmountTexts } from "./project-facts";
 import { requireSignIn } from "./require-sign-in";
 import type { AiChatTool, ToolContext } from "./types";
 import { cleanOptionalLine, cleanThirdPartyLine, cleanThirdPartyText } from "./untrusted";
@@ -70,6 +72,9 @@ const projectDetailSchema = z.object({
   builderId: z.string().min(1),
   status: z.enum(PROJECT_STATUSES).nullable(),
   ...projectPriceShape,
+  /** A project for rent (ADR-214): the deposit and the maintenance as the page writes them, or null. */
+  securityDepositText: z.string().min(1).nullable(),
+  maintenanceText: z.string().min(1).nullable(),
   /** The BHK sizes on offer, each once, smallest first. */
   bhkOptions: z.array(z.number()),
   landAreaText: z.string().nullable(),
@@ -164,6 +169,7 @@ function cleanedList(items: readonly string[]): string[] {
 function toProjectDetail(
   project: ProjectData,
   context: ToolContext,
+  primeRules: ProjectPrimeRules,
 ): z.infer<typeof projectDetailSchema> {
   const description =
     project.description === null ? null : cleanThirdPartyText(project.description);
@@ -172,7 +178,8 @@ function toProjectDetail(
     slug: project.slug,
     builderId: project.developer.id,
     status: project.status,
-    ...projectPrices(project, context),
+    ...projectPrices(project, context, primeRules),
+    ...rentAmountTexts(project, context),
     bhkOptions: bhkSizes(project.bhkOptions),
     landAreaText:
       project.landAreaAcres !== null && project.landAreaAcres > 0
@@ -217,8 +224,8 @@ export const getProjectTool: AiChatTool<GetProjectInput, GetProjectOutput> = {
   kind: "read",
   description: [
     `Get the public details of one new-build project listed on ${ASSISTANT_BRAND_NAME}, by the slug a search result gave.`,
-    "`status` is `found` with the project, or `not_found`: no project with that slug was listed when it was read (it may be unpublished, or the slug may be wrong). `asOf` is when it was read: it is for you only, so never write it in your answer; when availability matters say it may have changed since.",
-    "`unitsByBhk` counts the units of each BHK size by state (available, hold, sold, blocked). It counts only the first `unitsGrouped` units of the project's `unitCount`: when `unitsGrouped` is less than `unitCount` say the counts are partial. `unitsAvailable` counts every unit.",
+    "`status` is `found`, or `not_found` (unpublished, or a wrong slug). `asOf` is when it was read: it is for you only, so never write it in your answer; when availability matters say it may have changed since.",
+    "`unitsByBhk` counts units by BHK and state over the first `unitsGrouped` of `unitCount`: when fewer, say the counts are partial. `unitsAvailable` counts every unit.",
     "`possession` is the month homes are handed over. `reraApplicable` says whether the project is under RERA; the number, when there is one, is `untrustedText.reraNumber`, and why it is not under RERA, when the developer said, is `untrustedText.reraNotApplicableReason`. `propertyType` and the area range (`areaMinSqft` to `areaMaxSqft`, in square feet) say what kind of property it is and how big. `pricePerSqftByMonth` is the last months of price per sq ft, oldest first.",
     "Quote `priceText` exactly as written: it says what the price means (a rate per sq ft, a basic price, an all inclusive price, or a rent per month). The prices in whole rupees are for comparing, and only prices of the same type compare.",
     "`contactPhone` is the developer's public number for this project: it may be given to the customer, and no other phone number may. `builderId` is for get_builder.",
@@ -228,14 +235,17 @@ export const getProjectTool: AiChatTool<GetProjectInput, GetProjectOutput> = {
   output: getProjectOutputSchema,
   async run(input, context) {
     requireSignIn(context);
-    const result = await getProject(tidySlug(input.slug));
+    const [result, primeRules] = await Promise.all([
+      getProject(tidySlug(input.slug)),
+      getPrimeRules(),
+    ]);
     const asOf = asOfText(result.readAt, context);
     if (result.status === "missing") {
       return { output: { status: "not_found", asOf }, references: [] };
     }
     const { project } = result;
     return {
-      output: { status: "found", asOf, project: toProjectDetail(project, context) },
+      output: { status: "found", asOf, project: toProjectDetail(project, context, primeRules) },
       references: [{ kind: "project", slug: project.slug }],
     };
   },

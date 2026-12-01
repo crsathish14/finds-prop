@@ -119,6 +119,8 @@ describe("UT-ai-tool-property: a home that is listed", () => {
       output: {
         home: { priceRupees: 25_000, priceText: "₹25,000/mo", pricePerSqftText: null },
       },
+      // Marked for rent, so the chat offers no EMI button under it.
+      references: [{ kind: "home", homeId: "k3x9a2bd", forRent: true }],
     });
   });
 

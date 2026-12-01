@@ -39,7 +39,10 @@ function chain(options: unknown): PromiseLike<Answer> & Record<string, unknown> 
 
 vi.mock("@/server/supabase/server", () => ({
   createServerSupabase: async () => ({
-    rpc: () => ({ select: () => ({ neq: () => ({ limit: async () => db.own }) }) }),
+    rpc: (name: string, _args: unknown, options: unknown) =>
+      name === "my_project_leads"
+        ? chain(options)
+        : { select: () => ({ neq: () => ({ limit: async () => db.own }) }) },
     from: () => ({ select: (_columns: string, options: unknown) => chain(options) }),
   }),
 }));
@@ -92,10 +95,22 @@ describe("countReceivedEnquiries: the number on the Enquiries received tab (S6-T
 });
 
 describe("countSentEnquiries: the number on the My enquiries tab (S6-T03)", () => {
-  it("counts the enquiries the visitor sent, by their own id", async () => {
-    db.answers = [{ count: 4, error: null }];
-    expect(await countSentEnquiries("user-1")).toBe(4);
-    expect(db.asked).toEqual([`${HEAD} eq:user_id:user-1`]);
+  it("counts the enquiries the visitor sent, by their own id, and their project leads (ADR-225)", async () => {
+    db.answers = [
+      { count: 4, error: null },
+      { count: 3, error: null },
+    ];
+    expect(await countSentEnquiries("user-1")).toBe(7);
+    expect(db.asked).toEqual([`${HEAD} eq:user_id:user-1`, HEAD]);
+  });
+
+  it("logs the code and throws when the project leads cannot be counted", async () => {
+    db.answers = [
+      { count: 4, error: null },
+      { count: null, error: { code: "XX003" } },
+    ];
+    await expect(countSentEnquiries("user-1")).rejects.toEqual({ code: "XX003" });
+    expect(db.logged).toEqual([["sent enquiries could not be counted", { errorCode: "XX003" }]]);
   });
 
   it("logs the code and throws when the count fails", async () => {

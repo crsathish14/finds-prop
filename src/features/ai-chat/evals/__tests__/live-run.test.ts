@@ -12,6 +12,16 @@ vi.mock(import("@/server/logger"), async (importOriginal) => {
   return { ...actual, logger: actual.createLogger({}, { level: "error", write: () => undefined }) };
 });
 vi.mock("@/features/search", async () => (await import("./world-modules")).searchModule());
+// The saved list tools (ADR-228) read the customer's own list through the saved feature; a stand-in here.
+vi.mock("@/features/saved", () => ({
+  savedRefs: vi.fn(async () => []),
+  saveHome: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: vi.fn(),
+  savedProjectStore: vi.fn(),
+}));
 vi.mock("@/features/property", async () => (await import("./world-modules")).propertyModule());
 vi.mock("@/features/compare", async () => (await import("./world-modules")).compareModule());
 vi.mock("@/features/projects", async () => (await import("./world-modules")).projectsModule());
@@ -24,7 +34,8 @@ vi.mock("@/server/env", () => ({
 }));
 
 const { AI_CHAT_TOOLS, createAiChatTools } = await import("../../tools/registry");
-const { worldPlaceLookup } = await import("../world");
+const { createWorldWebSearch, worldPlaceLookup } = await import("../world");
+const { createSearchWebTool } = await import("../../tools/search-web");
 const { loadCases } = await import("../cases");
 const { scriptedProvider } = await import("../eval-run");
 const { runAndReport } = await import("../live-run");
@@ -38,6 +49,7 @@ const run = (selection: Parameters<typeof runAndReport>[0]["selection"]) =>
     cases: cases.all,
     tools: AI_CHAT_TOOLS,
     placeTools: createAiChatTools(worldPlaceLookup),
+    webToolFor: () => createSearchWebTool(createWorldWebSearch()),
     providerFor: (evalCase, tools) => scriptedProvider(evalCase, tools),
     model: "fake",
     promptVersion: "test-version",

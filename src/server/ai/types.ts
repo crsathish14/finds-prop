@@ -63,6 +63,11 @@ export interface AiCall {
   readonly messages: readonly AiMessage[];
   readonly tools: readonly AiToolDefinition[];
   readonly maxOutputTokens: number;
+  /**
+   * `required`: the model must call one of the tools (a call whose only job is to fill one tool's input, such as the
+   * suggested reply buttons). Left out, the model chooses whether to call a tool.
+   */
+  readonly toolChoice?: "required";
   /** Aborting it cancels the request; the stream then ends with a `timeout` failure. */
   readonly signal?: AbortSignal;
 }

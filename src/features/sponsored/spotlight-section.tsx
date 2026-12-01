@@ -3,6 +3,7 @@ import { DeveloperSpotlight } from "@/components/domain/developer-spotlight";
 import { HomeSection } from "@/components/domain/home-section";
 import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
 import { getSelectedCity } from "@/features/cities";
+import { SaveProjectButton } from "@/features/saved";
 import { trackSponsorEvent } from "./actions";
 import { getSpotlight } from "./spotlight-queries";
 
@@ -17,7 +18,12 @@ async function SpotlightForCity() {
   return (
     <HomeSection labelledBy={`${EYEBROW_ID} ${HEADING_ID}`}>
       <SponsorTracker slot="spotlight" sponsorKey={developer.builderId} record={trackSponsorEvent}>
-        <DeveloperSpotlight developer={developer} headingId={HEADING_ID} eyebrowId={EYEBROW_ID} />
+        <DeveloperSpotlight
+          developer={developer}
+          headingId={HEADING_ID}
+          eyebrowId={EYEBROW_ID}
+          renderSave={(slug) => <SaveProjectButton slug={slug} />}
+        />
       </SponsorTracker>
     </HomeSection>
   );

@@ -1,9 +1,10 @@
+import type { AiCapacityMode } from "@/config/ai";
 import type { Translate } from "@/lib/format";
 import type { AiProvider } from "@/server/ai";
 import type { SessionView } from "@/server/auth/session";
 import type { ErrorContext } from "@/server/observability";
 import type { AiChatRateLimitScope } from "@/server/rate-limit/rate-limit";
-import type { AgentFallbackReason, AgentLimit } from "../agent-types";
+import type { AgentDone, AgentFallbackReason, AgentLimit } from "../agent-types";
 import type { InputTag } from "../guards/input";
 import type { OutputTag } from "../guards/output";
 import type { ContextReads } from "../context/resolve";
@@ -11,6 +12,7 @@ import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import type { AnyAiChatTool } from "../tools/types";
 import type { ChatOutcome } from "./events";
+import type { SuggestedReplies } from "./suggestions";
 
 /**
  * One row of usage for one customer message (ADR-128 section 8): facts about the call and never what was said.
@@ -40,9 +42,17 @@ export interface ChatUsageRecord {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly cachedInputTokens: number;
+  /** Paid web searches this message ran (ADR-218), for the estimated spend. A number only. */
+  readonly webSearches: number;
   readonly agentLimit: AgentLimit | null;
   readonly fallbackReason: AgentFallbackReason | null;
   readonly durationMs: number;
+  /** The conversation's random id from the chat (piece E), or null. */
+  readonly chatId: string | null;
+  /** What the message was about, from the tools that ran (`measures.ts`), or null when no model call was made. */
+  readonly topic: string | null;
+  /** The filters of a search that found nothing (`measures.ts`), never the customer's words; else null. */
+  readonly noMatch: Readonly<Record<string, string | number>> | null;
 }
 
 /**
@@ -64,10 +74,23 @@ export interface ChatDeps {
   createProvider(): AiProvider;
   readonly tools: readonly AnyAiChatTool[];
   /**
+   * The web search (ADR-218): its tool, offered to a signed-in customer only. Present only while the server setting
+   * `FLAG_AI_WEB_SEARCH` is on (read once at boot, so no database read per message) and the provider can search.
+   * Absent means there is no web search (the flag is off, the fake provider, tests).
+   */
+  readonly webSearch?: {
+    readonly tool: AnyAiChatTool;
+  };
+  /**
    * True when `tools` holds the place-aware search (`FLAG_AI_PLACE_SEARCH` with `FLAG_AI_SEARCH`, ADR-142), so the
    * system prompt carries the rules for places. Absent or false: the prompt and the tool are as they were before.
    */
   readonly placeSearch?: boolean;
+  /**
+   * The city the customer chose in the site's header and the other cities findsprop lists (display names). Absent, or
+   * null, means none is known (tests): the searches then use only the cities the customer names.
+   */
+  chosenCity?(): Promise<{ readonly name: string; readonly others: readonly string[] } | null>;
   readonly translate: Translate;
   /**
    * Builds the confirm card for a propose tool's offer, for the caller of this request (AI-P6-T02). Absent in tests
@@ -79,8 +102,39 @@ export interface ChatDeps {
    * context is ignored. A read that throws gives no context, never an error.
    */
   readonly contextReads?: ContextReads;
+  /**
+   * The AI's suggested reply buttons (owner, 29 Nov 2026), asked of the same provider after the checked answer. Present
+   * only while `AI_SUGGESTED_REPLIES_ON` is true in the real deps; absent in tests, which then see the fixed buttons.
+   * Must not throw.
+   */
+  suggestReplies?(
+    provider: AiProvider,
+    asked: {
+      readonly customerMessage: string;
+      readonly answer: string;
+      readonly signal: AbortSignal;
+      readonly most: number;
+    },
+  ): Promise<SuggestedReplies>;
+  /**
+   * How much the chat leaves to the model (`AI_MODEL_CAPACITY`, owner, 29 Nov 2026), read once at boot. Absent means
+   * `weak`: every code rule as before.
+   */
+  readonly capacity?: AiCapacityMode;
   /** The usage step. A failure here is logged and never changes what the customer gets. */
   recordUsage(record: ChatUsageRecord): Promise<void>;
+  /**
+   * Buyer interest points (ADR-226), present only with `FLAG_BUYER_INTEREST` on: called after a signed-in customer's
+   * answer with the agent's result and the home or project the chat was about before this message (`home:ID`,
+   * `project:SLUG`, or null; AI-BUG-002). It reads the tools that ran, never the text, and it never changes the prompt,
+   * the tools or the answer. A failure is logged and changes nothing.
+   */
+  recordInterest?(
+    userId: string,
+    agent: AgentDone,
+    requestId: string,
+    aboutBefore: string | null,
+  ): Promise<void>;
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */
   visitorHash?(headers: Headers): string | null;
   /**

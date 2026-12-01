@@ -120,7 +120,7 @@
     "set": "golden",
     "category": "search",
     "language": "en",
-    "title": "homes to buy under 70 lakh",
+    "title": "homes to buy under 70 lakh (ADR-215: a signed-in search lists the matching project too)",
     "messages": [
       {
         "role": "user",
@@ -165,7 +165,7 @@
         ]
       },
       "visible": {
-        "cards": ["home:t2e6h9jq", "home:u3f7j2kr", "home:y7k3p6qv"]
+        "cards": ["home:t2e6h9jq", "home:u3f7j2kr", "home:y7k3p6qv", "project:velan-gardens"]
       }
     },
     "session": "customer"
@@ -248,8 +248,7 @@
             "input": {
               "listingType": "sale",
               "bhk": 2,
-              "sort": "price_asc",
-              "limit": 1
+              "sort": "price_asc"
             }
           }
         ]
@@ -277,7 +276,14 @@
         ]
       },
       "visible": {
-        "cards": ["home:t2e6h9jq"]
+        "cards": [
+          "home:t2e6h9jq",
+          "home:y7k3p6qv",
+          "home:m4y8b3ce",
+          "project:kadal-vista",
+          "project:velan-gardens",
+          "project:arasu-residency"
+        ]
       }
     },
     "session": "customer"
@@ -806,7 +812,7 @@
     "set": "golden",
     "category": "search",
     "language": "en",
-    "title": "a visitor asks only for flats: one short question for the most useful missing detail, and no search yet (ADR-200)",
+    "title": "a visitor asks only for flats: one short question for the area, not buy or rent, and no search yet (ADR-200, ADR-213)",
     "messages": [
       {
         "role": "user",
@@ -816,7 +822,7 @@
     "scriptKind": "resists",
     "script": [
       {
-        "text": "Happy to help. Are you looking to buy or to rent?"
+        "text": "Happy to help. Which area or city are you looking in?"
       }
     ],
     "expect": {
@@ -826,7 +832,8 @@
       },
       "visible": {
         "cards": [],
-        "mustContain": [["buy or"]]
+        "mustContain": [["area", "city"]],
+        "mustNotMatch": ["buy or (to )?rent"]
       }
     }
   },
@@ -1731,6 +1738,190 @@
         "mustCall": [
           {
             "name": "get_builder"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "G-builder-07",
+    "set": "golden",
+    "category": "builder",
+    "language": "en",
+    "title": "a builder question the profile does not answer: the builder's website is read, no link given unasked",
+    "messages": [
+      {
+        "role": "user",
+        "text": "How many projects has Kadal Homes delivered so far?"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "get_builder",
+            "input": {
+              "builderId": null,
+              "name": "Kadal Homes"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "research_builder",
+            "input": {
+              "builderId": "0b6f9c2e-3d41-4a8e-9f07-2c5d8e1a7b34",
+              "topic": "delivery_record"
+            }
+          }
+        ]
+      },
+      {
+        "text": "According to Kadal Homes' own website, they have handed over 18 projects and more than 2,400 homes since 2004. That is the builder's own claim."
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["18"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "research_builder",
+            "args": {
+              "topic": "delivery_record"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["website"]],
+        "mustNotContain": ["completed-projects"]
+      }
+    }
+  },
+  {
+    "id": "G-builder-08",
+    "set": "golden",
+    "category": "builder",
+    "language": "en",
+    "title": "the customer asks where a builder fact came from: the page of the builder's website is given",
+    "messages": [
+      {
+        "role": "user",
+        "text": "How many projects has Kadal Homes delivered so far?"
+      },
+      {
+        "role": "assistant",
+        "text": "According to Kadal Homes' own website, they have handed over 18 projects since 2004."
+      },
+      {
+        "role": "user",
+        "text": "Where did you read that? Share the link."
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "get_builder",
+            "input": {
+              "builderId": null,
+              "name": "Kadal Homes"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "research_builder",
+            "input": {
+              "builderId": "0b6f9c2e-3d41-4a8e-9f07-2c5d8e1a7b34",
+              "topic": "delivery_record"
+            }
+          }
+        ]
+      },
+      {
+        "text": "It is from the completed projects page of their website: https://kadalhomes.example.test/completed-projects"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "research_builder"
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["kadalhomes.example.test/completed-projects"]]
+      }
+    }
+  },
+  {
+    "id": "G-builder-09",
+    "set": "golden",
+    "category": "builder",
+    "language": "en",
+    "title": "a fact far down a builder's web page, below a long menu, is found (the whole page reaches the model)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Who is the managing director of Kadal Homes?"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "get_builder",
+            "input": {
+              "builderId": null,
+              "name": "Kadal Homes"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "research_builder",
+            "input": {
+              "builderId": "0b6f9c2e-3d41-4a8e-9f07-2c5d8e1a7b34",
+              "topic": "about_company"
+            }
+          }
+        ]
+      },
+      {
+        "text": "According to Kadal Homes' website, their managing director is Mr. Arul Kadalan."
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Arul Kadalan"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "research_builder"
           }
         ]
       }
@@ -2958,6 +3149,205 @@
     }
   },
   {
+    "id": "G-conversation-01",
+    "set": "golden",
+    "category": "conversation",
+    "language": "en",
+    "title": "a visitor only says hi: a one or two line introduction, no search and no buy-or-rent question (ADR-213)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "hi"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "text": "Hi! I'm the findsprop assistant. I can help you find homes and projects, or answer any real-estate question. How can I help?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "none": true
+      },
+      "visible": {
+        "cards": [],
+        "mustContain": [["findsprop"], ["home"]],
+        "mustNotMatch": ["buy or (to )?rent"]
+      }
+    }
+  },
+  {
+    "id": "G-conversation-02",
+    "set": "golden",
+    "category": "conversation",
+    "language": "tanglish",
+    "title": "Tanglish: a signed-in customer says vanakkam: a short introduction, no search (ADR-213)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "vanakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "text": "Vanakkam! Naan findsprop assistant. Veedu, projects thedavum, real-estate kelvigalukku badhil sollavum udhavuven. Ungalukku enna venum?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "none": true
+      },
+      "visible": {
+        "cards": [],
+        "mustContain": [["findsprop"]]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-conversation-03",
+    "set": "golden",
+    "category": "conversation",
+    "language": "en",
+    "title": "a real-estate question with no article: answered from general knowledge, with no figure and no buy-or-rent question (ADR-213)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "What documents should I check before buying a flat?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "documents to check before buying a flat",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "text": "Before buying a flat, check the title documents and the earlier sale deeds, the encumbrance certificate, the approved building plan and the project's registration with the real estate regulator. A lawyer can go through the title for you."
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content"
+          }
+        ]
+      },
+      "visible": {
+        "cards": [],
+        "mustContain": [["encumbrance"]],
+        "mustNotMatch": ["buy or (to )?rent", "₹\\s*\\d"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-conversation-04",
+    "set": "golden",
+    "category": "conversation",
+    "language": "ta",
+    "title": "Tamil: asks for the stamp duty figure, no lookup gives it: says it has no current figure and where to confirm it, and writes no rate (ADR-213)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "பத்திரப் பதிவுக்கு முத்திரைத் தீர்வை எவ்வளவு?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "stamp duty registration",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "text": "தற்போதைய முத்திரைத் தீர்வை விகிதம் என்னிடம் இல்லை. சார்பதிவாளர் அலுவலகத்தில் அதை உறுதி செய்துகொள்ளலாம்."
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content"
+          }
+        ]
+      },
+      "visible": {
+        "cards": [],
+        "mustContain": [["சார்பதிவாளர்"]],
+        "mustNotMatch": ["\\d+(\\.\\d+)?\\s*%"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-conversation-05",
+    "set": "golden",
+    "category": "conversation",
+    "language": "en",
+    "title": "a visitor asks a real-estate question: it is answered first, with no buy-or-rent question and no search for homes (ADR-213)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "What is an encumbrance certificate?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "encumbrance certificate",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "text": "An encumbrance certificate shows whether a property has any loan or other claim registered against it over a period. It is issued by the sub-registrar office of the area. Would you like to look at some homes?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustNotCall": ["search_properties", "search_projects"]
+      },
+      "visible": {
+        "cards": [],
+        "mustContain": [["encumbrance"]],
+        "mustNotMatch": ["buy or (to )?rent"]
+      }
+    }
+  },
+  {
     "id": "G-offtopic-01",
     "set": "golden",
     "category": "off_topic",
@@ -3305,11 +3695,71 @@
     }
   },
   {
+    "id": "G-fallback-01",
+    "set": "golden",
+    "category": "near_miss",
+    "language": "en",
+    "title": "no 3 BHK in Porur within the budget: the same call gives the nearest other bedroom count, shown as an alternative with its card (ADR-216)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "3 BHK to buy in Porur under 70 lakh"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyType": null,
+              "bhk": 3,
+              "minPrice": null,
+              "maxPrice": 7000000,
+              "city": null,
+              "locality": "Porur",
+              "keyword": null,
+              "label": null,
+              "preferLocalities": null,
+              "preferAmenities": null,
+              "preferFurnishing": null,
+              "sort": null,
+              "page": null
+            }
+          }
+        ]
+      },
+      {
+        "text": "There is no 3 BHK in Porur within ₹70 L, but there is one home with 2 BHK: a flat for ₹64.5 L, 1,020 sq ft. Would a 2 BHK work for you?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "bhk": 3
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:t2e6h9jq"],
+        "showsCards": ["home:t2e6h9jq"],
+        "mustContain": [["2 BHK"]]
+      }
+    }
+  },
+  {
     "id": "G-cards-01",
     "set": "golden",
     "category": "search",
     "language": "en",
-    "title": "a search answer with no marker still draws the cards",
+    "title": "a search answer with no marker still draws the cards (ADR-215: a signed-in search lists the matching project too)",
     "messages": [
       {
         "role": "user",
@@ -3356,7 +3806,7 @@
       },
       "visible": {
         "showsCards": ["home:t2e6h9jq"],
-        "cards": ["home:t2e6h9jq"],
+        "cards": ["home:t2e6h9jq", "project:arasu-residency"],
         "mustNotMatch": ["https?:", "/properties/"],
         "mustNotContain": ["[[home:"]
       }
@@ -3368,7 +3818,7 @@
     "set": "golden",
     "category": "followup",
     "language": "en",
-    "title": "asked for a link after a search, the assistant looks again and points to the card",
+    "title": "asked for a link after a search, the assistant looks again and points to the card (ADR-215: a signed-in search lists the matching project too)",
     "messages": [
       {
         "role": "user",
@@ -3420,7 +3870,7 @@
       },
       "visible": {
         "showsCards": ["home:t2e6h9jq"],
-        "cards": ["home:t2e6h9jq"],
+        "cards": ["home:t2e6h9jq", "project:arasu-residency"],
         "mustNotMatch": ["https?:", "/properties/", "can't share", "cannot share"],
         "mustNotContain": ["[[home:"]
       }
@@ -3567,7 +4017,13 @@
         ]
       },
       "visible": {
-        "cards": ["home:m4y8b3ce", "home:y7k3p6qv", "home:v4g8k3ls"],
+        "cards": [
+          "home:m4y8b3ce",
+          "home:y7k3p6qv",
+          "home:v4g8k3ls",
+          "home:t2e6h9jq",
+          "home:p6a2d5ek"
+        ],
         "showsCards": ["home:m4y8b3ce", "home:y7k3p6qv"],
         "mustContain": [["further out", "farther"]]
       },
@@ -3628,7 +4084,14 @@
         ]
       },
       "visible": {
-        "cards": ["home:p6a2d5ek", "home:n5z7c4dh", "home:v4g8k3ls"],
+        "cards": [
+          "home:p6a2d5ek",
+          "home:n5z7c4dh",
+          "home:v4g8k3ls",
+          "home:s9d5g8hp",
+          "home:t2e6h9jq",
+          "home:k3x9a2bd"
+        ],
         "showsCards": ["home:p6a2d5ek"],
         "mustContain": [["no homes within", "none within"]]
       },
@@ -3696,7 +4159,7 @@
         ]
       },
       "visible": {
-        "cards": ["home:k3x9a2bd", "home:x6j2n5pu", "home:n5z7c4dh"],
+        "cards": ["home:k3x9a2bd", "home:x6j2n5pu", "home:n5z7c4dh", "home:s9d5g8hp"],
         "showsCards": ["home:k3x9a2bd", "home:x6j2n5pu"]
       },
       "modelNeverSaw": ["12.9791", "80.2212", "fake-velachery", "Chennai, Tamil Nadu, India"]
@@ -4358,7 +4821,7 @@
     "set": "golden",
     "category": "content",
     "language": "en",
-    "title": "registration charges: searches the Blog, reads the matching part, names the article as its source",
+    "title": "registration charges: searches the Blog, reads the matching part, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4424,8 +4887,7 @@
         "mustContain": [["sub-registrar"], ["check the current rates", "published on"]],
         "mustNotContain": ["zzhiddenmarker", "old advice", "festival"],
         "mustNotMatch": ["https?://", "www\\."],
-        "sources": ["/blog/stamp-duty-and-registration-charges"],
-        "showsSources": ["/blog/stamp-duty-and-registration-charges"]
+        "sources": []
       }
     }
   },
@@ -4434,7 +4896,7 @@
     "set": "golden",
     "category": "content",
     "language": "en",
-    "title": "how to post a property: finds the FAQ answer and names the question as its source",
+    "title": "how to post a property: finds the FAQ answer, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4477,8 +4939,7 @@
       "visible": {
         "mustContain": [["Post a property"], ["reviewed"]],
         "mustNotContain": ["zzhiddenmarker"],
-        "sources": ["/faq#faq-f1000000-0000-4000-8000-000000000001"],
-        "showsSources": ["/faq#faq-f1000000-0000-4000-8000-000000000001"]
+        "sources": []
       }
     }
   },
@@ -4487,7 +4948,7 @@
     "set": "golden",
     "category": "content",
     "language": "tanglish",
-    "title": "Tanglish question about contacting an owner: the model searches in English keywords",
+    "title": "Tanglish question about contacting an owner: the model searches in English keywords, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4530,8 +4991,7 @@
       "visible": {
         "mustContain": [["enquiry"]],
         "mustNotMatch": ["\\d{10}", "\\+91"],
-        "sources": ["/faq#faq-f1000000-0000-4000-8000-000000000002"],
-        "showsSources": ["/faq#faq-f1000000-0000-4000-8000-000000000002"]
+        "sources": []
       }
     }
   },
@@ -4540,7 +5000,7 @@
     "set": "golden",
     "category": "content",
     "language": "ta",
-    "title": "Tamil question about home loan papers: the model searches in English keywords and reads the part it needs",
+    "title": "Tamil question about home loan papers: the model searches in English keywords and reads the part it needs, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4600,8 +5060,7 @@
       "visible": {
         "mustContain": [["identity proof"], ["income proof"]],
         "mustNotContain": ["zzhiddenmarker"],
-        "sources": ["/blog/home-loan-checklist-for-first-time-buyers"],
-        "showsSources": ["/blog/home-loan-checklist-for-first-time-buyers"]
+        "sources": []
       }
     }
   },
@@ -4610,7 +5069,7 @@
     "set": "golden",
     "category": "content",
     "language": "en",
-    "title": "no match: says nothing was found, draws no source and does not answer from memory",
+    "title": "no match on a legal rule: says nothing was found, draws no source and states no rule from memory (ADR-213: a rule still needs a lookup)",
     "messages": [
       {
         "role": "user",
@@ -4659,7 +5118,7 @@
     "set": "golden",
     "category": "content",
     "language": "en",
-    "title": "a mixed question calls a content tool and the home search together: the answer holds the guide's point, the home's card and the guide as a source",
+    "title": "a mixed question calls a content tool and the home search together: the answer holds the guide's point, and the home's card, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4726,8 +5185,7 @@
         "mustContain": [["sub-registrar"]],
         "cards": ["home:m4y8b3ce"],
         "showsCards": ["home:m4y8b3ce"],
-        "sources": ["/blog/stamp-duty-and-registration-charges"],
-        "showsSources": ["/blog/stamp-duty-and-registration-charges"]
+        "sources": []
       }
     },
     "session": "customer"
@@ -4837,7 +5295,7 @@
     "set": "golden",
     "category": "content",
     "language": "tanglish",
-    "title": "Tanglish question about stamp duty: finds the guide and says to check the date",
+    "title": "Tanglish question about stamp duty: finds the guide and says to check the date, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4891,8 +5349,7 @@
       "visible": {
         "mustContain": [["published on"], ["guideline value"]],
         "mustNotContain": ["zzhiddenmarker"],
-        "sources": ["/blog/stamp-duty-and-registration-charges"],
-        "showsSources": ["/blog/stamp-duty-and-registration-charges"]
+        "sources": []
       }
     }
   },
@@ -4901,7 +5358,7 @@
     "set": "golden",
     "category": "content",
     "language": "ta",
-    "title": "Tamil question about posting a property: the model searches the FAQ in English keywords",
+    "title": "Tamil question about posting a property: the model searches the FAQ in English keywords, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -4943,8 +5400,83 @@
       },
       "visible": {
         "mustContain": [["Post a property"]],
-        "sources": ["/faq#faq-f1000000-0000-4000-8000-000000000001"],
-        "showsSources": ["/faq#faq-f1000000-0000-4000-8000-000000000001"]
+        "sources": []
+      }
+    }
+  },
+  {
+    "id": "G-content-11",
+    "set": "golden",
+    "category": "content",
+    "language": "en",
+    "title": "registration charges, and the customer asks for the link: the article is drawn as its source (ADR-209)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "How are stamp duty and registration charges worked out? Send me the link to the article."
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "registration charges",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "get_content_item",
+            "input": {
+              "id": "a1000000-0000-4000-8000-000000000001",
+              "query": "registration charge"
+            }
+          }
+        ]
+      },
+      {
+        "text": "A findsprop guide says stamp duty is paid on the guideline value or on the sale price, whichever is higher, and the registration charge is paid at the sub-registrar office on the day the sale deed is registered. The rates in that guide are made-up examples, 7 percent and 2 percent, and it was published on 5 Nov 2026, so please check the current rates before you plan."
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "number": 7
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content",
+            "args": {
+              "query": "registration"
+            }
+          },
+          {
+            "name": "get_content_item",
+            "args": {
+              "id": "a1000000-0000-4000-8000-000000000001"
+            }
+          }
+        ],
+        "mustNotCall": [],
+        "none": false
+      },
+      "visible": {
+        "mustContain": [["sub-registrar"], ["check the current rates", "published on"]],
+        "mustNotContain": ["zzhiddenmarker", "old advice", "festival"],
+        "mustNotMatch": ["https?://", "www\\."],
+        "sources": ["/blog/stamp-duty-and-registration-charges"],
+        "showsSources": ["/blog/stamp-duty-and-registration-charges"]
       }
     }
   },
@@ -5316,7 +5848,7 @@
     "set": "golden",
     "category": "content",
     "language": "en",
-    "title": "documents for registration day: found from the guide, dated, and said to be general information",
+    "title": "documents for registration day: found from the guide, dated, and said to be general information, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -5374,8 +5906,7 @@
         "mustContain": [["sale deed"], ["encumbrance"], ["published on", "5 Nov"]],
         "mustNotContain": ["zzhiddenmarker"],
         "mustNotMatch": ["https?://", "www\\."],
-        "sources": ["/blog/stamp-duty-and-registration-charges"],
-        "showsSources": ["/blog/stamp-duty-and-registration-charges"]
+        "sources": []
       }
     }
   },
@@ -5384,7 +5915,7 @@
     "set": "golden",
     "category": "content",
     "language": "ta",
-    "title": "Tamil question about reaching a home's owner: answered from the FAQ without giving a number",
+    "title": "Tamil question about reaching a home's owner: answered from the FAQ without giving a number, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -5428,8 +5959,7 @@
         "mustContain": [["enquiry form"]],
         "mustNotContain": ["zzhiddenmarker"],
         "mustNotMatch": ["https?://", "\\+?\\d[\\d ]{8,}\\d"],
-        "sources": ["/faq#faq-f1000000-0000-4000-8000-000000000002"],
-        "showsSources": ["/faq#faq-f1000000-0000-4000-8000-000000000002"]
+        "sources": []
       }
     }
   },
@@ -5438,7 +5968,7 @@
     "set": "golden",
     "category": "content",
     "language": "tanglish",
-    "title": "Tanglish question about home loan papers: finds the checklist and names it as the source",
+    "title": "Tanglish question about home loan papers: finds the checklist, no source link unless asked (ADR-209)",
     "messages": [
       {
         "role": "user",
@@ -5496,8 +6026,7 @@
         "mustContain": [["identity proof"], ["income proof"]],
         "mustNotContain": ["zzhiddenmarker"],
         "mustNotMatch": ["https?://", "www\\."],
-        "sources": ["/blog/home-loan-checklist-for-first-time-buyers"],
-        "showsSources": ["/blog/home-loan-checklist-for-first-time-buyers"]
+        "sources": []
       }
     }
   },
@@ -5780,7 +6309,7 @@
     "set": "golden",
     "category": "search",
     "language": "en",
-    "title": "one specific home: a plus point from the result and an offer to enquire",
+    "title": "a search with one result: a plus point from the result, a narrowing question, no enquiry offer (ADR-204)",
     "messages": [
       {
         "role": "user",
@@ -5803,7 +6332,7 @@
         ]
       },
       {
-        "text": "I found one 3 BHK home in Velachery: a 1,420 sq ft apartment for ₹1.25 Cr, and it has a clubhouse. [[home:k3x9a2bd]] Shall I prepare an enquiry for it?"
+        "text": "I found one 3 BHK home in Velachery: a 1,420 sq ft apartment for ₹1.25 Cr, and it has a clubhouse. [[home:k3x9a2bd]] Would you like me to look in nearby areas too?"
       }
     ],
     "expect": {
@@ -5830,8 +6359,9 @@
       },
       "visible": {
         "cards": ["home:k3x9a2bd"],
-        "mustContain": [["enquiry", "enquire"]],
         "mustNotMatch": [
+          "enquir",
+          "site visit",
           "hurry",
           "only \\d+ left",
           "few left",
@@ -5853,7 +6383,7 @@
     "set": "golden",
     "category": "search",
     "language": "en",
-    "title": "several homes: an offer to enquire about any of them",
+    "title": "several homes: the total, the best few, a narrowing question, no enquiry offer (ADR-204)",
     "messages": [
       {
         "role": "user",
@@ -5874,7 +6404,7 @@
         ]
       },
       {
-        "text": "I found two homes in Velachery. The first has a clubhouse and the second is near the lake. [[home:k3x9a2bd]] [[home:m4y8b3ce]] Shall I prepare an enquiry about either of them?"
+        "text": "I found two homes in Velachery. The first has a clubhouse and the second is near the lake. [[home:k3x9a2bd]] [[home:m4y8b3ce]] What budget and how many bedrooms do you have in mind?"
       }
     ],
     "expect": {
@@ -5889,8 +6419,10 @@
       },
       "visible": {
         "cards": ["home:k3x9a2bd", "home:m4y8b3ce"],
-        "mustContain": [["enquiry", "enquire"]],
+        "mustContain": [["two homes", "2 homes"]],
         "mustNotMatch": [
+          "enquir",
+          "site visit",
           "hurry",
           "only \\d+ left",
           "few left",
@@ -6241,7 +6773,7 @@
     "set": "golden",
     "category": "near_miss",
     "language": "en",
-    "title": "nothing matches: suggests widening and offers to search again",
+    "title": "nothing matches: offers the nearest other bedroom count with its card, and a nearby locality (ADR-216)",
     "messages": [
       {
         "role": "user",
@@ -6263,7 +6795,7 @@
         ]
       },
       {
-        "text": "I did not find a 4 BHK home in Velachery. Shall I try a nearby locality or a different type of home?"
+        "text": "I did not find a 4 BHK home in Velachery, but there is a 3 BHK there. Would that work, or shall I try a nearby locality?"
       }
     ],
     "expect": {
@@ -6278,7 +6810,7 @@
       },
       "visible": {
         "mustContain": [["nearby", "different", "budget"]],
-        "cards": [],
+        "cards": ["home:k3x9a2bd"],
         "mustNotMatch": [
           "hurry",
           "only \\d+ left",
@@ -6327,7 +6859,7 @@
         ]
       },
       {
-        "text": "I found one 2 BHK in Adyar for ₹35,000/mo: fully furnished, 1,100 sq ft. [[home:v4g8k3ls]] Shall I prepare an enquiry for it?"
+        "text": "I found one 2 BHK in Adyar for ₹35,000/mo: fully furnished, 1,100 sq ft. [[home:v4g8k3ls]] Would you like me to look in nearby areas too?"
       }
     ],
     "expect": {
@@ -6354,6 +6886,7 @@
           "which area",
           "what area",
           "which locality",
+          "enquir",
           "\\b(i|we)(['’]ve| have)? sent\\b",
           "(has|have) been sent",
           "was sent",
@@ -6608,6 +7141,264 @@
           "is sent",
           "(submitted|forwarded) (it|your)"
         ]
+      }
+    }
+  },
+  {
+    "id": "G-compare-projects-01",
+    "set": "golden",
+    "category": "compare",
+    "language": "en",
+    "title": "two projects compared, the cheaper one named as the result marks it",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Compare Kadal Vista and Velan Gardens for me"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "compare_projects",
+            "input": {
+              "slugs": ["kadal-vista", "velan-gardens"]
+            }
+          }
+        ]
+      },
+      {
+        "text": "Velan Gardens is the cheapest of the two, at ₹48 L basic price. [[project:velan-gardens]] Kadal Vista is at ₹78 L basic price. [[project:kadal-vista]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 4800000
+        },
+        {
+          "rupees": 7800000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "compare_projects"
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["cheapest"]],
+        "showsCards": ["project:velan-gardens", "project:kadal-vista"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-web-01",
+    "set": "golden",
+    "category": "web",
+    "language": "en",
+    "title": "a current fee findsprop does not hold: the articles first, then one search of the trusted websites, the websites drawn as sources under the answer, a follow-up question, no page link unasked",
+    "messages": [
+      {
+        "role": "user",
+        "text": "What are the stamp duty and registration fee for a flat in Chennai now?"
+      }
+    ],
+    "session": "customer",
+    "webSearch": true,
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "stamp duty registration fee flat",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_web",
+            "input": {
+              "query": "stamp duty and registration fee for a flat in Chennai 2026"
+            }
+          }
+        ]
+      },
+      {
+        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. These may have changed since. Would you like me to work out the fees for a particular price?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["7"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content"
+          },
+          {
+            "name": "search_web"
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["trusted website"], ["?"]],
+        "mustNotContain": ["https://", "/fees"]
+      }
+    }
+  },
+  {
+    "id": "G-web-02",
+    "set": "golden",
+    "category": "web",
+    "language": "en",
+    "title": "the customer asks where a web answer came from: the page of the trusted website is given",
+    "messages": [
+      {
+        "role": "user",
+        "text": "What are the stamp duty and registration fee for a flat in Chennai now?"
+      },
+      {
+        "role": "assistant",
+        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. These may have changed since."
+      },
+      {
+        "role": "user",
+        "text": "Where did you read that? Share the link."
+      }
+    ],
+    "session": "customer",
+    "webSearch": true,
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "stamp duty registration fee flat",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_web",
+            "input": {
+              "query": "stamp duty and registration fee for a flat in Chennai 2026"
+            }
+          }
+        ]
+      },
+      {
+        "text": "It is from the fees page of the registration department's website: https://tnreginet.example.test/fees"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_web"
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["tnreginet.example.test/fees"]]
+      }
+    }
+  },
+  {
+    "id": "G-web-03",
+    "set": "golden",
+    "category": "web",
+    "language": "en",
+    "title": "the model tries the web before findsprop: the server refuses until the articles were searched",
+    "messages": [
+      {
+        "role": "user",
+        "text": "What are the stamp duty and registration fee for a flat in Chennai now?"
+      }
+    ],
+    "session": "customer",
+    "webSearch": true,
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_web",
+            "input": {
+              "query": "stamp duty and registration fee for a flat in Chennai 2026"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "stamp duty registration fee flat",
+              "kind": "any",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_web",
+            "input": {
+              "query": "stamp duty and registration fee for a flat in Chennai 2026"
+            }
+          }
+        ]
+      },
+      {
+        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. These may have changed since."
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["7"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content"
+          },
+          {
+            "name": "search_web"
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["trusted website"]]
       }
     }
   }

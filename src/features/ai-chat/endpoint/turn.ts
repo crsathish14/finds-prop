@@ -1,6 +1,7 @@
 import "server-only";
+import type { AiCapacityMode } from "@/config/ai";
 import type { Translate } from "@/lib/format";
-import type { AiMessage, AiProvider } from "@/server/ai";
+import type { AiMessage, AiProvider, AiUsage } from "@/server/ai";
 import { logger } from "@/server/logger";
 import { runAgent } from "../agent";
 import type { AgentDone } from "../agent-types";
@@ -14,9 +15,16 @@ import { SYSTEM_PROMPT_CANARY } from "../prompts/version";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import { SITE_LINKS } from "../site-links";
 import { sourceHref } from "../source-links";
+import { askedForLink } from "./link-request";
 import type { ProposalOffer } from "../tools/proposal-offer";
-import { pickReplies } from "./replies";
-import type { AnyAiChatTool } from "../tools/types";
+import { aboutAfter } from "../interest-points";
+import { signChatState } from "../state/chat-state";
+import type { TurnMemory } from "../state/memory";
+import { offerKey, offeredByReplies } from "../state/offers";
+import { seeAllLink } from "../state/see-all";
+import { pickReplies, withSuggestions } from "./replies";
+import { checkSuggestions, suggestionsMax, type SuggestedReplies } from "./suggestions";
+import type { AnyAiChatTool, CardReference } from "../tools/types";
 import type { ChatOutcome, ChatStreamEvent } from "./events";
 
 /**
@@ -54,6 +62,35 @@ export interface TurnInput {
    * not throw; a null answer means no card.
    */
   readonly confirmCard?: (offer: ProposalOffer) => Promise<ConfirmCard | null>;
+  /**
+   * The requirements state of this message (ADR-206): the search tools read and record their pages through it, and the
+   * answer hands the next state on in a `state` event. Absent means no state (the tests of the older parts).
+   */
+  readonly memory?: TurnMemory;
+  /** The customer's owner tag (AI-BUG-003): the next state is signed for it, so no other account can use it. Absent means a guest. */
+  readonly owner?: string;
+  /** The city the customer chose in the site's header; the searches with no city of their own look there. */
+  readonly chosenCity?: string;
+  /**
+   * The AI's suggested reply buttons (owner, 29 Nov 2026), asked for after the checked answer; left out, only the fixed
+   * buttons show. It never throws.
+   */
+  readonly suggest?: (input: {
+    readonly customerMessage: string;
+    readonly answer: string;
+    readonly signal: AbortSignal;
+  }) => Promise<SuggestedReplies>;
+  /**
+   * How much is left to the model (owner, 29 Nov 2026). `moderate`: the cards are the ones the answer points to (all
+   * of them when it points to none), and every button is the AI's. Absent means `weak`.
+   */
+  readonly capacity?: AiCapacityMode;
+  /**
+   * The homes (`home:ID`) and projects (`project:SLUG`) the page context names as shown (ADR-180): the page the chat was
+   * opened from and the last answer's cards, checked against what is listed now. With the searches this message
+   * remembers, they are what `save_listing` may act on (ADR-228).
+   */
+  readonly shown?: readonly string[];
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -61,6 +98,28 @@ export interface TurnSummary {
   readonly outcome: Exclude<ChatOutcome, "rate_limited">;
   readonly agent: AgentDone | null;
   readonly output: OutputSummary | null;
+  /** The tokens of the suggestion call, counted in the message's usage row with the agent's. */
+  readonly extraUsage?: AiUsage | null;
+}
+
+/** The write tool whose success tells the page to read its hearts again. */
+const SAVE_LISTING_TOOL = "save_listing";
+
+/**
+ * Whether a home or project was shown in this chat (ADR-228): named by the page context, or a search page, an offer
+ * or a result this chat remembers. The agent adds the results of this message's earlier rounds.
+ */
+export function shownCheck(input: Pick<TurnInput, "shown" | "memory">): (key: string) => boolean {
+  const named = new Set(input.shown ?? []);
+  const { memory } = input;
+  return (key) => {
+    if (named.has(key)) return true;
+    if (memory === undefined) return false;
+    if (memory.wasOffered(key)) return true;
+    if (key.startsWith("home:")) return memory.seenBefore("search_properties", key.slice(5));
+    if (key.startsWith("project:")) return memory.seenBefore("search_projects", key.slice(8));
+    return false;
+  };
 }
 
 function fallbackReplace(translate: Translate): ChatStreamEvent {
@@ -139,8 +198,22 @@ export function showsAutomaticSources(agent: AgentDone): boolean {
   );
 }
 
+/** A card marker in the model's text: `[[home:` or `[[project:`. */
+const CARD_MARKER = /\[\[(?:home|project):/u;
+
+/**
+ * Whether every record the tools returned gets a card, beside the ones the answer points to. With a moderate model
+ * (owner, 29 Nov 2026) the answer picks its cards: when it points to at least one, only those are drawn; when it points
+ * to none, every record still gets one, so a list never shows without its cards.
+ */
+export function drawsEveryCard(agent: AgentDone, capacity: AiCapacityMode, text: string): boolean {
+  if (!showsAutomaticCards(agent)) return false;
+  return !(capacity === "moderate" && CARD_MARKER.test(text));
+}
+
 export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent, TurnSummary> {
   const { translate } = input;
+  const capacity = input.capacity ?? "weak";
   const deltas: string[] = [];
   let agent: AgentDone | null = null;
 
@@ -149,7 +222,14 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     tools: input.tools,
     system: input.system,
     messages: input.messages,
-    context: { translate, locale: "en", signedIn: input.signedIn },
+    context: {
+      translate,
+      locale: "en",
+      signedIn: input.signedIn,
+      ...(input.memory === undefined ? {} : { search: input.memory }),
+      ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
+      shown: shownCheck(input),
+    },
     signal: input.signal,
     timeLimit: input.timeLimit,
   })) {
@@ -163,14 +243,22 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     yield fallbackReplace(translate);
     return { outcome: "fallback", agent, output: null };
   }
+  // The chat saved or removed a home or project in words (ADR-228): the page reads its hearts again, whatever the answer.
+  if (agent.toolUses.some((use) => use.tool === SAVE_LISTING_TOOL)) yield { type: "saved" };
   if (agent.outcome === "aborted") return { outcome: "aborted", agent, output: null };
   if (agent.outcome === "fallback") {
     yield fallbackReplace(translate);
     return { outcome: "fallback", agent, output: null };
   }
 
+  // The chat keeps the customer in the conversation (ADR-209): the See all link and the links to an article or a
+  // question come only when the customer asked for a link, a page, the source or all the results. A job's link always
+  // comes, because the job page is the only place to apply.
+  const linkAsked = askedForLink(input.customerMessage);
   let output: OutputSummary | null = null;
   let blocked = false;
+  // The answer's words as the customer read them, for the suggestion call only (never stored or logged).
+  const answerParts: string[] = [];
   try {
     const guard = createOutputGuard({
       toolResults: agent.toolResults,
@@ -178,7 +266,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       customerMessage: input.customerMessage,
       canary: SYSTEM_PROMPT_CANARY,
       promptText: input.system,
-      automaticCards: showsAutomaticCards(agent),
+      automaticCards: drawsEveryCard(agent, capacity, deltas.join("")),
       automaticSources: showsAutomaticSources(agent),
     });
     const checked: OutputEvent[] = [];
@@ -202,6 +290,15 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       return { outcome: "fallback", agent, output };
     }
     for (const event of checked) {
+      if (
+        event.type === "source" &&
+        event.reference.kind !== "job" &&
+        event.reference.kind !== "web" &&
+        !linkAsked
+      ) {
+        continue;
+      }
+      if (event.type === "text") answerParts.push(event.text);
       yield toStreamEvent(event, translate);
       if (event.type === "replace") {
         blocked = true;
@@ -220,17 +317,66 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // The confirm card of a propose tool, after the checked answer: the last offer of this message, and only when
   // the answer was let through (a replaced answer sends nothing but `done`).
   const offer = agent.offers.at(-1);
+  const { memory } = input;
   if (offer !== undefined && input.confirmCard !== undefined) {
     const card = await input.confirmCard(offer);
-    if (card !== null) yield { type: "confirm", card };
+    if (card !== null) {
+      yield { type: "confirm", card };
+      const key = offerKey(offer);
+      if (key !== null) memory?.offer([key]);
+    }
   }
 
-  // The reply buttons come last, only after an answer that was let through, and never beside a confirm card.
-  const replies = pickReplies(agent, translate);
+  // The reply buttons come last, only after an answer that was let through, and never beside a confirm card. They
+  // follow what the chat remembers (ADR-206): the areas that narrow a big result, an offer once per record.
+  const current = memory?.searched() === true ? memory.current() : null;
+  const fixed = pickReplies(agent, translate, {
+    ...(memory === undefined ? {} : { areas: memory.narrowAreas() }),
+    ...(memory === undefined ? {} : { offered: (key: string) => memory.wasOffered(key) }),
+  });
+  // The AI's suggestions only after a full answer, never beside a confirm card or a limit notice. If they fail, the
+  // fixed buttons show as before.
+  const answer = answerParts.join("").trim();
+  const suggested =
+    input.suggest !== undefined &&
+    agent.outcome === "answered" &&
+    agent.offers.length === 0 &&
+    !agent.truncated &&
+    answer !== ""
+      ? await input.suggest({
+          customerMessage: input.customerMessage,
+          answer,
+          signal: input.signal,
+        })
+      : null;
+  const suggestions =
+    suggested === null
+      ? []
+      : checkSuggestions(suggested.texts, {
+          sources: [input.customerMessage, answer],
+          taken: capacity === "moderate" ? [] : fixed.map((reply) => reply.text),
+          most: suggestionsMax(capacity),
+        });
+  const replies = withSuggestions(fixed, suggestions, capacity);
   if (replies.length > 0) yield { type: "replies", items: replies };
+  const cards = agent.references.filter(
+    (reference): reference is CardReference =>
+      reference.kind === "home" || reference.kind === "project",
+  );
+  memory?.offer(offeredByReplies(replies, cards));
+  const link =
+    current === null || agent.offers.length > 0 || !linkAsked
+      ? null
+      : seeAllLink(current, translate);
+  if (link !== null) yield { type: "see_all", text: link.text, href: link.href };
 
   if (agent.noticeKey !== null && agent.outcome === "limit") {
     yield { type: "notice", key: agent.noticeKey, text: translate(agent.noticeKey) };
   }
-  return { outcome: agent.outcome, agent, output };
+  // The state for the next message, only after an answer that was let through. It also keeps the one home or project
+  // the chat is about, from the tools that ran (buyer interest points, AI-BUG-002); nothing in the prompt reads it.
+  memory?.rememberAbout(aboutAfter(agent, memory.aboutBefore()));
+  const token = memory === undefined ? null : signChatState(memory.next(), new Date(), input.owner);
+  if (token !== null) yield { type: "state", token };
+  return { outcome: agent.outcome, agent, output, extraUsage: suggested?.usage ?? null };
 }

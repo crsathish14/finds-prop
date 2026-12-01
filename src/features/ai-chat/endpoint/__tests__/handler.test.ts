@@ -81,11 +81,11 @@ describe("UT-ai-endpoint: a normal message", () => {
       type: "card",
       reference: { kind: "home", homeId: HOME_ID, slug: "test-flat" },
     });
-    // One home was shown, so the server offers the three fixed buttons for one home (ADR-175).
+    // One home was shown by a lookup that is not a detail lookup, so the server offers the fixed buttons for one home
+    // without an enquiry (ADR-175, ADR-204).
     expect(events.at(-2)).toEqual({
       type: "replies",
       items: [
-        { key: "enquireHome", text: words("ai.replies.enquireHome") },
         { key: "workOutEmi", text: words("ai.replies.workOutEmi") },
         { key: "similarHomes", text: words("ai.replies.similarHomes") },
       ],
@@ -142,12 +142,12 @@ describe("UT-ai-endpoint: a normal message", () => {
   it("gives the guest rules to an anonymous caller's prompt and never to a signed-in caller's (ADR-200)", async () => {
     const anonymous = createHarness({ script: [textTurn("Hello there, how can I help?")] });
     await readEvents(await handleAiChat(chatRequest(say("hello there")), anonymous.deps));
-    expect(anonymous.provider.calls[0]?.system).toContain("only two free messages");
+    expect(anonymous.provider.calls[0]?.system).toContain("only 5 free messages");
 
     const signedIn = createHarness({ script: [textTurn("Hello there, how can I help?")] });
     signedIn.session = SIGNED_IN;
     await readEvents(await handleAiChat(chatRequest(say("hello there")), signedIn.deps));
-    expect(signedIn.provider.calls[0]?.system).not.toContain("only two free messages");
+    expect(signedIn.provider.calls[0]?.system).not.toContain("only 5 free messages");
   });
 
   it("records the visitor hash of an anonymous caller and never one for a signed-in caller", async () => {
@@ -220,6 +220,34 @@ describe("UT-ai-endpoint: a normal message", () => {
     expect(events.at(-2)).toEqual({ type: "notice", key: "ai.capNote", text: words("ai.capNote") });
     expect(events.at(-1)).toEqual({ type: "done", outcome: "limit" });
     expect(harness.usage[0]).toMatchObject({ outcome: "limit", agentLimit: "round_cap" });
+  });
+});
+
+describe("UT-ai-endpoint: the measures (AI upgrade piece E, 29 Nov 2026)", () => {
+  it("records the chat id the page sent and a topic from the tools, never a made-up id", async () => {
+    const chat = "0b9c4c1e-2f4a-4d7e-9b51-3c0d2a6f8e10";
+    const harness = createHarness({
+      script: [HOME_CALL, textTurn("Here is a flat."), textTurn("Hello.")],
+    });
+    await readEvents(
+      await handleAiChat(
+        chatRequest([], { body: JSON.stringify({ chat, messages: say("a flat in velachery") }) }),
+        harness.deps,
+      ),
+    );
+    await readEvents(
+      await handleAiChat(
+        chatRequest([], {
+          body: JSON.stringify({ chat: "call me", messages: say("hello there") }),
+        }),
+        harness.deps,
+      ),
+    );
+    expect(harness.usage.map((record) => [record.chatId, record.topic])).toEqual([
+      [chat, "other"],
+      [null, "other"],
+    ]);
+    expect(harness.usage.every((record) => record.noMatch === null)).toBe(true);
   });
 });
 
@@ -339,11 +367,12 @@ describe("UT-ai-endpoint: limits", () => {
     );
   });
 
-  it("an anonymous visitor gets two free messages, then the sign-in state, and signing in starts the signed-in allowance", async () => {
+  it("an anonymous visitor gets five free messages, then the sign-in state, and signing in starts the signed-in allowance", async () => {
+    const free = ["First", "Second", "Third", "Fourth", "Fifth"].map((word) => `${word} answer.`);
     const harness = createHarness({
-      script: [textTurn("First answer."), textTurn("Second answer."), textTurn("Third answer.")],
+      script: [...free.map((text) => textTurn(text)), textTurn("Signed-in answer.")],
     });
-    for (const expected of ["First answer.", "Second answer."]) {
+    for (const expected of free) {
       const response = await handleAiChat(chatRequest(say("hello there")), harness.deps);
       expect(response.status).toBe(200);
       expect(textOf(await readEvents(response))).toBe(expected);
@@ -356,19 +385,18 @@ describe("UT-ai-endpoint: limits", () => {
       code: "UNAUTHENTICATED",
       state: "sign_in_required",
       title: words("ai.signInGateTitle"),
-      message: words("ai.signInGateBody", { count: 2 }),
+      message: words("ai.signInGateBody", { count: 5 }),
     });
-    expect(harness.provider.calls).toHaveLength(2);
+    expect(harness.provider.calls).toHaveLength(5);
     expect(harness.usage.map((record) => record.outcome)).toEqual([
-      "answered",
-      "answered",
+      ...free.map(() => "answered"),
       "rate_limited",
     ]);
 
     harness.session = SIGNED_IN;
     const signedIn = await handleAiChat(chatRequest(say("hello there")), harness.deps);
     expect(signedIn.status).toBe(200);
-    expect(textOf(await readEvents(signedIn))).toBe("Third answer.");
+    expect(textOf(await readEvents(signedIn))).toBe("Signed-in answer.");
   });
 
   it("a limit counter that fails refuses the message and says nothing about why", async () => {
@@ -422,7 +450,7 @@ describe("UT-ai-endpoint: the input check", () => {
     );
     await readEvents(await handleAiChat(chatRequest(say("?????")), harness.deps));
     expect(harness.scopesAsked).toEqual([["ai_chat_burst"], ["ai_chat_burst"]]);
-    // So refusals never use up the two free messages.
+    // So refusals never use up the free messages.
     for (let turn = 0; turn < 5; turn += 1) {
       await readEvents(
         await handleAiChat(chatRequest(say("find me flats on 99acres")), harness.deps),
@@ -788,12 +816,25 @@ describe("UT-ai-endpoint: the rules for places in the prompt (ADR-142)", () => {
     expect(off.provider.calls[0]?.system).not.toContain("Homes near a place");
 
     const on = createHarness({ script: [textTurn("Here you go.")] });
-    await readEvents(
-      await handleAiChat(chatRequest(say(message)), { ...on.deps, placeSearch: true }),
-    );
+    // A fixed date, so the prompt's "Today" lines are known.
+    const now = new Date("2026-11-29T06:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    try {
+      await readEvents(
+        await handleAiChat(chatRequest(say(message)), { ...on.deps, placeSearch: true }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
     expect(on.provider.calls[0]?.system).toContain("Homes near a place");
     expect(on.provider.calls[0]?.system).toBe(
-      buildSystemPrompt({ translate: words, placeSearch: true, guest: true }),
+      buildSystemPrompt({
+        translate: words,
+        placeSearch: true,
+        guest: true,
+        today: { now, visit: { min: "2026-11-29", max: "2026-12-29" } },
+      }),
     );
   });
 });

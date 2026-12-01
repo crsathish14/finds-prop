@@ -21,6 +21,7 @@ const lead = (id: string): LeadView => ({
   projectId: "00000000-0000-4000-b000-000000000001",
   projectName: "Kadal Vista",
   kind: "enquiry",
+  referralKind: null,
   name: `Person ${id}`,
   phone: "9841055512",
   email: null,
@@ -53,6 +54,21 @@ beforeEach(() => {
 });
 
 describe("BuilderLeadsBoard: the builder's Leads page (S7-T03)", () => {
+  it("UT-referral-lead-label: shows a shared customer as Referred by findsprop with its kind, never points (ADR-226)", () => {
+    renderWithMessages(
+      <BuilderLeadsBoard
+        page={{
+          leads: [{ ...lead("9"), kind: "referral", referralKind: "call_back" }],
+          total: 1,
+          nextCursor: null,
+        }}
+        actions={{ setStatus: vi.fn(), loadMore: vi.fn() }}
+      />,
+    );
+    expect(screen.getAllByText("Referred by findsprop · Call back").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/points/i)).toBeNull();
+  });
+
   it("shows the heading and the line under it, a row for each lead, and no tabs", () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: words.metaTitle })).toBeVisible();

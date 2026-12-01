@@ -49,6 +49,25 @@ describe("UT-project-service: the database store (S4-T09 step D)", () => {
     });
   });
 
+  it("UT-project-lead-account: sends the account the server gave (ADR-225)", async () => {
+    rpc.mockResolvedValue({ data: "lead-uuid", error: null });
+    await createProjectWriteStore("req-1").insertLead({
+      slug: "kadal-vista",
+      kind: "enquiry",
+      name: "Priya Raman",
+      phone: "919840012345",
+      email: null,
+      message: null,
+      visitDate: null,
+      visitor: VISITOR,
+      userId: "user-1",
+    });
+    expect(rpc).toHaveBeenCalledWith(
+      "submit_project_lead",
+      expect.objectContaining({ p_user_id: "user-1" }),
+    );
+  });
+
   it("sends the email and message when there are some", async () => {
     rpc.mockResolvedValue({ data: "lead-uuid", error: null });
     await createProjectWriteStore("req-1").insertLead({

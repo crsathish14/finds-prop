@@ -21,6 +21,8 @@ export type ProjectListItem = {
   slug: string;
   name: string;
   developerName: string;
+  /** The developer's id, for the AI search's promotion order (ADR-205); absent where the list item is made by hand. */
+  builderId?: string;
   status: ProjectStatus | null;
   /** Sale or rent; only a commercial project has one. */
   offerType: OfferType | null;
@@ -73,6 +75,9 @@ export type ProjectData = {
   offerType: OfferType | null;
   price: number | null;
   priceType: PriceType | null;
+  /** Whole rupees, given only by a project for rent (ADR-214). */
+  securityDeposit: number | null;
+  maintenancePerMonth: number | null;
   /** The smallest and largest area in square feet: a plot and a commercial project give them. */
   areaMinSqft: number | null;
   areaMaxSqft: number | null;

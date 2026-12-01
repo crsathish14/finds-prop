@@ -5,6 +5,7 @@ export {
   countSentEnquiries,
   getEnquiryContact,
   getReceivedEnquiries,
+  hasRecentHomeEnquiry,
   type EnquiryContact,
   type ReceivedCounts,
 } from "./queries";

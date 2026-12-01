@@ -257,3 +257,48 @@ describe("ProjectLeadPanel: the session ended before the request was sent (S5-T0
     expect(window.sessionStorage.length).toBe(0);
   });
 });
+
+describe("UT-project-lead-panel-sent: a request sent before the page opened (ADR-225)", () => {
+  const SENT_PANEL = (
+    <ProjectLeadPanel
+      slug="kadal-vista"
+      developerName="Kadal Homes"
+      phone="+91 98••• ••345"
+      visitDateMin="2020-01-01"
+      visitDateMax="2099-12-31"
+      alreadySent
+    />
+  );
+
+  it("starts with the thank-you note, a link to My enquiries and a way to send another", () => {
+    renderWithMessages(SENT_PANEL);
+    expect(screen.getByText(words.sent.title)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: en.domain.enquiry.sent.viewEnquiries }),
+    ).toHaveAttribute("href", "/dashboard?tab=sent");
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("opens an empty form to send another, with a new one-time key", async () => {
+    renderWithMessages(PANEL);
+    type(words.name, "Priya Raman");
+    send(words.send);
+    await waitFor(() => expect(screen.getByText(words.sent.title)).toBeInTheDocument());
+    send(words.enquire);
+    expect(screen.getByLabelText(new RegExp(`^${words.name}`))).toHaveValue("");
+    type(words.name, "Priya Raman");
+    send(words.send);
+    await waitFor(() => expect(submitProjectLead).toHaveBeenCalledTimes(2));
+    const [first, second] = submitProjectLead.mock.calls.map((call) => call[0].idempotencyKey);
+    expect(second).not.toBe(first);
+  });
+
+  it("shows the kept answers, not the note, when the visitor comes back from signing in again", async () => {
+    saveDraft("project-lead", window.location.pathname, { kind: "enquiry", name: "Priya Raman" });
+    renderWithMessages(SENT_PANEL);
+    await waitFor(() =>
+      expect(screen.getByLabelText(new RegExp("^" + words.name))).toHaveValue("Priya Raman"),
+    );
+    expect(screen.queryByText(words.sent.title)).toBeNull();
+  });
+});

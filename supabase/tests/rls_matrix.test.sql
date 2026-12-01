@@ -153,6 +153,10 @@ insert into public.project_leads (id, project_id, kind, name, phone) values
 insert into public.project_events (project_id, event_type, visitor_hash) values
   ('00000000-0000-4000-c000-000000000001', 'view', repeat('1', 40)),
   ('00000000-0000-4000-c000-000000000003', 'view', repeat('3', 40));
+-- Saved projects: customer A saved pr3, customer B saved pr1.
+insert into public.saved_projects (user_id, project_id) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000003'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-c000-000000000001');
 
 -- Forms, a CRM connection with a secret, a submission and a log line, a setting, and the service-only tables.
 insert into public.forms (id, name, slug, kind, active) values
@@ -200,21 +204,48 @@ insert into public.internal_cron_tokens (name, token) values ('matrix_probe', re
 insert into public.idempotency_keys (scope, subject, key) values ('matrix_probe', 'x', gen_random_uuid());
 insert into public.public_rate_limits (scope, subject_hash, window_start, hits) values ('matrix_probe', 'aaaaaaaaaaaaaaaa', now(), 1);
 insert into public.ai_usage_events (request_id, occurred_at, caller, prompt_version, outcome) values ('matrix_probe', now(), 'anonymous', 'matrix', 'answered');
+insert into public.ai_chat_leads (kind, proposal_id) values ('enquiry', 'matrix_probe');
+insert into public.interest_actions (user_id, project_id, action, points, source) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', 'details', 1, 'chat');
+insert into public.interest_states (user_id, project_id, not_now_count) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', 1);
+insert into public.interest_shares (user_id, project_id, builder_id, referral_kind) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-b000-000000000001', 'interest');
+insert into public.lead_inbox (source, project_id, name, phone, campaign) values
+  ('meta_ad', '00000000-0000-4000-c000-000000000001', 'Matrix Inbox', '919100000009', 'matrix_probe');
+insert into public.ad_lead_forms (platform, form_id, project_id, label) values
+  ('google', 'matrix_probe', '00000000-0000-4000-c000-000000000001', 'Matrix form link');
+insert into public.ai_web_answers (query_key, query, answer, expires_at) values ('matrix probe', 'matrix probe', 'Matrix answer', now() + interval '7 days');
 insert into public.places_usage_daily (day, api, caller, outcome, calls) values (current_date, 'matrix_probe', 'search_box', 'ok', 1);
 insert into public.sponsor_stats (day, slot, sponsor_key, views, clicks) values (current_date, 'hero', 'matrix_probe', 1, 0);
 insert into public.sponsor_seen (day, slot, sponsor_key, kind, visitor_hash) values (current_date, 'hero', 'matrix_probe', 'view', repeat('a', 40));
 insert into public.cities (key, name) values ('matrixprobe', 'Matrix Probe');
 insert into public.builder_feedback (builder_id, message) values ('00000000-0000-4000-b000-000000000001', 'matrix probe');
+insert into public.builder_research_links (builder_id, position, url, topic) values
+  ('00000000-0000-4000-b000-000000000001', 1, 'https://matrix-a.example/about', 'about_company'),
+  ('00000000-0000-4000-b000-000000000002', 1, 'https://matrix-b.example/about', 'about_company');
+insert into public.builder_research_reads (builder_id, url, kind, ok) values
+  ('00000000-0000-4000-b000-000000000001', 'https://matrix-a.example/read', 'read', true),
+  ('00000000-0000-4000-b000-000000000002', 'https://matrix-b.example/read', 'read', true);
+insert into public.builder_research_pages (builder_id, page_key, url) values
+  ('00000000-0000-4000-b000-000000000001', 'matrix-a.example/copy', 'https://matrix-a.example/copy'),
+  ('00000000-0000-4000-b000-000000000002', 'matrix-b.example/copy', 'https://matrix-b.example/copy');
 
 -- Layer 1: the privileges each role holds on each table (S select, I insert, U update, D delete, T truncate; select,
 -- insert and update count when held on any column, as the column grants are).
 create temp table exp_grants (t text primary key, anon text, authed text, service text);
 insert into exp_grants values
+  ('ai_assistant_settings', '', 'S,U', 'S,I,U,D,T'),
+  ('ai_chat_leads', '', '', 'S,I,U,D,T'),
   ('ai_usage_events', '', '', 'S,I,U,D,T'),
+  ('ai_web_answers', '', '', 'S,I,U,D,T'),
   ('app_config', '', '', 'S,I,U,D,T'),
   ('audit_log', '', 'S', 'S'),
   ('blog_posts', 'S', 'S,I,U', 'S,I,U,D,T'),
   ('builder_feedback', '', '', 'S,I,U,D,T'),
+  ('builder_research_links', '', 'S', 'S,I,U,D,T'),
+  ('builder_research_reads', '', 'S', 'S,I,U,D,T'),
+  ('builder_research_pages', '', 'S,D', 'S,I,U,D,T'),
   ('builders', 'S', 'S,U', 'S,I,U,D,T'),
   ('cities', 'S', 'S', 'S,I,U,D,T'),
   ('content_categories', 'S', 'S,I,U,D', 'S,I,U,D,T'),
@@ -227,6 +258,11 @@ insert into exp_grants values
   ('form_submissions', '', 'S', 'S,I,U,D,T'),
   ('forms', 'S', 'S,I,U,D', 'S,I,U,D,T'),
   ('idempotency_keys', '', '', 'S,I,U,D,T'),
+  ('interest_actions', '', '', 'S,I,U,D,T'),
+  ('interest_shares', '', '', 'S,I,U,D,T'),
+  ('interest_states', '', '', 'S,I,U,D,T'),
+  ('lead_inbox', '', 'S', 'S,I,U,D,T'),
+  ('ad_lead_forms', '', 'S,I,U,D', 'S,I,U,D,T'),
   ('internal_cron_tokens', '', '', 'S,I,U,D,T'),
   ('listing_media', '', 'S,U,D', 'S,I,U,D,T'),
   ('places_usage_daily', '', '', 'S,I,U,D,T'),
@@ -238,6 +274,7 @@ insert into exp_grants values
   ('projects', '', 'S,I,U,D', 'S,I,U,D,T'),
   ('properties', '', 'S,I,U,D', 'S,I,U,D,T'),
   ('public_rate_limits', '', '', 'S,I,U,D,T'),
+  ('saved_projects', '', 'S,I,D', 'S,I,U,D,T'),
   ('saved_properties', '', 'S,I,D', 'S,I,U,D,T'),
   ('site_settings', 'S', 'S,I,U', 'S,I,U,D,T'),
   ('sponsor_seen', '', '', 'S,I,U,D,T'),
@@ -274,6 +311,8 @@ insert into probe values
   ('builders', 'g1', 'id = ''{BA}'''), ('builders', 'g2', 'id = ''{BB}'''), ('builders', 'g3', 'id = ''{BC}'''),
   ('projects', 'pr1', 'id = ''{pr1}'''), ('projects', 'pr2', 'id = ''{pr2}'''), ('projects', 'pr3', 'id = ''{pr3}'''),
   ('projects', 'pr4', 'id = ''{pr4}'''), ('projects', 'pr5', 'id = ''{pr5}'''),
+  ('saved_projects', 's1', 'user_id = ''{uC1}'' and project_id = ''{pr3}'''),
+  ('saved_projects', 's2', 'user_id = ''{uC2}'' and project_id = ''{pr1}'''),
   ('project_units', 'u1', 'id = ''{u1}'''), ('project_units', 'u2', 'id = ''{u2}'''), ('project_units', 'u3', 'id = ''{u3}'''),
   ('project_price_trends', 't1', 'id = ''{t1}'''), ('project_price_trends', 't2', 'id = ''{t2}'''),
   ('project_leads', 'l1', 'id = ''{l1}'''), ('project_leads', 'l3', 'id = ''{l3}'''),
@@ -291,10 +330,24 @@ insert into probe values
   ('app_config', 'x1', 'key = ''matrix.probe'''), ('internal_cron_tokens', 'x1', 'name = ''matrix_probe'''),
   ('idempotency_keys', 'x1', 'scope = ''matrix_probe'''), ('public_rate_limits', 'x1', 'scope = ''matrix_probe'''),
   ('ai_usage_events', 'x1', 'request_id = ''matrix_probe'''),
+  ('ai_chat_leads', 'x1', 'proposal_id = ''matrix_probe'''),
+  ('interest_actions', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
+  ('interest_states', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
+  ('interest_shares', 'x1', 'user_id = ''{uC1}'' and project_id = ''{pr1}'''),
+  ('lead_inbox', 'x1', 'campaign = ''matrix_probe'''),
+  ('ad_lead_forms', 'x1', 'form_id = ''matrix_probe'''),
+  ('ai_assistant_settings', 'x1', 'id = 1'),
+  ('ai_web_answers', 'x1', 'query_key = ''matrix probe'''),
   ('places_usage_daily', 'x1', 'api = ''matrix_probe'''),
   ('sponsor_stats', 'x1', 'sponsor_key = ''matrix_probe'''),
   ('sponsor_seen', 'x1', 'sponsor_key = ''matrix_probe'''),
   ('builder_feedback', 'x1', 'message = ''matrix probe'''),
+  ('builder_research_links', 'k1', 'url = ''https://matrix-a.example/about'''),
+  ('builder_research_links', 'k2', 'url = ''https://matrix-b.example/about'''),
+  ('builder_research_reads', 'k1', 'url = ''https://matrix-a.example/read'''),
+  ('builder_research_reads', 'k2', 'url = ''https://matrix-b.example/read'''),
+  ('builder_research_pages', 'k1', 'url = ''https://matrix-a.example/copy'''),
+  ('builder_research_pages', 'k2', 'url = ''https://matrix-b.example/copy'''),
   ('cities', 'x1', 'key = ''matrixprobe''');
 
 create function pg_temp.sees(who text, tbl text) returns text
@@ -330,6 +383,7 @@ from (values
   ('listing_media', array['', 'm1,m2', 'm1', 'm1', 'm1', 'm1', 'm1,m2']),
   ('enquiries', array['', 'e1,e2', 'e1,e2,e3', 'e3', '', '', 'e1,e2,e3']),
   ('saved_properties', array['', 's1', 's2', '', '', '', 's1,s2']),
+  ('saved_projects', array['', 's1', 's2', '', '', '', 's1,s2']),
   ('profiles', array['', 'u1', 'u2', 'u3', '', '', 'u1,u2,u3']),
   ('user_roles', array['', 'r1', 'r2', 'r3', '', '', 'r1,r2,r3']),
   ('builders', array['g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2,g3']),
@@ -354,10 +408,21 @@ from (values
   ('idempotency_keys', array['', '', '', '', '', '', '']),
   ('public_rate_limits', array['', '', '', '', '', '', '']),
   ('ai_usage_events', array['', '', '', '', '', '', '']),
+  ('ai_chat_leads', array['', '', '', '', '', '', '']),
+  ('interest_actions', array['', '', '', '', '', '', '']),
+  ('interest_states', array['', '', '', '', '', '', '']),
+  ('interest_shares', array['', '', '', '', '', '', '']),
+  ('lead_inbox', array['', '', '', '', '', '', 'x1']),
+  ('ad_lead_forms', array['', '', '', '', '', '', 'x1']),
+  ('ai_assistant_settings', array['', '', '', '', '', '', 'x1']),
+  ('ai_web_answers', array['', '', '', '', '', '', '']),
   ('places_usage_daily', array['', '', '', '', '', '', '']),
   ('sponsor_stats', array['', '', '', '', '', '', '']),
   ('sponsor_seen', array['', '', '', '', '', '', '']),
   ('builder_feedback', array['', '', '', '', '', '', '']),
+  ('builder_research_links', array['', '', '', 'k1', 'k2', '', 'k1,k2']),
+  ('builder_research_reads', array['', '', '', 'k1', 'k2', '', 'k1,k2']),
+  ('builder_research_pages', array['', '', '', 'k1', 'k2', '', 'k1,k2']),
   ('cities', array['x1', 'x1', 'x1', 'x1', 'x1', 'x1', 'x1'])
 ) as x(t, by_who)
 cross join unnest(array['anon', 'ca', 'cb', 'ba', 'bb', 'bc', 'ad']) with ordinality as r(who, n);
@@ -426,6 +491,13 @@ insert into exp_write (label, who, stmt, expected) values
   ('saved_properties: a customer saves a live listing', 'ca', $q$insert into public.saved_properties (property_id) values ('{p1}')$q$, 'yes'),
   ('saved_properties: without a verified phone, no', 'ba', $q$insert into public.saved_properties (property_id) values ('{p1}')$q$, 'no'),
   ('saved_properties: a listing that is not live, no', 'ca', $q$insert into public.saved_properties (property_id) values ('{p2}')$q$, 'no'),
+  -- saved_projects: the same rules as saved homes (ADR-227)
+  ('saved_projects: a customer removes their own save', 'ca', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'yes'),
+  ('saved_projects: another customer removes it', 'cb', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'no'),
+  ('saved_projects: a visitor removes it', 'anon', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'no'),
+  ('saved_projects: a customer saves a live project', 'ca', $q$insert into public.saved_projects (project_id) values ('{pr1}')$q$, 'yes'),
+  ('saved_projects: without a verified phone, no', 'ba', $q$insert into public.saved_projects (project_id) values ('{pr1}')$q$, 'no'),
+  ('saved_projects: a project that is not live, no', 'ca', $q$insert into public.saved_projects (project_id) values ('{pr2}')$q$, 'no'),
   -- profiles: a person changes their own name only
   ('profiles: a customer changes their own name', 'ca', $q$update public.profiles set full_name = 'Matrix' where id = '{uC1}'$q$, 'yes'),
   ('profiles: another customer cannot', 'cb', $q$update public.profiles set full_name = 'Matrix' where id = '{uC1}'$q$, 'no'),
@@ -444,6 +516,14 @@ insert into exp_write (label, who, stmt, expected) values
   ('site_settings: a visitor cannot', 'anon', $q$update public.site_settings set value = '{"matrix": 2}' where key = 'matrix_probe'$q$, 'no'),
   ('site_settings: the admin adds a setting', 'ad', $q$insert into public.site_settings (key, value) values ('matrix_new', '{}')$q$, 'yes'),
   ('site_settings: a builder cannot add one', 'ba', $q$insert into public.site_settings (key, value) values ('matrix_new', '{}')$q$, 'no'),
+  -- ai_assistant_settings (ADR-218): the admin alone reads and changes the credit bought
+  ('ai_assistant_settings: the admin changes the credit bought', 'ad', $q$update public.ai_assistant_settings set credit_bought_usd = 30 where id = 1$q$, 'yes'),
+  ('ai_assistant_settings: a customer cannot', 'ca', $q$update public.ai_assistant_settings set credit_bought_usd = 30 where id = 1$q$, 'no'),
+  ('ai_assistant_settings: a builder cannot', 'ba', $q$update public.ai_assistant_settings set credit_bought_usd = 30 where id = 1$q$, 'no'),
+  ('ai_assistant_settings: a visitor cannot', 'anon', $q$update public.ai_assistant_settings set credit_bought_usd = 30 where id = 1$q$, 'no'),
+  -- ai_web_answers (ADR-218): only the server keeps the web search memory
+  ('ai_web_answers: the admin cannot plant an answer', 'ad', $q$insert into public.ai_web_answers (query_key, query, answer, expires_at) values ('planted', 'planted', 'x', now() + interval '1 day')$q$, 'no'),
+  ('ai_web_answers: a customer cannot change one', 'ca', $q$update public.ai_web_answers set answer = 'x' where query_key = 'matrix probe'$q$, 'no'),
   -- content_categories: public to read while active, the admin alone writes
   ('content_categories: the admin edits a category', 'ad', $q$update public.content_categories set name = 'Matrix two' where slug = 'matrix-active'$q$, 'yes'),
   ('content_categories: a customer cannot', 'ca', $q$update public.content_categories set name = 'Matrix two' where slug = 'matrix-active'$q$, 'no'),
@@ -557,7 +637,31 @@ insert into exp_write (label, who, stmt, expected) values
   ('form_submissions: the admin cannot delete a submission', 'ad', $q$delete from public.form_submissions$q$, 'no'),
   ('crm_api_logs: the admin cannot change a log line', 'ad', $q$update public.crm_api_logs set outcome = 'failed'$q$, 'no'),
   ('audit_log: the admin cannot delete an entry', 'ad', $q$delete from public.audit_log$q$, 'no'),
-  ('crm_integration_secrets: the admin cannot read them to change them', 'ad', $q$update public.crm_integration_secrets set api_key = 'x'$q$, 'no');
+  ('crm_integration_secrets: the admin cannot read them to change them', 'ad', $q$update public.crm_integration_secrets set api_key = 'x'$q$, 'no'),
+  -- builder_research_pages: "Read again" deletes a builder's own saved copies; only the server writes them
+  ('builder_research_pages: a builder deletes its own copies', 'ba', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'yes'),
+  ('builder_research_pages: another builder cannot', 'bb', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'no'),
+  ('builder_research_pages: a customer cannot', 'ca', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'no'),
+  ('builder_research_pages: the admin deletes a builder''s copies', 'ad', $q$delete from public.builder_research_pages where url = 'https://matrix-a.example/copy'$q$, 'yes'),
+  ('builder_research_pages: a builder cannot write a copy', 'ba', $q$update public.builder_research_pages set body = 'x' where url = 'https://matrix-a.example/copy'$q$, 'no'),
+  -- Buyer interest (ADR-226): only the server and the database's own functions write these
+  ('interest_actions: a customer cannot add points', 'ca', $q$insert into public.interest_actions (user_id, project_id, action, points, source) values ('{uC1}', '{pr1}', 'saved', 3, 'site')$q$, 'no'),
+  ('interest_actions: the admin cannot delete points', 'ad', $q$delete from public.interest_actions where user_id = '{uC1}'$q$, 'no'),
+  ('interest_states: a customer cannot clear their own pause', 'ca', $q$update public.interest_states set paused_until = null where user_id = '{uC1}'$q$, 'no'),
+  ('interest_shares: the admin cannot write a share directly', 'ad', $q$insert into public.interest_shares (user_id, project_id, builder_id, referral_kind) values ('{uC2}', '{pr1}', '{BA}', 'interest')$q$, 'no'),
+  ('interest_shares: a builder cannot read or change a share', 'ba', $q$update public.interest_shares set note = 'x' where user_id = '{uC1}'$q$, 'no'),
+  -- lead_inbox: only the admin's functions write it; the builder of the project can neither read nor change it
+  ('lead_inbox: the admin cannot write an inbox lead directly', 'ad', $q$update public.lead_inbox set campaign = 'x' where campaign = 'matrix_probe'$q$, 'no'),
+  ('lead_inbox: the project''s builder cannot change it', 'ba', $q$update public.lead_inbox set campaign = 'x' where campaign = 'matrix_probe'$q$, 'no'),
+  ('lead_inbox: a customer cannot add one', 'ca', $q$insert into public.lead_inbox (source, name, phone) values ('other', 'Matrix', '919100000001')$q$, 'no'),
+  -- ad_lead_forms: the admin alone links an ad form to a project
+  ('ad_lead_forms: the admin moves a link', 'ad', $q$update public.ad_lead_forms set project_id = '{pr3}' where form_id = 'matrix_probe'$q$, 'yes'),
+  ('ad_lead_forms: the project''s builder cannot', 'ba', $q$update public.ad_lead_forms set active = false where form_id = 'matrix_probe'$q$, 'no'),
+  ('ad_lead_forms: the admin adds a link', 'ad', $q$insert into public.ad_lead_forms (platform, form_id, project_id) values ('meta', 'matrix_new', '{pr1}')$q$, 'yes'),
+  ('ad_lead_forms: a builder cannot add one', 'ba', $q$insert into public.ad_lead_forms (platform, form_id, project_id) values ('meta', 'matrix_new', '{pr1}')$q$, 'no'),
+  ('ad_lead_forms: a customer cannot add one', 'ca', $q$insert into public.ad_lead_forms (platform, form_id, project_id) values ('meta', 'matrix_new', '{pr1}')$q$, 'no'),
+  ('ad_lead_forms: the admin removes a link', 'ad', $q$delete from public.ad_lead_forms where form_id = 'matrix_probe'$q$, 'yes'),
+  ('ad_lead_forms: a builder cannot remove one', 'ba', $q$delete from public.ad_lead_forms where form_id = 'matrix_probe'$q$, 'no');
 
 select plan((
   (select count(*) from exp_grants) * 3

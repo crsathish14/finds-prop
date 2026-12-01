@@ -21,6 +21,7 @@ Stubs are written in Stage 1; each is completed in the stage shown (plan 09 sect
 | Customer email verification (`customer-email.md`)                 | ADR-195 (26 Nov 2026)     |
 | OTP abuse response                                                | S5                        |
 | CRM outage and manual retry (`crm-retry.md`)                      | S7 (written, 10 Nov 2026) |
+| Ad leads from Google and Meta (`ad-leads.md`)                     | ADR-229 (1 Dec 2026)      |
 | Staff second-factor lost device                                   | S3                        |
 | Moderation backlog                                                | S6                        |
 | Domain and DNS                                                    | S9                        |

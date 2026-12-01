@@ -292,3 +292,59 @@ describe("UT-places-ola: failures", () => {
     }
   });
 });
+
+describe("UT-places-ola: the text search (ADR-222)", () => {
+  const near = { lat: 13.0067, lng: 80.2206 };
+
+  it("asks the text search with the words, the point and the radius, and never puts the key in an error", async () => {
+    const fetchImpl = answering([]);
+    await createOlaPlaceProvider({ ...options, fetchImpl }).textSearch?.("hospital", near, 3000);
+    const [address] = fetchImpl.mock.calls[0] ?? [];
+    const url = new URL(String(address));
+    expect(url.origin + url.pathname).toBe("https://api.olamaps.io/places/v1/textsearch");
+    expect(url.searchParams.get("input")).toBe("hospital");
+    expect(url.searchParams.get("location")).toBe("13.0067,80.2206");
+    expect(url.searchParams.get("radius")).toBe("3000");
+    const failed = await failure(
+      createOlaPlaceProvider({
+        ...options,
+        fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(new Response("no", { status: 500 })),
+      }).textSearch?.("hospital", near, 3000) ?? Promise.resolve(),
+    );
+    expect(failed.failure).toBe("error");
+    expect(failed.message).not.toContain(options.apiKey);
+  });
+
+  it("reads a name and a point from either list, and drops places with none or outside the region", async () => {
+    const fromPredictions = await createOlaPlaceProvider({
+      ...options,
+      fetchImpl: answering([
+        item({ structured_formatting: { main_text: "Kauvery Hospital" } }),
+        item({ geometry: { location: { lat: 28.6, lng: 77.2 } } }),
+        item({ geometry: null }),
+      ]),
+    }).textSearch?.("hospital", near, 3000);
+    expect(fromPredictions).toEqual([{ label: "Kauvery Hospital", lat: 13.0415, lng: 80.1996 }]);
+    const fromResults = await createOlaPlaceProvider({
+      ...options,
+      fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          results: [
+            { name: "Udhayam Theatre", geometry: { location: { lat: 13.03, lng: 80.21 } } },
+          ],
+        }),
+      ),
+    }).textSearch?.("theatre", near, 3000);
+    expect(fromResults).toEqual([{ label: "Udhayam Theatre", lat: 13.03, lng: 80.21 }]);
+  });
+
+  it("fails when the answer holds no list", async () => {
+    const failed = await failure(
+      createOlaPlaceProvider({
+        ...options,
+        fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(Response.json({ status: "ok" })),
+      }).textSearch?.("hospital", near, 3000) ?? Promise.resolve(),
+    );
+    expect(failed.failure).toBe("error");
+  });
+});

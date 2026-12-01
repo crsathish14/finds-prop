@@ -23,6 +23,7 @@ import {
   getSearchResults,
   getSessionView,
   ownsHome,
+  researchBuilder,
   searchPublicFaqs,
 } from "../world";
 
@@ -65,6 +66,8 @@ export async function projectsModule() {
   const { indiaToday, visitDateProblem } = await import("@/features/projects/lead-view");
   return {
     getProjects,
+    // A guest of the chat reads the same made-up list (owner, 29 Nov 2026: guests see projects in the chat).
+    getProjectsForGuest: getProjects,
     indiaToday,
     getProject,
     bhkSizes,
@@ -119,4 +122,10 @@ export async function careersModule() {
 /** `@/features/site`: the one helper that says whether a content module is switched on. */
 export function siteModule() {
   return { getContentModuleOn };
+}
+
+/** `@/features/builder-research`: the research over the made-up websites (ADR-211), and the real list of topics. */
+export async function builderResearchModule() {
+  const { QUESTION_TOPICS } = await import("@/features/builder-research/topics");
+  return { QUESTION_TOPICS, researchBuilder };
 }

@@ -22,6 +22,9 @@ import {
   ProjectMediaDemo,
 } from "./admin-project-media-demos";
 import { LeadsTableDemo, UnitFormDemo, UnitsManagerDemo } from "./admin-units-leads-demos";
+import { LeadInboxFormDemo, LeadInboxTableDemo } from "./admin-lead-inbox-demos";
+import { AdFormLinkFormDemo, AdFormsTableDemo } from "./admin-ad-forms-demos";
+import { BuyerInterestListDemo } from "./admin-buyer-interest-demos";
 import {
   ManagerDrawerDemo,
   ProjectsManagerDemo,
@@ -146,6 +149,46 @@ export const ADMIN: LabEntry[] = [
       "The people who enquired about projects, for the admin and for a builder: when, which project, what they asked for, name, phone (a call link), email, message and a box to change the lead's state, which is the only thing that can be changed. A table from 1024 px of room and cards below that. Shown with four leads (one saving, some with no email or message), the builder's line under the table, and a very long name, email and message.",
     sources: ["domain/leads-table.tsx"],
     Demo: LeadsTableDemo,
+  },
+  {
+    id: "lead-inbox-table",
+    name: "Lead inbox table",
+    description:
+      "The admin's Lead inbox (ADR-229): leads typed in, and later leads from Meta and Google ads, wait here until the admin sends them to the project's builder. When the lead came in, name, phone (a call link), project, type, source with the campaign (only admins see them), where it stands, and for a waiting lead Edit, Discard and Send. A table from 1024 px of room and cards below that. Shown waiting (one sending, one with no project yet), sent and discarded.",
+    sources: ["domain/lead-inbox-table.tsx"],
+    Demo: LeadInboxTableDemo,
+  },
+  {
+    id: "lead-inbox-form",
+    name: "Lead inbox form",
+    description:
+      "The fields of the Add lead and Edit lead drawer (ADR-229): project, type (with the visit date for a site visit), name, phone, email, message (the builder sees it), source and campaign (only admins see them). Empty, a filled site visit with the duplicate warning above it, with errors, and a lead Google sent (its source cannot be changed) while saving.",
+    sources: ["domain/lead-inbox-form.tsx"],
+    Demo: LeadInboxFormDemo,
+  },
+  {
+    id: "ad-forms-table",
+    name: "Ad forms table",
+    description:
+      "The admin's Ad forms tab (ADR-229 part B): each Meta or Google lead form linked to the project it advertises, so its leads arrive in the Lead inbox with the project chosen. Platform, the admin's name for the form with its form id, project, On or Off, and Edit and Remove. A table from 1024 px of room and cards below that. Shown with a named form, one with no name, and one switched off with a long project.",
+    sources: ["domain/ad-forms-table.tsx"],
+    Demo: AdFormsTableDemo,
+  },
+  {
+    id: "ad-form-link-form",
+    name: "Ad form link form",
+    description:
+      "The fields of the Link a form and Edit link drawer (ADR-229 part B): platform, form ID, project, an optional name only admins see, and whether the link is on. Empty, a filled Meta form, with errors (the form is already linked, no project), and switched off while saving.",
+    sources: ["domain/ad-form-link-form.tsx"],
+    Demo: AdFormLinkFormDemo,
+  },
+  {
+    id: "buyer-interest-list",
+    name: "Buyer interest",
+    description:
+      'The admin\'s Buyer interest page (ADR-226): one section for each builder or agent, a card for each customer and home with the points, what earned them, the opt-in, the call back, a direct enquiry, the share and "Shared this week: n of 3". Send to builder opens a note box; a greyed Send says why; Dismiss moves the row to Closed. Shown with a call back on top and its note open, an opted-in customer, a direct enquiry and a share.',
+    sources: ["domain/buyer-interest-list.tsx"],
+    Demo: BuyerInterestListDemo,
   },
   {
     id: "insights-panel",

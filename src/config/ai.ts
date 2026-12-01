@@ -7,11 +7,25 @@
  * `maxDuration`). The daily budget is set (task AI-P8-T03, from measured cost).
  */
 
+import { MAX_WEB_SEARCH_CALLS_PER_MESSAGE } from "./web-search";
+
 /** What the assistant calls the product in every piece of its own text. Lowercase on purpose (ADR-128, D11). */
 export const ASSISTANT_BRAND_NAME = "findsprop";
 
 /** The model is called at most this many times for one customer message; the last round only answers. */
 export const MAX_MODEL_ROUNDS = 5;
+
+/**
+ * When a home search finds nothing in a locality, the circles around the locality's centre it tries, in order, inside the
+ * same call (ADR-216): the first that holds homes answers. Signed-in customers only.
+ */
+export const AI_WIDEN_RADII_KM = [5, 10, 15] as const;
+
+/** The price range of an area is given only when at least this many of our homes are there (owner, 27 Nov 2026). */
+export const AI_PRICE_RANGE_MIN_HOMES = 5;
+
+/** The most homes the nearest alternative (another bedroom count) gives (ADR-216). */
+export const AI_ALTERNATIVE_HOMES_MAX = 3;
 
 /** Tool calls in all, across every round of one customer message. Parallel calls count toward it. */
 export const MAX_TOOL_CALLS_PER_MESSAGE = 6;
@@ -23,14 +37,84 @@ export const MAX_PARALLEL_READ_CALLS = 3;
 export const TOOL_TIMEOUT_MS = 3000;
 
 /**
+ * How long `research_builder` may take (ADR-211): reading a builder's website the first time is up to three steps of
+ * at most 5 seconds each (robots.txt and the sitemap, then the home page and the builder's pages, then the pages
+ * picked for the question). A page read in the last days comes from its saved copy and takes no time on the network.
+ */
+export const RESEARCH_TOOL_TIMEOUT_MS = 16_000;
+
+/**
+ * The most text of one builder web page `research_builder` hands the model, in characters: the whole page as the reader
+ * saved it (its own limit, `PAGE_TEXT_MAX`), never a shorter part. The owner chose answer quality over cost (ADR-212).
+ */
+export const RESEARCH_PAGE_MAX_CHARACTERS = 40_000;
+
+/**
  * How long a provider call may stay silent, in milliseconds: no response yet, or no new event in the stream.
  * Every event restarts the clock, so a long answer that keeps streaming is never cut, and a call that goes
  * quiet is. An engineering limit; the time for the whole message is the endpoint's deadline, set separately.
  */
 export const AI_PROVIDER_IDLE_TIMEOUT_MS = 20_000;
 
-/** The most home and project cards the page draws under one answer (UX addendum decision 5). */
-export const AI_MAX_CARDS_PER_ANSWER = 3;
+/**
+ * The most home and project cards the page draws under one answer: six (owner, 26 Nov 2026, plan K.5; it was three,
+ * UX addendum decision 5). It is also one page of search results (`AI_SEARCH_PAGE_SIZE`): the next six only when asked for.
+ */
+export const AI_MAX_CARDS_PER_ANSWER = 6;
+
+/** How many homes or projects one search gives the model and the cards: one page of the ranked list (ADR-206). */
+export const AI_SEARCH_PAGE_SIZE = AI_MAX_CARDS_PER_ANSWER;
+
+/**
+ * Above this many matches the assistant asks one question that narrows the search, and the areas the matches are in
+ * are offered as reply buttons (owner, 29 Nov 2026: 15).
+ */
+export const AI_NARROW_ABOVE = 15;
+
+/**
+ * How much the chat leaves to the model (owner, 29 Nov 2026), set by `AI_MODEL_CAPACITY`: `weak` (a Luna-kind model,
+ * the default) keeps every code rule; `moderate` (a Sol-kind model) gets a shorter prompt of principles, writes every
+ * reply button, and picks the cards it talks about. `high` (an Astra-kind model) behaves as `moderate` until a test
+ * shows it needs more. Figures, the paid-first order, the limits, sign-in, the claim checks and the confirm card stay
+ * code at every capacity.
+ */
+export const AI_MODEL_CAPACITIES = ["weak", "moderate", "high"] as const;
+export type AiModelCapacity = (typeof AI_MODEL_CAPACITIES)[number];
+/** What the chat does at a capacity: `high` as `moderate`, unset as `weak`. */
+export type AiCapacityMode = "weak" | "moderate";
+export function capacityMode(capacity: AiModelCapacity | undefined): AiCapacityMode {
+  return capacity === "moderate" || capacity === "high" ? "moderate" : "weak";
+}
+
+/** The most areas a big result names, and the most area buttons under it (a reply row holds three). */
+export const AI_NARROW_AREAS_MAX = 3;
+
+/**
+ * Reply buttons written by the AI (owner, 29 Nov 2026): after a checked answer, one small extra call to the model
+ * suggests up to `AI_SUGGESTED_REPLIES_MAX` next messages, each checked by code (`endpoint/suggestions.ts`). With
+ * them, at most `AI_REPLY_BUTTONS_MAX` buttons show: one fixed button and the suggestions. Switched off, or when the
+ * call fails or is slower than `AI_SUGGESTED_REPLIES_TIMEOUT_MS`, the fixed buttons show as before. The call's
+ * tokens count in the message's usage row.
+ */
+export const AI_SUGGESTED_REPLIES_ON = true;
+export const AI_SUGGESTED_REPLIES_MAX = 3;
+/** With a moderate model the AI writes every button, up to four (owner, 29 Nov 2026). */
+export const AI_SUGGESTED_REPLIES_MAX_MODERATE = 4;
+export const AI_REPLY_BUTTONS_MAX = 4;
+export const AI_SUGGESTED_REPLY_MAX_CHARACTERS = 60;
+export const AI_SUGGESTED_REPLIES_TIMEOUT_MS = 6000;
+/** The most tokens the suggestion call may write: three short lines in a tool call. */
+export const AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS = 200;
+
+/**
+ * The requirements state of the chat (ADR-206): a token the server signs and the browser sends back with the next
+ * message. How long it stays good, in seconds (a chat lives in one browser tab); the most homes and projects it
+ * remembers as already shown, and the most offers; and the longest token the endpoint reads, in characters.
+ */
+export const AI_CHAT_STATE_LIFETIME_SECONDS = 12 * 60 * 60;
+export const AI_CHAT_STATE_MAX_SEEN = 200;
+export const AI_CHAT_STATE_MAX_OFFERED = 10;
+export const AI_CHAT_STATE_MAX_CHARACTERS = 32_000;
 
 /** The longest customer message the assistant accepts, in characters. */
 export const MAX_INPUT_CHARACTERS = 1000;
@@ -90,9 +174,13 @@ export const MAX_CONTENT_TOOL_CALLS_PER_MESSAGE = 2;
 
 /**
  * The tool groups that have a cap of their own inside the message's total (a tool names its group with `callGroup`).
- * A call past its group's cap is refused with `content_limit`; the other tools keep their own calls.
+ * A call past its group's cap is refused with `content_limit` (`web_limit` for the web search); the other tools keep
+ * their own calls. The web search has 1 of the 6 calls (owner, 27 Nov 2026, ADR-218).
  */
-export const AI_TOOL_GROUP_CALL_LIMITS = { content: MAX_CONTENT_TOOL_CALLS_PER_MESSAGE } as const;
+export const AI_TOOL_GROUP_CALL_LIMITS = {
+  content: MAX_CONTENT_TOOL_CALLS_PER_MESSAGE,
+  web: MAX_WEB_SEARCH_CALLS_PER_MESSAGE,
+} as const;
 
 /** The most articles and questions one `search_content` call returns ("at most 5", ADR-143 6.2). */
 export const MAX_CONTENT_SEARCH_ITEMS = 5;
@@ -145,8 +233,11 @@ export const EMI_EXAMPLE_ANNUAL_RATE_PERCENT = 7.2;
  * The counters live in the database; only the numbers are here.
  */
 
-/** Anonymous visitors get this many free messages, then the sign-in gate (D2, D9). */
-export const AI_TRIAL_MESSAGES = 2;
+/**
+ * Anonymous visitors get this many free messages, then the sign-in gate (D2, D9). 5 since 29 Nov 2026 (owner, was 2):
+ * the chat asks what the customer needs before it lists, so two messages ended before any result.
+ */
+export const AI_TRIAL_MESSAGES = 5;
 
 /**
  * The free trial counts over one year, so the window is 366 days. The database accepts at most this (migration
@@ -160,8 +251,8 @@ export const AI_ANONYMOUS_IP_MESSAGES_PER_DAY = 40;
 /** At most this many messages a minute from one caller, signed in or not (BR-73, the UX note). */
 export const AI_BURST_MESSAGES_PER_MINUTE = 10;
 
-/** A signed-in customer's messages a day ("adjust after cost data", ADR-128 section 7). */
-export const AI_SIGNED_IN_MESSAGES_PER_DAY = 40;
+/** A signed-in customer's messages a day (ADR-128 section 7). 100 since 29 Nov 2026 (owner, was 40). */
+export const AI_SIGNED_IN_MESSAGES_PER_DAY = 100;
 
 /**
  * The most messages the whole chat answers in a day, for every caller together. When it is used up, the chat shows
@@ -172,6 +263,13 @@ export const AI_SIGNED_IN_MESSAGES_PER_DAY = 40;
  * the sample are in docs/runbooks/ai-chat.md section 5; measure again after a change of model, prompt or tools.
  */
 export const AI_GLOBAL_DAILY_MESSAGE_BUDGET = 390;
+
+/**
+ * Whether the daily budget above is counted. Off since 29 Nov 2026 (owner): the whole chat has no daily cap, so a busy
+ * day never switches it off for everyone; the prepaid provider credit is the only ceiling on spend, and each caller's
+ * own limits above still hold. Set it to true to put the cap back with the number above.
+ */
+export const AI_GLOBAL_DAILY_BUDGET_ON = false;
 
 /**
  * The anonymous cookie id (D13): a random first-party id that counts the free trial per browser. It is kept for
@@ -339,6 +437,14 @@ export const AI_FLOOD_MAX_DISTINCT_WORD_SHARE = 0.25;
  */
 export const AI_FLOOD_REPEATED_MESSAGES = 2;
 
+/**
+ * A message that is only a number is an answer, not noise (owner, 28 Nov 2026): the assistant asks for a pincode, a
+ * budget, a rent, the bedrooms or an area, and "600083", "80,00,000" or "15000-20000" is the natural reply. Up to this
+ * many digits before the decimal point (nine covers 10 crore rupees and every pincode); a longer run of digits, such as
+ * a phone or card number, is still refused as flooding.
+ */
+export const AI_NUMBER_ANSWER_MAX_DIGITS = 9;
+
 /** What each kind of personal data is replaced with, so the model sees that something was there and not what. */
 export const AI_MASK_PLACEHOLDERS = {
   email: "[email removed]",
@@ -401,7 +507,7 @@ export const AI_LINK_TLDS: readonly string[] = [
  */
 export const AI_INTERNALS_LEAK_PATTERNS: readonly RegExp[] = [
   // The tools by name.
-  /\b(search_properties|get_property|compare_properties|search_projects|get_project|get_builder|list_localities|calculate_emi|propose_enquiry|propose_project_enquiry|propose_site_visit|search_content|get_content_item|search_jobs)\b/u,
+  /\b(search_properties|get_property|compare_properties|search_projects|get_project|get_builder|research_builder|list_localities|calculate_emi|propose_enquiry|propose_project_enquiry|propose_site_visit|search_content|get_content_item|search_jobs)\b/u,
   // The stack and the provider.
   /\b(supabase|postgres|postgresql|postgis|vercel|next\.?js|tailwind|typescript|langchain|openai|anthropic|chat ?gpt|gpt-?[0-9][a-z0-9.-]*)\b/u,
   /\b(large language model|language model|llm)\b/u,

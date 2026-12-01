@@ -200,6 +200,12 @@ describe("UT-ai-openai: the request the adapter sends", () => {
     ]);
   });
 
+  it("makes the model call a tool when the call says it must (the suggested reply buttons)", async () => {
+    const { mock, provider } = providerFor([streamReply(textRound("ok"))]);
+    await collect(provider, { ...call, tools: [searchTool], toolChoice: "required" });
+    expect(mock.requests[0]?.body).toMatchObject({ tool_choice: "required" });
+  });
+
   it("asks for one tool call per round, with strict tools", async () => {
     const { mock, provider } = providerFor([streamReply(textRound("ok"))]);
     await collect(provider, { ...call, tools: [searchTool] });

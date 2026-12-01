@@ -36,7 +36,7 @@ describe("reading the reply buttons of the stream (ADR-175)", () => {
     const bytes = [...encodeChatEvent(good)];
     const tooMany = JSON.stringify({
       type: "replies",
-      items: ["a", "b", "c", "d"].map((name) => ({ key: name, text: "x" })),
+      items: ["a", "b", "c", "d", "e"].map((name) => ({ key: name, text: "x" })),
     });
     const notButtons = JSON.stringify({ type: "replies", items: [{ key: 1 }] });
     expect(await collect(streamOf(new Uint8Array(bytes)))).toEqual([good]);

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionView } from "@/server/auth/session";
+import type * as AiConfig from "@/config/ai";
 
 const rpc = vi.fn();
 const createAdminSupabase = vi.fn();
@@ -33,6 +34,18 @@ const environment: { RATE_LIMIT_HMAC_SECRET?: string; APP_ENV: string } = {
   APP_ENV: "production",
 };
 vi.mock("@/server/env", () => ({ env: environment }));
+
+// The whole chat's daily budget is off (owner, 29 Nov 2026); one test turns it back on to check it still counts.
+const budget = vi.hoisted(() => ({ on: false }));
+vi.mock("@/config/ai", async (importOriginal) => {
+  const actual = await importOriginal<typeof AiConfig>();
+  return {
+    ...actual,
+    get AI_GLOBAL_DAILY_BUDGET_ON() {
+      return budget.on;
+    },
+  };
+});
 
 const user: SessionView = {
   userId: "user-1",
@@ -173,20 +186,20 @@ describe("UT-rate-limit-ai: enforceAiChatRateLimits", () => {
     cookieValues.clear();
     cookieSettings.options = [];
     cookieSettings.failToSet = false;
+    budget.on = false;
   });
 
   function counted() {
     return rpc.mock.calls.map((call) => call[1] as { limit_scope: string; limit_subject: string });
   }
 
-  it("UT-ai-wrapper-anonymous: counts burst, trial, address and global in that order, by a cookie hash and never the cookie itself", async () => {
+  it("UT-ai-wrapper-anonymous: counts burst, trial and address in that order, by a cookie hash and never the cookie itself", async () => {
     const { enforceAiChatRateLimits } = await load();
     await enforceAiChatRateLimits({ session: null, requestId: "req-12345678" });
     expect(counted().map((entry) => entry.limit_scope)).toEqual([
       "ai_chat_burst_visitor",
       "ai_chat_trial_cookie",
       "ai_chat_trial_ip_network",
-      "ai_chat_global_day_global",
     ]);
     const cookie = cookieValues.get("fp_ai_anon");
     expect(cookie).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -268,9 +281,23 @@ describe("UT-rate-limit-ai: enforceAiChatRateLimits", () => {
     expect(counted().map((entry) => [entry.limit_scope, entry.limit_subject.length])).toEqual([
       ["ai_chat_burst_user", "user-1".length],
       ["ai_chat_user_day_user", "user-1".length],
-      ["ai_chat_global_day_global", 40],
     ]);
     expect(cookieValues.size).toBe(0);
+  });
+
+  it("UT-ai-wrapper-no-daily-budget: the whole chat's daily budget is not counted while it is off, and last when on", async () => {
+    const { enforceAiChatRateLimits } = await load();
+    await enforceAiChatRateLimits({ session: user, requestId: "req-12345678" });
+    expect(counted().map((entry) => entry.limit_scope)).not.toContain("ai_chat_global_day_global");
+
+    rpc.mockClear();
+    budget.on = true;
+    await enforceAiChatRateLimits({ session: user, requestId: "req-12345678" });
+    expect(counted().map((entry) => [entry.limit_scope, entry.limit_subject.length])).toEqual([
+      ["ai_chat_burst_user", "user-1".length],
+      ["ai_chat_user_day_user", "user-1".length],
+      ["ai_chat_global_day_global", 40],
+    ]);
   });
 
   it("UT-ai-wrapper-no-cookie-fallback: counts by the visitor hash when the cookie cannot be set, never by a throwaway id", async () => {
@@ -281,7 +308,6 @@ describe("UT-rate-limit-ai: enforceAiChatRateLimits", () => {
       "ai_chat_burst_visitor",
       "ai_chat_trial_visitor",
       "ai_chat_trial_ip_network",
-      "ai_chat_global_day_global",
     ]);
     const first = counted()[1]?.limit_subject;
     rpc.mockClear();

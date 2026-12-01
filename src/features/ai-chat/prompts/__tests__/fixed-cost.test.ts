@@ -32,6 +32,16 @@ vi.mock("@/features/search", async () => {
     wantsNearby,
   };
 });
+// The saved list tools (ADR-228) read the customer's own list through the saved feature; a stand-in here.
+vi.mock("@/features/saved", () => ({
+  savedRefs: vi.fn(async () => []),
+  saveHome: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: vi.fn(),
+  savedProjectStore: vi.fn(),
+}));
 vi.mock("@/features/property", async () => {
   const { amenityList, perSqftRupees } = await import("@/features/property/view");
   return { getProperty: vi.fn(), amenityList, perSqftRupees };
@@ -66,6 +76,10 @@ vi.mock("../../queries", () => ({
   getBuilderProfile: vi.fn(),
   ownsHome: vi.fn(),
 }));
+vi.mock("@/features/builder-research", async () => {
+  const { QUESTION_TOPICS } = await import("@/features/builder-research/topics");
+  return { QUESTION_TOPICS, researchBuilder: vi.fn() };
+});
 vi.mock("@/features/careers", async () => {
   const { EMPLOYMENT_TYPES, WORK_MODES } = await import("@/features/careers/constants");
   return { EMPLOYMENT_TYPES, WORK_MODES };
@@ -94,17 +108,27 @@ const CONTENT_TOOL_NAMES = ["search_content", "search_jobs", "get_content_item"]
  * larger: raise the figure here in the same pull request and say why.
  */
 // Raised from 11_200 on 23 Nov 2026 (ADR-174): the conversation section adds about 2,000 characters on purpose.
-const PROMPT_CHARACTER_CEILING = 13_000;
+// Raised from 13_000 on 27 Nov 2026 (ADR-213): the greeting, answer-first and general-knowledge rules add about 1,000
+// characters on purpose; measured 13,976.
+const PROMPT_CHARACTER_CEILING = 15_000;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
-const TOOL_LIST_CHARACTER_CEILING = 28_000;
+// Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
+// the other tools keep their full descriptions; measured 29,417.
+// Raised from 32_000 on 30 Nov 2026 (ADR-228, SAVED_AND_ENQUIRIES_PLAN.md PR 3): get_saved and save_listing are the
+// eighteenth and nineteenth tools and carry the saved-list rules instead of the system prompt; measured 33,625.
+const TOOL_LIST_CHARACTER_CEILING = 35_000;
+// The longest list a message can carry: the place-aware search (ADR-142, ADR-221) and nearby_places (ADR-222), both
+// behind their flags. Measured 32,997 on 29 Nov 2026; first set here, about 6% above.
+// Raised from 35_000 on 30 Nov 2026 with the two saved-list tools (ADR-228); measured 36,315.
+const LONGEST_TOOL_LIST_CHARACTER_CEILING = 38_000;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);
 const toolListCharacters = JSON.stringify(definitions).length;
 const promptCharacters = buildSystemPrompt({ translate }).length;
 
 describe("UT-ai-fixed-cost: what every model call carries", () => {
-  it("serves the fourteen tools, three of them the content tools", () => {
-    expect(definitions).toHaveLength(14);
+  it("serves the nineteen tools (area_rates since 29 Nov 2026, get_saved and save_listing since 30 Nov 2026), three of them the content tools", () => {
+    expect(definitions).toHaveLength(19);
     for (const name of CONTENT_TOOL_NAMES) {
       expect(definitions.map((definition) => definition.name)).toContain(name);
     }
@@ -116,6 +140,32 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
       placeSearch: true,
       addInjectionReminder: true,
       pageContext: { home: "k3x9a2bd", project: "kadal-vista", compare: ["a1", "b2", "c3"] },
+      // The Current search section (ADR-206) with a full home search and the most offers it keeps.
+      requirements: {
+        search: {
+          tool: "search_properties",
+          filters: {
+            listingType: "sale",
+            propertyType: "apartment",
+            bhk: 3,
+            minPrice: 5_000_000,
+            maxPrice: 8_000_000,
+            city: "Chennai",
+            locality: "Velachery",
+            keyword: "lake view",
+            label: null,
+            preferLocalities: ["Adyar", "Guindy"],
+            preferAmenities: ["swimming pool", "gym", "power backup"],
+            preferFurnishing: "semi",
+            sort: null,
+          },
+          shown: Array.from({ length: 24 }, (_, index) => `home${index}`),
+          total: 120,
+          place: false,
+        },
+        seen: [],
+        offered: Array.from({ length: 10 }, (_, index) => `home:k3x9a2b${index}`),
+      },
     });
     expect(promptCharacters).toBeLessThan(PROMPT_CHARACTER_CEILING);
     expect(longest.length).toBeLessThan(PROMPT_CHARACTER_CEILING + 2_800);
@@ -123,6 +173,19 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
 
   it("keeps the tool list under its ceiling", () => {
     expect(toolListCharacters).toBeLessThan(TOOL_LIST_CHARACTER_CEILING);
+  });
+
+  it("keeps the longest tool list under the ceiling too: places and what is near a listing (ADR-221, ADR-222)", async () => {
+    const { createAiChatTools } = await import("@/features/ai-chat/tools/registry");
+    const longest = createAiChatTools(async () => ({ status: "not_found" }), {
+      homePoint: async () => null,
+      projectPoint: async () => null,
+      lookup: async () => ({ status: "unavailable" }),
+    });
+    expect(longest.map((tool) => tool.name)).toContain("nearby_places");
+    expect(JSON.stringify(toolDefinitions(longest)).length).toBeLessThan(
+      LONGEST_TOOL_LIST_CHARACTER_CEILING,
+    );
   });
 
   it("keeps the three content tools a minor part of the tool list", () => {

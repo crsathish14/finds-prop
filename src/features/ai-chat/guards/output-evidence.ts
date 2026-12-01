@@ -6,11 +6,18 @@
  * Contacts are taken by key, as `public-contacts.ts` promises: a phone only from a `contactPhone` field, a web
  * address only from a `website` field, and never from inside `untrustedText`, because a number in a description
  * is something a stranger typed and not a contact the platform gave.
+ *
+ * A page of a builder's website that `research_builder` read (ADR-211), or of a trusted website `search_web` read
+ * (ADR-218), is a third kind: its `sourceUrl` may be repeated only when the customer asked for a link or where the
+ * answer came from (`askedForLink`, ADR-209). The bare website of a web answer (`sourceSite`, built by code from the
+ * address) may always be named: every web answer says where it came from (owner, 28 Nov 2026).
  */
 import { AI_LINK_TLDS, AI_PROMPT_COPY_RUN_WORDS } from "@/config/ai";
+import { askedForLink } from "../endpoint/link-request";
 import type { ToolReference } from "../tools/types";
 import { UNTRUSTED_TEXT_KEY } from "../tools/untrusted";
 import { groundingFigures } from "./number-grounding";
+import { buildClaimEvidence, type ClaimEvidence } from "./superlatives";
 
 export interface OutputEvidenceInput {
   /** The text of every tool result of this turn, exactly as the model received it (JSON). */
@@ -44,6 +51,8 @@ export interface OutputEvidence {
   readonly canaryCompact: string | null;
   /** Every run of `AI_PROMPT_COPY_RUN_WORDS` words of the system prompt, as one lower-case string. */
   readonly promptRuns: ReadonlySet<string>;
+  /** What backs a cheapest, largest or best claim this turn (ADR-207). */
+  readonly claims: ClaimEvidence;
 }
 
 /** The canary is only used if it is long enough not to match ordinary text by chance. */
@@ -95,6 +104,8 @@ export function normalizeAddress(written: string): string {
     .replace(/\/+$/u, "");
 }
 
+export { isTrustedSiteHome } from "../trusted-sites";
+
 const TLD_ALTERNATIVES = AI_LINK_TLDS.join("|");
 
 /** A web address with a scheme or `www`, up to a space or a closing bracket or quote. */
@@ -117,10 +128,18 @@ export function findAddresses(text: string): string[] {
   return found;
 }
 
-/** Walks a parsed tool result for the two contact keys, leaving `untrustedText` alone. */
-function collectContacts(node: unknown, phones: Set<string>, addresses: Set<string>): void {
+/**
+ * Walks a parsed tool result for the two contact keys, leaving `untrustedText` alone. A page's `sourceUrl` counts
+ * as an address only when `withSources` is true (the customer asked for a link or the source).
+ */
+function collectContacts(
+  node: unknown,
+  phones: Set<string>,
+  addresses: Set<string>,
+  withSources: boolean,
+): void {
   if (Array.isArray(node)) {
-    for (const item of node) collectContacts(item, phones, addresses);
+    for (const item of node) collectContacts(item, phones, addresses, withSources);
     return;
   }
   if (node === null || typeof node !== "object") return;
@@ -129,11 +148,14 @@ function collectContacts(node: unknown, phones: Set<string>, addresses: Set<stri
     if (key === "contactPhone" && typeof value === "string") {
       const digits = phoneDigits(value);
       if (digits !== "") phones.add(digits);
-    } else if (key === "website" && typeof value === "string") {
+    } else if (
+      (key === "website" || key === "sourceSite" || (key === "sourceUrl" && withSources)) &&
+      typeof value === "string"
+    ) {
       const address = normalizeAddress(value);
       if (address !== "") addresses.add(address);
     } else {
-      collectContacts(value, phones, addresses);
+      collectContacts(value, phones, addresses, withSources);
     }
   }
 }
@@ -151,11 +173,12 @@ export function buildEvidence(input: OutputEvidenceInput): OutputEvidence {
   const phones = new Set<string>();
   const addresses = new Set<string>();
   const figures = new Set<string>(groundingFigures(input.customerMessage));
+  const withSources = askedForLink(input.customerMessage);
 
   for (const result of input.toolResults) {
     for (const figure of groundingFigures(result)) figures.add(figure);
     try {
-      collectContacts(JSON.parse(result), phones, addresses);
+      collectContacts(JSON.parse(result), phones, addresses, withSources);
     } catch {
       // A result that is not JSON holds no contact the check may allow; its figures still count.
     }
@@ -209,5 +232,6 @@ export function buildEvidence(input: OutputEvidenceInput): OutputEvidence {
     figures,
     canaryCompact,
     promptRuns,
+    claims: buildClaimEvidence(input.toolResults, input.customerMessage),
   };
 }

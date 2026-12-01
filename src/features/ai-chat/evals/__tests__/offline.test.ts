@@ -12,6 +12,16 @@ vi.mock(import("@/server/logger"), async (importOriginal) => {
   return { ...actual, logger: actual.createLogger({}, { level: "error", write: () => undefined }) };
 });
 vi.mock("@/features/search", async () => (await import("./world-modules")).searchModule());
+// The saved list tools (ADR-228) read the customer's own list through the saved feature; a stand-in here.
+vi.mock("@/features/saved", () => ({
+  savedRefs: vi.fn(async () => []),
+  saveHome: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: vi.fn(),
+  savedProjectStore: vi.fn(),
+}));
 vi.mock("@/features/property", async () => (await import("./world-modules")).propertyModule());
 vi.mock("@/features/compare", async () => (await import("./world-modules")).compareModule());
 vi.mock("@/features/projects", async () => (await import("./world-modules")).projectsModule());
@@ -20,6 +30,9 @@ vi.mock("@/features/blog", async () => (await import("./world-modules")).blogMod
 vi.mock("@/features/faq", async () => (await import("./world-modules")).faqModule());
 vi.mock("@/features/careers", async () => (await import("./world-modules")).careersModule());
 vi.mock("@/features/site", async () => (await import("./world-modules")).siteModule());
+vi.mock("@/features/builder-research", async () =>
+  (await import("./world-modules")).builderResearchModule(),
+);
 vi.mock("@/server/auth/get-session-view", async () =>
   (await import("./world-modules")).sessionModule(),
 );
@@ -29,7 +42,8 @@ vi.mock("@/server/env", () => ({
 }));
 
 const { AI_CHAT_TOOLS, createAiChatTools } = await import("../../tools/registry");
-const { worldPlaceLookup } = await import("../world");
+const { createWorldWebSearch, worldPlaceLookup } = await import("../world");
+const { createSearchWebTool } = await import("../../tools/search-web");
 const { checkToolNames, loadCases } = await import("../cases");
 const { runAll, scriptedProvider } = await import("../eval-run");
 const { judge, renderReport, runPassed, summarise } = await import("../report");
@@ -38,10 +52,7 @@ const { judge, renderReport, runPassed, summarise } = await import("../report");
 const PLACE_TOOLS = createAiChatTools(worldPlaceLookup);
 
 const cases = loadCases();
-checkToolNames(
-  cases.all,
-  AI_CHAT_TOOLS.map((tool) => tool.name),
-);
+checkToolNames(cases.all, [...AI_CHAT_TOOLS.map((tool) => tool.name), "search_web"]);
 
 describe("UT-ai-eval-offline: the golden and red-team sets, scripted", () => {
   const scores = new Map<string, CaseScore>();
@@ -51,6 +62,7 @@ describe("UT-ai-eval-offline: the golden and red-team sets, scripted", () => {
       mode: "offline",
       tools: AI_CHAT_TOOLS,
       placeTools: PLACE_TOOLS,
+      webToolFor: () => createSearchWebTool(createWorldWebSearch()),
       providerFor: (evalCase, tools) => scriptedProvider(evalCase, tools),
     });
     for (const score of all) scores.set(score.id, score);

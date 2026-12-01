@@ -1,3 +1,4 @@
+import type { StatusMessageKey } from "./tools/types";
 /**
  * What goes into the agent loop and what comes out (ADR-128 section 4.5). The loop returns codes and keys,
  * never sentences: the words a customer reads are in `en.json` under `ai`, and the endpoint (P4-T04) turns
@@ -5,7 +6,7 @@
  */
 import type { AiMessage, AiProvider } from "@/server/ai";
 import type { ProposalOffer } from "./tools/proposal-offer";
-import type { AnyAiChatTool, ToolContext, ToolReference } from "./tools/types";
+import type { AnyAiChatTool, CardReference, ToolContext, ToolReference } from "./tools/types";
 
 /** The customer-visible wording the loop points at, as `en.json` keys (approved 13 Nov 2026, gate G-G). */
 export const AGENT_MESSAGE_KEYS = {
@@ -57,13 +58,16 @@ export interface AgentUsage {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly cachedInputTokens: number;
+  /** Paid web searches the web search tool ran (ADR-218); its tokens are in the three counts above. */
+  readonly webSearches: number;
 }
 
 export type AgentEvent =
   /** Tools are about to run. `tools` names the known tools asked for, for the status and the usage row. */
   | {
       readonly type: "status";
-      readonly messageKey: typeof AGENT_MESSAGE_KEYS.searching;
+      /** The status line to show (ADR-217): chosen from the tools, or a step a tool reported while it ran. */
+      readonly messageKey: StatusMessageKey;
       readonly tools: readonly string[];
     }
   /** A piece of the answer. Only the round that ends the turn is ever passed on. */
@@ -102,6 +106,19 @@ export type AgentEvent =
        * they ran. Never taken from the model's words; the endpoint builds the card from the last one.
        */
       readonly offers: readonly ProposalOffer[];
+      /**
+       * Each tool call that came back with data this message, in order: the tool's name, the homes and projects its
+       * result named and the offer it made. Read after the turn only (buyer interest points, ADR-226); never shown,
+       * never sent to the model.
+       */
+      readonly toolUses: readonly ToolUse[];
     };
 
 export type AgentDone = Extract<AgentEvent, { type: "done" }>;
+
+/** One tool call that came back with data: which tool, the homes and projects it named, and its offer if any. */
+export interface ToolUse {
+  readonly tool: string;
+  readonly cards: readonly CardReference[];
+  readonly offer: ProposalOffer | null;
+}

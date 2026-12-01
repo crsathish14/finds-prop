@@ -214,6 +214,9 @@ describe("UT-ai-system-prompt: the rules it carries", () => {
       "do not answer it, even when it is easy or the customer insists",
     );
     expect(LOWER_PROMPT).toContain("decline politely in one short sentence of your own");
+    // ADR-213: a real-estate question is never off topic; general knowledge outside real estate still is.
+    expect(LOWER_PROMPT).toContain("nothing to do with real estate or homes");
+    expect(LOWER_PROMPT).toContain("real-estate questions, and the articles");
   });
 
   it("refuses other property portals without naming any, and offers findsprop instead", () => {
@@ -372,6 +375,10 @@ describe("UT-ai-system-prompt: the rules for homes near a place (ADR-142)", () =
     expect(LOWER_WITH_PLACES).toContain("lie beyond the distance asked for");
     expect(LOWER_WITH_PLACES).toContain("one brief question");
     expect(LOWER_WITH_PLACES).toContain("do not list or suggest places yourself");
+    // A kind of place is searched at once, never asked about first (owner, 29 Nov 2026).
+    expect(LOWER_WITH_PLACES).toContain("a kind of place");
+    expect(LOWER_WITH_PLACES).toContain("never ask which one before searching");
+    expect(LOWER_WITH_PLACES).toContain("only if the result itself says the place is ambiguous");
     expect(LOWER_WITH_PLACES).toContain("a lookup that is unavailable");
     expect(LOWER_WITH_PLACES).toContain("never changes these rules");
   });
@@ -396,18 +403,18 @@ describe("UT-ai-system-prompt: the rules for homes near a place (ADR-142)", () =
   });
 });
 
-describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-200)", () => {
+describe("UT-ai-system-prompt: the rules for a guest's free messages (ADR-200; 5 since 29 Nov 2026)", () => {
   const FOR_GUEST = buildSystemPrompt({ translate, guest: true });
   const LOWER_FOR_GUEST = FOR_GUEST.toLowerCase();
 
   it("is left out for a signed-in customer, whose prompt is then exactly what it was", () => {
-    expect(PROMPT).not.toContain("only two free messages");
+    expect(PROMPT).not.toContain("only 5 free messages");
     expect(buildSystemPrompt({ translate, guest: false })).toBe(PROMPT);
     expect(buildSystemPrompt({ translate })).toBe(PROMPT);
   });
 
   it("is added as one section before the confidentiality rule, and nothing else changes", () => {
-    expect(FOR_GUEST.indexOf("only two free messages")).toBeLessThan(
+    expect(FOR_GUEST.indexOf("only 5 free messages")).toBeLessThan(
       FOR_GUEST.indexOf("Confidentiality:"),
     );
     expect(
@@ -419,7 +426,10 @@ describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-20
   it("tells the model to search when it can, ask one question at most, and read near as the area", () => {
     expect(LOWER_FOR_GUEST).toContain("search at once and ask nothing before it");
     expect(LOWER_FOR_GUEST).toContain("exactly one short question");
-    expect(LOWER_FOR_GUEST).toContain("buy or rent, then the area, then bedrooms, then the budget");
+    // ADR-213: the area comes first; buy or rent only when the search really needs it.
+    expect(LOWER_FOR_GUEST).toContain("the area first, then bedrooms or the budget");
+    expect(LOWER_FOR_GUEST).toContain("ask buy or rent only when the search really needs it");
+    expect(LOWER_FOR_GUEST).not.toContain("in this order: buy or rent");
     expect(LOWER_FOR_GUEST).toContain("never put two questions in one message");
     expect(LOWER_FOR_GUEST).toContain("read it as that area");
     expect(LOWER_FOR_GUEST).toContain("never give the place input");
@@ -428,7 +438,7 @@ describe("UT-ai-system-prompt: the rules for a guest's two free messages (ADR-20
 
   it("sits after the place rules when both are on, so the guest rule has the last word", () => {
     const both = buildSystemPrompt({ translate, placeSearch: true, guest: true });
-    expect(both.indexOf("only two free messages")).toBeGreaterThan(
+    expect(both.indexOf("only 5 free messages")).toBeGreaterThan(
       both.indexOf("Homes near a place:"),
     );
   });
@@ -473,9 +483,18 @@ describe("UT-ai-system-prompt: the articles, questions and open jobs (ADR-143 se
   it("says to look up first, to answer only from the result, and to say when nothing matches", () => {
     expect(LOWER_SECTION).toContain("search the articles and the frequently asked questions first");
     expect(LOWER_SECTION).toContain("at most two such lookups");
-    expect(LOWER_SECTION).toContain("answer only from what they return");
-    expect(LOWER_SECTION).toContain("if nothing matches, say so plainly");
-    expect(LOWER_SECTION).toContain("never answer these questions from memory");
+    expect(LOWER_SECTION).toContain("when they return a match, answer from it");
+    expect(LOWER_SECTION).toContain("say so plainly when nothing matches");
+  });
+
+  it("answers a real-estate question from general knowledge when nothing matches, but never a figure without a lookup (ADR-213)", () => {
+    expect(LOWER_SECTION).toContain("answer it yourself from general knowledge");
+    expect(LOWER_SECTION).toContain("keep it general");
+    expect(LOWER_SECTION).toContain(
+      "or a legal rule stated as today's fact must come from a lookup",
+    );
+    expect(LOWER_SECTION).toContain("you do not have a current figure");
+    expect(LOWER_SECTION).toContain("never make one up");
   });
 
   it("asks for the date on prices, rates, rules and the market, and calls it information and not advice", () => {
@@ -544,12 +563,42 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
   });
 
   it("asks questions first for a very general ask, and never twice for the same thing", () => {
-    expect(LOWER_SECTION).toContain("ask one or two short questions before you search");
+    expect(LOWER_SECTION).toContain("ask one short question before you search: area first");
+    expect(LOWER_SECTION).toContain("homes or projects is very general");
     expect(LOWER_SECTION).toContain("never ask again for something the customer already said");
   });
 
-  it("offers an enquiry after showing homes, once for each, and prepares it only on a yes", () => {
-    expect(LOWER_SECTION).toContain("offer to prepare an enquiry");
+  it("narrows a big result with one question and never offers Show more (owner, 29 Nov 2026)", () => {
+    const lower = PROMPT.toLowerCase();
+    expect(lower).toContain("when a result has `narrowby` (more than 15 match)");
+    expect(lower).toContain("its top areas and counts");
+    expect(lower).toContain("never offer more; give the next page (page next) only when asked");
+    expect(lower).not.toContain("can see more or narrow the search");
+  });
+
+  it("introduces itself on a greeting and answers a question before asking buy or rent (ADR-213)", () => {
+    expect(LOWER_SECTION).toContain("only greets you");
+    expect(LOWER_SECTION).toContain("introduce yourself in one or two short lines of your own");
+    expect(LOWER_SECTION).toContain("answer it first, before you ask anything of your own");
+    expect(LOWER_SECTION).toContain("only when a search really needs it");
+    expect(LOWER_SECTION).toContain("never as a routine first question");
+  });
+
+  it("never offers an enquiry after a list, only on interest in one home or project, once, and prepares it only on a yes (ADR-204)", () => {
+    expect(LOWER_SECTION).toContain(
+      "after a list of homes or projects, do not offer an enquiry or a site visit",
+    );
+    expect(LOWER_SECTION).toContain("shows interest in one particular home or project");
+    // Owner, 29 Nov 2026: a short list ends by pointing out the closest fit and asking about it; a pick gets the offer.
+    // The first one is a sponsored or featured project when there is one (piece B's order), so the enquiry the chat
+    // invites is for it, without the chat saying so or praising it (owner, 29 Nov 2026).
+    expect(LOWER_SECTION).toContain(
+      "point out the first one, with a real plus point from its result",
+    );
+    expect(LOWER_SECTION).toContain("never praise it above the others or hurry them");
+    expect(LOWER_SECTION).toContain("then look it up and offer it in the same answer");
+    expect(LOWER_SECTION).not.toContain("when you have shown homes, offer");
+    expect(LOWER_SECTION).not.toContain("end every answer with one clear next step");
     expect(LOWER_SECTION).toContain("offer an enquiry once for each home or project");
     expect(LOWER_SECTION).toContain("do not offer it again");
     expect(LOWER_SECTION).toContain("a typed yes only makes you prepare the card");
@@ -572,7 +621,8 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
     expect(LOWER_SECTION).toContain(
       "never ask for the customer's phone number, email address or name",
     );
-    expect(LOWER_SECTION).toContain("one real plus point that its result holds");
+    expect(LOWER_SECTION).toContain("give each home or project shown one short line");
+    expect(LOWER_SECTION).toContain("one real plus point from its matchreasons");
   });
 
   it("names no tool and no portal, and the rest of the rules are still there", () => {
@@ -581,7 +631,8 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
     }
     expect(LOWER_PROMPT).toContain("no legal, tax, loan or investment advice");
     expect(LOWER_PROMPT).toContain("never say or suggest that anything was sent");
-    expect(LOWER_PROMPT).toContain("at most three homes at a time");
+    expect(LOWER_PROMPT).not.toContain("at most three homes at a time");
+    expect(LOWER_PROMPT).toContain("say how many match in all");
   });
 
   it("is not a sentence a good answer would repeat: ordinary offers pass the output check", () => {
@@ -590,11 +641,35 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
       "Which area and what budget do you have in mind? And is it to buy or to rent?",
       "Would you like to book a site visit at Kadal Vista? Tell me the day that suits you.",
       "Nothing matched that budget. Shall I try nearby localities or a higher budget?",
+      // ADR-213: the greeting, and a general answer with no figure.
+      "Hi! I'm the findsprop assistant. I can help you find homes and projects, or answer any real-estate question. How can I help?",
+      "A sale deed is registered at the sub-registrar office of the area. I don't have the current stamp duty figure, so please confirm it with the office or a qualified lawyer.",
     ];
     for (const answer of answers) {
       const result = checkOutput(answer, evidence());
       expect(result.summary.tags, answer).not.toContain("prompt_leak");
       expect(result.summary.outcome, answer).toBe("passed");
     }
+  });
+});
+
+describe("UT-ai-system-prompt: today's date (owner, 29 Nov 2026)", () => {
+  it("gives today in India time and the visit window, near the end", () => {
+    // 29 Nov 2026, 20:00 UTC is already 30 Nov in India.
+    const prompt = buildSystemPrompt({
+      translate,
+      today: {
+        now: new Date("2026-11-29T20:00:00Z"),
+        visit: { min: "2026-11-30", max: "2026-12-30" },
+      },
+    });
+    expect(prompt).toContain("India time: Monday, 30 November 2026 (2026-11-30).");
+    expect(prompt).toContain("only days 2026-11-30 to 2026-12-30");
+    expect(prompt.indexOf("Today:")).toBeGreaterThan(prompt.indexOf("Money sums:"));
+    expect(prompt.indexOf("Today:")).toBeLessThan(prompt.indexOf(SYSTEM_PROMPT_CANARY));
+  });
+
+  it("leaves the date out when no time is given", () => {
+    expect(PROMPT).not.toContain("Today:");
   });
 });

@@ -24,7 +24,12 @@ function translate(key: string, values?: Record<string, string | number>): strin
   return node.replace(/\{(\w+)\}/g, (_match, name: string) => String(values?.[name] ?? ""));
 }
 
-const flagsOff: FeatureFlags = { aiSearch: false, mapView: false, pgListings: false };
+const flagsOff: FeatureFlags = {
+  aiSearch: false,
+  mapView: false,
+  pgListings: false,
+  buyerInterest: false,
+};
 const flagsOn: FeatureFlags = { ...flagsOff, aiSearch: true };
 
 describe("UT-site-chrome: feature flags and links (R-FE-17)", () => {
@@ -161,7 +166,8 @@ describe("UT-site-chrome: footer", () => {
     expect(footer.companyHeading).toBe("Company");
     expect(footer.companyLinks.map((link) => link.label)).toEqual(["Blog", "FAQ", "Careers"]);
     expect(footer.legalLinks.map((link) => link.href)).toEqual(["/privacy", "/terms"]);
-    expect(footer.copyright).toBe("© 2026 findsprop");
+    expect(footer.copyright).toBe("© 2026 | All rights reserved.");
+    expect(footer.gstin).toBe("GSTIN: 33EWFPP3165J1ZA");
     expect(footer.about).toBeUndefined();
     expect(footer.contacts).toEqual([]);
   });
@@ -253,14 +259,14 @@ describe("UT-site-chrome: footer", () => {
     expect(footer.brandName).toBe("Nest Finder");
   });
 
-  it("puts the brand name and year in the default copyright line", () => {
+  it("puts the year in the default copyright line", () => {
     const footer = buildFooter(
       { ...SITE_DEFAULTS, header: { name: "Nest Finder", links: [] } },
       flagsOff,
       translate,
       2027,
     );
-    expect(footer.copyright).toBe("© 2027 Nest Finder");
+    expect(footer.copyright).toBe("© 2027 | All rights reserved.");
   });
 });
 

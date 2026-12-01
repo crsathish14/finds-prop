@@ -116,6 +116,63 @@ describe("UT-places-resolve: what the suggestions mean", () => {
     });
   });
 
+  it("gives every venue that holds the typed words as a choice when the caller takes several places", async () => {
+    const places = [
+      suggestion({ id: "a", label: "Apollo Hospital Greams Road", kind: "venue", lat: 13.06 }),
+      suggestion({ id: "b", label: "Apollo Hospital Vanagaram", kind: "venue", lat: 13.05 }),
+      suggestion({ id: "c", label: "A pharmacy", kind: "venue" }),
+    ];
+    const several = await resolvePlace("Apollo Hospital", {
+      provider: createFakePlaceProvider({ places }),
+      several: true,
+    });
+    expect(several.status).toBe("choose");
+    expect(several.status === "choose" ? several.suggestions.map((item) => item.id) : []).toEqual([
+      "a",
+      "b",
+    ]);
+    // Without the option the first one stands for the place, as before.
+    const one = await resolvePlace("Apollo Hospital", {
+      provider: createFakePlaceProvider({ places }),
+    });
+    expect(one).toMatchObject({ status: "found", place: { label: "Apollo Hospital Greams Road" } });
+  });
+
+  it("takes every venue for a kind of place in an area, not the area (owner, 29 Nov 2026)", async () => {
+    const places = [
+      suggestion({ id: "area", label: "Sholinganallur", kind: "area" }),
+      suggestion({ id: "g", label: "Gleneagles Global Health City", kind: "venue", lat: 12.9 }),
+      suggestion({ id: "c", label: "Chettinad Super Speciality", kind: "venue", lat: 12.91 }),
+    ];
+    // Ola answers such words with the area and the venues in it; the fake list would match by name only.
+    const several = await resolvePlace("hospitals in Sholinganallur", {
+      provider: { autocomplete: async () => places },
+      several: true,
+    });
+    expect(several.status === "choose" ? several.suggestions.map((item) => item.id) : []).toEqual([
+      "g",
+      "c",
+    ]);
+    // An area alone, or a caller that takes one place, is unchanged.
+    const area = await resolvePlace("Sholinganallur", {
+      provider: createFakePlaceProvider({ places }),
+      several: true,
+    });
+    expect(area).toMatchObject({ status: "found", place: { label: "Sholinganallur" } });
+  });
+
+  it("does not take a named place for a kind", async () => {
+    const places = [
+      suggestion({ id: "k", label: "Kasi Theatre", kind: "venue", lat: 13.03 }),
+      suggestion({ id: "p", label: "PVR Grand Galada", kind: "venue", lat: 13.0 }),
+    ];
+    const named = await resolvePlace("Kasi Theatre", {
+      provider: createFakePlaceProvider({ places }),
+      several: true,
+    });
+    expect(named).toMatchObject({ status: "found", place: { label: "Kasi Theatre" } });
+  });
+
   it("is none when the provider has nothing that holds the typed words", async () => {
     const answer = await resolvePlace("zzz place", {
       provider: createFakePlaceProvider({

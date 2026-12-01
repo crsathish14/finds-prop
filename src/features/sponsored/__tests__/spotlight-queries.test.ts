@@ -122,6 +122,7 @@ describe("UT-spotlight-reader: the Developer spotlight's developer (ADR-193)", (
     expect(spotlight?.projects).toHaveLength(3);
     expect(spotlight?.projects[0]).toEqual({
       href: "/projects/lake",
+      slug: "lake",
       name: "Project lake",
       locality: "OMR",
       bedrooms: [2, 3],

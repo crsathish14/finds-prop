@@ -215,7 +215,8 @@ test.describe("@smoke site footer and bottom bar", () => {
       "href",
       "/terms",
     );
-    await expect(footer).toContainText(new RegExp(String.raw`© \d{4} ${en.site.brandName}`));
+    await expect(footer).toContainText(/© \d{4} \| All rights reserved\./);
+    await expect(footer).toContainText("GSTIN: 33EWFPP3165J1ZA");
     await expect(footer.getByText(footerText.linkAiSearch)).toHaveCount(0);
   });
 

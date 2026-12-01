@@ -26,6 +26,95 @@ export interface ToolContext {
   readonly translate: Translate;
   /** The language the numbers and dates are written in. */
   readonly locale: string;
+  /**
+   * What the chat remembers about its searches (ADR-206): the ids the current search already showed, so a next page
+   * repeats none, and the homes and projects shown earlier in the chat. Absent means nothing is remembered (a test, an
+   * eval): every search is a first page. It names no person: only listing ids.
+   */
+  readonly search?: SearchMemory;
+  /**
+   * Tells the chat window the step a tool has reached (ADR-217), as an `en.json` key of the status lines, such as the
+   * widening steps of a home search. Absent means nobody is listening (a test, an eval, Show more).
+   */
+  readonly status?: (messageKey: StatusMessageKey) => void;
+  /**
+   * The tools that gave a result (not an error) in an earlier round of this customer message, each once (ADR-218): the web
+   * search runs only after a lookup on our own site. Absent means none.
+   */
+  readonly earlierResults?: readonly string[];
+  /**
+   * The city the customer chose in the site's header (its display name, such as Chennai). A home or project search
+   * with no city of its own looks only there; a city the customer named wins (`withChosenCity`). Absent means none (a
+   * test, an eval, Show more, which repeats the filters the first page ran with).
+   */
+  readonly chosenCity?: string;
+  /**
+   * Adds what a tool spent on a paid call of its own (the web search, ADR-218) to the message's usage row: the tokens of
+   * that call and the web searches it ran. Absent means nobody is counting (a test, an eval).
+   */
+  readonly spend?: (spend: ToolSpend) => void;
+  /**
+   * Whether a home (`home:ID`) or a project (`project:SLUG`) was shown to the customer in this chat (ADR-228): a
+   * search page, the page the chat was opened from, the last answer's cards, or a result earlier in this message.
+   `save_listing` acts only on those. Absent means nothing counts as shown. Listing ids only, never a person.
+   */
+  readonly shown?: (key: string) => boolean;
+}
+
+/** What a tool's own paid call spent (ADR-218), added to the message's usage. */
+export interface ToolSpend {
+  readonly inputTokens: number;
+  readonly cachedInputTokens: number;
+  readonly outputTokens: number;
+  readonly webSearches: number;
+}
+
+/**
+ * The status lines the chat window shows while the assistant works (ADR-217, owner-approved words, English only), as
+ * `en.json` keys written out so the message check finds them.
+ */
+export const STATUS_MESSAGE_KEYS = {
+  searching: "ai.searching",
+  homes: "ai.status.homes",
+  articles: "ai.status.articles",
+  builders: "ai.status.builders",
+  web: "ai.status.web",
+  nearby: "ai.status.nearby",
+  wider: "ai.status.wider",
+  widest: "ai.status.widest",
+} as const;
+export type StatusMessageKey = (typeof STATUS_MESSAGE_KEYS)[keyof typeof STATUS_MESSAGE_KEYS];
+
+/** The two searches whose results are paged (ADR-206). */
+export type PagedSearchName = "search_properties" | "search_projects";
+
+/** One page a search gave, as the chat remembers it. */
+export interface SearchPage {
+  readonly tool: PagedSearchName;
+  /** The tool's input without its page. */
+  readonly filters: Readonly<Record<string, unknown>>;
+  /** Every id this search has given so far, in the ranked order (the earlier pages first). */
+  readonly shown: readonly string[];
+  /** How many match in all. */
+  readonly total: number;
+  /** True for a search around a place. */
+  readonly place: boolean;
+  /**
+   * The areas a big result offers as reply buttons (`narrow.ts`): for this message's buttons only, never kept in the
+   * signed state.
+   */
+  readonly areas?: readonly string[];
+}
+
+export interface SearchMemory {
+  /** The ids the remembered search already gave, when it is this tool with these filters; otherwise none. */
+  shownBefore(tool: PagedSearchName, filters: Readonly<Record<string, unknown>>): readonly string[];
+  /** Whether this home (homeId) or project (slug) was shown earlier in the chat. */
+  seenBefore(tool: PagedSearchName, id: string): boolean;
+  /** Remembers the page a search gave: the last one of the message becomes the current search. */
+  record(page: SearchPage): void;
+  /** The chat's current search (the last one recorded, or the one the browser sent back), or null. */
+  current(): SearchPage | null;
 }
 
 /**
@@ -43,6 +132,8 @@ export type CardReference =
       /** The public id of the home (`short_id`), the same value the tool result shows as `homeId`. */
       readonly homeId: string;
       readonly slug: string;
+      /** Set when the home is for rent: a rented home gets no EMI button (a loan is for buying). */
+      readonly forRent?: true;
     }
   | {
       readonly kind: "project";
@@ -80,6 +171,17 @@ export type SourceReference =
       readonly slug: string;
       readonly title: string;
       readonly opened: boolean;
+    }
+  | {
+      /**
+       * A page of a trusted website the web search used (`search_web`, ADR-218): drawn under every web answer as a link
+       * that opens in a new tab (owner, 28 Nov 2026). `title` is the website (`realestatechecker.in`), never the page's
+       * own title, which a stranger wrote.
+       */
+      readonly kind: "web";
+      readonly url: string;
+      readonly title: string;
+      readonly opened: boolean;
     };
 
 /** What names a reference once in a set: its kind and its id (a home's public id, a project's slug, an article's id). */
@@ -94,6 +196,8 @@ export function referenceKey(reference: ToolReference): string {
       return `${reference.kind}:${reference.id}`;
     case "job":
       return `job:${reference.slug}`;
+    case "web":
+      return `web:${reference.url}`;
   }
 }
 
@@ -108,22 +212,26 @@ export interface ToolRun<Output> {
  * - `read`: looks something up. Up to `MAX_PARALLEL_READ_CALLS` run together in one round.
  * - `propose`: prepares something for the customer to confirm with a click (section 5.3). It writes nothing,
  *   and it always runs alone in its round.
+ * - `write`: changes the signed-in customer's own saved list, which one tap undoes (ADR-228). It always runs alone in
+ *   its round, like a propose tool.
  */
-export type ToolKind = "read" | "propose";
+export type ToolKind = "read" | "propose" | "write";
 
 /** The groups of tools that share a cap of calls per customer message (`AI_TOOL_GROUP_CALL_LIMITS`). */
-export type ToolCallGroup = "content";
+export type ToolCallGroup = "content" | "web";
 
 export interface AiChatTool<Input, Output> {
   /** Lowercase letters, digits and underscores (`search_properties`): the name the model asks for. */
   readonly name: string;
-  /** Whether the loop may run it beside other calls (`read`) or only alone (`propose`). */
+  /** Whether the loop may run it beside other calls (`read`) or only alone (`propose`, `write`). */
   readonly kind: ToolKind;
   /**
    * The tool group whose calls are capped together inside the message's total (`AI_TOOL_GROUP_CALL_LIMITS`): the two
    * content tools share 2 of the 6 calls (ADR-143 section 6.3). Absent for a tool with no cap of its own.
    */
   readonly callGroup?: ToolCallGroup;
+  /** How long the loop waits for this tool, in milliseconds; absent is `TOOL_TIMEOUT_MS`. Only a tool that reads the web needs longer. */
+  readonly timeoutMs?: number;
   /** What the tool is for and how to read its result, written for the model. Never shown to a customer. */
   readonly description: string;
   /** What the tool takes. It must stay inside the portable subset (`toPortableJsonSchema`), and name no person. */
@@ -156,6 +264,7 @@ export type AnyAiChatTool = AiChatTool<unknown, unknown>;
  *   never listed, is waiting for review, was withdrawn, sold or rented, or whose builder is not active.
  * - `own_home`: the signed-in customer owns the home, so they cannot enquire about it.
  * - `date_out_of_range`: the visit day is not from today to a year ahead.
+ * - `not_shown`: `save_listing` was asked about a home or project this chat has not shown (ADR-228).
  *
  * The last five are the agent loop's own refusals (ADR-128 section 4.5), given instead of running the call:
  * - `timeout`: the tool did not answer within `TOOL_TIMEOUT_MS`.
@@ -163,6 +272,10 @@ export type AnyAiChatTool = AiChatTool<unknown, unknown>;
  * - `call_limit`: the calls for this customer message are used up.
  * - `call_alone`: a propose tool was mixed with other calls; ask for it alone in the next round.
  * - `content_limit`: the content calls of this message (2 of the 6) are used up; the other tools still work.
+ * - `web_limit`: the web search of this message (1 of the 6, ADR-218) is used up; the other tools still work.
+ *
+ * And one the web search throws on purpose (ADR-218):
+ * - `site_first`: no lookup on our own site gave a result earlier in this message; look there first.
  */
 export const TOOL_ERROR_CODES = [
   "unknown_tool",
@@ -172,11 +285,14 @@ export const TOOL_ERROR_CODES = [
   "not_available",
   "own_home",
   "date_out_of_range",
+  "not_shown",
   "timeout",
   "too_many_calls",
   "call_limit",
   "call_alone",
   "content_limit",
+  "web_limit",
+  "site_first",
 ] as const;
 export type ToolErrorCode = (typeof TOOL_ERROR_CODES)[number];
 
@@ -192,12 +308,18 @@ export const TOOL_ERROR_HINTS: Partial<Record<ToolErrorCode, string>> = {
   own_home: "The customer owns this home, so they cannot enquire about it. Tell them so.",
   date_out_of_range:
     "A visit day must be from today to one year ahead, in India time. Ask the customer for another day.",
+  not_shown:
+    "Save or remove only a home or project shown in this chat. Look it up first, or ask which one they mean.",
   timeout: "That information isn't available right now. Do not retry it; answer without it.",
   too_many_calls: "Too many calls this round. Ask again next round if it is still needed.",
   call_limit: "No more calls are allowed for this message. Answer from what you already have.",
   call_alone: "This tool must be called alone. Call it again next round with no other call.",
   content_limit:
     "No more articles or questions can be looked up for this message. Answer from what you already have; the other tools still work.",
+  web_limit:
+    "The web search of this message is used up. Answer from what you already have; the other tools still work.",
+  site_first:
+    "Search the web only after a lookup on findsprop (the articles and questions, or the builder, project or home) gave its result for this message and did not answer the question. Look there first.",
 };
 
 /**

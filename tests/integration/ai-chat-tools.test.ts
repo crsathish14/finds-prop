@@ -52,7 +52,17 @@ const CONTEXT = {
   signedIn: true,
 };
 
-const NO_PROJECT_FILTERS = { locality: null, status: null, bhk: null, maxPrice: null, limit: null };
+const NO_PROJECT_FILTERS = {
+  city: null,
+  locality: null,
+  status: null,
+  bhk: null,
+  maxPrice: null,
+  prime: null,
+  preferLocalities: null,
+  preferAmenities: null,
+  page: null,
+};
 
 const NO_FILTERS = {
   listingType: null,
@@ -60,11 +70,15 @@ const NO_FILTERS = {
   bhk: null,
   minPrice: null,
   maxPrice: null,
+  city: null,
   locality: null,
   keyword: null,
   label: null,
+  preferLocalities: null,
+  preferAmenities: null,
+  preferFurnishing: null,
   sort: null,
-  limit: null,
+  page: null,
 };
 
 /** Eight characters from the alphabet a home's short id uses (no 0, 1, i, l or o). */
@@ -383,8 +397,10 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
         ...NO_FILTERS,
         locality: LOCALITY,
       });
+      // ADR-215: a signed-in home search lists the matching live project of the locality in the same list.
       expect(result).toMatchObject({
-        total: 1,
+        total: 2,
+        projects: [{ slug: `it-ai-live-${RUN}` }],
         homes: [
           {
             homeId: homes.approved.shortId,
@@ -402,14 +418,27 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
           },
         ],
       });
-      expect(references).toEqual([
-        { kind: "home", homeId: homes.approved.shortId, slug: homes.approved.slug },
-      ]);
+      expect(references).toContainEqual({
+        kind: "home",
+        homeId: homes.approved.shortId,
+        slug: homes.approved.slug,
+      });
+      expect(references).toContainEqual({ kind: "project", slug: `it-ai-live-${RUN}` });
+      expect(references).toHaveLength(2);
     });
 
     it("finds it through the keyword too, and still not the pending or the rejected home", async () => {
       const { result } = await call("search_properties", { ...NO_FILTERS, keyword: RUN });
-      expect(result).toMatchObject({ total: 1, homes: [{ homeId: homes.approved.shortId }] });
+      expect(result).toMatchObject({ homes: [{ homeId: homes.approved.shortId }] });
+      // The live projects whose name or locality holds the words come too (ADR-215), never one that is not live.
+      const listed = (result as { projects: { slug: string }[]; total: number }).projects.map(
+        (project) => project.slug,
+      );
+      expect(listed).toContain(`it-ai-live-${RUN}`);
+      for (const kind of ["pending", "unpublished", "inactive", "builder-pending", "gone"]) {
+        expect(listed).not.toContain(`it-ai-${kind}-${RUN}`);
+      }
+      expect((result as { total: number }).total).toBe(1 + listed.length);
     });
 
     it("gives the model no owner, address, exact point or review note", async () => {
@@ -418,12 +447,28 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
     });
 
     it("gives nothing for filters the approved home does not match", async () => {
+      // The run's own words, not the locality: a search with words is never widened around a place (ADR-216), so the
+      // homes of other tests nearby cannot answer it.
       const { result } = await call("search_properties", {
         ...NO_FILTERS,
-        locality: LOCALITY,
+        keyword: RUN,
         listingType: "rent",
       });
-      expect(result).toEqual({ asOf: expect.any(String), total: 0, homes: [] });
+      expect(result).toEqual({
+        asOf: expect.any(String),
+        total: 0,
+        ranked: true,
+        rankedAll: true,
+        shownSoFar: 0,
+        homes: [],
+        projects: [],
+        order: [],
+        widened: null,
+        alternative: null,
+        priceRange: null,
+        slightlyAboveBudget: null,
+        narrowBy: null,
+      });
     });
   });
 
@@ -544,11 +589,15 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
 
     it("applies the status, BHK and price filters in code, with money as the pages write it", async () => {
       const { result } = await call("search_projects", {
+        city: null,
         locality: PROJECT_LOCALITY,
         status: "under_construction",
         bhk: 2,
         maxPrice: 6_000_000,
-        limit: null,
+        prime: null,
+        preferLocalities: null,
+        preferAmenities: null,
+        page: null,
       });
       expect(result).toMatchObject({
         total: 1,
@@ -568,11 +617,15 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
         ],
       });
       const none = await call("search_projects", {
+        city: null,
         locality: PROJECT_LOCALITY,
         status: "new_launch",
         bhk: null,
         maxPrice: null,
-        limit: null,
+        prime: null,
+        preferLocalities: null,
+        preferAmenities: null,
+        page: null,
       });
       expect(none.result).toMatchObject({ total: 0, projects: [] });
     });
@@ -680,6 +733,20 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
       const { result } = await call("get_project", { slug: `it-ai-nobody-${RUN}` });
       expect(result).toEqual({ status: "not_found", asOf: expect.any(String) });
     });
+
+    it("compare_projects (ADR-207) reads the live project the way get_project does, and names the hidden one as not found", async () => {
+      const pending = `it-ai-pending-${RUN}`;
+      const { result, references } = await call("compare_projects", {
+        slugs: [showcaseSlug, pending],
+      });
+      expect(result).toEqual({
+        status: "not_enough_projects",
+        asOf: expect.any(String),
+        listedCount: 1,
+        notFound: [pending],
+      });
+      expect(references).toEqual([]);
+    });
   });
 
   describe("get_builder (AI-P3-T01)", () => {
@@ -763,6 +830,49 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
       });
       expect(unknownId.result).toMatchObject({ status: "not_found" });
     });
+  });
+
+  describe("research_builder (ADR-211)", () => {
+    /** The lines of the read log for one builder. */
+    async function readLog(builderId: string) {
+      const { data, error } = await adminClient()
+        .from("builder_research_reads")
+        .select("url, kind, ok, problem")
+        .eq("builder_id", builderId);
+      if (error) throw new Error(`Could not read the research log (${error.code})`);
+      return data;
+    }
+
+    it("answers not_found for an inactive builder and reads none of their website", async () => {
+      const { result, references } = await call("research_builder", {
+        builderId: showcase.inactiveBuilderId,
+        topic: "general",
+      });
+      expect(result).toEqual({ status: "not_found" });
+      expect(references).toEqual([]);
+      expect(await readLog(showcase.inactiveBuilderId)).toEqual([]);
+    });
+
+    it("answers not_found for an id nobody has", async () => {
+      const { result } = await call("research_builder", {
+        builderId: "00000000-0000-4000-8000-000000000000",
+        topic: "projects",
+      });
+      expect(result).toEqual({ status: "not_found" });
+    });
+
+    it("says nothing_read when the website cannot be opened, and logs the read it tried", async () => {
+      // The made-up website's name does not resolve, so no request leaves the machine.
+      const { result, content } = await call("research_builder", {
+        builderId: showcase.builderId,
+        topic: "about_company",
+      });
+      expect(result).toEqual({ status: "nothing_read" });
+      expectNothingPrivate(content);
+      const log = await readLog(showcase.builderId);
+      expect(log.length).toBeGreaterThan(0);
+      for (const line of log) expect(line).toMatchObject({ kind: "read", ok: false });
+    }, 30_000);
   });
 
   describe("the builder reads (the IT-queries pattern)", () => {

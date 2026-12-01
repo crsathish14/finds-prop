@@ -1,19 +1,22 @@
 import type { ChatContext } from "../context/page-context";
 import { z } from "zod";
 import {
+  AI_CHAT_STATE_MAX_CHARACTERS,
   AI_MAX_CARDS_PER_ANSWER,
   AI_MAX_SOURCES_PER_ANSWER,
   AI_MAX_HISTORY_ANSWER_CHARACTERS,
   AI_MAX_HISTORY_MESSAGES,
+  AI_REPLY_BUTTONS_MAX,
   MAX_INPUT_CHARACTERS,
 } from "@/config/ai";
+import { CHAT_TAB_PREFIX } from "@/lib/chat-tab";
 import { confirmCardSchema } from "../confirm/confirm-card";
 
 /**
  * What the chat island keeps: the conversation, the unsent draft and whether the sign-in gate was shown. The
  * conversation lives in `sessionStorage` (ADR-128 section 10, the ADR-057 idea) so it survives the trip to sign in.
- * It holds the visitor's words and the assistant's checked answer, plus the references of the cards. Never a tool
- * result, a token or an id of the visitor: a confirm card (which holds a signed proposal and the customer's own name
+ * It holds the visitor's words and the assistant's checked answer, plus the references of the cards, and the signed
+ * requirements state (ADR-206: filters and listing ids, no person). Never a tool result, a proposal or an id of the visitor: a confirm card (which holds a signed proposal and the customer's own name
  * and phone) lives in memory only and is left out of what is kept (`forStorage`). Anything read back from storage is checked again, because the browser
  * can hold anything: a value that does not fit is dropped and the chat starts empty.
  */
@@ -30,9 +33,9 @@ const referenceSchema = z.discriminatedUnion("kind", [
 
 /** A page the answer drew on: an article, a question of the FAQ or a job, with the address the server built for it. */
 const sourceSchema = z.object({
-  kind: z.enum(["article", "faq", "job"]),
+  kind: z.enum(["article", "faq", "job", "web"]),
   title: z.string().max(200),
-  href: z.string().max(200),
+  href: z.string().max(300),
 });
 
 const userEntrySchema = z.object({
@@ -55,6 +58,8 @@ const assistantEntrySchema = z.object({
     .array(z.object({ text: z.string().max(80), href: z.string().max(80) }))
     .max(2)
     .optional(),
+  /** The "See all" link of a home search (ADR-206): the results page with the same filters, built by the server. */
+  seeAll: z.object({ text: z.string().max(80), href: z.string().max(400) }).optional(),
   /** The pages a content answer drew on (the "Sources" row), built by the server (`source-links.ts`). */
   sources: z.array(sourceSchema).max(AI_MAX_SOURCES_PER_ANSWER).optional(),
   /** The confirm card of a propose tool, in memory only (never kept in the tab: it holds a signed proposal). */
@@ -62,8 +67,13 @@ const assistantEntrySchema = z.object({
   /** The reply buttons the server offered under this answer (ADR-175): fixed wording, shown under the latest answer only. */
   replies: z
     .array(z.object({ key: z.string().max(40), text: z.string().max(80) }))
-    .max(3)
+    .max(AI_REPLY_BUTTONS_MAX)
     .optional(),
+  /**
+   * Set on the answer to Show more: the id of the answer whose cards it continues, so the cards page shows it as the
+   * next page of that answer (ADR-220). Older kept chats have none, and then each answer is a page group of its own.
+   */
+  moreOf: z.string().max(60).optional(),
   /** A fixed line replaced the answer; `href` is where the search page is when the line offers it. */
   replaced: z.boolean(),
   href: z.string().max(200).optional(),
@@ -77,6 +87,11 @@ export const chatEntrySchema = z.discriminatedUnion("role", [
 /** The most turns kept in the tab. Older ones are dropped first; the endpoint only ever sees the last twelve. */
 export const MAX_STORED_ENTRIES = 60;
 
+/** The owner of a guest's chat (AI-BUG-003); every other owner is a tag the server made for one account. */
+export const GUEST_OWNER = "guest";
+/** What an owner tag may look like: `guest`, or the server's base64url tag. */
+const OWNER_TAG = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * The stored value, with the entries still unchecked: each one is checked on its own when it is read back, so one bad
  * entry costs that entry and not the whole conversation.
@@ -88,6 +103,22 @@ const storedShellSchema = z.object({
   gate: z.boolean(),
   /** Whether the visitor was signed in when this was kept: a transcript kept while signed in is not shown to the next visitor of the tab. */
   account: z.boolean(),
+  /**
+   * The requirements state the server signed for this chat (ADR-206), sent back with the next message. It holds the
+   * search filters and listing ids only, never a person, and the server ignores it unless its signature verifies.
+   */
+  state: z.string().max(AI_CHAT_STATE_MAX_CHARACTERS).optional(),
+  /**
+   * A random id for this conversation (AI upgrade piece E, 29 Nov 2026), sent with each message so the admin page can
+   * count chats and how long they last. No person in it; a new conversation gets a new one.
+   */
+  chat: z.uuid().optional(),
+  /**
+   * Whose chat this is (AI-BUG-003): `GUEST_OWNER` for a visitor who is not signed in, otherwise the opaque tag the
+   * server made for the account (`state/chat-owner.ts`, an HMAC of the account with a server-only secret). Never the
+   * account's id or phone. A value kept before the tag existed has none.
+   */
+  owner: z.string().regex(OWNER_TAG).optional(),
 });
 
 export type ChatEntry = z.infer<typeof chatEntrySchema>;
@@ -102,9 +133,12 @@ export type StoredChat = {
   draft: string;
   gate: boolean;
   account: boolean;
+  state?: string | undefined;
+  chat?: string | undefined;
+  owner?: string | undefined;
 };
 
-export const STORAGE_KEY = "findsprop:ai-chat:v1";
+export const STORAGE_KEY = `${CHAT_TAB_PREFIX}v1`;
 
 export const EMPTY_CHAT: StoredChat = {
   version: 1,
@@ -123,8 +157,10 @@ function withoutConfirmCard(entry: AssistantEntry): AssistantEntry {
     notes: entry.notes,
     references: entry.references,
     ...(entry.links === undefined ? {} : { links: entry.links }),
+    ...(entry.seeAll === undefined ? {} : { seeAll: entry.seeAll }),
     ...(entry.sources === undefined ? {} : { sources: entry.sources }),
     ...(entry.replies === undefined ? {} : { replies: entry.replies }),
+    ...(entry.moreOf === undefined ? {} : { moreOf: entry.moreOf }),
     replaced: entry.replaced,
     ...(entry.href === undefined ? {} : { href: entry.href }),
   };
@@ -167,6 +203,29 @@ export function loadChat(storage: Pick<Storage, "getItem"> | null): StoredChat {
   }
 }
 
+/** Whether a kept chat holds nothing a person wrote or was shown: then it belongs to nobody. */
+function holdsNothing(chat: StoredChat): boolean {
+  return chat.entries.length === 0 && chat.draft === "" && !chat.gate;
+}
+
+/**
+ * The kept chat if the viewer may see it, tagged with the viewer, or null when it must be dropped (AI-BUG-003). The
+ * chat checks this every time it loads, with the viewer's tag from the server, so a chat kept for one account never
+ * shows to another, whether the tab was signed out, the session ran out, or another tab signed in as someone else.
+ * - kept for this viewer: kept;
+ * - kept for a guest, viewer now signed in: kept and tagged with the account (signing in to keep chatting, ADR-057);
+ * - kept for an account, viewer is a guest or another account: dropped;
+ * - kept before the tag existed: a guest's chat to a guest, otherwise dropped.
+ */
+export function chatForViewer(stored: StoredChat, viewer: string): StoredChat | null {
+  if (holdsNothing(stored))
+    return { ...EMPTY_CHAT, owner: viewer, account: viewer !== GUEST_OWNER };
+  const owner =
+    stored.owner ?? (viewer === GUEST_OWNER && !stored.account ? GUEST_OWNER : undefined);
+  if (owner !== viewer && owner !== GUEST_OWNER) return null;
+  return { ...stored, owner: viewer, account: viewer !== GUEST_OWNER };
+}
+
 export function saveChat(
   storage: Pick<Storage, "setItem" | "removeItem"> | null,
   chat: StoredChat,
@@ -174,7 +233,7 @@ export function saveChat(
   if (storage === null) return;
   const kept = { ...chat, entries: forStorage(chat.entries) };
   try {
-    if (kept.entries.length === 0 && kept.draft === "" && !kept.gate) {
+    if (holdsNothing(kept)) {
       storage.removeItem(STORAGE_KEY);
     } else {
       storage.setItem(STORAGE_KEY, JSON.stringify(kept));
@@ -292,6 +351,12 @@ export function safeHref(href: string | undefined): string | undefined {
     return code <= 0x1f || code === 0x7f || character === "\\";
   });
   return href.startsWith("/") && !href.startsWith("//") && !unsafe ? href : undefined;
+}
+
+/** A "See all" link is drawn only when it is the results page (ADR-206), with or without its filters. */
+export function isSeeAllPath(href: string): boolean {
+  const safe = safeHref(href);
+  return safe !== undefined && (safe === "/properties" || safe.startsWith("/properties?"));
 }
 
 /**

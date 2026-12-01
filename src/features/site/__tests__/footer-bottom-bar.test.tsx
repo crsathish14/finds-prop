@@ -19,7 +19,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("../queries", () => ({ getSiteSettings: async () => state.settings }));
 vi.mock("../flags", () => ({
-  getFeatureFlags: () => ({ aiSearch: state.aiSearch, mapView: false, pgListings: false }),
+  getFeatureFlags: () => ({
+    aiSearch: state.aiSearch,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: false,
+  }),
 }));
 vi.mock("../current-year", () => ({ getCurrentYear: async () => 2026 }));
 vi.mock("../translator", () => ({
@@ -74,7 +79,8 @@ describe("PublicFooter: the footer of the public pages (S4-T06)", () => {
       "/privacy",
     );
     expect(within(footer).getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
-    expect(within(footer).getByText("© 2026 findsprop")).toBeInTheDocument();
+    expect(within(footer).getByText("© 2026 | All rights reserved.")).toBeInTheDocument();
+    expect(within(footer).getByText("GSTIN: 33EWFPP3165J1ZA")).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "findsprop, home" })).toHaveAttribute(
       "href",
       "/",

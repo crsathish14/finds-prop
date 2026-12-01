@@ -1,3 +1,4 @@
+import type { SaveBuilderContact } from "./name-step.client";
 import { PhoneSignIn } from "./phone-sign-in.client";
 
 type PhoneSignInScreenProps = {
@@ -10,6 +11,8 @@ type PhoneSignInScreenProps = {
   alreadySignedIn: boolean;
   /** Whether the email step follows the name step. The server turns it off with FLAG_CUSTOMER_EMAIL=0. */
   emailStep?: boolean;
+  /** Saves "Let builders and agents contact me" from the name step; given only while FLAG_BUYER_INTEREST is on. */
+  saveBuilderContact?: SaveBuilderContact;
 };
 
 /**
@@ -25,6 +28,7 @@ export function PhoneSignInScreen({
   redirectTo,
   alreadySignedIn,
   emailStep = true,
+  saveBuilderContact,
 }: PhoneSignInScreenProps) {
   return (
     <main id="main" className="mx-auto w-full max-w-mid flex-1 px-gutter py-10 md:py-14">
@@ -36,6 +40,7 @@ export function PhoneSignInScreen({
         redirectTo={redirectTo}
         alreadySignedIn={alreadySignedIn}
         emailStep={emailStep}
+        {...(saveBuilderContact ? { saveBuilderContact } : {})}
       />
     </main>
   );

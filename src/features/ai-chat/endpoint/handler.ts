@@ -6,12 +6,17 @@ import { RateLimitedError } from "@/server/rate-limit/enforce";
 import { AI_CHAT_RATE_LIMIT_SCOPES } from "@/server/rate-limit/limits";
 import type { AiChatRateLimitScope } from "@/server/rate-limit/rate-limit";
 import { readRequestId } from "@/server/request-id";
+import type { AgentDone } from "../agent-types";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ChatContext } from "../context/page-context";
 import { resolveContext } from "../context/resolve";
+import { chatOwnerTag } from "../state/chat-owner";
+import { readChatState } from "../state/chat-state";
+import { createTurnMemory, type TurnMemory } from "../state/memory";
+import { chatIdOf, noMatchOf, topicOf } from "./measures";
 import { INPUT_MESSAGE_KEYS, type InputCheckResult } from "../guards/input";
-import { buildSystemPrompt } from "../prompts/system-prompt";
-import { SYSTEM_PROMPT_VERSION } from "../prompts/version";
+import { buildSystemPrompt, promptVersionFor } from "../prompts/system-prompt";
+import { aiVisitWindow } from "../tools/visit-window";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import { encodeChatEvent, type ChatOutcome, type ChatStreamEvent } from "./events";
 import { prepareConversation } from "./history";
@@ -22,6 +27,8 @@ import {
   notFoundResponse,
   serverErrorResponse,
 } from "./responses";
+import { canShowMore, showMoreEvents, type ShowMoreState } from "./show-more";
+import { NO_SUGGESTIONS, suggestionsMax } from "./suggestions";
 import { runTurn, FALLBACK_HREF, type TurnSummary } from "./turn";
 import type { ChatDeps, ChatUsageRecord } from "./types";
 
@@ -46,6 +53,10 @@ const ROUTE = "ai-chat";
  */
 const REFUSAL_LIMITS: readonly AiChatRateLimitScope[] = ["ai_chat_burst"];
 
+/** Today's date for the prompt: the time now and the days a site visit may be prepared for (ADR-176). */
+function todayFor(now: Date) {
+  return { now, visit: aiVisitWindow(now) };
+}
 export async function handleAiChat(request: Request, deps: ChatDeps): Promise<Response> {
   const requestId = readRequestId(request.headers) ?? crypto.randomUUID();
   return withLogContext({ requestId, route: ROUTE }, () => handle(request, deps, requestId));
@@ -55,6 +66,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
   const started = Date.now();
   let session: SessionView | null = null;
   const visitor = visitorHashOf(deps, request);
+  let chatId: string | null = null;
   const usage = (outcome: ChatOutcome, extra: Partial<ChatUsageRecord> = {}) =>
     saveUsage(deps, {
       requestId,
@@ -63,7 +75,8 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       userId: session?.userId ?? null,
       // The two are never mixed (ADR-128 section 7.1): a signed-in caller has a user id and no visitor hash.
       visitorHash: session === null ? visitor : null,
-      promptVersion: SYSTEM_PROMPT_VERSION,
+      // The capacity rides on the prompt version (`2026-11-29.4-moderate`), so the admin can compare them.
+      promptVersion: promptVersionFor(deps.capacity),
       outcome,
       limitedBy: null,
       inputTags: [],
@@ -77,9 +90,13 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       inputTokens: 0,
       outputTokens: 0,
       cachedInputTokens: 0,
+      webSearches: 0,
       agentLimit: null,
       fallbackReason: null,
       durationMs: Date.now() - started,
+      chatId,
+      topic: null,
+      noMatch: null,
       ...extra,
     });
 
@@ -93,6 +110,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       logger.info("ai chat request refused", { status: parsed.status });
       return invalidRequestResponse(parsed.status, requestId);
     }
+    chatId = chatIdOf(parsed.request.chat);
 
     // 3 session: from the verified token only. If it cannot be read the message is refused (fail closed).
     session = await deps.getSession();
@@ -129,6 +147,21 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       );
     }
 
+    // The requirements state (ADR-206): checked by its signature; one that does not verify is no state at all. It must
+    // have been made for this account or for a guest (AI-BUG-003): another account's state is no state either.
+    const owner = chatOwnerTag(session?.userId ?? null);
+    const state = readChatState(parsed.request.state, new Date(), owner);
+    // The Show more button with a remembered search: the next page with no model call, so it counts toward the short
+    // limit only, like a refusal (it spends neither a free message nor the daily budget).
+    if (parsed.request.more === true && canShowMore(state, deps.tools)) {
+      const limited = await spend(REFUSAL_LIMITS);
+      if (limited !== null) return limited;
+      const signedIn = session !== null;
+      return streamResponse(requestId, deps, () =>
+        moreEvents(deps, requestId, state, { signedIn, owner }, usage, inputTags),
+      );
+    }
+
     // A server that is not set up must not spend a visitor's free message, so the provider is made before the limits.
     const provider = deps.createProvider();
     const limited = await spend();
@@ -136,13 +169,24 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
 
     // 6 to 9: the agent loop, the output check, the stream, usage
     const pageContext = await readPageContext(deps, parsed.request.context, session !== null);
+    const city = await readChosenCity(deps);
+    // The web search (ADR-218): for a signed-in customer only, when the server has it (FLAG_AI_WEB_SEARCH).
+    const webTool = session === null ? undefined : deps.webSearch?.tool;
+    const webSearch = webTool !== undefined;
+    const tools = webTool === undefined ? deps.tools : [...deps.tools, webTool];
     const system = buildSystemPrompt({
       translate: deps.translate,
       addInjectionReminder: latest.addReminder,
       ...(deps.placeSearch === true ? { placeSearch: true } : {}),
       ...(session === null ? { guest: true } : {}),
+      ...(webSearch ? { webSearch: true } : {}),
       ...(pageContext === null ? {} : { pageContext }),
+      ...(city === null ? {} : { city }),
+      requirements: state,
+      today: todayFor(new Date()),
+      ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
     });
+    const memory = createTurnMemory(state);
     const conversation = [...history, { role: "user" as const, text: latest.text }];
     return streamResponse(requestId, deps, (stop) =>
       answerEvents({
@@ -151,12 +195,17 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
         request,
         started,
         provider,
+        tools,
         system,
         conversation,
         latest,
         usage,
         stop,
         session,
+        memory,
+        owner,
+        chosenCity: city?.name,
+        shown: shownKeys(pageContext),
       }),
     );
   } catch (error) {
@@ -171,7 +220,40 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
   }
 }
 
+// ---------------------------------------------------------------- the chosen city
+
+/** The city the customer chose in the header and the other listed cities; null when it cannot be read (never an error). */
+async function readChosenCity(
+  deps: ChatDeps,
+): Promise<{ readonly name: string; readonly others: readonly string[] } | null> {
+  if (deps.chosenCity === undefined) return null;
+  try {
+    return await deps.chosenCity();
+  } catch (error) {
+    logger.warn("ai chat chosen city could not be read", { error });
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------- page context
+
+/**
+ * The homes and projects the checked page context names (ADR-180), as `home:ID` and `project:SLUG`: the page the chat
+ * was opened from, the homes it compares, and the last answer's cards. `save_listing` may act on these (ADR-228).
+ */
+export function shownKeys(context: ChatContext | null): string[] {
+  if (context === null) return [];
+  const homes = [
+    ...(context.home === undefined ? [] : [context.home]),
+    ...(context.compare ?? []),
+    ...(context.shownHomes ?? []),
+  ];
+  const projects = [
+    ...(context.project === undefined ? [] : [context.project]),
+    ...(context.shownProjects ?? []),
+  ];
+  return [...homes.map((id) => `home:${id}`), ...projects.map((slug) => `project:${slug}`)];
+}
 
 /** The checked page context of the request (AI-P7-T01), or null; a failing read is logged and means no context. */
 async function readPageContext(
@@ -251,6 +333,41 @@ async function* refusalEvents(
   }
 }
 
+/** The next page of the remembered search, from the Show more button: no model call, one fixed line and the cards. */
+async function* moreEvents(
+  deps: ChatDeps,
+  requestId: string,
+  state: ShowMoreState,
+  viewer: { readonly signedIn: boolean; readonly owner: string },
+  usage: UsageWriter,
+  inputTags: ChatUsageRecord["inputTags"],
+): AsyncGenerator<ChatStreamEvent> {
+  let outcome: ChatOutcome = "error";
+  let toolsRan: readonly string[] = [];
+  try {
+    yield { type: "start", requestId };
+    const more = showMoreEvents({
+      tools: deps.tools,
+      translate: deps.translate,
+      signedIn: viewer.signedIn,
+      owner: viewer.owner,
+      state,
+    });
+    while (true) {
+      const next = await more.next();
+      if (next.done) {
+        outcome = next.value.outcome;
+        toolsRan = next.value.toolsRan;
+        break;
+      }
+      yield next.value;
+    }
+    yield { type: "done", outcome };
+  } finally {
+    await usage(outcome, { inputTags, toolsRan });
+  }
+}
+
 interface AnswerInput {
   readonly deps: ChatDeps;
   readonly requestId: string;
@@ -258,6 +375,8 @@ interface AnswerInput {
   /** When the request arrived: the time limit and the hard stop count from here, not from when the stream is built. */
   readonly started: number;
   readonly provider: AiProvider;
+  /** The tools of this message: the fixed list, with the web search when it is on for this customer (ADR-218). */
+  readonly tools: ChatDeps["tools"];
   readonly system: string;
   readonly conversation: Parameters<typeof runTurn>[0]["messages"];
   readonly latest: Exclude<InputCheckResult, { action: "refuse" }>;
@@ -265,6 +384,14 @@ interface AnswerInput {
   readonly stop: AbortController;
   /** The caller of this request, from the verified token (null for a visitor): who a confirm card is built for. */
   readonly session: SessionView | null;
+  /** The requirements state of this message (ADR-206). */
+  readonly memory: TurnMemory;
+  /** The caller's owner tag (AI-BUG-003): the next state is signed for it. */
+  readonly owner: string;
+  /** The city the customer chose in the site's header, when it is known. */
+  readonly chosenCity: string | undefined;
+  /** The homes and projects the page context names as shown (ADR-228). */
+  readonly shown: readonly string[];
 }
 
 /** The confirm card for an offer; a failure gives no card (the answer stands alone) and never an error. */
@@ -306,12 +433,26 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
     }
     const turn = runTurn({
       provider: input.provider,
-      tools: deps.tools,
+      tools: input.tools,
       translate: deps.translate,
       system: input.system,
       messages: input.conversation,
       customerMessage: latest.text,
       signedIn: input.session !== null,
+      memory: input.memory,
+      owner: input.owner,
+      ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
+      ...(deps.suggestReplies === undefined
+        ? {}
+        : {
+            suggest: (asked: { customerMessage: string; answer: string; signal: AbortSignal }) =>
+              deps.suggestReplies?.(input.provider, {
+                ...asked,
+                most: suggestionsMax(deps.capacity),
+              }) ?? Promise.resolve(NO_SUGGESTIONS),
+          }),
+      ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
+      shown: input.shown,
       signal,
       timeLimit,
       ...(deps.confirmCard === undefined
@@ -353,12 +494,39 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       retried: agent?.retried ?? false,
       toolCallsPerRound: agent?.toolCallsPerRound ?? [],
       toolsRan: agent?.toolsRan ?? [],
-      inputTokens: agent?.usage.inputTokens ?? 0,
-      outputTokens: agent?.usage.outputTokens ?? 0,
-      cachedInputTokens: agent?.usage.cachedInputTokens ?? 0,
+      // The suggestion call's tokens count with the agent's: one row per message.
+      inputTokens: (agent?.usage.inputTokens ?? 0) + (summary?.extraUsage?.inputTokens ?? 0),
+      outputTokens: (agent?.usage.outputTokens ?? 0) + (summary?.extraUsage?.outputTokens ?? 0),
+      cachedInputTokens:
+        (agent?.usage.cachedInputTokens ?? 0) + (summary?.extraUsage?.cachedInputTokens ?? 0),
+      webSearches: agent?.usage.webSearches ?? 0,
       agentLimit: agent?.limit ?? null,
       fallbackReason: agent?.fallbackReason ?? null,
+      topic: agent === null ? null : topicOf(agent.toolsRan),
+      noMatch: noMatchOf(input.memory.noMatch()),
     });
+    await saveInterest(deps, input.session, agent, input.requestId, input.memory.aboutBefore());
+  }
+}
+
+/**
+ * Buyer interest points (ADR-226): only with the setting on (the dependency is present), only for a signed-in customer
+ * and only after an answer. It runs after the last event, so nothing the customer sees waits for it, and a failure
+ * never changes the answer.
+ */
+async function saveInterest(
+  deps: ChatDeps,
+  session: SessionView | null,
+  agent: AgentDone | null,
+  requestId: string,
+  aboutBefore: string | null,
+): Promise<void> {
+  if (deps.recordInterest === undefined || session === null || agent === null) return;
+  if (agent.outcome !== "answered" && agent.outcome !== "limit") return;
+  try {
+    await deps.recordInterest(session.userId, agent, requestId, aboutBefore);
+  } catch (error) {
+    logger.error("ai chat buyer interest could not be recorded", { error });
   }
 }
 

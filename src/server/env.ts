@@ -38,6 +38,14 @@ const serverEnvSchema = z.object({
   /** The manual kill switch for place search (ADR-131): 1 and every lookup says "off" without calling the provider. */
   PLACES_DISABLED: flag,
   RATE_LIMIT_HMAC_SECRET: z.string().min(32).optional(),
+  /** The key typed into each Google Ads lead form's webhook settings (ADR-229). Unset: the Google lead webhook answers 503. */
+  GOOGLE_LEADS_WEBHOOK_KEY: z.string().min(16).optional(),
+  /** The Meta app's secret: checks each lead notice's signature and makes the Graph appsecret_proof (ADR-229). */
+  META_APP_SECRET: z.string().min(16).optional(),
+  /** The token typed into the Meta app's webhook settings, for Meta's one-time check (ADR-229). */
+  META_LEADS_VERIFY_TOKEN: z.string().min(16).optional(),
+  /** The Business Manager system user's token that reads leads from the Graph API (ADR-229). */
+  META_LEADS_ACCESS_TOKEN: z.string().min(20).optional(),
   SENTRY_DSN: z.url().optional(),
   SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
   VERCEL_GIT_COMMIT_SHA: z.string().min(1).optional(),
@@ -48,13 +56,21 @@ const serverEnvSchema = z.object({
   AI_REASONING_EFFORT: z
     .enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"])
     .optional(),
+  /** How much the chat leaves to the model (owner, 29 Nov 2026): weak (Luna kind, unset), moderate (Sol kind), high. */
+  AI_MODEL_CAPACITY: z.enum(["weak", "moderate", "high"]).optional(),
   FLAG_AI_SEARCH: flag,
   /** AI place search (ADR-142): the chat finds homes near a place. Needs FLAG_AI_SEARCH too; off by default. */
   FLAG_AI_PLACE_SEARCH: flag,
+  /** "What is near this home or project" in the chat (ADR-222): Ola Maps Text Search. Needs FLAG_AI_SEARCH; off by default. */
+  FLAG_AI_NEARBY_PLACES: flag,
   FLAG_MAP_VIEW: flag,
   FLAG_PG_LISTINGS: flag,
   /** Customer email: the sign-in email step, the dashboard prompt and the post-property gate. Off until an email provider is set up. */
   FLAG_CUSTOMER_EMAIL: flag,
+  /** The AI chat's web search on the trusted sites (ADR-218): paid per search, needs AI_PROVIDER=openai; off by default. */
+  FLAG_AI_WEB_SEARCH: flag,
+  /** Buyer interest (ADR-226): quiet points, the opt-in, the notice and the admin page. Off until the privacy text is approved. */
+  FLAG_BUYER_INTEREST: flag,
   DESIGN_LAB: flag,
 });
 

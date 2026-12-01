@@ -7,7 +7,10 @@ import { getProperty } from "@/features/property";
 import { toSavedCard } from "@/features/saved";
 import messages from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
+import { PROJECT_PRIME_DEFAULTS } from "@/lib/project-prime";
 import { publicEnv } from "@/lib/public-env";
+import { carriesFeatured, projectTier } from "./ranking/promotions";
+import { getPrimeRules, getPromotionLists } from "./ranking/reads.server";
 import type { ChatCardReference } from "./schemas";
 
 /** One card the chat draws under an answer: the card's facts, and what the Compare control needs. */
@@ -18,7 +21,13 @@ export type ChatCardView =
       readonly shortId: string;
       readonly card: PropertyCardData;
     }
-  | { readonly kind: "project"; readonly key: string; readonly card: ProjectCardData };
+  | {
+      readonly kind: "project";
+      readonly key: string;
+      /** The project's slug, for the heart (ADR-227). */
+      readonly slug: string;
+      readonly card: ProjectCardData;
+    };
 
 /**
  * The words on a card come from the English catalogue directly, as the chat endpoint does for its fixed replies. This
@@ -39,16 +48,23 @@ export async function readChatCards(
   references: readonly ChatCardReference[],
 ): Promise<ChatCardView[]> {
   const supabaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
+  // Read once for every card of the answer, and only when one of them is a project (ADR-208).
+  const anyProject = references.some((reference) => reference.kind === "project");
+  const [primeRules, promotions] = anyProject
+    ? await Promise.all([getPrimeRules(), getPromotionLists()])
+    : [null, null];
   const cards = await Promise.all(
     references.map(async (reference): Promise<ChatCardView | null> => {
       if (reference.kind === "home") {
         const result = await getProperty(reference.homeId);
         if (result.status !== "found") return null;
+        const card = toSavedCard(result.property, { translate, supabaseUrl });
         return {
           kind: "home",
           key: `home:${result.property.shortId}`,
           shortId: result.property.shortId,
-          card: toSavedCard(result.property, { translate, supabaseUrl }),
+          // A featured home keeps its Featured badge in the chat (ADR-215, changing ADR-206).
+          card,
         };
       }
       const result = await getProject(reference.slug);
@@ -57,6 +73,7 @@ export async function readChatCards(
       return {
         kind: "project",
         key: `project:${project.slug}`,
+        slug: project.slug,
         card: toProjectCard(
           {
             slug: project.slug,
@@ -69,9 +86,24 @@ export async function readChatCards(
             bhkOptions: project.bhkOptions,
             locality: project.locality,
             coverPath: project.images[0] ?? null,
-            featured: project.featured,
+            // A promoted project (a paying builder's, or featured in moderation) carries Featured in the chat
+            // (ADR-215, changing ADR-206). The tier is the ranking's own, from the admin's lists.
+            featured:
+              promotions !== null &&
+              carriesFeatured(
+                projectTier(
+                  {
+                    slug: project.slug,
+                    builderId: project.developer.id,
+                    featured: project.featured,
+                  },
+                  promotions,
+                ),
+              ),
           },
           supabaseUrl,
+          // Prime is a fact about the project, not a promotion, so the chat shows its badge (ADR-208).
+          primeRules ?? PROJECT_PRIME_DEFAULTS,
         ),
       };
     }),

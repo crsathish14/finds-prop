@@ -1,3 +1,4 @@
+import { setBuilderContactAction } from "@/features/buyer-interest";
 import { publicEnv } from "@/lib/public-env";
 import { safeRedirectPath } from "@/lib/url/safe-redirect";
 import { getSessionView } from "@/server/auth/get-session-view";
@@ -16,7 +17,8 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
  * arrived already signed in. It only reports that: the screen decides what to do, because signing in
  * through this page sets a cookie, Next.js then re-renders the page on the server, and a redirect made
  * here would throw the visitor out of the name and email steps (found in the first live test,
- * 3 Nov 2026). Reading search parameters and cookies means the page wraps it in <Suspense>.
+ * 3 Nov 2026). Reading search parameters and cookies means the page wraps it in <Suspense>. While
+ * `FLAG_BUYER_INTEREST` is on, the name step also offers "Let builders and agents contact me" (ADR-226, WEB-BL-014).
  */
 export async function PhoneSignInFromQuery({
   searchParams,
@@ -34,6 +36,7 @@ export async function PhoneSignInFromQuery({
       redirectTo={safeRedirectPath(first(redirect), "/dashboard")}
       alreadySignedIn={alreadySignedIn}
       emailStep={env.FLAG_CUSTOMER_EMAIL}
+      {...(env.FLAG_BUYER_INTEREST ? { saveBuilderContact: setBuilderContactAction } : {})}
     />
   );
 }

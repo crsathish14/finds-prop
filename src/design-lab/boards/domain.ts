@@ -1,5 +1,7 @@
 import type { LabEntry } from "../types";
 import { PropertyCardDemo, PropertyCardListDemo } from "./domain-demos";
+import { CompactCardsDemo } from "./domain-demos-compact";
+import { AgentCardDemo } from "./domain-demos-agents";
 import { DeveloperCardDemo, LocalityTileDemo, ProjectCardDemo } from "./domain-demos-places";
 import {
   EnquiryCardDemo,
@@ -51,6 +53,14 @@ export const DOMAIN: LabEntry[] = [
     Demo: PropertyCardListDemo,
   },
   {
+    id: "compact-cards",
+    name: "Compact cards",
+    description:
+      "The home and project cards as one row about 5.5 rem tall, for the AI chat's cards page: a 5 rem picture, price, title, BHK and area, locality, one badge, the heart and Compare. Saved, chosen, no picture, long text, six on one screen and loading. Also the mini cards (two to a row) of the phone and tablet cards page.",
+    sources: [],
+    Demo: CompactCardsDemo,
+  },
+  {
     id: "project-card",
     name: "Project card",
     description:
@@ -65,6 +75,14 @@ export const DOMAIN: LabEntry[] = [
       "A developer's monogram in green, copper or sand, name, project count, introduction and two project thumbnails. Only a name, long text, a missing picture and loading.",
     sources: ["domain/developer-card.tsx"],
     Demo: DeveloperCardDemo,
+  },
+  {
+    id: "agent-card",
+    name: "Agent card",
+    description:
+      "A recommended agent: photo (initials when missing) across a tinted band, name, tagline, years of experience, live listings, up to three localities, a contact control slot and a link to their page. Missing facts are left out; long text is cut; hover lifts the card; loading.",
+    sources: ["domain/agent-card.tsx"],
+    Demo: AgentCardDemo,
   },
   {
     id: "locality-tile",

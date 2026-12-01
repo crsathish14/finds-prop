@@ -22,7 +22,7 @@
       "trust": {
         "approved": "Approved listings only",
         "enquire": "Enquire directly",
-        "compare": "Compare up to 3 homes"
+        "ai": "Ask AI about any home"
       }
     },
     "explore": {
@@ -81,6 +81,11 @@
       "title": "Want to sell or rent your property?",
       "description": "Post your property free. Your listing is reviewed, then goes live.",
       "action": "Post your property free"
+    },
+    "agents": {
+      "title": "Recommended agents",
+      "description": "Agents who know their localities well.",
+      "label": "Recommended agents"
     }
   },
   "heroLab": {
@@ -389,7 +394,11 @@
     "rangeOrder": "The largest value must be the same as or more than the smallest.",
     "crmUrlNotAllowed": "Must be https and a public address.",
     "locationOutOfRegion": "That place is outside Tamil Nadu. Choose a place in Tamil Nadu.",
-    "blogMarkdownRefused": "The pasted text cannot be made into an article. Check the notes beside the preview."
+    "wholeRupees": "Enter a whole number of rupees, or leave it empty.",
+    "promotionDatesOrder": "The end date must be on or after the start date.",
+    "blogMarkdownRefused": "The pasted text cannot be made into an article. Check the notes beside the preview.",
+    "adFormId": "Enter the form ID: letters, numbers, dots, dashes or underscores only.",
+    "adFormTaken": "This form is already linked to a project."
   },
   "format": {
     "rupees": "₹{value}",
@@ -586,7 +595,8 @@
       "linkPost": "Post a property",
       "privacy": "Privacy",
       "terms": "Terms",
-      "copyright": "© {year} {brandName}",
+      "copyright": "© {year} | All rights reserved.",
+      "gstin": "GSTIN: {gstin}",
       "navLabel": "Footer",
       "linkFaq": "FAQ",
       "linkBlog": "Blog",
@@ -650,6 +660,11 @@
       "properties": "Properties",
       "backHome": "Home",
       "backProperties": "Back to Properties"
+    },
+    "rentProjects": {
+      "title": "Projects for rent",
+      "titleIn": "Projects for rent in {place}",
+      "seeAll": "See all projects"
     },
     "loadingTitle": "Loading homes"
   },
@@ -753,6 +768,8 @@
       },
       "aside": {
         "label": "Price and contact",
+        "deposit": "Deposit {amount}",
+        "maintenance": "Maintenance {amount} per month",
         "possession": "Possession {date}"
       },
       "notFound": {
@@ -887,7 +904,10 @@
       "sent": "Sent {when}",
       "justNow": "just now",
       "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
-      "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}"
+      "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+      "projectEnquiry": "Enquiry",
+      "siteVisitOn": "Site visit on {date}",
+      "sharedWithBuilder": "Your details were shared with the builder of {home} on {date}."
     }
   },
   "saved": {
@@ -910,7 +930,8 @@
         "saved": "Saved",
         "listings": "My listings",
         "received": "Enquiries received",
-        "sent": "My enquiries"
+        "sent": "My enquiries",
+        "settings": "Settings"
       },
       "empty": {
         "saved": {
@@ -981,7 +1002,12 @@
         "failedTitle": "We couldn't update that enquiry",
         "failedText": "Nothing was changed. Check your connection and try again.",
         "retry": "Try again",
-        "changed": "That enquiry has changed. The list now shows how it is."
+        "changed": "That enquiry has changed. The list now shows how it is.",
+        "referralWith": "Referred by findsprop · {kind}",
+        "referralKinds": {
+          "callBack": "Call back",
+          "interest": "Interest"
+        }
       },
       "email": {
         "badge": "Email not verified",
@@ -1267,6 +1293,7 @@
     },
     "projectCard": {
       "featured": "Featured",
+      "prime": "Prime",
       "status": {
         "newLaunch": "New launch",
         "underConstruction": "Under construction",
@@ -1614,6 +1641,14 @@
       "morePhotos": "+{count} photos",
       "callBack": "Request a call back",
       "view": "View project"
+    },
+    "agentCard": {
+      "badge": "Agent",
+      "experience": "Experience",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "listings": "Listings",
+      "works": "Works in",
+      "viewProfile": "View profile"
     }
   },
   "admin": {
@@ -1652,9 +1687,12 @@
       "privacy": "Privacy Policy",
       "terms": "Terms of Use",
       "projectFields": "Project form boxes",
+      "primeProjects": "Prime projects",
       "topDevelopers": "Top developers",
       "sponsoredBuilders": "Sponsored builders",
-      "sponsorReport": "Sponsor report"
+      "sponsorReport": "Sponsor report",
+      "aiAssistant": "AI assistant",
+      "buyerInterest": "Buyer interest"
     },
     "emails": {
       "metaTitle": "Emails",
@@ -1956,7 +1994,8 @@
         "resend": "Resend invitation",
         "activate": "Activate",
         "deactivate": "Deactivate",
-        "more": "More actions for {name}"
+        "more": "More actions for {name}",
+        "aiPages": "Pages for the AI assistant"
       },
       "empty": {
         "title": "No builders yet",
@@ -2140,12 +2179,188 @@
       "tabs": {
         "label": "Lead sources",
         "leads": "Project leads",
-        "submissions": "Form submissions"
+        "submissions": "Form submissions",
+        "inbox": "Lead inbox",
+        "forms": "Ad forms"
+      },
+      "sources": {
+        "website": "Website",
+        "metaAd": "Meta ad",
+        "metaAdAuto": "Meta ad (auto)",
+        "googleAd": "Google ad",
+        "googleAdAuto": "Google ad (auto)",
+        "phoneCall": "Phone call",
+        "whatsapp": "WhatsApp",
+        "walkIn": "Walk-in",
+        "other": "Other"
+      },
+      "inbox": {
+        "intro": "Leads you add, and leads from ads, wait here. A builder sees a lead only after you send it.",
+        "add": "Add lead",
+        "show": "Show",
+        "states": {
+          "waiting": "Waiting",
+          "sent": "Sent",
+          "discarded": "Discarded",
+          "test": "Test"
+        },
+        "table": {
+          "caption": "Lead inbox",
+          "received": "Received",
+          "name": "Name",
+          "phone": "Phone",
+          "project": "Project",
+          "type": "Type",
+          "source": "Source",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "noProject": "No project yet",
+        "noName": "No name yet",
+        "sentOn": "Sent {date}",
+        "discardedFor": "Discarded: {reason}",
+        "edit": "Edit",
+        "send": "Send",
+        "discard": "Discard",
+        "count": "{shown} of {total, plural, one {# lead} other {# leads}}",
+        "note": "Only admins see the source and campaign.",
+        "showMore": "Show more leads",
+        "empty": {
+          "waiting": {
+            "title": "Nothing waiting",
+            "text": "Leads you add, and leads from ads, wait here until you send them."
+          },
+          "sent": {
+            "title": "Nothing sent yet",
+            "text": "Leads you send to builders are listed here."
+          },
+          "discarded": {
+            "title": "Nothing discarded",
+            "text": "Leads you discard are kept here for 90 days."
+          },
+          "test": {
+            "title": "No test leads",
+            "text": "Test leads from Meta and Google are kept here and are never sent."
+          }
+        },
+        "form": {
+          "addTitle": "Add lead",
+          "editTitle": "Edit lead",
+          "description": "The lead waits in the inbox until you send it to the builder.",
+          "project": "Project",
+          "chooseProject": "Choose a project",
+          "kind": "Type",
+          "visitDate": "Visit date",
+          "name": "Name",
+          "phone": "Phone",
+          "phoneHint": "A 10-digit mobile number.",
+          "email": "Email",
+          "message": "Message",
+          "messageHint": "The builder sees this message. Do not mention ads here.",
+          "source": "Source",
+          "campaign": "Campaign",
+          "campaignHint": "Only admins see the source and campaign.",
+          "optional": "(optional)",
+          "save": "Save to inbox",
+          "saveAnyway": "Save anyway",
+          "cancel": "Cancel"
+        },
+        "duplicate": {
+          "title": "This number may already be a lead",
+          "recent": "It has a lead for this project from {date}.",
+          "waiting": "{count, plural, one {# other lead for this number and project is} other {# other leads for this number and project are}} waiting here."
+        },
+        "sendDialog": {
+          "title": "Send this lead to {builder}?",
+          "titleNoBuilder": "Send this lead to the builder?",
+          "text": "The builder of {project} will see it in their leads and get an email. You cannot take it back.",
+          "confirm": "Send to builder",
+          "cancel": "Cancel"
+        },
+        "discardDialog": {
+          "title": "Discard this lead?",
+          "text": "It will not be sent. Discarded leads are deleted after 90 days.",
+          "reason": "Reason",
+          "confirm": "Discard",
+          "cancel": "Cancel"
+        },
+        "reasons": {
+          "spam": "Spam",
+          "wrongNumber": "Wrong or fake number",
+          "duplicate": "Duplicate",
+          "notInterested": "Not interested",
+          "other": "Other"
+        },
+        "toast": {
+          "saved": "Lead saved to the inbox",
+          "edited": "Lead updated",
+          "sent": "Lead sent to the builder",
+          "discarded": "Lead discarded",
+          "changed": "This lead has changed since the page was loaded. The page has been refreshed.",
+          "needsProject": "Choose a project before you send this lead."
+        },
+        "formLabel": "Form {form}"
+      },
+      "adForms": {
+        "intro": "Link each Meta or Google lead form to the project it advertises. Its leads then arrive in the Lead inbox with the project already chosen. Leads from a form that is not linked arrive with no project.",
+        "add": "Link a form",
+        "edit": "Edit",
+        "remove": "Remove",
+        "on": "On",
+        "off": "Off",
+        "count": "{count, plural, one {# linked form} other {# linked forms}}",
+        "platforms": {
+          "meta": "Meta",
+          "google": "Google"
+        },
+        "empty": {
+          "title": "No forms linked yet",
+          "text": "Link a Meta or Google lead form so its leads arrive with their project."
+        },
+        "table": {
+          "caption": "Linked ad forms",
+          "platform": "Platform",
+          "form": "Form",
+          "project": "Project",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "form": {
+          "addTitle": "Link a form",
+          "editTitle": "Edit link",
+          "description": "One form sends its leads to one project.",
+          "platform": "Platform",
+          "formId": "Form ID",
+          "formIdHint": "The number of the lead form in Meta Ads Manager or Google Ads.",
+          "project": "Project",
+          "chooseProject": "Choose a project",
+          "label": "Name",
+          "labelHint": "A name to recognise the form, such as \"Cauvery Nest – Dec Meta\". Only admins see it.",
+          "optional": "(optional)",
+          "active": "Link is on",
+          "activeHint": "When off, new leads from this form arrive with no project.",
+          "save": "Save link",
+          "cancel": "Cancel"
+        },
+        "toast": {
+          "saved": "Form linked",
+          "edited": "Link updated",
+          "removed": "Link removed",
+          "changed": "This link has changed since the page was loaded. The page has been refreshed."
+        },
+        "removeDialog": {
+          "title": "Remove this link?",
+          "text": "New leads from {form} will arrive with no project instead of {project}. Leads already in the inbox keep their project.",
+          "confirm": "Remove link",
+          "cancel": "Cancel"
+        }
       },
       "kinds": {
         "enquiry": "Enquiry",
         "siteVisit": "Site visit",
-        "brochure": "Brochure"
+        "brochure": "Brochure",
+        "referral": "Referred by findsprop",
+        "referralWith": "Referred by findsprop · {kind}"
       },
       "states": {
         "new": "New",
@@ -2245,6 +2460,10 @@
         "minutes": "{count, plural, one {# minute} other {# minutes}}",
         "hours": "{count, plural, one {# hour} other {# hours}}",
         "days": "{count, plural, one {# day} other {# days}}"
+      },
+      "referralKinds": {
+        "callBack": "Call back",
+        "interest": "Interest"
       }
     },
     "feedback": {
@@ -2423,6 +2642,10 @@
         "projectStatus": "Status",
         "price": "Starting price (₹)",
         "priceType": "Price type",
+        "securityDeposit": "Security deposit",
+        "securityDepositHint": "Rupees, such as 100000.",
+        "maintenancePerMonth": "Maintenance per month",
+        "maintenancePerMonthHint": "Rupees a month, such as 3000.",
         "areaMin": "Minimum area (sq ft)",
         "areaMax": "Maximum area (sq ft)",
         "bhk": "BHK options",
@@ -2580,6 +2803,7 @@
         "possession": "Choose the possession month.",
         "price": "Enter the price.",
         "priceType": "Choose a price type.",
+        "rentAmount": "Enter the amount in whole rupees, such as 2500.",
         "area": "Enter the minimum and maximum area.",
         "areaRange": "The maximum area must be the same as or more than the minimum.",
         "city": "Enter the city.",
@@ -2619,6 +2843,111 @@
         },
         "createdBuilder": {
           "text": "{name} is waiting for approval. You can now add its images, floor plans and brochure."
+        }
+      }
+    },
+    "promotionDates": {
+      "startsOn": "Starts on",
+      "endsOn": "Ends on",
+      "startsHint": "Optional. Leave empty to start now.",
+      "endsHint": "Optional. Leave empty to keep it running until you remove it.",
+      "note": "Dates are in India time. A promotion starts at the beginning of its start date and ends at the end of its end date.",
+      "status": {
+        "scheduled": "Scheduled",
+        "running": "Running",
+        "ended": "Ended"
+      }
+    },
+    "projectPrime": {
+      "metaTitle": "Prime projects",
+      "title": "Prime projects",
+      "description": "Set the price at which a project counts as Prime. A project is Prime when its price is at or above the amount for its price type. A change applies to every project at once. Leave an amount empty and no project with that price type is Prime.",
+      "fields": {
+        "ratePerSqft": {
+          "label": "Rate per sq ft (sale)",
+          "hint": "Rupees per sq ft, such as 12000."
+        },
+        "totalPrice": {
+          "label": "Total price (basic or all inclusive)",
+          "hint": "Rupees, such as 15000000 for ₹1.5 crore."
+        },
+        "rentPerMonth": {
+          "label": "Rent per month",
+          "hint": "Rupees a month, such as 60000."
+        },
+        "rentPerSqftMonth": {
+          "label": "Rent per sq ft per month",
+          "hint": "Rupees per sq ft a month."
+        }
+      },
+      "saved": {
+        "title": "Prime amounts saved",
+        "text": "Every project now follows these amounts."
+      }
+    },
+    "aiAssistant": {
+      "metaTitle": "AI assistant",
+      "title": "AI assistant",
+      "spend": "Estimated spend this month",
+      "credit": "Credit bought",
+      "creditLeft": "Estimated credit left",
+      "estimateNote": "An estimate from findsprop's own records. Check your OpenAI billing page for the exact balance.",
+      "saved": {
+        "title": "AI assistant saved"
+      },
+      "answers": {
+        "title": "Questions answered from the web",
+        "query": "Search words",
+        "timesUsed": "Times used",
+        "lastUsed": "Last used",
+        "empty": "No question has been answered from the web yet."
+      },
+      "measures": {
+        "title": "How the chat is used",
+        "note": "The last 30 days, India time. Counted from what the chat did, never from what people wrote.",
+        "chats": "Chats",
+        "averageMinutes": "Average minutes per chat",
+        "averageMessages": "Average messages per chat",
+        "enquiries": "Enquiries from the chat",
+        "siteVisits": "Site visits from the chat",
+        "failedShare": "Answers that failed",
+        "failedNote": "Fell back, blocked or errored",
+        "empty": "No one has used the chat in the last 30 days.",
+        "byDay": "The chat by day",
+        "day": "Day",
+        "messages": "Messages",
+        "failed": "Failed",
+        "topics": "What people ask about",
+        "noTopics": "No topics yet.",
+        "noMatches": "Searches that found nothing",
+        "noNoMatches": "Every search found something.",
+        "search": "Search",
+        "times": "Times",
+        "searched": {
+          "homes": "Homes",
+          "projects": "Projects",
+          "buy": "to buy",
+          "rent": "to rent",
+          "bhk": "{count} BHK",
+          "upTo": "up to {price}"
+        },
+        "topic": {
+          "enquiry": "Enquiry",
+          "site_visit": "Site visit",
+          "home_search": "Home search",
+          "home_details": "One home's details",
+          "project_search": "Project search",
+          "project_details": "One project's details",
+          "compare": "Comparing",
+          "places": "Places nearby",
+          "builder": "Builders",
+          "loan_emi": "Loan and EMI",
+          "web_question": "Answered from the web",
+          "knowledge": "Real-estate questions",
+          "jobs": "Jobs",
+          "area_rates": "Area rates",
+          "localities": "Localities",
+          "other": "Other or greeting"
         }
       }
     },
@@ -4276,6 +4605,66 @@
         "title": "Sponsored builders saved",
         "text": "The change shows on the site on the next page load."
       }
+    },
+    "buyerInterest": {
+      "metaTitle": "Buyer interest",
+      "title": "Buyer interest",
+      "intro": "Customers with 3 or more points in the last 30 days, or who asked for a call back, for each builder and agent. Builders and agents never see points.",
+      "listLabel": "Interested customers by builder or agent",
+      "tabs": {
+        "label": "Buyer interest",
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "empty": {
+        "openTitle": "No interested customers right now",
+        "closedTitle": "Nothing in Closed",
+        "text": "Rows appear here as customers show interest in homes."
+      },
+      "agent": "Agent",
+      "noName": "No name given",
+      "points": "{count, plural, one {# point} other {# points}}",
+      "optedIn": "Opted in",
+      "notOptedIn": "Not opted in",
+      "callBack": "Asked for a call back on {date}",
+      "enquired": "Enquired directly on {date}",
+      "shared": "Shared on {date}",
+      "week": "Shared this week: {count} of 3",
+      "earned": {
+        "details": "Asked about it {points}",
+        "pageView": "Opened its page {points}",
+        "emi": "Worked out EMI {points}",
+        "compare": "Compared it {points}",
+        "builder": "Asked about the builder {points}",
+        "saved": "Saved it {points}",
+        "visitDays": "Asked about visit days {points}",
+        "cameBack": "Came back another day {points}"
+      },
+      "send": "Send to builder",
+      "note": {
+        "label": "Note for the builder (optional)",
+        "submit": "Send",
+        "cancel": "Cancel"
+      },
+      "dismiss": "Dismiss",
+      "restore": "Restore",
+      "reasons": {
+        "noConsent": "Not opted in and no call back asked.",
+        "enquired": "Enquired directly in the last 30 days.",
+        "shared": "Already sent for this home.",
+        "weekLimit": "Already shared with 3 builders or agents this week."
+      },
+      "outcomes": {
+        "shared": "Sent to {builder}.",
+        "alreadyShared": "Already sent for this home.",
+        "enquiredDirectly": "The customer enquired directly in the last 30 days.",
+        "noConsent": "The customer has not opted in or asked for a call back.",
+        "weekLimit": "This customer was already shared with 3 builders or agents this week.",
+        "noPhone": "The customer has no verified phone, so nothing was sent.",
+        "notFound": "This home or customer is no longer there.",
+        "closed": "Moved to Closed.",
+        "restored": "Brought back."
+      }
     }
   },
   "builderPortal": {
@@ -4454,6 +4843,19 @@
     }
   },
   "ai": {
+    "cardsOnRight": "{count, plural, one {# {kind, select, homes {home} projects {project} other {property}}} other {# {kind, select, homes {homes} projects {projects} other {properties}}}} on the right",
+    "cardsSwipe": "Swipe to see the {count, plural, one {# {kind, select, homes {home} projects {project} other {property}}} other {# {kind, select, homes {homes} projects {projects} other {properties}}}}",
+    "cardsSee": "See the {count, plural, one {# {kind, select, homes {home} projects {project} other {property}}} other {# {kind, select, homes {homes} projects {projects} other {properties}}}}",
+    "cardsPage": {
+      "label": "Homes and projects from the conversation",
+      "empty": "Homes and projects you ask about appear here.",
+      "answerOf": "Answer {number} of {total}",
+      "answerDot": "Show the cards for answer {number}",
+      "pageOf": "Page {number} of {total}"
+    },
+    "pager": {
+      "back": "Back to the chat"
+    },
     "askHome": "Ask about this home",
     "askProject": "Ask about this project",
     "askCompare": "Ask about these homes",
@@ -4473,6 +4875,15 @@
       "label": "Sources"
     },
     "searching": "Searching…",
+    "status": {
+      "homes": "Searching our homes…",
+      "articles": "Reading our articles…",
+      "builders": "Checking builder details…",
+      "web": "Searching the web…",
+      "nearby": "Searching nearby…",
+      "wider": "Extending the range…",
+      "widest": "Extending the range further…"
+    },
     "capNote": "I couldn't check everything. Here is what I found.",
     "fallback": "I couldn't finish that. Try a simpler question, or use the search filters.",
     "emiExampleNote": "This is an example, not a bank offer.",
@@ -4512,11 +4923,19 @@
       "enquireHome": "Enquire about this home",
       "workOutEmi": "Work out the EMI",
       "similarHomes": "Show similar homes",
-      "enquireOne": "Enquire about one of these",
       "compareHomes": "Compare these homes",
-      "showMore": "Show more",
       "enquireProject": "Enquire about this project",
       "siteVisit": "Book a site visit"
+    },
+    "more": {
+      "homes": "{count, plural, one {Here is one more home} other {Here are # more homes}} that match your search ({shown} of {total} shown so far).",
+      "projects": "{count, plural, one {Here is one more project} other {Here are # more projects}} that match your search ({shown} of {total} shown so far).",
+      "matches": "{count, plural, one {Here is one more match} other {Here are # more matches}} for your search ({shown} of {total} shown so far).",
+      "none": "That is every match for this search. Tell me what to change and I will look again."
+    },
+    "seeAll": {
+      "counted": "See all {total} matching homes",
+      "plain": "See all matching homes"
     },
     "returnedTitle": "You're signed in",
     "returnedBody": "Your conversation is back. We kept what you typed.",
@@ -4762,6 +5181,85 @@
         "home": "Home",
         "careers": "Careers"
       }
+    }
+  },
+  "agents": {
+    "contact": {
+      "show": "Show contact",
+      "showFor": "Show contact for {name}",
+      "signInNote": "Sign in with your phone to see the number.",
+      "signIn": "Sign in",
+      "none": "This agent has no number to show.",
+      "wait": "Too many numbers shown today. Please try again tomorrow.",
+      "failed": "Could not show the number. Please try again."
+    },
+    "page": {
+      "localities": "Where they work",
+      "browse": "Browse homes",
+      "metaFallback": "{name} is a recommended agent on findsprop. See their experience, listings and localities.",
+      "notFound": {
+        "title": "Agent not found",
+        "body": "This agent is not listed, or the address is wrong.",
+        "all": "Browse homes"
+      },
+      "homes": "Homes by this agent",
+      "projects": "Projects by this agent"
+    }
+  },
+  "builderResearch": {
+    "title": "Pages for the AI assistant",
+    "hint": "Add up to 3 pages of your website that tell buyers about you. The assistant reads only these pages and your website's home page.",
+    "link": "Page link {number}",
+    "topic": "What is this page about?",
+    "topicPlaceholder": "Choose a topic",
+    "topics": {
+      "aboutCompany": "About the company",
+      "projects": "Projects",
+      "deliveryRecord": "Delivery record",
+      "awardsApprovals": "Awards and approvals",
+      "contact": "Contact",
+      "other": "Other"
+    },
+    "readable": "We can read this page.",
+    "problem": {
+      "notOnSite": "This page is not on your website. Use a page of {site}.",
+      "couldNotOpen": "We could not open this page. Check the address and try again.",
+      "blocked": "Your website does not allow automated reading of this page.",
+      "tooLittleText": "This page shows almost no text we can read.",
+      "notAPage": "This is not a web page, for example a PDF or a picture."
+    },
+    "websiteWarning": "We could not read your website's home page. Buyers can still see the link, but the assistant cannot use it.",
+    "later": "We could not read this page on {date}: {reason}",
+    "terms": "The findsprop assistant may read your website's home page and the pages you add here, and use what they say to answer buyers' questions about you.",
+    "noWebsite": "Add your website in the details above to add pages for the assistant.",
+    "noWebsiteSaved": "Add a website first: the pages must be on it.",
+    "save": "Save pages",
+    "saving": "Saving",
+    "readAgain": "Read again",
+    "readAgainHint": "Changed a page on your website? Read again makes the assistant read your pages fresh next time.",
+    "readAgainHintAdmin": "The assistant keeps a copy of these pages for 7 days. Read again makes it read them fresh next time.",
+    "toast": {
+      "saved": "Pages saved",
+      "readAgain": "The assistant will read your pages fresh next time"
+    },
+    "admin": {
+      "metaTitle": "Pages for the AI assistant",
+      "title": "Pages for the AI assistant: {name}",
+      "back": "Back to builders"
+    }
+  },
+  "buyerInterest": {
+    "notice": {
+      "questionBuilder": "Interested in {home}? Would you like the builder to call you?",
+      "questionOwner": "Interested in {home}? Would you like the owner to call you?",
+      "callBack": "Call back",
+      "notNow": "Not now",
+      "thanksBuilder": "Thanks. We'll pass your request to the builder.",
+      "thanksAgent": "Thanks. We'll pass your request to the agent."
+    },
+    "settings": {
+      "contactLabel": "Let builders and agents contact me",
+      "contactHint": "When you show interest in a home, findsprop may share your name and phone with its builder or agent so they can contact you. You can turn this off at any time. Details already shared stay with them."
     }
   }
 }

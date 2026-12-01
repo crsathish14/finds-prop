@@ -2,7 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/ai-chat", () => ({ AskAboutButton: () => null }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/features/site", () => ({ getTranslate: async () => (key: string) => key }));
+const interest = vi.hoisted(() => ({ on: false, items: [] as unknown[] }));
+vi.mock("@/features/buyer-interest", () => ({
+  InterestTracker: ({ item }: { item: unknown }) => {
+    interest.items.push(item);
+    return null;
+  },
+}));
+vi.mock("@/features/site", () => ({
+  getTranslate: async () => (key: string) => key,
+  getFeatureFlags: () => ({
+    aiSearch: false,
+    mapView: false,
+    pgListings: false,
+    buyerInterest: interest.on,
+  }),
+}));
 vi.mock("@/lib/public-env", () => ({
   publicEnv: { NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co" },
 }));

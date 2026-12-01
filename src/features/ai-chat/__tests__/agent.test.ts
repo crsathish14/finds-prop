@@ -113,6 +113,19 @@ const proposeTool: AiChatTool<z.infer<typeof lookupInput>, z.infer<typeof lookup
   },
 };
 
+const written = vi.fn();
+const writeTool: AiChatTool<z.infer<typeof lookupInput>, z.infer<typeof lookupOutput>> = {
+  name: "save_made_up",
+  kind: "write",
+  description: "Saves a made-up project to a made-up list, for the loop tests.",
+  input: lookupInput,
+  output: lookupOutput,
+  async run(input, context) {
+    written(input.id, context.shown?.(`project:${input.id}`) ?? false);
+    return { output: { name: `Saved ${input.id}` }, references: [] };
+  },
+};
+
 const projectTool: AiChatTool<z.infer<typeof lookupInput>, z.infer<typeof lookupOutput>> = {
   name: "lookup_project",
   kind: "read",
@@ -134,6 +147,7 @@ const TOOLS: readonly AnyAiChatTool[] = [
   hangingTool,
   brokenTool,
   proposeTool,
+  writeTool,
 ];
 
 // ---------------------------------------------------------------- helpers
@@ -278,7 +292,12 @@ describe("UT-ai-agent: a turn with a tool", () => {
     expect(done.rounds).toBe(3);
     expect(done.toolCallsPerRound).toEqual([2, 1]);
     expect(done.toolsRan).toEqual(["lookup_home", "delayed_read"]);
-    expect(done.usage).toEqual({ inputTokens: 600, outputTokens: 60, cachedInputTokens: 120 });
+    expect(done.usage).toEqual({
+      inputTokens: 600,
+      outputTokens: 60,
+      cachedInputTokens: 120,
+      webSearches: 0,
+    });
   });
 
   it("tracks every home a tool returned, each once, across rounds and calls", async () => {
@@ -488,6 +507,43 @@ describe("UT-ai-agent: propose tools run alone", () => {
   });
 });
 
+describe("UT-ai-agent: the write tool runs alone and sees what this message showed (ADR-228)", () => {
+  it("tells a write call mixed with a read to come back alone", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([lookup("h1"), lookup("p1", "save_made_up", "write-1")]),
+      textTurn("Done."),
+    ]);
+    await collect(provider);
+    expect(written).not.toHaveBeenCalled();
+    expect(sentResults(provider, 1)[1]?.[1]).toMatchObject({ error: "call_alone" });
+  });
+
+  it("counts a project an earlier round returned as shown, and one it did not as not shown", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([lookup("p1", "lookup_project")]),
+      toolCallTurn([lookup("p1", "save_made_up", "write-1")]),
+      toolCallTurn([lookup("p2", "save_made_up", "write-2")]),
+      textTurn("Saved."),
+    ]);
+    await collect(provider);
+    expect(written.mock.calls).toEqual([
+      ["p1", true],
+      ["p2", false],
+    ]);
+  });
+
+  it("keeps what the chat showed before this message", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([lookup("p9", "save_made_up", "write-1")]),
+      textTurn("Saved."),
+    ]);
+    await collect(provider, {
+      context: { ...TOOL_CONTEXT, shown: (key) => key === "project:p9" },
+    });
+    expect(written).toHaveBeenCalledExactlyOnceWith("p9", true);
+  });
+});
+
 // ---------------------------------------------------------------- calls the model got wrong
 
 describe("UT-ai-agent: unknown tools and invalid arguments", () => {
@@ -555,6 +611,36 @@ describe("UT-ai-agent: a tool that is too slow", () => {
       ["call-h2", { name: "Home h2" }],
     ]);
     expect(done.outcome).toBe("answered");
+  });
+
+  it("waits longer for a tool that sets its own time, such as one that reads a website (ADR-211)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const ownTime = TOOL_TIMEOUT_MS * 4;
+    const webTool: AiChatTool<z.infer<typeof delayedInput>, z.infer<typeof lookupOutput>> = {
+      ...delayedTool,
+      name: "web_read",
+      timeoutMs: ownTime,
+    };
+    const provider = createFakeAiProvider([
+      toolCallTurn([
+        { id: "call-w1", name: "web_read", input: { id: "w1", delayMs: TOOL_TIMEOUT_MS * 2 } },
+        { id: "call-w2", name: "web_read", input: { id: "w2", delayMs: ownTime * 2 } },
+      ]),
+      textTurn("Here is what their website says."),
+    ]);
+    const pending = collect(provider, { tools: [...TOOLS, webTool] });
+    await vi.waitFor(() => expect(delayedStarted).toHaveBeenCalledWith("w2"));
+    // Past the usual limit, the loop is still waiting for both.
+    await vi.advanceTimersByTimeAsync(TOOL_TIMEOUT_MS * 2);
+    expect(provider.calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(ownTime);
+    const { done } = await pending;
+    expect(sentResults(provider, 1)).toEqual([
+      ["call-w1", { name: "Slow w1" }],
+      ["call-w2", expect.objectContaining({ error: "timeout" })],
+    ]);
+    expect(done.outcome).toBe("answered");
+    vi.useRealTimers();
   });
 });
 
@@ -920,7 +1006,12 @@ describe("UT-ai-agent-limits: the provider fails mid-loop", () => {
       textTurn("Done.", { usage: { inputTokens: 40, outputTokens: 5 } }),
     ]);
     const { done } = await collect(provider);
-    expect(done.usage).toEqual({ inputTokens: 80, outputTokens: 5, cachedInputTokens: 0 });
+    expect(done.usage).toEqual({
+      inputTokens: 80,
+      outputTokens: 5,
+      cachedInputTokens: 0,
+      webSearches: 0,
+    });
   });
 });
 

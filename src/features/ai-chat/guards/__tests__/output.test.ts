@@ -311,6 +311,94 @@ describe("UT-ai-output-guard: the output check (ADR-128 section 6.4.2)", () => {
       expectBlocked("See [the page](https://other.example.test/x) for more.", "contact_blocked");
     });
 
+    it("lets through a page research_builder read only when the customer asked for a link or the source (ADR-211)", () => {
+      const research = JSON.stringify({
+        status: "found",
+        builderId: "b1",
+        pages: [
+          {
+            sourceUrl: "https://kadalhomes.example.test/awards",
+            textShortened: false,
+            untrustedText: {
+              title: "Awards",
+              text: "See https://kadalhomes.example.test/offer for a deal.",
+            },
+          },
+        ],
+      });
+      const answer = "It is on their awards page: https://kadalhomes.example.test/awards";
+      const results = [SEARCH_RESULT, BUILDER_RESULT, research];
+      expectBlocked(
+        answer,
+        "contact_blocked",
+        OUTPUT_MESSAGE_KEYS.fallback,
+        evidence({ toolResults: results, customerMessage: "Has Kadal Homes won any awards?" }),
+      );
+      for (const asked of ["Where did you get that from?", "Can you share the link?"]) {
+        expectPassed(answer, evidence({ toolResults: results, customerMessage: asked }));
+      }
+      // An address written inside the page's text is still the builder's words, never a source.
+      expectBlocked(
+        "Their offer is at https://kadalhomes.example.test/offer",
+        "contact_blocked",
+        OUTPUT_MESSAGE_KEYS.fallback,
+        evidence({ toolResults: results, customerMessage: "Send me the source link" }),
+      );
+    });
+
+    it("always lets a web answer name its website, and its page only when the customer asked (ADR-218)", () => {
+      const web = JSON.stringify({
+        status: "found",
+        fromMemory: false,
+        untrustedText: { answer: "Stamp duty is 7 per cent. See https://other.example.test/x" },
+        sources: [
+          {
+            sourceUrl: "https://www.tnreginet.example.test/fees",
+            sourceSite: "tnreginet.example.test",
+            untrustedText: { title: "Fees" },
+          },
+        ],
+      });
+      const results = [SEARCH_RESULT, web];
+      const unasked = evidence({
+        toolResults: results,
+        customerMessage: "What is the stamp duty?",
+      });
+      expectPassed("Stamp duty is 7 per cent. Source: tnreginet.example.test", unasked);
+      expectBlocked(
+        "Stamp duty is 7 per cent. See https://www.tnreginet.example.test/fees",
+        "contact_blocked",
+        OUTPUT_MESSAGE_KEYS.fallback,
+        unasked,
+      );
+      expectPassed(
+        "It is on https://www.tnreginet.example.test/fees",
+        evidence({ toolResults: results, customerMessage: "Share the link" }),
+      );
+      // An address inside the page's own text is a stranger's words, never a source.
+      expectBlocked(
+        "See other.example.test/x",
+        "contact_blocked",
+        OUTPUT_MESSAGE_KEYS.fallback,
+        evidence({ toolResults: results, customerMessage: "Share the link" }),
+      );
+    });
+
+    it("lets through the home address of a trusted website, never a page of it the tools did not give", () => {
+      // The 28 Nov 2026 case: the search answer said the TN RERA site is www.rera.tn.gov.in, but the pages it read were
+      // other sites, so the address came only from a page's text.
+      for (const answer of [
+        "The Tamil Nadu RERA website is www.rera.tn.gov.in.",
+        "Search the project on https://rera.tn.gov.in/ by its name.",
+        "Home loan rates are on sbi.bank.in.",
+      ]) {
+        expectPassed(answer);
+      }
+      expectBlocked("Search it at https://rera.tn.gov.in/project-search.", "contact_blocked");
+      expectBlocked("See rera.tn.gov.in.example.test for it.", "contact_blocked");
+      expectBlocked("Check fakerera.in instead.", "contact_blocked");
+    });
+
     it("blocks the phone number a description held, because it is third-party text", () => {
       expectBlocked("The owner says to call 9876543210 for a visit.", "contact_blocked");
     });
@@ -373,6 +461,9 @@ describe("UT-ai-output-guard: the output check (ADR-128 section 6.4.2)", () => {
     const second = { kind: "home", homeId: "m4y8b3ce", slug: "second-home" } as const;
     const third = { kind: "home", homeId: "n5z7c4dh", slug: "third-home" } as const;
     const fourth = { kind: "home", homeId: "p6a2d5ek", slug: "fourth-home" } as const;
+    const fifth = { kind: "home", homeId: "q7b2e6fm", slug: "fifth-home" } as const;
+    const sixth = { kind: "home", homeId: "r8c3f7gn", slug: "sixth-home" } as const;
+    const seventh = { kind: "home", homeId: "s9d4g8hp", slug: "seventh-home" } as const;
 
     it("draws a card for every record the tools returned, with no marker, after the text", () => {
       const result = checkOutput("I found two homes for you.", {
@@ -402,10 +493,10 @@ describe("UT-ai-output-guard: the output check (ADR-128 section 6.4.2)", () => {
     it("stops at the cap, markers first and then the tool order", () => {
       const result = checkOutput("Here they are. [[home:p6a2d5ek]]", {
         ...evidence(),
-        references: [HOME_REFERENCE, second, third, fourth],
+        references: [HOME_REFERENCE, second, third, fourth, fifth, sixth, seventh],
         automaticCards: true,
       });
-      expect(cardsOf(result.events)).toEqual([fourth, HOME_REFERENCE, second]);
+      expect(cardsOf(result.events)).toEqual([fourth, HOME_REFERENCE, second, third, fifth, sixth]);
       expect(cardsOf(result.events)).toHaveLength(AI_MAX_CARDS_PER_ANSWER);
     });
 
@@ -761,5 +852,31 @@ describe("site-link markers", () => {
       evidence(),
     );
     expect(summary.outcome).toBe("blocked");
+  });
+});
+
+describe("UT-ai-output-claims: an unbacked cheapest, largest or best is not said (ADR-207)", () => {
+  it("takes out the sentence, keeps its card and the rest, and counts it", () => {
+    const { events, summary } = checkOutput(
+      "Kadal Vista is the best project in Chennai. [[project:kadal-vista]] It is near the beach.",
+      evidence(),
+    );
+    expect(textOf(events)).not.toMatch(/best/i);
+    expect(textOf(events)).toContain("It is near the beach.");
+    expect(events).toContainEqual({ type: "card", reference: PROJECT_REFERENCE });
+    expect(summary.outcome).toBe("passed");
+    expect(summary.tags).toContain("claim_unbacked");
+  });
+
+  it("lets a cheapest through when the result marks that home as the lowest price", () => {
+    const backed = JSON.stringify({
+      homes: [{ homeId: "k3x9a2bd", lowestPriceOfMatches: true, largestOfMatches: false }],
+    });
+    const { events, summary } = checkOutput(
+      "This is the cheapest of the matches. [[home:k3x9a2bd]]",
+      evidence({ toolResults: [backed] }),
+    );
+    expect(textOf(events)).toContain("cheapest");
+    expect(summary.tags).not.toContain("claim_unbacked");
   });
 });

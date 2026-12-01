@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { CACHE_TAGS, projectTag } from "@/lib/cache-tags";
+import { guestProjectList } from "@/server/ai/guest-home-search";
 import { logger } from "@/server/logger";
 import { createPublicSupabase } from "@/server/supabase/public";
 import { createServerSupabase } from "@/server/supabase/server";
@@ -32,8 +33,11 @@ const documentSchema = z.object({
 /** The cache tag the admin actions refresh when a project is approved, published or changed. */
 export const PROJECTS_TAG = CACHE_TAGS.projects;
 
-/** The most projects the list reads. The UX has no paging; this is far above what the site will hold. */
-export const PROJECT_LIST_LIMIT = 60;
+/**
+ * The most projects the list reads: the most `live_project_list()` gives (120). The UX has no paging. It was 60 until
+ * dev held 65 live projects, so the AI assistant, which filters this list, could never find 5 of them (ADR-204).
+ */
+export const PROJECT_LIST_LIMIT = 120;
 
 /**
  * What the projects page shows: the projects, or a failure. A failure carries no detail, since the
@@ -56,6 +60,7 @@ function toListItem(row: ProjectListRow): ProjectListItem {
     slug: row.slug,
     name: row.name,
     developerName: row.builders.name,
+    builderId: row.builders.id,
     status: row.project_status,
     offerType: row.offer_type,
     price: row.price,
@@ -77,14 +82,20 @@ function toListItem(row: ProjectListRow): ProjectListItem {
  */
 async function readProjects(
   cityKey?: string,
+  guest = false,
 ): Promise<{ projects: ProjectListItem[]; readAt: string }> {
   const readAt = new Date().toISOString();
-  const { data, error } = await (
-    await createServerSupabase()
-  ).rpc(
-    "live_project_list",
-    cityKey ? { p_limit: PROJECT_LIST_LIMIT, p_city: cityKey } : { p_limit: PROJECT_LIST_LIMIT },
-  );
+  // A guest of the chat reads the same list through the server-only read (owner, 29 Nov 2026); anyone else as themself.
+  const { data, error } = guest
+    ? await guestProjectList(PROJECT_LIST_LIMIT, cityKey ?? null)
+    : await (
+        await createServerSupabase()
+      ).rpc(
+        "live_project_list",
+        cityKey
+          ? { p_limit: PROJECT_LIST_LIMIT, p_city: cityKey }
+          : { p_limit: PROJECT_LIST_LIMIT },
+      );
   if (error) {
     logger.error("projects could not be read", { errorCode: error.code });
     throw new Error("projects could not be read");
@@ -102,12 +113,86 @@ async function readProjects(
   return { projects, readAt };
 }
 
+/**
+ * Turns the project rows of a read into list items (the same rows and rules as the list), skipping and counting
+ * any that do not fit. Used by the pages that show a few projects of one developer, such as an agent's page.
+ */
+export function parseProjectListItems(rows: unknown, section: string): ProjectListItem[] {
+  const items: ProjectListItem[] = [];
+  let skipped = 0;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const parsed = projectListRowSchema.safeParse(row);
+    if (parsed.success) items.push(toListItem(parsed.data));
+    else skipped += 1;
+  }
+  if (skipped > 0) {
+    logger.warn("projects skipped, they do not match the expected shape", { section, skipped });
+  }
+  return items;
+}
+
+/** What kind a listed project is: residential or commercial, and its property type (ADR-219). */
+export type ProjectKind = { projectType: string | null; propertyType: string | null };
+
+const projectKindRowSchema = z.object({
+  slug: z.string().min(1),
+  project_type: z.string().nullable().catch(null),
+  property_type: z.string().nullable().catch(null),
+});
+
+/**
+ * The kind of each listed project, by slug, for the results page's projects for rent (ADR-219): the list itself
+ * does not carry it. The slugs come from `live_project_list()`; the read is the signed-in visitor's own, of
+ * columns visitors may read. A failed read gives nothing, so no project is shown rather than a wrong one.
+ */
+export async function getProjectKinds(slugs: readonly string[]): Promise<Map<string, ProjectKind>> {
+  const kinds = new Map<string, ProjectKind>();
+  if (slugs.length === 0) return kinds;
+  try {
+    const { data, error } = await (
+      await createServerSupabase()
+    )
+      .from("projects")
+      .select("slug, project_type, property_type")
+      .in("slug", [...slugs]);
+    if (error) {
+      logger.warn("project kinds could not be read", { errorCode: error.code });
+      return kinds;
+    }
+    for (const row of data ?? []) {
+      const parsed = projectKindRowSchema.safeParse(row);
+      if (!parsed.success) continue;
+      kinds.set(parsed.data.slug, {
+        projectType: parsed.data.project_type,
+        propertyType: parsed.data.property_type,
+      });
+    }
+  } catch (error) {
+    unstable_rethrow(error);
+    logger.warn("project kinds could not be read", {});
+  }
+  return kinds;
+}
+
 /** The public projects (of one city when a key is given), or a failure with no detail (the page offers Try again). */
 export async function getProjects(cityKey?: string): Promise<ProjectList> {
   try {
     return { status: "ok", ...(await readProjects(cityKey)) };
   } catch (error) {
     // The prerender signal and redirects are Next.js control flow, not failures of the read.
+    unstable_rethrow(error);
+    return { status: "failed" };
+  }
+}
+
+/**
+ * The same list for a guest of the AI chat only (owner, 29 Nov 2026: guests see projects in the chat), through the
+ * server-only read (`server/ai/guest-home-search.ts`). No page calls it: the projects page keeps its login wall.
+ */
+export async function getProjectsForGuest(cityKey?: string): Promise<ProjectList> {
+  try {
+    return { status: "ok", ...(await readProjects(cityKey, true)) };
+  } catch (error) {
     unstable_rethrow(error);
     return { status: "failed" };
   }
@@ -199,6 +284,8 @@ export async function getProject(slug: string): Promise<ProjectResult> {
       offerType: row.offer_type,
       price: row.price,
       priceType: row.price_type,
+      securityDeposit: row.security_deposit ?? null,
+      maintenancePerMonth: row.maintenance_per_month ?? null,
       areaMinSqft: row.area_min_sqft,
       areaMaxSqft: row.area_max_sqft,
       bhkOptions: row.bhk_options,

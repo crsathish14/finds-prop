@@ -24,7 +24,7 @@ type ChosenFilters = {
   project: string;
   source: string;
 };
-const COUNTS: LeadCounts = { leads: 862, submissions: 1104 };
+const COUNTS: LeadCounts = { leads: 862, submissions: 1104, waiting: 3 };
 const READ_AT = Date.parse("2026-11-08T10:00:00.000Z");
 
 const lead = (id: string, extra: Partial<LeadView> = {}): LeadView => ({
@@ -32,6 +32,7 @@ const lead = (id: string, extra: Partial<LeadView> = {}): LeadView => ({
   projectId: "00000000-0000-4000-b000-000000000001",
   projectName: "Kadal Vista",
   kind: "enquiry",
+  referralKind: null,
   name: `Person ${id}`,
   phone: "9841055512",
   email: "person@example.com",
@@ -96,6 +97,23 @@ function actions(extra: Partial<LeadsBoardActions> = {}): LeadsBoardActions {
       ok: true as const,
       data: { submissionId: input.submissionId, ok: true, status: 200 },
     })),
+    inbox: {
+      save: vi.fn(async () => ({ ok: true as const, data: { inboxId: "i" } })),
+      send: vi.fn(async () => ({ ok: true as const, data: { inboxId: "i", leadId: "l" } })),
+      discard: vi.fn(async () => ({ ok: true as const, data: { inboxId: "i" } })),
+      duplicates: vi.fn(async () => ({
+        ok: true as const,
+        data: { lastLeadAt: null, waiting: 0 },
+      })),
+      loadMore: vi.fn(async () => ({
+        ok: true as const,
+        data: { leads: [], total: 0, nextCursor: null },
+      })),
+    },
+    adForms: {
+      save: vi.fn(async () => ({ ok: true as const, data: { adFormId: "f" } })),
+      remove: vi.fn(async () => ({ ok: true as const, data: { adFormId: "f" } })),
+    },
     ...extra,
   };
 }

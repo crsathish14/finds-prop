@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AI_CHAT_STATE_MAX_CHARACTERS, AI_REPLY_BUTTONS_MAX } from "@/config/ai";
 import { confirmCardSchema } from "../confirm/confirm-card";
 
 /**
@@ -19,9 +20,9 @@ const eventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("card"), reference: referenceSchema }),
   z.object({
     type: z.literal("source"),
-    kind: z.enum(["article", "faq", "job"]),
+    kind: z.enum(["article", "faq", "job", "web"]),
     title: z.string().max(200),
-    href: z.string().max(200),
+    href: z.string().max(300),
   }),
   z.object({
     type: z.literal("link"),
@@ -32,8 +33,17 @@ const eventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("confirm"), card: confirmCardSchema }),
   z.object({
     type: z.literal("replies"),
-    items: z.array(z.object({ key: z.string().max(40), text: z.string().max(80) })).max(3),
+    items: z
+      .array(z.object({ key: z.string().max(40), text: z.string().max(80) }))
+      .max(AI_REPLY_BUTTONS_MAX),
   }),
+  z.object({
+    type: z.literal("see_all"),
+    text: z.string().max(80),
+    href: z.string().max(400),
+  }),
+  z.object({ type: z.literal("state"), token: z.string().max(AI_CHAT_STATE_MAX_CHARACTERS) }),
+  z.object({ type: z.literal("saved") }),
   z.object({ type: z.literal("notice"), key: z.string(), text: z.string() }),
   z.object({
     type: z.literal("replace"),

@@ -32,6 +32,12 @@ export interface ResolveDependencies {
   knownPlaces?: (text: string) => readonly KnownPlace[];
   /** Another spelling to try once if the first finds nothing. */
   alternativeText?: string | undefined;
+  /**
+   * True when the caller can use several places at once (the AI chat, owner decision of 28 Nov 2026): when more than
+   * one street or venue holds every typed word ("Apollo Hospital" has several branches), the answer is a choice of
+   * those instead of the first one.
+   */
+  several?: boolean;
 }
 
 export interface ResolvedPlace {
@@ -101,18 +107,115 @@ function found(suggestion: PlaceSuggestion): PlaceResolution {
  * stands for the place (a railway station sits inside its area, so it is a fair centre for a radius search).
  * Anything else is a choice.
  */
-function pick(typed: string, suggestions: PlaceSuggestion[]): PlaceResolution {
+/**
+ * Words that name a kind of place rather than one place ("hospital", "theatre"; owner, 29 Nov 2026). English only,
+ * singular; a plural "s" is dropped before the match.
+ */
+const PLACE_KIND_WORDS = new Set([
+  "hospital",
+  "clinic",
+  "pharmacy",
+  "medical",
+  "theatre",
+  "theater",
+  "cinema",
+  "multiplex",
+  "movie",
+  "school",
+  "college",
+  "university",
+  "mall",
+  "market",
+  "supermarket",
+  "shop",
+  "store",
+  "park",
+  "playground",
+  "temple",
+  "church",
+  "mosque",
+  "masjid",
+  "station",
+  "metro",
+  "railway",
+  "bus",
+  "stand",
+  "airport",
+  "bank",
+  "atm",
+  "gym",
+  "restaurant",
+  "hotel",
+  "beach",
+  "stadium",
+  "library",
+  "office",
+]);
+
+/** Words that join the parts of a place request and name nothing ("hospital in Sholinganallur"). */
+const LINKING_WORDS = new Set([
+  "in",
+  "near",
+  "at",
+  "around",
+  "the",
+  "a",
+  "an",
+  "any",
+  "some",
+  "nearby",
+  "close",
+  "to",
+  "of",
+  "and",
+]);
+
+function isKindWord(word: string): boolean {
+  return PLACE_KIND_WORDS.has(word) || PLACE_KIND_WORDS.has(word.replace(/e?s$/u, ""));
+}
+
+/**
+ * True when the typed words ask for a kind of place, optionally in an area ("hospital", "theatres near Vadapalani"),
+ * not one named place: at least one kind word, and every other word is a linking word or a word of a suggestion's
+ * address (the area's name).
+ */
+function namesAKind(words: readonly string[], suggestions: readonly PlaceSuggestion[]): boolean {
+  const addressWords = new Set(
+    suggestions.flatMap((suggestion) =>
+      `${suggestion.label} ${suggestion.detail}`
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean),
+    ),
+  );
+  const named = words.filter((word) => !LINKING_WORDS.has(word));
+  return (
+    named.some(isKindWord) && named.every((word) => isKindWord(word) || addressWords.has(word))
+  );
+}
+
+function pick(typed: string, suggestions: PlaceSuggestion[], several = false): PlaceResolution {
+  const words = typed.toLowerCase().split(" ").filter(Boolean);
+  // A kind of place, for a caller that takes several (the AI chat): every venue is a choice, even when the
+  // provider also returned the area named in the words ("hospital in Sholinganallur" is not Sholinganallur).
+  if (several && namesAKind(words, suggestions)) {
+    const venues = suggestions.filter((suggestion) => suggestion.kind === "venue");
+    const [only] = venues;
+    if (venues.length === 1 && only) return found(only);
+    if (venues.length > 1) return { status: "choose", suggestions: venues };
+  }
   const areas = suggestions.filter((suggestion) => suggestion.kind === "area");
   if (areas.length === 1 && areas[0]) return found(areas[0]);
   if (areas.length > 1) {
     const exact = areas.find((area) => plain(area.label) === plain(typed));
     return exact ? found(exact) : { status: "choose", suggestions };
   }
-  const words = typed.toLowerCase().split(" ").filter(Boolean);
-  const holding = suggestions.find((suggestion) =>
+  const holding = suggestions.filter((suggestion) =>
     words.every((word) => suggestion.label.toLowerCase().includes(word)),
   );
-  return holding ? found(holding) : { status: "choose", suggestions };
+  if (several && holding.length > 1) return { status: "choose", suggestions: holding };
+  const [first] = holding;
+  return first ? found(first) : { status: "choose", suggestions };
 }
 
 export async function resolvePlace(
@@ -144,7 +247,7 @@ export async function resolvePlace(
   try {
     for (const attempt of attempts) {
       const suggestions = await dependencies.provider.autocomplete(attempt);
-      if (suggestions.length > 0) return pick(attempt, suggestions);
+      if (suggestions.length > 0) return pick(attempt, suggestions, dependencies.several === true);
     }
   } catch (failure) {
     if (failure instanceof PlaceLookupError) {

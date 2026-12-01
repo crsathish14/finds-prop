@@ -12,6 +12,10 @@ vi.mock("@/server/env", () => ({
   env: { RATE_LIMIT_HMAC_SECRET: "a-made-up-secret-of-thirty-two-chars!" },
 }));
 // The job tools take the work modes and types from the Careers feature (ADR-143 section 6).
+vi.mock("@/features/builder-research", async () => {
+  const { QUESTION_TOPICS } = await import("@/features/builder-research/topics");
+  return { QUESTION_TOPICS, researchBuilder: vi.fn() };
+});
 vi.mock("@/features/careers", async () => {
   const { EMPLOYMENT_TYPES, WORK_MODES } = await import("@/features/careers/constants");
   return { EMPLOYMENT_TYPES, WORK_MODES };
@@ -44,6 +48,16 @@ vi.mock("@/features/search", async () => {
     wantsNearby,
   };
 });
+// The saved list tools (ADR-228) read the customer's own list through the saved feature; a stand-in here.
+vi.mock("@/features/saved", () => ({
+  savedRefs: vi.fn(async () => []),
+  saveHome: vi.fn(),
+  saveProject: vi.fn(),
+  unsaveHome: vi.fn(),
+  unsaveProject: vi.fn(),
+  savedStore: vi.fn(),
+  savedProjectStore: vi.fn(),
+}));
 vi.mock("@/features/property", async () => {
   const { amenityList, perSqftRupees } = await import("@/features/property/view");
   return { getProperty: vi.fn(), amenityList, perSqftRupees };

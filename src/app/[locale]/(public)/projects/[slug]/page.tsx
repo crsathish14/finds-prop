@@ -20,8 +20,11 @@ import {
   ProjectViewTracker,
 } from "@/features/projects";
 import { enquiryLinks } from "@/features/property";
+import { SaveProjectAction } from "@/features/saved";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
-import { getSiteSettings, getTranslate } from "@/features/site";
+import { InterestTracker } from "@/features/buyer-interest";
+import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
+import { isPrimeProject } from "@/lib/project-prime";
 import { publicEnv } from "@/lib/public-env";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -84,6 +87,9 @@ export default async function ProjectPage({ params }: PageProps) {
     // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
     <main id="main" className="flex-1 pb-24 lg:pb-0">
       <ProjectViewTracker slug={project.slug} />
+      {getFeatureFlags().buyerInterest ? (
+        <InterestTracker item={{ kind: "project", key: project.slug, action: "page_view" }} />
+      ) : null}
       <JsonLd data={projectStructuredData(project, { url, images: imageSources })} />
       <JsonLd
         data={breadcrumbList([
@@ -94,7 +100,12 @@ export default async function ProjectPage({ params }: PageProps) {
       />
       <ProjectScreen
         project={project}
-        actions={<AskAboutButton subject={{ kind: "project", slug: project.slug }} />}
+        actions={
+          <>
+            <SaveProjectAction slug={project.slug} />
+            <AskAboutButton subject={{ kind: "project", slug: project.slug }} />
+          </>
+        }
         imageSources={imageSources}
         floorPlanSources={project.floorPlans.map(source)}
         brochureSource={project.brochurePath === null ? null : source(project.brochurePath)}
@@ -114,6 +125,7 @@ export default async function ProjectPage({ params }: PageProps) {
           project.extraFields,
         )}
         mobileEnquiry={<ProjectMobileBar contact={contactLinks(project.contactPhone)} />}
+        prime={isPrimeProject(settings.project_prime, project)}
       />
     </main>
   );

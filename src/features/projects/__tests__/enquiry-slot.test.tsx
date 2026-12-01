@@ -15,6 +15,8 @@ vi.mock("@/features/forms", async () => ({
   submitProjectForm,
   ConnectedForm: (await import("@/features/forms/connected-form.client")).ConnectedForm,
 }));
+const hasSentProjectLead = vi.hoisted(() => vi.fn());
+vi.mock("../sent-lead", () => ({ hasSentProjectLead }));
 const logError = vi.hoisted(() => vi.fn());
 vi.mock("@/server/logger", () => ({ logger: { error: logError } }));
 
@@ -39,6 +41,7 @@ async function show() {
 beforeEach(() => {
   vi.clearAllMocks();
   getProjectForm.mockResolvedValue(null);
+  hasSentProjectLead.mockResolvedValue(false);
 });
 
 const ASSIGNED = {
@@ -119,5 +122,26 @@ describe("ProjectEnquirySlot: gate or form, by who is looking (S4-T09 D1b)", () 
     await show();
     expect(screen.getByRole("button", { name: words.send })).toBeInTheDocument();
     expect(screen.getByLabelText(new RegExp(`^${words.phone}`))).toHaveValue("+91 98••• ••345");
+  });
+
+  it("UT-project-lead-already-sent: shows the thank-you note when this customer already sent one (ADR-225)", async () => {
+    verifiedPhoneDigits.mockResolvedValue("919840012345");
+    hasSentProjectLead.mockResolvedValue(true);
+    await show();
+    expect(hasSentProjectLead).toHaveBeenCalledWith("kadal-vista");
+    expect(screen.getByRole("heading", { name: words.sent.title })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: en.domain.enquiry.sent.viewEnquiries }),
+    ).toHaveAttribute("href", "/dashboard?tab=sent");
+    expect(screen.getByRole("button", { name: words.enquire })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: words.send })).toBeNull();
+  });
+
+  it("does not look for an earlier lead for a visitor who sees the gate", async () => {
+    verifiedPhoneDigits.mockRejectedValue(
+      new ActionError("FORBIDDEN", "no phone", { reason: "PHONE_NOT_VERIFIED" }),
+    );
+    await show();
+    expect(hasSentProjectLead).not.toHaveBeenCalled();
   });
 });

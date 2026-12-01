@@ -1,4 +1,16 @@
-import { leadFilterSchema, setLeadStatusSchema, submissionFilterSchema } from "./schemas";
+import {
+  deleteAdFormSchema,
+  discardInboxLeadSchema,
+  inboxDuplicatesSchema,
+  inboxFilterSchema,
+  leadFilterSchema,
+  saveAdFormSchema,
+  saveInboxLeadSchema,
+  sendInboxLeadSchema,
+  setLeadStatusSchema,
+  submissionFilterSchema,
+  type SaveInboxLeadInput,
+} from "./schemas";
 import type { LeadDone } from "./lead-service";
 
 /**
@@ -55,4 +67,65 @@ export const loadMoreMyLeadsConfig = {
   ...loadMoreLeadsConfig,
   name: "loadMoreMyLeads",
   auth: { role: "builder" as const },
+};
+
+/**
+ * The Lead inbox (ADR-229), for the super admin only. Saving, sending and discarding are limited with the admin's other
+ * edits (`admin_edit`). The database functions write their own audit entries (`lead_inbox.created`, `.edited`,
+ * `.sent`, `.discarded`, ids only), so the actions add none. A save carries the drawer's fresh key, so a double
+ * click saves one lead. Sending needs no key: the database sends a lead once
+ * and answers "already sent" to a second press. Nothing public is cached from the inbox, so no tags are refreshed.
+ */
+export const saveInboxLeadConfig = {
+  name: "saveInboxLead",
+  input: saveInboxLeadSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+  idempotencyKey: (input: SaveInboxLeadInput) => input.idempotencyKey,
+};
+
+export const sendInboxLeadConfig = {
+  name: "sendInboxLead",
+  input: sendInboxLeadSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+};
+
+export const discardInboxLeadConfig = {
+  name: "discardInboxLead",
+  input: discardInboxLeadSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+};
+
+/** Reads: the duplicate warning and the inbox's "Show more". No limit, audit or key of their own. */
+export const checkInboxDuplicatesConfig = {
+  name: "checkInboxDuplicates",
+  input: inboxDuplicatesSchema,
+  auth: { role: "super_admin" as const },
+};
+
+export const loadMoreInboxConfig = {
+  name: "loadMoreInbox",
+  input: inboxFilterSchema,
+  auth: { role: "super_admin" as const },
+};
+
+/**
+ * The ad form links (ADR-229 part B), for the super admin only, limited with the admin's other edits. The table's
+ * trigger writes the audit entries (`ad_lead_form.created`, `.updated`, `.deleted`, ids only). A link is set, not
+ * made twice (one form id per platform), so no idempotency key. Nothing public is cached from it.
+ */
+export const saveAdFormConfig = {
+  name: "saveAdForm",
+  input: saveAdFormSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+};
+
+export const deleteAdFormConfig = {
+  name: "deleteAdForm",
+  input: deleteAdFormSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
 };

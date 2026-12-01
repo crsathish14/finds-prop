@@ -1,4 +1,6 @@
 import type { LabEntry } from "../types";
+import { AiCardsPageDemo } from "./ai-cards-page-demos";
+import { AiChatPagerDemo } from "./ai-chat-pager-demos";
 import {
   ChatComposerDemo,
   ChatConfirmCardDemo,
@@ -17,7 +19,7 @@ export const AI_CHAT: LabEntry[] = [
     id: "messages",
     name: "AI chat messages",
     description:
-      "The thread, the visitor's bubble, the assistant's answer with cards and notes, the Searching… line, the streaming caret and the fixed notes (cap note, disclaimer, personal details removed).",
+      "The thread, the visitor's bubble, the assistant's answer with cards and notes, the status line (Searching…, or the step the assistant has reached), the streaming caret and the fixed notes (cap note, disclaimer, personal details removed).",
     sources: [
       "domain/chat-thread.tsx",
       "domain/chat-user-bubble.tsx",
@@ -26,6 +28,22 @@ export const AI_CHAT: LabEntry[] = [
       "domain/chat-note-line.tsx",
     ],
     Demo: ChatMessagesDemo,
+  },
+  {
+    id: "cards-page",
+    name: "AI cards page",
+    description:
+      'The page of compact cards beside the chat: the cards of the answer being read, up to six on one screen with no scrolling; dots and "Answer 2 of 4" to move between answers, numbers for the pages Show more adds, and the slide-and-fade (a newer page from below, an older one from above) when the page changes.',
+    sources: ["domain/ai-cards-page.client.tsx", "domain/chat-cards-line.client.tsx"],
+    Demo: AiCardsPageDemo,
+  },
+  {
+    id: "chat-pager",
+    name: "AI chat pager",
+    description:
+      "The frame of the chat page on phones and tablets: the chat and the cards page as two full-width panes that snap (swipe sideways, a flick or a drag past about a third changes pane), the chat scrolling inside its own box, the message box under the chat pane (the cards pane gives its height to the cards), the pane out of sight inert, and a first row on the cards pane with Back to the chat and the answer dots over mini cards, two to a row. From lg the same two panes are columns.",
+    sources: ["domain/ai-chat-pager.client.tsx"],
+    Demo: AiChatPagerDemo,
   },
   {
     id: "composer",
