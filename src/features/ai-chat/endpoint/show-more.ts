@@ -72,6 +72,8 @@ export async function* showMoreEvents(input: {
   readonly tools: readonly AnyAiChatTool[];
   readonly translate: Translate;
   readonly signedIn: boolean;
+  /** The customer's owner tag (AI-BUG-003): the next state is signed for it. Absent means a guest. */
+  readonly owner?: string;
   readonly state: ShowMoreState;
 }): AsyncGenerator<ChatStreamEvent, ShowMoreSummary> {
   const { translate, state } = input;
@@ -128,7 +130,7 @@ export async function* showMoreEvents(input: {
   if (replies.length > 0) yield { type: "replies", items: replies };
   // A page of search results puts several homes in view, so the chat is no longer about one (AI-BUG-002).
   memory.rememberAbout(null);
-  const token = signChatState(memory.next());
+  const token = signChatState(memory.next(), new Date(), input.owner);
   if (token !== null) yield { type: "state", token };
   return { outcome: "answered", toolsRan: [search.tool] };
 }

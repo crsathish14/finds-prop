@@ -57,7 +57,7 @@ const source = (kind: "article" | "faq", title: string, href: string): ChatStrea
 const fetchMock = vi.fn<typeof fetch>();
 
 async function ask() {
-  renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+  renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
   await screen.findByText(words.examples.label);
   const user = userEvent.setup();
   await user.type(
@@ -222,7 +222,7 @@ describe("UT-ai-chat-sources: the Sources row", () => {
         { type: "done", outcome: "blocked" },
       ]),
     );
-    renderWithMessages(<ChatIsland signedIn={false} controls={controls} />);
+    renderWithMessages(<ChatIsland owner="guest" controls={controls} />);
     await screen.findByText(words.examples.label);
     const user = userEvent.setup();
     await user.type(screen.getByRole("textbox", { name: words.composer.label }), "a question");

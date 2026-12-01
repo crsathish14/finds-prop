@@ -3,7 +3,9 @@ import { AI_MAX_HISTORY_ANSWER_CHARACTERS, AI_MAX_HISTORY_MESSAGES } from "@/con
 import { INPUT_MESSAGE_KEYS } from "../../guards/input";
 import {
   buildHistory,
+  chatForViewer,
   EMPTY_CHAT,
+  GUEST_OWNER,
   forStorage,
   MAX_STORED_ENTRIES,
   loadChat,
@@ -12,6 +14,7 @@ import {
   saveChat,
   STORAGE_KEY,
   type ChatEntry,
+  type StoredChat,
   contextField,
   messageTime,
   sentenceParts,
@@ -370,5 +373,54 @@ describe("UT-ai-chat-more-of: the answer a Show more answer continues", () => {
     const storage = memoryStorage();
     saveChat(storage, { ...EMPTY_CHAT, entries: [user("u1", "Hello"), assistant("a1", "Hi")] });
     expect(loadChat(storage).entries).toHaveLength(2);
+  });
+});
+
+describe("chatForViewer: whose kept chat it is (AI-BUG-003)", () => {
+  const TAG_A = "tagOfAccountA0000000aa";
+  const TAG_B = "tagOfAccountB0000000bb";
+  const kept = (extra: Partial<StoredChat>): StoredChat => ({
+    version: 1,
+    entries: [user("u1", "my question"), assistant("a1", "an answer")],
+    draft: "",
+    gate: false,
+    account: false,
+    ...extra,
+  });
+
+  it("keeps the viewer's own chat", () => {
+    expect(chatForViewer(kept({ owner: TAG_A, account: true }), TAG_A)?.entries).toHaveLength(2);
+    expect(chatForViewer(kept({ owner: GUEST_OWNER }), GUEST_OWNER)?.owner).toBe(GUEST_OWNER);
+  });
+
+  it("drops another account's chat, for an account or a guest", () => {
+    expect(chatForViewer(kept({ owner: TAG_A, account: true }), TAG_B)).toBeNull();
+    expect(chatForViewer(kept({ owner: TAG_A, account: true }), GUEST_OWNER)).toBeNull();
+  });
+
+  it("keeps a guest's chat for the account the guest signs in to, and tags it", () => {
+    const mine = chatForViewer(kept({ owner: GUEST_OWNER, gate: true, state: "s.t" }), TAG_A);
+    expect(mine?.owner).toBe(TAG_A);
+    expect(mine?.account).toBe(true);
+    expect(mine?.gate).toBe(true);
+    expect(mine?.state).toBe("s.t");
+  });
+
+  it("treats a chat kept before the tag as a guest's for a guest, and drops it for an account", () => {
+    expect(chatForViewer(kept({}), GUEST_OWNER)?.owner).toBe(GUEST_OWNER);
+    expect(chatForViewer(kept({}), TAG_A)).toBeNull();
+    expect(chatForViewer(kept({ account: true }), GUEST_OWNER)).toBeNull();
+  });
+
+  it("gives anyone an empty chat, without the state of whoever had it", () => {
+    const empty = chatForViewer(kept({ entries: [], owner: TAG_A, state: "s.t" }), TAG_B);
+    expect(empty).toEqual({ ...EMPTY_CHAT, owner: TAG_B, account: true });
+  });
+
+  it("reads the tag back from the tab and refuses one that is not a tag", () => {
+    const storage = memoryStorage(JSON.stringify(kept({ owner: TAG_A })));
+    expect(loadChat(storage).owner).toBe(TAG_A);
+    const bad = memoryStorage(JSON.stringify(kept({ owner: "not a tag!" })));
+    expect(loadChat(bad)).toEqual(EMPTY_CHAT);
   });
 });

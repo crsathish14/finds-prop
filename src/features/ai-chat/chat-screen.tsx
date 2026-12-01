@@ -7,6 +7,7 @@ import { realContextReads } from "./context/reads";
 import { readContextParams } from "./context/page-context";
 import { resolveContext } from "./context/resolve";
 import { ChatIsland } from "./chat/chat.client";
+import { chatOwnerTag } from "./state/chat-owner";
 
 export type AiChatScreenProps = {
   /** The address's search parameters (`?home=`, `?project=`, `?compare=`), read under the page's Suspense. */
@@ -14,8 +15,9 @@ export type AiChatScreenProps = {
 };
 
 /**
- * The body of `/ai-search`: who is signed in, and the chat island. Signed in or not is read here on the server (from
- * the verified token) and passed as one boolean, so the island can tell a visitor who has come back from signing in.
+ * The body of `/ai-search`: who is signed in, and the chat island. Who is signed in is read here on the server (from
+ * the verified token) and passed as an opaque owner tag (AI-BUG-003: `GUEST_OWNER`, or an HMAC of the account, never
+ * its id), so the island can tell a visitor who has come back from signing in, and drop a chat kept for someone else.
  * It reads cookies, so the page puts it under Suspense. The island never decides who may chat: the endpoint does.
  * It also hands the island the heart and Compare controls of the answer cards, because the island may not import the
  * features that own them (their indexes hold server code). The disclaimer the super admin wrote for this page
@@ -35,7 +37,7 @@ export async function AiChatScreen({ searchParams }: AiChatScreenProps) {
   );
   return (
     <ChatIsland
-      signedIn={session !== null}
+      owner={chatOwnerTag(session?.userId ?? null)}
       context={context}
       disclaimer={settings.disclaimers.aiSearch ?? ""}
       controls={{

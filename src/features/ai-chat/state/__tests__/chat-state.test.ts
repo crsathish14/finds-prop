@@ -240,3 +240,27 @@ describe("UT-ai-chat-state: the home or project the chat is about", () => {
     );
   });
 });
+
+describe("AI-BUG-003: whose state it is", () => {
+  const ACCOUNT_A = "tagOfAccountA0000000aa";
+  const ACCOUNT_B = "tagOfAccountB0000000bb";
+
+  it("reads a state signed for an account only for that account", () => {
+    const token = signChatState(STATE, NOW, ACCOUNT_A);
+    expect(readChatState(token, NOW, ACCOUNT_A)).toEqual(STATE);
+    expect(readChatState(token, NOW, ACCOUNT_B)).toBeNull();
+    expect(readChatState(token, NOW)).toBeNull();
+  });
+
+  it("reads a guest's state for the guest and for the account the guest signs in to", () => {
+    const token = signChatState(STATE, NOW);
+    expect(readChatState(token, NOW)).toEqual(STATE);
+    expect(readChatState(token, NOW, ACCOUNT_A)).toEqual(STATE);
+  });
+
+  it("signs a guest's state exactly as before owners existed, and an account's differently", () => {
+    expect(signChatState(STATE, NOW, "guest")).toBe(signChatState(STATE, NOW));
+    expect(signChatState(STATE, NOW, ACCOUNT_A)).not.toBe(signChatState(STATE, NOW));
+    expect(signChatState(STATE, NOW, ACCOUNT_A)).not.toBe(signChatState(STATE, NOW, ACCOUNT_B));
+  });
+});

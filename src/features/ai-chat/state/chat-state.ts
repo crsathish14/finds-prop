@@ -9,6 +9,7 @@ import {
 } from "@/config/ai";
 import { env } from "@/server/env";
 import { logger } from "@/server/logger";
+import { GUEST_OWNER } from "../chat/chat-model";
 
 /**
  * The requirements state of the chat (ADR-206): what the assistant has to remember between two messages so that the
@@ -27,6 +28,10 @@ import { logger } from "@/server/logger";
  * - `about`: the one home or project the chat was last about (the latest message whose lookups returned exactly one),
  *   read only after the answer for buyer interest points (ADR-226, AI-BUG-002) and never put in the prompt. It is
  *   optional, so a token signed before it existed still reads back.
+ *
+ * Whose chat it is (AI-BUG-003): a state made for a signed-in account is signed with that account's owner tag
+ * (`chat-owner.ts`) in the signed text, so it is not read for anyone else. A guest's state is signed as before (no
+ * tag), and any viewer may read it: that is how a guest who signs in keeps the chat's memory.
  */
 
 /** The label every signature starts with: it keeps this use of the secret apart from the proposals and the visitor hash. */
@@ -74,8 +79,16 @@ export function isRecordKey(key: string): boolean {
   return RECORD_KEY.test(key);
 }
 
-function signatureOf(body: string, secret: string): Buffer {
-  return createHmac("sha256", secret).update(`${SIGNATURE_LABEL}.${body}`).digest();
+/**
+ * The HMAC of a body for one owner. A guest's is exactly what it was before owners existed; an account's carries its
+ * tag. A body is base64url (no dot) and a tag has no dot, so the two forms can never sign the same text.
+ */
+function signatureOf(body: string, secret: string, owner: string): Buffer {
+  const signed =
+    owner === GUEST_OWNER
+      ? `${SIGNATURE_LABEL}.${body}`
+      : `${SIGNATURE_LABEL}.owner.${owner}.${body}`;
+  return createHmac("sha256", secret).update(signed).digest();
 }
 
 /** The bytes of a base64url text, or null when the text is not exactly what `toString("base64url")` writes. */
@@ -96,10 +109,15 @@ function newestUnique(list: readonly string[], max: number): string[] {
 }
 
 /**
- * Signs the state for the browser to send back. Null when there is nothing to remember, when the secret is not set
- * (the chat then works without a state, as it did before), or when the token would be longer than the endpoint reads.
+ * Signs the state for the browser to send back, for `owner` (the viewer's owner tag; a guest by default). Null when
+ * there is nothing to remember, when the secret is not set (the chat then works without a state, as it did before), or
+ * when the token would be longer than the endpoint reads.
  */
-export function signChatState(state: ChatState, now: Date = new Date()): string | null {
+export function signChatState(
+  state: ChatState,
+  now: Date = new Date(),
+  owner: string = GUEST_OWNER,
+): string | null {
   const about = state.about ?? null;
   if (
     state.search === null &&
@@ -129,15 +147,20 @@ export function signChatState(state: ChatState, now: Date = new Date()): string 
   // What does not fit the schema is never signed, so a token the server made always reads back.
   if (!stateSchema.safeParse(signed).success) return null;
   const body = Buffer.from(JSON.stringify(signed), "utf8").toString("base64url");
-  const token = `${body}.${signatureOf(body, secret).toString("base64url")}`;
+  const token = `${body}.${signatureOf(body, secret, owner).toString("base64url")}`;
   return token.length <= AI_CHAT_STATE_MAX_CHARACTERS ? token : null;
 }
 
 /**
  * The state a token holds, or null. In order: the shape, the signature (compared in constant time), what the body
- * holds, and the time. Never throws: anything doubtful is no state.
+ * holds, and the time. The signature must be the viewer's (`owner`) or a guest's: a state made for another account is
+ * no state. Never throws: anything doubtful is no state.
  */
-export function readChatState(token: unknown, now: Date = new Date()): ChatState | null {
+export function readChatState(
+  token: unknown,
+  now: Date = new Date(),
+  owner: string = GUEST_OWNER,
+): ChatState | null {
   if (typeof token !== "string" || token.length > AI_CHAT_STATE_MAX_CHARACTERS) return null;
   const secret = env.RATE_LIMIT_HMAC_SECRET;
   if (secret === undefined) return null;
@@ -147,7 +170,8 @@ export function readChatState(token: unknown, now: Date = new Date()): ChatState
   const given = decode(signature);
   const bytes = decode(body);
   if (given === null || given.length !== SIGNATURE_BYTES || bytes === null) return null;
-  if (!timingSafeEqual(given, signatureOf(body, secret))) return null;
+  const signedFor = (who: string) => timingSafeEqual(given, signatureOf(body, secret, who));
+  if (!signedFor(owner) && (owner === GUEST_OWNER || !signedFor(GUEST_OWNER))) return null;
   let parsed: z.ZodSafeParseResult<z.infer<typeof stateSchema>>;
   try {
     parsed = stateSchema.safeParse(JSON.parse(bytes.toString("utf8")));

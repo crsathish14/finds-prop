@@ -67,6 +67,8 @@ export interface TurnInput {
    * answer hands the next state on in a `state` event. Absent means no state (the tests of the older parts).
    */
   readonly memory?: TurnMemory;
+  /** The customer's owner tag (AI-BUG-003): the next state is signed for it, so no other account can use it. Absent means a guest. */
+  readonly owner?: string;
   /** The city the customer chose in the site's header; the searches with no city of their own look there. */
   readonly chosenCity?: string;
   /**
@@ -374,7 +376,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // The state for the next message, only after an answer that was let through. It also keeps the one home or project
   // the chat is about, from the tools that ran (buyer interest points, AI-BUG-002); nothing in the prompt reads it.
   memory?.rememberAbout(aboutAfter(agent, memory.aboutBefore()));
-  const token = memory === undefined ? null : signChatState(memory.next());
+  const token = memory === undefined ? null : signChatState(memory.next(), new Date(), input.owner);
   if (token !== null) yield { type: "state", token };
   return { outcome: agent.outcome, agent, output, extraUsage: suggested?.usage ?? null };
 }

@@ -19,6 +19,7 @@ function answer(result: ActionResult<{ signedOut: true }>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
 });
 
 describe("useSignOut: what the avatar menu's Sign out entry calls", () => {
@@ -55,6 +56,32 @@ describe("useSignOut: what the avatar menu's Sign out entry calls", () => {
     act(() => result.current.signOut());
     await waitFor(() => expect(go).toHaveBeenCalledWith("/"));
     expect(result.current.failed).toBe(false);
+  });
+
+  it("forgets the AI chat kept in this tab before it asks the server (AI-BUG-003), and keeps the hints", async () => {
+    window.sessionStorage.setItem("findsprop:ai-chat:v1", '{"entries":["my question"]}');
+    window.sessionStorage.setItem("findsprop:ai-chat:home-question:v1", '{"text":"3 BHK"}');
+    window.sessionStorage.setItem("findsprop.aiCta.clicked.hero", "1");
+    let seenByServer: string | null = "not asked";
+    ask.mockImplementationOnce(async () => {
+      seenByServer = window.sessionStorage.getItem("findsprop:ai-chat:v1");
+      return { ok: true, data: { signedOut: true } };
+    });
+    const { result } = renderHook(() => useSignOut());
+    act(() => result.current.signOut());
+    await waitFor(() => expect(go).toHaveBeenCalledWith("/"));
+    expect(seenByServer).toBeNull();
+    expect(window.sessionStorage.getItem("findsprop:ai-chat:home-question:v1")).toBeNull();
+    expect(window.sessionStorage.getItem("findsprop.aiCta.clicked.hero")).toBe("1");
+  });
+
+  it("forgets the chat even when the sign-out fails: losing it is safer than showing it", async () => {
+    window.sessionStorage.setItem("findsprop:ai-chat:v1", '{"entries":["my question"]}');
+    answer({ ok: false, code: "UPSTREAM_FAILED" });
+    const { result } = renderHook(() => useSignOut());
+    act(() => result.current.signOut());
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    expect(window.sessionStorage.getItem("findsprop:ai-chat:v1")).toBeNull();
   });
 
   it("is pending while it waits, and a second press does not ask again", async () => {
