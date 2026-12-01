@@ -43,12 +43,21 @@ A builder reads every `project_leads` row of their projects (the policy and the 
 - **Project leads tab**: under each lead's type, the admin sees where it came from ("Website", "Meta ad · campaign", …). The builder's Leads page is unchanged.
 - **Words** are under `admin.leads.inbox` and `admin.leads.sources` in en.json; the owner approves them with this change. No screen was drawn for this in the UX files: the parts follow the admin-units drawer and the admin-leads list.
 
+## Ad leads from Meta and Google (part B)
+
+Owner, 1 Dec 2026 (plan §8b): one ad form per project; every ad lead waits in the inbox like a manual one; leads from before a form is linked are typed in by hand (no back-fill).
+
+- **PR 4, the database** (`20261201120000_ad_lead_forms.sql`):
+  - **`ad_lead_forms`**: platform (`meta` or `google`), the platform's form id, the project, a label for the admin, and an on/off switch. Unique on platform + form id, so a form points to one project; a project may have several forms. Only the super admin reads, adds, changes or removes a link (select, insert, update and delete policies, like the CRM connections). Removing a project removes its links. Each change is audited (`ad_lead_form.created`, `.updated`, `.deleted`, with ids only).
+  - **`record_ad_lead`**, for the service role only (the webhooks): puts the lead in `lead_inbox` with origin `meta` or `google`, source `meta_ad` or `google_ad`, type Enquiry, and the project of the form's active link, or no project. A test lead is stored as `test`. The same platform lead id is stored once (`on conflict do nothing`; the second call returns null). Values that do not fit are left out or cut instead of refused, so a lead is never lost: a phone that is not digits, a name shorter than two letters; long texts are cut. Audited as `lead_inbox.received` by the system, with ids only.
+- **Later in part B**: the Google webhook (PR 5), the Meta webhook (PR 6), the Ad forms page and the "Meta ad (auto)" / "Google ad (auto)" labels (PR 7).
+
 ## Consequences
 
-- Production gets the two migrations (`20261201100000_lead_inbox.sql`, `20261201100100_lead_inbox_retention.sql`) when the release reaches `main` (the release workflow applies them).
+- Production gets the migrations (`20261201100000_lead_inbox.sql`, `20261201100100_lead_inbox_retention.sql`, then `20261201120000_ad_lead_forms.sql`) when the release reaches `main` (the release workflow applies them).
 - A sent lead counts as a project lead everywhere (the admin's Overview included); a waiting or discarded one counts nowhere.
 - The source of a sent lead is found through `lead_inbox.project_lead_id`; website leads have no inbox row and read as "Website".
 
 ## Tests
 
-`DB-RLS-lead-inbox`, `DB-FN-admin_save_inbox_lead`, `DB-FN-admin_send_inbox_lead`, `DB-FN-admin_discard_inbox_lead`, `DB-FN-admin_inbox_duplicates`, `DB-RET-lead-inbox` (`supabase/tests/lead_inbox.test.sql`), the `lead_inbox` rows of the RLS matrix, the function catalogue, and the retention counts.
+`DB-RLS-lead-inbox`, `DB-FN-admin_save_inbox_lead`, `DB-FN-admin_send_inbox_lead`, `DB-FN-admin_discard_inbox_lead`, `DB-FN-admin_inbox_duplicates`, `DB-RET-lead-inbox` (`supabase/tests/lead_inbox.test.sql`), `DB-RLS-ad-lead-forms` and `DB-FN-record_ad_lead` (`supabase/tests/ad_lead_forms.test.sql`), the `lead_inbox` rows of the RLS matrix, the function catalogue, and the retention counts.
