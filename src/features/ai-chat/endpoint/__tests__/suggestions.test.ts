@@ -101,6 +101,7 @@ describe("UT-ai-suggested-replies: the extra call", () => {
     expect(result.usage).toMatchObject({ inputTokens: 300, outputTokens: 20 });
     const [call] = provider.calls;
     expect(call?.toolChoice).toBe("required");
+    expect(call?.timingLabel).toBe("suggestions");
     expect(call?.tools.map((tool) => tool.name)).toEqual(["suggest_replies"]);
     expect(call?.messages).toHaveLength(1);
   });

@@ -12,6 +12,7 @@ import type {
   Tool,
 } from "openai/resources/responses/responses";
 import { AI_PROVIDER_IDLE_TIMEOUT_MS, MAX_OUTPUT_TOKENS } from "@/config/ai";
+import { logger } from "@/server/logger";
 import { aiFailureFromHttpStatus, aiFailureFromThrown, describeAiFailure } from "./errors";
 import type {
   AiCall,
@@ -290,6 +291,43 @@ function translate(event: ResponseStreamEvent, state: RoundState): AiEvent[] {
 }
 
 /**
+ * Where a measured call's time went (`AiCall.timingLabel`): when OpenAI answered the request, when the first streamed
+ * event came, how many events of each kind arrived and the last one, and how it ended. Logged once, with timings and
+ * OpenAI's event names only, never text.
+ */
+function startTiming(label: string) {
+  const startedAt = Date.now();
+  let repliedMs: number | null = null;
+  let firstEventMs: number | null = null;
+  let lastEvent: string | null = null;
+  const counts: Record<string, number> = {};
+  let logged = false;
+  return {
+    replied() {
+      repliedMs = Date.now() - startedAt;
+    },
+    event(type: string) {
+      firstEventMs ??= Date.now() - startedAt;
+      lastEvent = type;
+      counts[type] = (counts[type] ?? 0) + 1;
+    },
+    end(outcome: "finished" | "cancelled" | "cut" | "error" | "left") {
+      if (logged) return;
+      logged = true;
+      logger.info("ai provider call timing", {
+        label,
+        outcome,
+        totalMs: Date.now() - startedAt,
+        repliedMs,
+        firstEventMs,
+        lastEvent,
+        events: counts,
+      });
+    },
+  };
+}
+
+/**
  * The OpenAI provider. `stream` makes one request; it never throws for a provider failure, it ends with
  * `stop: error`. The caller's `signal` cancels the request, and so does silence longer than the idle timeout.
  */
@@ -326,6 +364,7 @@ export function createOpenAiProvider(options: OpenAiProviderOptions): AiProvider
       };
       call.signal?.addEventListener("abort", cancel, { once: true });
 
+      const timing = call.timingLabel === undefined ? null : startTiming(call.timingLabel);
       try {
         restartIdleTimer();
         const events = await client.responses.create(
@@ -334,17 +373,25 @@ export function createOpenAiProvider(options: OpenAiProviderOptions): AiProvider
             signal: controller.signal,
           },
         );
+        timing?.replied();
         for await (const event of events) {
           restartIdleTimer();
           state.started = true;
+          timing?.event(event.type);
           for (const translated of translate(event, state)) yield translated;
-          if (state.finished) return;
+          if (state.finished) {
+            timing?.end("finished");
+            return;
+          }
         }
         // The body ended with no closing event: our clock or the caller's deadline stopped it, or it was cut off.
+        timing?.end(cancelled ? "cancelled" : "cut");
         yield errorStop(describeAiFailure(cancelled ? "timeout" : "interrupted"));
       } catch (error) {
+        timing?.end(cancelled ? "cancelled" : "error");
         yield errorStop(failureFromThrown(error, { cancelled, started: state.started }));
       } finally {
+        timing?.end("left");
         clearTimeout(idleTimer);
         call.signal?.removeEventListener("abort", cancel);
         // Stops the request if the consumer left early or an error ended the round.

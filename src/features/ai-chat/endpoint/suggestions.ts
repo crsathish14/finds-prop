@@ -173,6 +173,8 @@ export async function suggestReplies(input: {
       ],
       tools: [theSuggestTool()],
       toolChoice: "required",
+      // Measured (2 Dec 2026): the call times out on every answer since 1 Dec; the adapter logs where the time goes.
+      timingLabel: "suggestions",
       maxOutputTokens: AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS,
       signal,
     })) {
