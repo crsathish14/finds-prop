@@ -69,6 +69,7 @@ export async function proxy(request: NextRequest) {
     localSupabase: env.APP_ENV === "local",
     previewToolbar: env.APP_ENV !== "production",
     errorTrackingOrigin: errorTrackingOriginOf(publicEnv.NEXT_PUBLIC_SENTRY_BROWSER_DSN),
+    analytics: publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID !== undefined,
   });
   response.headers.set(csp.name, csp.value);
   if (env.APP_ENV !== "production") response.headers.set("X-Robots-Tag", "noindex, nofollow");

@@ -5261,5 +5261,21 @@
       "contactLabel": "Let builders and agents contact me",
       "contactHint": "When you show interest in a home, findsprop may share your name and phone with its builder or agent so they can contact you. You can turn this off at any time. Details already shared stay with them."
     }
+  },
+  "analytics": {
+    "banner": {
+      "label": "Cookie choice",
+      "text": "We'd like to use Google Analytics cookies to see how the site is used and make it better. They stay off unless you accept.",
+      "learnMore": "Cookie information",
+      "accept": "Accept",
+      "reject": "Reject"
+    },
+    "choice": {
+      "title": "Analytics cookies",
+      "on": "On. Google Analytics counts your visits to help us improve the site.",
+      "off": "Off. Nothing is sent to Google Analytics.",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off"
+    }
   }
 }
