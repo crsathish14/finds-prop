@@ -102,7 +102,11 @@ export const AI_SUGGESTED_REPLIES_MAX = 3;
 export const AI_SUGGESTED_REPLIES_MAX_MODERATE = 4;
 export const AI_REPLY_BUTTONS_MAX = 4;
 export const AI_SUGGESTED_REPLY_MAX_CHARACTERS = 60;
-export const AI_SUGGESTED_REPLIES_TIMEOUT_MS = 6000;
+/**
+ * 3 s (owner, 2 Dec 2026): the call normally finishes in about 1 s (measured on dev), and the answer waits for it, so
+ * a slow model (1 Dec 2026: every call ran past 6 s) costs each answer at most 3 s instead of 6.
+ */
+export const AI_SUGGESTED_REPLIES_TIMEOUT_MS = 3000;
 /** The most tokens the suggestion call may write: three short lines in a tool call. */
 export const AI_SUGGESTED_REPLIES_MAX_OUTPUT_TOKENS = 200;
 
