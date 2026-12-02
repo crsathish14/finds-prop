@@ -53,6 +53,18 @@ export const COOKIES: LegalDocument = {
               "Preference",
               "Until you clear it",
             ],
+            [
+              "Analytics choice (browser storage)",
+              "Remembers whether you accepted or rejected analytics cookies",
+              "Essential",
+              "Until you clear it",
+            ],
+            [
+              "Google Analytics (_ga, _ga_<id>)",
+              "Counts visits and shows which pages are used, so we can improve the site. Only if you press Accept",
+              "Analytics",
+              "Up to 2 years",
+            ],
           ],
         },
       ],

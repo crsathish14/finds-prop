@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Container } from "@/components/layout/container";
+import { AnalyticsChoiceControl } from "@/features/analytics";
 import { LegalPage, getLegalDocument, legalMetadata } from "@/features/legal";
 import { getTranslate } from "@/features/site";
+import { publicEnv } from "@/lib/public-env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [translate, document] = await Promise.all([getTranslate(), getLegalDocument("cookies")]);
@@ -16,6 +19,12 @@ export default async function Page() {
   return (
     <main id="main" className="flex-1">
       <LegalPage kind="cookies" document={document} />
+      {/* Where Google Analytics runs (ADR-230), the visitor can change their answer here. */}
+      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (
+        <Container className="pb-8">
+          <AnalyticsChoiceControl />
+        </Container>
+      ) : null}
     </main>
   );
 }

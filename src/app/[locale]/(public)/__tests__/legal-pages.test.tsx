@@ -13,7 +13,13 @@ const privacy = await import("../privacy/page");
 const terms = await import("../terms/page");
 const cookies = await import("../cookies/page");
 
-type Child = { props: { children: { props: Record<string, unknown> } } };
+type Drawn = { props: Record<string, unknown> };
+// The cookies page may add the analytics choice after the text (ADR-230), so the first child is the text.
+type Child = { props: { children: Drawn | [Drawn, ...unknown[]] } };
+const firstChild = (element: Child): Drawn => {
+  const { children } = element.props;
+  return Array.isArray(children) ? children[0] : children;
+};
 const DOCUMENT = { kind: "privacy", draft: false, summary: "Published.", sections: [] };
 
 beforeEach(() => {
@@ -30,7 +36,7 @@ describe("UT-public-legal-pages: the three legal pages read what the admin publi
   ] as const)("the %s page draws the text it read", async (kind, page) => {
     const element = (await page.default()) as unknown as Child;
     expect(mocks.read).toHaveBeenCalledWith(kind);
-    expect(element.props.children.props).toMatchObject({ kind, document: DOCUMENT });
+    expect(firstChild(element).props).toMatchObject({ kind, document: DOCUMENT });
   });
 
   it.each([
