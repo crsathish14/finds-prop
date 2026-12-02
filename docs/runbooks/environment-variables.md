@@ -131,6 +131,14 @@ Everything is off until the addresses are set, and every variable is optional. T
 
 The browser addresses are read when the site is built, so a change needs a new deployment. The content security policy allows the browser to send reports to the host named in `NEXT_PUBLIC_SENTRY_BROWSER_DSN` (and only that host, and only if it ends in `.sentry.io`), so setting it needs no other change.
 
+## Google Analytics (optional; ADR-230)
+
+| Variable                        | What it is                                                                  | Where the value comes from                                                              |
+| ------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | The GA4 measurement id (`G-` and letters or digits; a `GTM-` id is refused) | Google Analytics, Admin, Data streams, the site's stream. Not secret: it is in the page |
+
+Set it on Vercel **Production only** (done 2 Dec 2026: `G-7RV7PQ211H`). Where it is unset (dev, preview, local, CI) there is no cookie banner, no Google script and no Google host in the content security policy. Where it is set, the public pages ask once, and the tag loads only after the visitor presses Accept. It is read when the site is built, so a change needs a new deployment. Turn on "Page changes based on browser history events" in the stream's enhanced measurement, or client-side page changes are not counted.
+
 ## AI chat (optional while `FLAG_AI_SEARCH` is off)
 
 The first three are server-only (read in `src/server/env.ts`, never `NEXT_PUBLIC_`) and optional. `chooseAiProvider("openai")` in `src/server/ai/` reads `OPENAI_API_KEY` and `AI_MODEL`, and refuses (naming the variable, never a value) if either is missing. Leave them unset until the chat is switched on.

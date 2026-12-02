@@ -18,7 +18,7 @@ The owner wants traffic reports: where visitors come from (search, social, which
 5. **No ad features and no personal data**: `allow_google_signals` and `allow_ad_personalization_signals` are false, ad consent types are denied, and nothing is pushed to the data layer. Page addresses carry only ids and filters (the chat link carries ids only, ADR-180), never names, phones, emails or chat text.
 6. **Policy**: when the id is set, `script-src` adds `https://*.googletagmanager.com`; `connect-src` and `img-src` add `https://*.google-analytics.com`, `https://*.analytics.google.com` and `https://*.googletagmanager.com` (Google's CSP guide). Without the id the policy is unchanged.
 7. **Page views of client-side navigation** come from GA4's enhanced measurement ("page changes based on browser history events"), switched on in the data stream by the owner; the code does not watch the router.
-8. **Words**: banner and choice lines in `en.json` (`analytics.*`); two rows in the cookie table (`content/cookies.ts`). The privacy policy paragraph is the owner's to add in the admin's legal editor (ADR-151). All words wait for the owner's approval.
+8. **Words**: banner and choice lines in `en.json` (`analytics.*`); two rows in the cookie table (`content/cookies.ts`). The privacy policy paragraph is the owner's to add in the admin's legal editor (ADR-151). Words approved by the owner in chat on 2 Dec 2026 ("Approve as written"), including the privacy paragraph.
 
 ## Consequences
 
