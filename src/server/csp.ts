@@ -4,7 +4,8 @@
  *
  * Script policy: `'unsafe-inline'` stays (DEC-37 option A: Next.js writes small inline scripts and
  * a per-request nonce would make every page dynamic). The rest of the policy is strict: our own
- * origin, the project's Supabase storage, one third-party host (Cloudflare Turnstile, sign-in only).
+ * origin, the project's Supabase storage, one third-party host (Cloudflare Turnstile, sign-in only), and Google
+ * Analytics only where its measurement id is set (ADR-230, production).
  */
 
 export type CspSettings = {
@@ -16,6 +17,8 @@ export type CspSettings = {
   previewToolbar: boolean;
   /** The error tracker's address for browser reports (ADR-130); nothing is allowed when there is none. */
   errorTrackingOrigin?: string | undefined;
+  /** Google Analytics 4 (ADR-230): only when a measurement id is set, which is production only. */
+  analytics?: boolean;
 };
 
 const TURNSTILE = "https://challenges.cloudflare.com";
@@ -27,6 +30,10 @@ const HOSTED_SUPABASE_WS = "wss://*.supabase.co";
 /** What Vercel's toolbar loads (https://vercel.com/docs/vercel-toolbar); never sent in production. */
 const TOOLBAR = "https://vercel.live";
 const TOOLBAR_SOCKET = "wss://ws-us3.pusher.com";
+
+/** What the GA4 tag loads and reports to (Google's guide "Use Google Analytics with a Content Security Policy"). */
+const GA_SCRIPT = "https://*.googletagmanager.com";
+const GA_COLLECT = ["https://*.google-analytics.com", "https://*.analytics.google.com"];
 
 /**
  * The origin browser error reports are sent to, taken from the tracker's address (DSN), for example
@@ -46,7 +53,8 @@ export function errorTrackingOriginOf(dsn: string | undefined): string | undefin
 }
 
 export function buildContentSecurityPolicy(settings: CspSettings): string {
-  const { development, localSupabase, previewToolbar, errorTrackingOrigin } = settings;
+  const { development, localSupabase, previewToolbar, errorTrackingOrigin, analytics } = settings;
+  const ga = (...hosts: string[]) => (analytics ? hosts : []);
   const toolbar = (...extra: string[]) => (previewToolbar ? [TOOLBAR, ...extra] : []);
   const local = (...hosts: string[]) => (localSupabase ? hosts : []);
 
@@ -62,6 +70,7 @@ export function buildContentSecurityPolicy(settings: CspSettings): string {
       "blob:",
       HOSTED_SUPABASE,
       ...local(LOCAL_SUPABASE_HTTP),
+      ...ga(...GA_COLLECT, GA_SCRIPT),
       ...toolbar("https://vercel.com"),
     ],
     "font-src": ["'self'", ...toolbar("https://assets.vercel.com")],
@@ -71,6 +80,7 @@ export function buildContentSecurityPolicy(settings: CspSettings): string {
       "'unsafe-inline'",
       ...(development ? ["'unsafe-eval'"] : []),
       TURNSTILE,
+      ...ga(GA_SCRIPT),
       ...toolbar(),
     ],
     "frame-src": [TURNSTILE, ...toolbar()],
@@ -80,6 +90,7 @@ export function buildContentSecurityPolicy(settings: CspSettings): string {
       HOSTED_SUPABASE_WS,
       ...local(LOCAL_SUPABASE_HTTP, LOCAL_SUPABASE_WS),
       ...(errorTrackingOrigin ? [errorTrackingOrigin] : []),
+      ...ga(...GA_COLLECT, GA_SCRIPT),
       ...toolbar(...(previewToolbar ? [TOOLBAR_SOCKET] : [])),
     ],
   };

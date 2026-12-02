@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { AnalyticsHost } from "@/features/analytics";
 import { CompareBar } from "@/features/compare";
 import { InterestNoticeHost } from "@/features/buyer-interest";
+import { publicEnv } from "@/lib/public-env";
 import { getFeatureFlags, PublicHeader } from "@/features/site";
 
 // The AI search page has the site header and the compare bar, but no footer (owner, 24 Nov 2026, ADR-185) and no bottom
@@ -15,6 +17,10 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
       <CompareBar />
       {/* The buyer interest call-back notice (ADR-226), only while FLAG_BUYER_INTEREST is on. */}
       {getFeatureFlags().buyerInterest ? <InterestNoticeHost /> : null}
+      {/* Google Analytics (ADR-230): the cookie question, then the tag once accepted; only where an id is set (production). */}
+      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (
+        <AnalyticsHost measurementId={publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+      ) : null}
     </>
   );
 }

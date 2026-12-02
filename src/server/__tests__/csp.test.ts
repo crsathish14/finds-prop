@@ -137,3 +137,28 @@ describe("UT-csp: the error tracker's origin", () => {
     expect(errorTrackingOriginOf("https://key@notsentry.io/2")).toBeUndefined();
   });
 });
+
+describe("UT-csp: Google Analytics (ADR-230)", () => {
+  const withAnalytics = buildContentSecurityPolicy({ ...PRODUCTION, analytics: true });
+  const without = buildContentSecurityPolicy(PRODUCTION);
+
+  it("adds Google's tag and collection hosts only when a measurement id is set", () => {
+    expect(directive(withAnalytics, "script-src")).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "https://challenges.cloudflare.com",
+      "https://*.googletagmanager.com",
+    ]);
+    expect(directive(withAnalytics, "connect-src")).toEqual([
+      "'self'",
+      "https://*.supabase.co",
+      "wss://*.supabase.co",
+      "https://*.google-analytics.com",
+      "https://*.analytics.google.com",
+      "https://*.googletagmanager.com",
+    ]);
+    expect(directive(withAnalytics, "img-src")).toContain("https://*.google-analytics.com");
+    expect(directive(withAnalytics, "frame-src")).toEqual(["https://challenges.cloudflare.com"]);
+    expect(without).not.toContain("google");
+  });
+});
