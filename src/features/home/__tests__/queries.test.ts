@@ -9,13 +9,18 @@ const error = vi.fn();
 
 vi.mock("next/cache", () => ({ cacheTag: tag, cacheLife: life }));
 vi.mock("@/server/supabase/public", () => ({ createPublicSupabase: () => ({ rpc, from }) }));
-vi.mock("@/server/logger", () => ({ logger: { warn, error } }));
+vi.mock("@/server/logger", () => ({
+  logger: { warn, error },
+  createLogger: () => ({ warn, error, info: vi.fn(), debug: vi.fn() }),
+}));
 
 const {
   FEATURED_COUNT,
   getFeaturedHomes,
+  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
+  getNewestProjects,
   HOME_LISTINGS_TAG,
   HOME_PROJECTS_TAG,
   NEWEST_COUNT,
@@ -119,6 +124,72 @@ describe("UT-home-queries: the homes of the homepage", () => {
     expect(error).toHaveBeenCalledWith(expect.any(String), {
       errorCode: "57P01",
       section: "featured",
+    });
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private detail");
+  });
+});
+
+describe("UT-home-projects: the projects of the homepage rows (ADR-232)", () => {
+  const row = (overrides: Record<string, unknown> = {}) => ({
+    slug: "kadal-vista",
+    name: "Kadal Vista",
+    project_status: "under_construction",
+    offer_type: null,
+    price: 6_500_000,
+    price_type: "basic",
+    bhk_options: [2, 3],
+    locality: "Adyar",
+    city: "Chennai",
+    images: ["b1/kadal-vista/a.jpg"],
+    featured: true,
+    created_at: "2026-11-02T06:00:00Z",
+    builders: { id: "b1", name: "Kadal Homes" },
+    ...overrides,
+  });
+
+  it("reads the featured and the newest projects through the projects function", async () => {
+    rpc.mockResolvedValue({ data: [row()], error: null });
+    const featured = await getFeaturedProjects();
+    await getNewestProjects();
+    expect(rpc).toHaveBeenNthCalledWith(1, "home_projects", { p_kind: "featured" });
+    expect(rpc).toHaveBeenNthCalledWith(2, "home_projects", { p_kind: "newest" });
+    expect(featured).toHaveLength(1);
+    expect(featured[0]?.item).toMatchObject({
+      slug: "kadal-vista",
+      developerName: "Kadal Homes",
+      locality: "Adyar",
+    });
+  });
+
+  it("keeps the day the project was created, to put it among the homes", async () => {
+    rpc.mockResolvedValue({ data: [row()], error: null });
+    const [first] = await getNewestProjects();
+    expect(first?.createdAt).toBe(Date.parse("2026-11-02T06:00:00Z"));
+  });
+
+  it("keeps only the chosen city, tags the read so a changed project refreshes it, and keeps it for minutes", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    await getNewestProjects("coimbatore");
+    expect(rpc).toHaveBeenCalledWith("home_projects", { p_kind: "newest", p_city: "coimbatore" });
+    expect(tag).toHaveBeenCalledWith(HOME_PROJECTS_TAG);
+    expect(life).toHaveBeenCalledWith("minutes");
+  });
+
+  it("skips a row that does not fit and keeps the others", async () => {
+    rpc.mockResolvedValue({
+      data: [row(), row({ slug: "", name: "private detail" })],
+      error: null,
+    });
+    expect(await getNewestProjects()).toHaveLength(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private detail");
+  });
+
+  it("gives no projects, and logs only the error code, when the read fails", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "57P01", message: "private detail" } });
+    expect(await getFeaturedProjects()).toEqual([]);
+    expect(error).toHaveBeenCalledWith(expect.any(String), {
+      errorCode: "57P01",
+      section: "featured-projects",
     });
     expect(JSON.stringify(error.mock.calls)).not.toContain("private detail");
   });
