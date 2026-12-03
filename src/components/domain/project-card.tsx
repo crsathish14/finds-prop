@@ -3,7 +3,7 @@
  * Purpose: the card for the Projects page and the homepage's featured projects. Owner: design
  *   system. It holds no state and fetches nothing: the page passes the project's facts, already
  *   read from the database.
- * Props: project (href, name, developerName, locality, city, priceRupees, priceType ("per_sqft" |
+ * Props: project (href, name, developerName, developerHref (the developer's own page; the grid card's developer name links to it), locality, city, priceRupees, priceType ("per_sqft" |
  *   "basic" | "all_inclusive" | "rent_per_month" | "rent_per_sqft_month": what the price means),
  *   offerType ("sale" | "rent", a commercial project), bedrooms (the BHK sizes on offer, such as
  *   [2, 3]), status "new_launch" | "under_construction" | "ready_to_move", featured, prime (the
@@ -46,6 +46,8 @@ type ProjectCardData = {
   href: string;
   name: string;
   developerName?: string | undefined;
+  /** The developer's own page; when given, the developer's name on the grid card is a link to it. */
+  developerHref?: string | undefined;
   locality: string;
   /** Leave empty when the project has no city of its own: the card then shows the locality alone. */
   city: string;
@@ -293,7 +295,16 @@ function ProjectCard({
       {save}
       <div className="flex flex-1 flex-col gap-2 p-4">
         {project.developerName ? (
-          <span className="text-overline text-cta-text">{project.developerName}</span>
+          project.developerHref ? (
+            <Link
+              href={project.developerHref}
+              className="relative z-20 w-fit font-bold text-overline text-cta-text no-underline hover:underline"
+            >
+              {project.developerName}
+            </Link>
+          ) : (
+            <span className="text-overline text-cta-text">{project.developerName}</span>
+          )
         ) : null}
         <h3 className="text-h3 text-primary" data-slot="project-card-name">
           <Link

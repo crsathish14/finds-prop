@@ -31,6 +31,7 @@ import { Heading } from "@/components/ui/heading";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
 import { Price } from "@/components/ui/price";
+import { builderPath } from "@/lib/builder-path";
 import { formatAcres, formatMonth, formatPrice, type Translate } from "@/lib/format";
 import { textParagraphs, uniqueTexts } from "@/lib/text";
 import { PROJECTS_PATH } from "./address";
@@ -318,12 +319,15 @@ export function ProjectScreen({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--w-detail-aside)] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
           <header className="flex flex-col gap-3">
-            <span className="flex items-center gap-3 text-small font-semibold text-ink">
+            <Link
+              href={builderPath(project.developer.id)}
+              className="flex w-fit items-center gap-3 text-small font-semibold text-ink no-underline hover:underline"
+            >
               <Avatar size="sm">
                 <AvatarFallback>{developerInitials(project.developer.name)}</AvatarFallback>
               </Avatar>
               {project.developer.name}
-            </span>
+            </Link>
             <Heading as={titleAs} size="1">
               {project.name}
             </Heading>

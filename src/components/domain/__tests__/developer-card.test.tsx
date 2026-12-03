@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderWithMessages } from "../../../../tests/render-intl";
 import {
@@ -119,5 +119,22 @@ describe("DeveloperCardSkeleton", () => {
     const { container } = renderWithMessages(<DeveloperCardSkeleton />);
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+});
+
+describe("DeveloperCard: the name links to the developer's own page when it has one (ADR-231)", () => {
+  it("makes the name a link to the page, inside the heading", () => {
+    renderWithMessages(<DeveloperCard developer={{ ...developer, href: "/builders/b-1" }} />);
+    const heading = screen.getByRole("heading", { level: 3, name: "Kadal Homes" });
+    expect(within(heading).getByRole("link", { name: "Kadal Homes" })).toHaveAttribute(
+      "href",
+      "/builders/b-1",
+    );
+  });
+
+  it("leaves the name as plain text without an address", () => {
+    renderWithMessages(<DeveloperCard developer={developer} />);
+    const heading = screen.getByRole("heading", { level: 3, name: "Kadal Homes" });
+    expect(within(heading).queryByRole("link")).not.toBeInTheDocument();
   });
 });
