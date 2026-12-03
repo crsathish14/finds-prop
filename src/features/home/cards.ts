@@ -1,6 +1,7 @@
 import type { DeveloperCardData } from "@/components/domain/developer-card";
 import type { PropertyCardData } from "@/components/domain/property-card";
 import { PROPERTY_TYPES, PROPERTY_TYPE_WORDS, type PropertyType } from "@/config/search-options";
+import { builderPath } from "@/lib/builder-path";
 import { formatListedAgo, type Translate } from "@/lib/format";
 import { PROJECT_BUCKET, publicStorageUrl } from "@/lib/storage-url";
 import type { DeveloperRow, ListingRow } from "./schemas";
@@ -72,6 +73,7 @@ export function toDeveloperCard(
   const about = row.description?.trim();
   return {
     name: row.name,
+    href: builderPath(row.builderId),
     tint: DEVELOPER_TINTS[Math.abs(index) % DEVELOPER_TINTS.length] ?? "green",
     projectCount: row.projectCount,
     ...(about ? { about } : {}),

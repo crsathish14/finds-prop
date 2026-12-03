@@ -82,3 +82,21 @@ describe("UT-project-cards: a project as the card takes it", () => {
     ).toBe(true);
   });
 });
+
+describe("UT-project-cards: the developer's page", () => {
+  const url = "https://example.supabase.co";
+
+  it("links the developer's name to their own page when the list item knows the developer's id", () => {
+    expect(
+      toProjectCard(
+        item({ builderId: "00000000-0000-4000-b000-0000000000f1" }),
+        url,
+        PROJECT_PRIME_DEFAULTS,
+      ).developerHref,
+    ).toBe("/builders/00000000-0000-4000-b000-0000000000f1");
+  });
+
+  it("gives no developer link when the list item has no developer id", () => {
+    expect(toProjectCard(item(), url, PROJECT_PRIME_DEFAULTS)).not.toHaveProperty("developerHref");
+  });
+});

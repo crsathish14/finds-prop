@@ -1,12 +1,8 @@
+import { BUILDERS_PATH, builderPath } from "@/lib/builder-path";
 import { BUILDER_LOGO_BUCKET, publicStorageUrl } from "@/lib/storage-url";
 import type { BuilderView } from "./schemas";
 
-/** The address of a builder's page: `/builders/{id}`. */
-export const BUILDERS_PATH = "/builders";
-
-export function builderPath(id: string): string {
-  return `${BUILDERS_PATH}/${id}`;
-}
+export { BUILDERS_PATH, builderPath };
 
 /** True for a text the database could hold as a builder's id. */
 export function isBuilderId(text: string): boolean {

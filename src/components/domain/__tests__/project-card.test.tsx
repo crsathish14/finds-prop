@@ -268,3 +268,21 @@ describe("ProjectCard: the heart slot (ADR-227)", () => {
     },
   );
 });
+
+describe("ProjectCard: the developer's name links to their page when it has one (ADR-231)", () => {
+  it("adds a second link, to the developer, beside the card's own link", () => {
+    renderWithMessages(<ProjectCard project={{ ...project, developerHref: "/builders/b-1" }} />);
+    const developer = screen.getByRole("link", { name: "Kadal Homes" });
+    expect(developer).toHaveAttribute("href", "/builders/b-1");
+    expect(screen.getByRole("link", { name: "Kadal Vista" })).toHaveAttribute(
+      "href",
+      "/projects/kadal-vista",
+    );
+  });
+
+  it("keeps the developer as plain text without an address", () => {
+    renderWithMessages(<ProjectCard project={project} />);
+    expect(screen.getByText("Kadal Homes")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Kadal Homes" })).not.toBeInTheDocument();
+  });
+});

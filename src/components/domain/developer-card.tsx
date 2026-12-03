@@ -2,7 +2,7 @@
  * DeveloperCard: one developer (builder) with a short introduction and two of their projects.
  * Purpose: the "Builders" cards on the homepage and the Projects page. Owner: design system. It
  *   holds no state and fetches nothing: the page passes the developer's facts and projects.
- * Props: developer (name, monogram (the letters in the square; the first letters of the first two
+ * Props: developer (name, href (the developer's own page; the name links to it), monogram (the letters in the square; the first letters of the first two
  *   words of the name when left out), tint "green" | "copper" | "sand", projectCount, about,
  *   projects: up to two of { href, name, cover (a picture address or nothing) }), sizes (next/image
  *   `sizes` for a thumbnail), className. A missing count, introduction or project is left out,
@@ -31,6 +31,8 @@ type DeveloperCardData = {
   tint?: DeveloperTint | undefined;
   projectCount?: number | null | undefined;
   about?: string | undefined;
+  /** The developer's own page; when given, the name is a link to it. */
+  href?: string | undefined;
   projects?:
     readonly { href: string; name: string; cover?: string | null | undefined }[] | undefined;
 };
@@ -83,7 +85,18 @@ function DeveloperCard({ developer, sizes = DEFAULT_SIZES, className }: Develope
           {developer.monogram ?? monogramOf(developer.name)}
         </span>
         <div className="min-w-0">
-          <h3 className="text-title text-ink">{developer.name}</h3>
+          <h3 className="text-title text-ink">
+            {developer.href ? (
+              <Link
+                href={developer.href}
+                className="font-bold text-inherit no-underline hover:underline"
+              >
+                {developer.name}
+              </Link>
+            ) : (
+              developer.name
+            )}
+          </h3>
           {developer.projectCount ? (
             <p className="text-small text-muted">
               {translate("domain.developerCard.projects", { count: developer.projectCount })}

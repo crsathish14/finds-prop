@@ -416,3 +416,13 @@ describe("ProjectNotFound and ProjectSkeleton", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 });
+
+describe("ProjectScreen: the developer's page (ADR-231)", () => {
+  it("links the developer's name to their own page", () => {
+    renderScreen(project());
+    expect(screen.getByRole("link", { name: /Kadal Homes/ })).toHaveAttribute(
+      "href",
+      "/builders/b1",
+    );
+  });
+});

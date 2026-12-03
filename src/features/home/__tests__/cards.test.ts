@@ -131,6 +131,7 @@ describe("UT-home-developer-card: a developer as the developer card takes it", (
   it("fills the card, with the introduction trimmed and the projects linked by their slug", () => {
     expect(toDeveloperCard(DEVELOPER, 0, SUPABASE)).toEqual({
       name: "Kadal Homes",
+      href: "/builders/builder-1",
       tint: "green",
       projectCount: 5,
       about: "Builds homes along the coast.",
