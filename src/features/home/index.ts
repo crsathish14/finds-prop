@@ -10,12 +10,15 @@ export { DEVELOPER_COUNT, PROJECTS_PER_DEVELOPER } from "./new-launches";
 export {
   FEATURED_COUNT,
   getFeaturedHomes,
+  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
+  getNewestProjects,
   HOME_LISTINGS_TAG,
   HOME_PROJECTS_TAG,
   NEWEST_COUNT,
 } from "./queries";
+export { mixHomesAndProjects, type HomeEntry, type HomeProject } from "./mix";
 export { listingRowSchema, type DeveloperRow, type ListingRow } from "./schemas";
 export { BrowseSection, CtaSection, ExploreSection, WhySection } from "./sections";
 export {

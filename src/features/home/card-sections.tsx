@@ -1,18 +1,27 @@
 import { DeveloperCard } from "@/components/domain/developer-card";
 import { HomeSection } from "@/components/domain/home-section";
+import { ProjectCard } from "@/components/domain/project-card";
 import { PropertyCard } from "@/components/domain/property-card";
 import { ScrollRow } from "@/components/domain/scroll-row";
 import { SectionGrid } from "@/components/domain/section-grid";
 import { SectionHead } from "@/components/domain/section-head";
 import { Link } from "@/components/ui/link";
-import { buildSearchHref } from "@/features/search";
 import { CompareCardToggle } from "@/features/compare";
+import { toProjectCard } from "@/features/projects";
+import { buildSearchHref } from "@/features/search";
 import { SaveHomeButton } from "@/features/saved";
 import { getSiteSettings, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 import { toDeveloperCard, toPropertyCard, type CardContext } from "./cards";
+import { mixHomesAndProjects, type HomeEntry } from "./mix";
 import type { ListingRow } from "./schemas";
-import { getFeaturedHomes, getNewLaunchDevelopers, getNewestHomes } from "./queries";
+import {
+  getFeaturedHomes,
+  getFeaturedProjects,
+  getNewLaunchDevelopers,
+  getNewestHomes,
+  getNewestProjects,
+} from "./queries";
 
 /** One home as a card, with the Compare checkbox joined to the visitor's selection (S4-T02). */
 function HomeCard({ home, context }: { home: ListingRow; context: CardContext }) {
@@ -32,6 +41,28 @@ function HomeCard({ home, context }: { home: ListingRow; context: CardContext })
   );
 }
 
+/** How many cards each row keeps once homes and projects are mixed. */
+const FEATURED_COUNT = 6;
+const NEWEST_COUNT = 8;
+
+/** One card of a mixed row: a home keeps Save and Compare; a project has neither. */
+function EntryCard({
+  entry,
+  context,
+  primeRules,
+}: {
+  entry: HomeEntry;
+  context: CardContext;
+  primeRules: Parameters<typeof toProjectCard>[2];
+}) {
+  if (entry.kind === "home") return <HomeCard home={entry.home} context={context} />;
+  return <ProjectCard project={toProjectCard(entry.project, context.supabaseUrl, primeRules)} />;
+}
+
+function entryKey(entry: HomeEntry): string {
+  return entry.kind === "home" ? `home-${entry.home.short_id}` : `project-${entry.project.slug}`;
+}
+
 /** The ids that name each section by its heading. */
 const FEATURED_TITLE = "home-featured-title";
 const NEW_LAUNCHES_TITLE = "home-new-launches-title";
@@ -41,14 +72,18 @@ const NEWEST_TITLE = "home-newest-title";
 const PROJECTS_PATH = "/projects";
 
 /**
- * "Featured homes": the featured approved homes, newest first, as property cards. Without any (none
- * is featured, or the read failed) the section is not drawn, so no gap is left (FR-PUB-05). The cards
- * have no Save or Compare yet (S5-T01, S4-T02).
+ * "Featured homes": the featured approved homes and the featured live projects, mixed, newest first (6 at most). A home
+ * is a property card with Save and Compare; a project is the project card without them (ADR-232). If one of the two
+ * reads fails the other still shows. Without any card the section is not drawn, so no gap is left (FR-PUB-05).
  */
 export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
-  const homes = await getFeaturedHomes(cityKey);
-  if (homes.length === 0) return null;
-  const translate = await getTranslate();
+  const [homes, projects] = await Promise.all([
+    getFeaturedHomes(cityKey),
+    getFeaturedProjects(cityKey),
+  ]);
+  const entries = mixHomesAndProjects(homes, projects, FEATURED_COUNT);
+  if (entries.length === 0) return null;
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
   const context = { translate, supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL };
   return (
     <HomeSection labelledBy={FEATURED_TITLE} spacing="tight">
@@ -62,8 +97,13 @@ export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
         }
       />
       <SectionGrid variant="cards">
-        {homes.map((home) => (
-          <HomeCard key={home.short_id} home={home} context={context} />
+        {entries.map((entry) => (
+          <EntryCard
+            key={entryKey(entry)}
+            entry={entry}
+            context={context}
+            primeRules={settings.project_prime}
+          />
         ))}
       </SectionGrid>
     </HomeSection>
@@ -104,8 +144,8 @@ export async function NewLaunchesSection({ cityKey }: { cityKey?: string } = {})
 }
 
 /**
- * "Newest on Find Prop": the newest approved homes in a row that scrolls sideways. It has no switch
- * of its own: it appears when there is a home to show.
+ * "Newest on findsprop": the newest approved homes and live projects, mixed, newest first (8 at most), in a row that
+ * scrolls sideways. It has no switch of its own: it appears when there is a card to show (ADR-232).
  */
 export async function NewestSection({
   brandName,
@@ -114,9 +154,13 @@ export async function NewestSection({
   brandName: string;
   cityKey?: string;
 }) {
-  const homes = await getNewestHomes(cityKey);
-  if (homes.length === 0) return null;
-  const translate = await getTranslate();
+  const [homes, projects] = await Promise.all([
+    getNewestHomes(cityKey),
+    getNewestProjects(cityKey),
+  ]);
+  const entries = mixHomesAndProjects(homes, projects, NEWEST_COUNT);
+  if (entries.length === 0) return null;
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
   const context = { translate, supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL };
   return (
     <HomeSection labelledBy={NEWEST_TITLE} spacing="tight">
@@ -125,8 +169,13 @@ export async function NewestSection({
         title={translate("home.newest.title", { brandName })}
         label={translate("home.newest.label")}
       >
-        {homes.map((home) => (
-          <HomeCard key={home.short_id} home={home} context={context} />
+        {entries.map((entry) => (
+          <EntryCard
+            key={entryKey(entry)}
+            entry={entry}
+            context={context}
+            primeRules={settings.project_prime}
+          />
         ))}
       </ScrollRow>
     </HomeSection>
