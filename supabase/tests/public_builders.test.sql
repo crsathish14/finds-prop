@@ -29,7 +29,7 @@ insert into public.properties (
   id, short_id, owner_id, status, listing_type, property_type, bhk, title, description, price, area_sqft,
   locality, city, state, pincode, address, location, published_at
 )
-select ('00000000-0000-4000-9000-00000000f00' || n::text)::uuid, 'builder' || (n + 1)::text,
+select ('00000000-0000-4000-9000-00000000f00' || n::text)::uuid, 'bbbbbbb' || (n + 1)::text,
   case when n = 4 then '00000000-0000-4000-8000-0000000000f4'::uuid else '00000000-0000-4000-8000-0000000000f1'::uuid end,
   case when n = 3 then 'draft' else 'approved' end, 'sale', 'apartment', 2, 'Builder home number ' || n,
   'A bright two bedroom flat.', 8500000, 950, 'Adyar', 'Chennai', 'Tamil Nadu', '600020', '12 Beach Road',
