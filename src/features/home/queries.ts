@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { parseProjectListItems } from "@/features/projects";
 import { LISTINGS_TAG } from "@/features/search";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { TOP_DEVELOPERS_MAX } from "@/lib/top-developers";
@@ -11,6 +12,7 @@ import {
   DEVELOPER_COUNT,
   rankBuilders,
 } from "./new-launches";
+import type { HomeProject } from "./mix";
 import { listingRowSchema, rankingRowSchema, type DeveloperRow, type ListingRow } from "./schemas";
 
 /** Cache tags the admin actions will refresh when a listing or a project is approved or changed. */
@@ -70,12 +72,65 @@ async function readHomes(kind: HomeKind, section: string, cityKey?: string): Pro
   return homes;
 }
 
+/**
+ * Reads the projects of a home row through `home_projects()` as an anonymous visitor: only approved, published projects of active
+ * builders and agents, and only what a project card draws. A failed read is logged by its code only and gives no projects, so the
+ * row still shows its homes. Rows that do not fit are skipped and counted (by the projects reader).
+ */
+async function readProjects(
+  kind: HomeKind,
+  section: string,
+  cityKey?: string,
+): Promise<HomeProject[]> {
+  const { data, error } = await createPublicSupabase().rpc(
+    "home_projects",
+    cityKey ? { p_kind: kind, p_city: cityKey } : { p_kind: kind },
+  );
+  if (error) {
+    logger.error("homepage projects could not be read, they are left out of the row", {
+      errorCode: error.code,
+      section,
+    });
+    return [];
+  }
+  const projects: HomeProject[] = [];
+  for (const row of Array.isArray(data) ? data : []) {
+    const [item] = parseProjectListItems([row], section);
+    if (!item) continue;
+    const created =
+      typeof row === "object" &&
+      row !== null &&
+      "created_at" in row &&
+      typeof row.created_at === "string"
+        ? Date.parse(row.created_at)
+        : Number.NaN;
+    projects.push({ item, createdAt: Number.isNaN(created) ? 0 : created });
+  }
+  return projects;
+}
+
 /** The featured homes, newest first (the Featured label is the owner's to give: BR-92). */
 export async function getFeaturedHomes(cityKey?: string): Promise<ListingRow[]> {
   "use cache";
   cacheTag(HOME_LISTINGS_TAG);
   cacheLife("minutes");
   return readHomes("featured", "featured", cityKey);
+}
+
+/** The projects that carry the Featured flag (a paid placement the admin turns on), newest first, for the Featured homes row. */
+export async function getFeaturedProjects(cityKey?: string): Promise<HomeProject[]> {
+  "use cache";
+  cacheTag(HOME_PROJECTS_TAG);
+  cacheLife("minutes");
+  return readProjects("featured", "featured-projects", cityKey);
+}
+
+/** The newest live projects of a city (all cities without one), for the Newest row. */
+export async function getNewestProjects(cityKey?: string): Promise<HomeProject[]> {
+  "use cache";
+  cacheTag(HOME_PROJECTS_TAG);
+  cacheLife("minutes");
+  return readProjects("newest", "newest-projects", cityKey);
 }
 
 /** The newest approved homes of a city (all cities without one). */

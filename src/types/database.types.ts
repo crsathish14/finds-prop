@@ -1185,10 +1185,16 @@ isOneToOne: false
 "build_property_slug":
 { Args: { "locality": string,"title": string }; Returns: string
                            },
+"builder_contact":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "builder_insights":
 { Args: { "p_from": string,"p_project"?: string,"p_to": string }; Returns: {
               "active_projects": number,"available_units": number,"brochures": number,"calls": number,"comparisons": number,"enquiries": number,"leads": number,"projects": number,"shortlists": number,"site_visits": number,"sold_units": number,"total_units": number,"views": number,"visitors": number,"whatsapp": number
             }[]
+                           },
+"builder_listings":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "changed_columns":
 { Args: { "new_row": Json,"old_row": Json }; Returns: Json
@@ -1237,6 +1243,9 @@ isOneToOne: false
                            },
 "home_developers":
 { Args: { "p_city"?: string }; Returns: Json
+                           },
+"home_projects":
+{ Args: { "p_city"?: string,"p_kind": string }; Returns: Json
                            },
 "home_properties":
 { Args: { "p_city"?: string,"p_kind": string }; Returns: {
@@ -1477,6 +1486,9 @@ isOneToOne: false
                            },
 "public_agents":
 { Args: { "p_id"?: string,"p_limit"?: number }; Returns: Json
+                           },
+"public_builders":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "public_project":
 { Args: { "p_slug": string }; Returns: Json

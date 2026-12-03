@@ -3,12 +3,15 @@ import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/i18n/messages/en.json";
 import { renderWithMessages } from "../../../../tests/render-intl";
+import type { HomeProject } from "../mix";
 import type { DeveloperRow, ListingRow } from "../schemas";
 
 const state = vi.hoisted(() => ({
   featured: [] as unknown[],
   newest: [] as unknown[],
   developers: [] as unknown[],
+  featuredProjects: [] as HomeProject[],
+  newestProjects: [] as HomeProject[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -23,7 +26,10 @@ vi.mock("@/lib/public-env", () => ({
   publicEnv: { NEXT_PUBLIC_SUPABASE_URL: "https://example-project.supabase.co" },
 }));
 vi.mock("@/features/site", () => ({
-  getSiteSettings: async () => ({ top_developers: { builderIds: [] } }),
+  getSiteSettings: async () => ({
+    top_developers: { builderIds: [] },
+    project_prime: { min_price: 100_000_000 },
+  }),
   getTranslate: async () => (key: string, values?: Record<string, string | number>) => {
     let node: unknown = messages;
     for (const part of key.split(".")) node = (node as Record<string, unknown>)[part];
@@ -34,6 +40,8 @@ vi.mock("@/features/site", () => ({
 vi.mock("../queries", () => ({
   getFeaturedHomes: async () => state.featured,
   getNewestHomes: async () => state.newest,
+  getFeaturedProjects: async () => state.featuredProjects,
+  getNewestProjects: async () => state.newestProjects,
   getNewLaunchDevelopers: async () => state.developers,
 }));
 
@@ -66,7 +74,26 @@ const developer = (builderId: string, name: string): DeveloperRow => ({
   projects: [{ slug: `${builderId}-vista`, name: `${name} Vista`, coverPath: null }],
 });
 
+const project = (slug: string, name: string, created: string): HomeProject => ({
+  item: {
+    slug,
+    name,
+    developerName: "Kadal Homes",
+    status: null,
+    offerType: null,
+    price: 6_500_000,
+    priceType: "basic",
+    bhkOptions: [2, 3],
+    locality: "Adyar",
+    coverPath: null,
+    featured: true,
+  },
+  createdAt: Date.parse(created),
+});
+
 beforeEach(() => {
+  state.featuredProjects = [];
+  state.newestProjects = [];
   state.featured = [];
   state.newest = [];
   state.developers = [];
@@ -111,6 +138,39 @@ describe("FeaturedSection: Featured homes (S4-T06)", () => {
       "false",
     );
   });
+
+  it("mixes a featured project in with the homes, newest first, linked by its slug, with no Save or Compare on it (ADR-232)", async () => {
+    state.featured = [home("aaa11111", "First home")];
+    state.featuredProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    renderWithMessages(<>{await FeaturedSection()}</>);
+    const region = screen.getByRole("region", { name: "Featured homes" });
+    expect(within(region).getByRole("link", { name: /Kadal Vista/ })).toHaveAttribute(
+      "href",
+      "/projects/kadal-vista",
+    );
+    // the project is newer than the home (3 Nov against 1 Nov), so it comes first
+    const links = within(region)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(links.indexOf("/projects/kadal-vista")).toBeLessThan(
+      links.indexOf("/properties/home-aaa11111-aaa11111"),
+    );
+    // only the home has Save and Compare
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("shows the projects when no home is featured, and keeps the six places", async () => {
+    state.featuredProjects = Array.from({ length: 8 }, (_unused, index) =>
+      project(`p${index}`, `Project ${index}`, `2026-11-0${index + 1}T00:00:00Z`),
+    );
+    renderWithMessages(<>{await FeaturedSection()}</>);
+    const region = screen.getByRole("region", { name: "Featured homes" });
+    const hrefs = within(region)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href") ?? "")
+      .filter((href) => href.startsWith("/projects/"));
+    expect(new Set(hrefs).size).toBe(6);
+  });
 });
 
 describe("NewLaunchesSection: New launches from developers (S4-T06)", () => {
@@ -154,6 +214,26 @@ describe("NewestSection: Newest on Find Prop (S4-T06)", () => {
     const list = within(region).getByRole("list", { name: "Newest homes" });
     expect(within(list).getByRole("link", { name: "First home" })).toBeInTheDocument();
     expect(within(list).getByRole("link", { name: "Second home" })).toBeInTheDocument();
+  });
+
+  it("mixes live projects in with the homes, newest first, and keeps the eight places", async () => {
+    state.newest = [home("aaa11111", "First home")];
+    state.newestProjects = Array.from({ length: 9 }, (_unused, index) =>
+      project(`p${index}`, `Project ${index}`, `2026-11-0${index + 1}T00:00:00Z`),
+    );
+    renderWithMessages(<>{await NewestSection({ brandName: "Find Prop" })}</>);
+    const list = screen.getByRole("list", { name: "Newest homes" });
+    const hrefs = within(list)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href") ?? "")
+      .filter((href) => href.startsWith("/projects/") || href.startsWith("/properties/"));
+    expect(new Set(hrefs).size).toBe(8);
+  });
+
+  it("is drawn from projects alone when there is no home", async () => {
+    state.newestProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    renderWithMessages(<>{await NewestSection({ brandName: "Find Prop" })}</>);
+    expect(screen.getByRole("link", { name: /Kadal Vista/ })).toBeInTheDocument();
   });
 
   it("uses the brand name the site content gives", async () => {

@@ -5206,6 +5206,30 @@
       "projects": "Projects by this agent"
     }
   },
+  "builderPage": {
+    "badge": "Builder",
+    "localities": "Where they build",
+    "delivered": "Projects delivered",
+    "website": "Visit website",
+    "browse": "Browse projects",
+    "metaFallback": "{name} is a builder on findsprop. See their projects, homes and experience.",
+    "homes": "Homes by this builder",
+    "projects": "Projects by this builder",
+    "contact": {
+      "show": "Show contact",
+      "showFor": "Show contact for {name}",
+      "signInNote": "Sign in with your phone to see the number.",
+      "signIn": "Sign in",
+      "none": "This builder has no number to show.",
+      "wait": "Too many numbers shown today. Please try again tomorrow.",
+      "failed": "Could not show the number. Please try again."
+    },
+    "notFound": {
+      "title": "Builder not found",
+      "body": "This builder is not listed, or the address is wrong.",
+      "all": "Browse projects"
+    }
+  },
   "builderResearch": {
     "title": "Pages for the AI assistant",
     "hint": "Add up to 3 pages of your website that tell buyers about you. The assistant reads only these pages and your website's home page.",

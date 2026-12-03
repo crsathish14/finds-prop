@@ -1,4 +1,5 @@
 import type { ProjectCardData } from "@/components/domain/project-card";
+import { builderPath } from "@/lib/builder-path";
 import { isPrimeProject, type ProjectPrimeRules } from "@/lib/project-prime";
 import { PROJECT_BUCKET, publicStorageUrl } from "@/lib/storage-url";
 import { projectPath } from "./address";
@@ -19,6 +20,7 @@ export function toProjectCard(
     href: projectPath(item.slug),
     name: item.name,
     developerName: item.developerName,
+    ...(item.builderId ? { developerHref: builderPath(item.builderId) } : {}),
     locality: item.locality,
     city: "",
     priceRupees: item.price,
