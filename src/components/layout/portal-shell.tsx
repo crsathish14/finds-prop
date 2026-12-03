@@ -11,7 +11,10 @@
  * Accessibility: the sidebar is a labelled nav; the current item has aria-current="page" and an
  *   edge mark; in the icon rail each item keeps its text as visually hidden text so it still has a
  *   name, and counts stay readable. Icon-only rail items need that name (it is there).
- * States: default, hover, focus, current. Dependencies: Sheet, IconButton, Link, Icon, cn.
+ * States: default, hover, focus, pressed, current. Dependencies: Sheet, IconButton, Link, Icon, cn.
+ * Motion (owner, 3 Dec 2026): on hover (mouse only) or keyboard focus a nav row lights up, a teal bar grows on its
+ *   left edge (not on the current page, which has its own mark), the icon pops and tilts, and the label nudges
+ *   right; on click or tap the row presses in and the icon squeezes. Nothing moves under prefers-reduced-motion.
  * Tests: layout.test.tsx; Design Lab "Navigation" (S2-T07).
  * UX reference: ds-navigation, portal shell (c-nav.css .portal, .sidebar, .ptop).
  */
@@ -50,14 +53,38 @@ function SidebarLink({ item, inDrawer }: { item: PortalNavItem; inDrawer: boolea
       href={item.href}
       current={item.current}
       className={cn(
-        "relative flex h-11 items-center gap-3 rounded-md px-3 text-title-sm text-on-dark/90 no-underline",
-        "transition-colors duration-(--dur-fast) hover:bg-dark-hover",
+        "group/nav relative flex h-11 items-center gap-3 rounded-md px-3 text-title-sm text-on-dark/90 no-underline",
+        "transition-[background-color,color,scale] duration-(--dur-fast) ease-standard",
+        // Hover (mouse only) and keyboard focus: the row lights up and turns full white.
+        "hover:bg-dark-hover hover:text-on-dark focus-visible:bg-dark-hover focus-visible:text-on-dark",
+        // Click or tap: the row presses in.
+        "active:scale-97 active:bg-dark-active",
+        // A teal bar grows from the middle of the left edge; the current page keeps its own edge mark instead.
+        "before:absolute before:inset-y-2 before:left-0 before:w-1 before:scale-y-0 before:rounded-pill before:bg-on-dark-accent",
+        "before:transition-transform before:duration-(--dur) before:ease-standard",
+        "hover:before:scale-y-100 focus-visible:before:scale-y-100 aria-[current=page]:before:hidden",
         "aria-[current=page]:bg-dark-active aria-[current=page]:text-on-dark aria-[current=page]:border-l-4 aria-[current=page]:border-l-on-dark-accent",
         !inDrawer && "md:max-portal:w-13 md:max-portal:justify-center md:max-portal:px-0",
       )}
     >
-      <span className="shrink-0 text-on-dark-accent [&_svg]:size-5">{item.icon}</span>
-      <span className={cn(!inDrawer && "md:max-portal:sr-only")}>{item.label}</span>
+      <span
+        className={cn(
+          "shrink-0 text-on-dark-accent [&_svg]:size-5",
+          // The icon pops and tilts a little on hover, and squeezes on press.
+          "transition-[scale,rotate] duration-(--dur) ease-standard",
+          "group-hover/nav:scale-115 group-hover/nav:-rotate-6 group-focus-visible/nav:scale-115 group-active/nav:scale-90",
+        )}
+      >
+        {item.icon}
+      </span>
+      <span
+        className={cn(
+          "transition-[translate] duration-(--dur) ease-standard group-hover/nav:translate-x-1",
+          !inDrawer && "md:max-portal:sr-only",
+        )}
+      >
+        {item.label}
+      </span>
       {item.count !== undefined ? (
         <span
           className={cn(
