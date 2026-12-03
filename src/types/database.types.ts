@@ -1336,6 +1336,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"my_builder_feedback":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"id": string,"message": string,"reviewed_at": string
+            }[]
+                           },
 "my_interest_shares":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,"id": string,"live": boolean,"target_key": string,"target_kind": string,"target_name": string,"target_slug": string

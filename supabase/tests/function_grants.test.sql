@@ -39,7 +39,7 @@ select is(
   || 'has_role, '
   || 'has_verified_email, has_verified_phone, home_developers, home_projects, home_properties, is_reserved_admin_email, is_super_admin, listed_cities, '
   || 'listing_is_editable, listing_is_public, '
-  || 'listing_label, live_builder_projects, live_locality_names, live_project_list, moderate_listing, moderate_project, my_builder, my_interest_shares, my_project_leads, my_projects, my_properties, '
+  || 'listing_label, live_builder_projects, live_locality_names, live_project_list, moderate_listing, moderate_project, my_builder, my_builder_feedback, my_interest_shares, my_project_leads, my_projects, my_properties, '
   || 'next_interest_notice, owns_property, '
   || 'project_is_live, project_is_mine, public_agents, public_builders, public_project, public_project_form, public_property, reorder_faqs, '
   || 'save_builder_research_links, save_crm_integration, '
