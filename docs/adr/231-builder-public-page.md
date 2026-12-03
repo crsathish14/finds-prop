@@ -17,7 +17,7 @@ A builder and an agent are the same kind of account: a `builders` row, told apar
    - `builder_contact(p_id)`: the phone, for a signed-in caller with a verified phone only (error 42501 otherwise); the number is never in a page.
      The agent functions are not changed, so nothing about the agent's page moves.
 2. **Grants:** `public_builders` and `builder_listings` to visitors, signed-in people and the server; `builder_contact` to signed-in people and the server only. These are small fixed sets for one builder, so they are not lists the login wall (ADR-171) closes, like the agent's.
-3. **The page** (`/builders/[id]`, in the app change that follows this one) is the agent's page with the builder's facts: logo, name, tagline, about, years in business, projects delivered, live listings, localities, website link and "Show contact", then the builder's projects and homes. It is not found for an id that is no active builder.
+3. **The page** (`/builders/[id]`, in the app change that follows this one) is the agent's page with the builder's facts: logo, name, tagline, about, years in business, projects delivered, live listings, localities, website link and "Show contact", then the builder's projects and homes. It is not found for an id that is no active builder, except that an active agent's id goes on to `/agents/[id]` (a link made without knowing the kind of account, such as the developer on a project, still lands on a page).
 4. **Links to it** come from the developer card, the developer name on a project and on the project cards. No home page row.
 5. **Words** for the page are new visitor text and go to the owner for approval in the app change.
 

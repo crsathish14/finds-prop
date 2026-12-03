@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { agentPath, getAgent } from "@/features/agents";
 import {
   builderPath,
   BuilderListings,
@@ -41,7 +42,12 @@ export default async function BuilderPage({ params }: PageProps) {
   const { id } = await params;
   if (!isBuilderId(id)) notFound();
   const builder = await getBuilder(id.toLowerCase());
-  if (!builder) notFound();
+  if (!builder) {
+    // An agent is the same kind of account: a link made without knowing the kind lands on the agent's own page.
+    const agent = await getAgent(id.toLowerCase());
+    if (agent) redirect(agentPath(agent.id));
+    notFound();
+  }
   const translate = await getTranslate();
   return (
     <main id="main" className="flex-1">
