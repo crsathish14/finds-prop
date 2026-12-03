@@ -486,6 +486,23 @@ describe("PortalShell", () => {
     expect(label).toHaveClass("md:max-portal:sr-only");
   });
 
+  it("gives each nav row hover, focus and press effects, without the hover bar on the current page", () => {
+    render(<Example />);
+    const nav = screen.getAllByRole("navigation", { name: "Admin" })[0] as HTMLElement;
+    const leads = within(nav).getByRole("link", { name: /Leads/ });
+    expect(leads).toHaveClass(
+      "hover:bg-dark-hover",
+      "focus-visible:bg-dark-hover",
+      "active:scale-97",
+      "hover:before:scale-y-100",
+      "focus-visible:before:scale-y-100",
+      "aria-[current=page]:before:hidden",
+    );
+    const icon = leads.firstElementChild as HTMLElement;
+    expect(icon).toHaveClass("group-hover/nav:scale-115", "group-active/nav:scale-90");
+    expect(within(leads).getByText("Leads")).toHaveClass("group-hover/nav:translate-x-1");
+  });
+
   it("holds the page in a main landmark with the skip target and the top bar", () => {
     render(<Example />);
     expect(screen.getByRole("main")).toHaveAttribute("id", "main");
