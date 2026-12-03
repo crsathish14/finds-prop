@@ -244,6 +244,7 @@ describe("AvatarMenu", () => {
     render(<AvatarMenu {...props} />);
     await userEvent.click(screen.getByRole("button", { name: "Account menu" }));
     const menu = screen.getByRole("menu");
+    expect(menu).toHaveClass("origin-(--radix-dropdown-menu-content-transform-origin)");
     expect(menu).toHaveClass("data-[state=open]:animate-bubble-in");
     expect(menu).toHaveClass("data-[state=closed]:animate-bubble-out");
   });

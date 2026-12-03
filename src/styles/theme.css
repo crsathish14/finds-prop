@@ -386,11 +386,10 @@
 @utility animate-backdrop-out {
   animation: backdrop-out var(--dur) ease-in both;
 }
+/* The menu sets where it grows from (origin-(--radix-dropdown-menu-content-transform-origin) on AvatarMenu). */
 @utility animate-bubble-in {
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
   animation: menu-bubble-in calc(var(--dur) * 1.3) var(--ease) both;
 }
 @utility animate-bubble-out {
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
   animation: menu-bubble-out var(--dur-fast) ease-in both;
 }

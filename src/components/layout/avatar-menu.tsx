@@ -92,7 +92,7 @@ function AvatarMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-80 data-[state=open]:animate-bubble-in data-[state=closed]:animate-bubble-out"
+        className="w-80 origin-(--radix-dropdown-menu-content-transform-origin) data-[state=open]:animate-bubble-in data-[state=closed]:animate-bubble-out"
       >
         {name ? (
           <div className="flex items-center gap-3 px-3 pt-3 pb-3">
