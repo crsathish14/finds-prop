@@ -3,7 +3,27 @@ import { logger } from "@/server/logger";
 import { createServerSupabase } from "@/server/supabase/server";
 import { FEEDBACK_PAGE_SIZE } from "./constants";
 import type { FeedbackFilters } from "./schemas";
-import { toFeedbackViews, type FeedbackCounts, type FeedbackPage } from "./view";
+import {
+  toFeedbackViews,
+  toMyFeedbackViews,
+  type FeedbackCounts,
+  type FeedbackPage,
+  type MyFeedbackView,
+} from "./view";
+
+/**
+ * The signed-in builder's own messages, newest 20 first, with whether each was reviewed (the database function returns
+ * only the caller's own). Null when the read fails, so the page still lets them send a message.
+ */
+export async function getMyFeedback(): Promise<MyFeedbackView[] | null> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("my_builder_feedback");
+  if (error) {
+    logger.error("own feedback could not be read", { errorCode: error.code });
+    return null;
+  }
+  return toMyFeedbackViews(data);
+}
 
 /** One page of feedback, newest first, as the signed-in super admin (the database function returns nothing to anyone else). */
 export async function getFeedbackPage(filters: FeedbackFilters): Promise<FeedbackPage> {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Label } from "@/components/ui/label";
@@ -21,11 +22,19 @@ const PANEL = "rounded-xl border border-line bg-surface p-6 shadow-card";
 /**
  * The builder's Feedback page (change request, plan 6): one message box and a Send button. Message only: plain text,
  * up to 1000 characters, with a counter. The box is cleared after a message is sent; a refusal (a limit reached, a
- * message that is not valid) is shown without clearing what was typed.
+ * message that is not valid) is shown without clearing what was typed. `children` (the builder's own messages, drawn
+ * on the server) sits below the box; the page is read again after a message is sent, so the new one appears there.
  */
-export function FeedbackForm({ actions }: { actions: FeedbackFormActions }) {
+export function FeedbackForm({
+  actions,
+  children,
+}: {
+  actions: FeedbackFormActions;
+  children?: ReactNode;
+}) {
   const translate = useTranslations("builderPortal.feedback");
   const everything = useTranslations() as unknown as Translator;
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
@@ -45,6 +54,7 @@ export function FeedbackForm({ actions }: { actions: FeedbackFormActions }) {
       setError(undefined);
       setMessage("");
       notify.success(translate("toast.title"));
+      router.refresh();
     } finally {
       setSending(false);
     }
@@ -110,6 +120,7 @@ export function FeedbackForm({ actions }: { actions: FeedbackFormActions }) {
           </div>
         </form>
       </section>
+      {children}
     </div>
   );
 }
