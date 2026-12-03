@@ -11,6 +11,8 @@
  *   right drawer is up to 540 px wide and full height.
  * Accessibility: role dialog named by its title; focus moves in, is trapped, and returns to the
  *   trigger on close; Escape and the close button close it. Content behind is inert.
+ * Motion: the right drawer slides in from the edge and back out while the backdrop fades (theme.css, menu motion);
+ *   nothing moves under prefers-reduced-motion. The bottom sheet has no motion yet.
  * States: closed, open. Dependencies: radix Dialog, IconButton, Icon, cn.
  * Tests: overlays.test.tsx; Design Lab "Feedback" (S2-T07).
  * UX reference: ds-feedback, sheet and drawer (c-core.css .sheet, .drawer-side).
@@ -50,6 +52,16 @@ const placementStyles = {
   right: "items-stretch justify-end",
 } as const;
 
+/** A drawer from the right slides in from the edge and back out; its backdrop fades (theme.css, menu motion). */
+const motionStyles = {
+  bottom: { overlay: "", panel: "" },
+  right: {
+    overlay:
+      "overflow-hidden data-[state=open]:animate-backdrop-in data-[state=closed]:animate-backdrop-out",
+    panel: "data-[state=open]:animate-drawer-in data-[state=closed]:animate-drawer-out",
+  },
+} as const;
+
 type SheetContentProps = Omit<ComponentProps<typeof Dialog.Content>, "title"> & {
   side?: "bottom" | "right";
   /** "dark" is for the portal sidebar drawer: dark green with light text. */
@@ -74,13 +86,18 @@ function SheetContent({
   return (
     <Dialog.Portal>
       <Dialog.Overlay
-        className={cn("fixed inset-0 z-drawer flex bg-primary-deep/60", placementStyles[side])}
+        className={cn(
+          "fixed inset-0 z-drawer flex bg-primary-deep/60",
+          placementStyles[side],
+          motionStyles[side].overlay,
+        )}
       >
         <Dialog.Content
           data-slot="sheet-content"
           {...(description === undefined ? { "aria-describedby": undefined } : {})}
           className={cn(
             panelStyles({ side }),
+            motionStyles[side].panel,
             tone === "dark" && "on-dark bg-dark text-on-dark",
             className,
           )}

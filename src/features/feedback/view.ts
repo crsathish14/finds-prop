@@ -37,6 +37,31 @@ interface FeedbackRow {
   reviewed_at: string | null;
 }
 
+/** One of the builder's own messages as their Feedback page lists it. Dates are ISO text; the screen formats them. */
+export interface MyFeedbackView {
+  id: string;
+  message: string;
+  createdAt: string;
+  /** Null until the super admin marks it reviewed. */
+  reviewedAt: string | null;
+}
+
+interface MyFeedbackRow {
+  id: string;
+  message: string;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export function toMyFeedbackViews(rows: readonly MyFeedbackRow[]): MyFeedbackView[] {
+  return rows.map((row) => ({
+    id: row.id,
+    message: row.message,
+    createdAt: row.created_at,
+    reviewedAt: row.reviewed_at ?? null,
+  }));
+}
+
 export function toFeedbackViews(rows: readonly FeedbackRow[]): FeedbackView[] {
   return rows.map((row) => ({
     id: row.id,

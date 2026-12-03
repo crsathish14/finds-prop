@@ -255,4 +255,17 @@ describe("Sheet", () => {
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByRole("dialog").querySelector("span[aria-hidden]")).not.toBeInTheDocument();
   });
+
+  it("slides the right drawer in and fades its backdrop; the bottom sheet has no motion", async () => {
+    const { unmount } = render(<Example side="right" />);
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const drawer = screen.getByRole("dialog");
+    expect(drawer).toHaveClass("data-[state=open]:animate-drawer-in");
+    expect(drawer).toHaveClass("data-[state=closed]:animate-drawer-out");
+    expect(drawer.parentElement).toHaveClass("data-[state=open]:animate-backdrop-in");
+    unmount();
+    render(<Example />);
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.getByRole("dialog").className).not.toMatch(/animate-drawer/);
+  });
 });
