@@ -15,6 +15,8 @@
  * Accessibility: a menu button (aria-expanded); arrow keys, Home, End and typeahead move; Escape
  *   closes and returns focus to the button. The current page gets aria-current="page". Counts are
  *   part of the entry's name.
+ * Motion: the menu opens like a bubble from the avatar (grows from the button's corner with a small overshoot) and
+ *   shrinks back into it on close (theme.css, menu motion); nothing moves under prefers-reduced-motion.
  * States: closed, open, hover, focus. Dependencies: DropdownMenu, Avatar, Link, Icon, cn.
  * Tests: layout.test.tsx; Design Lab "Navigation" (S2-T07).
  * UX reference: ds-navigation, avatar menu (c-nav.css .avatar-btn, .hdr-menu).
@@ -88,7 +90,10 @@ function AvatarMenu({
         </Avatar>
         <Icon icon={ChevronDown} className="hidden text-muted md:block" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent
+        align="end"
+        className="w-80 origin-(--radix-dropdown-menu-content-transform-origin) data-[state=open]:animate-bubble-in data-[state=closed]:animate-bubble-out"
+      >
         {name ? (
           <div className="flex items-center gap-3 px-3 pt-3 pb-3">
             <Avatar className="size-12">
