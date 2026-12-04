@@ -1226,6 +1226,18 @@ isOneToOne: false
 "disarm_media_sweep":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"explore_builder":
+{ Args: { "p_builder": string }; Returns: Json
+                           },
+"explore_city":
+{ Args: { "p_city": string }; Returns: Json
+                           },
+"explore_floors":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"explore_projects":
+{ Args: { "p_builder": string,"p_city": string }; Returns: Json
+                           },
 "finalize_listing_media":
 { Args: { "p_bytes": number,"p_height": number,"p_listing": string,"p_mime": string,"p_owner": string,"p_path": string,"p_width": number }; Returns: string
                            },

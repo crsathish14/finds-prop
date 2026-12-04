@@ -25,3 +25,17 @@ The owner asked for a continuous 3D world at `/explore`: the city with every liv
 - The generated types gain the two columns (written by hand, as before; CI compares them with the real ones).
 - Rollback: nothing is destructive. Drop the two columns in a new migration; only these two numbers are lost.
 - Production: the migration reaches production only through the release workflow, run by the owner.
+
+### Part 2: three readers for the 3D view (step 2 of the plan)
+
+6. **`explore_city(p_city)`**: every live project of one city that has a map point, as a JSON list with only what the scene draws: id, slug, name, builder id and name, property type, status, locality, city, latitude, longitude, total units, land area, towers, floors, possession month, the first picture's path, the Featured flag and whether the builder is sponsored (either list of the `sponsored_builders` setting, ADR-191). A whole city is a list, so **signed-in people and the server only** (login wall ADR-171, owner's decision D1). The city is matched with `city_key`, so spaces and capitals do not matter.
+7. **`explore_builder(p_builder)`**: the same fields for one active builder's live projects, with or without a map point (so the builder's world can say how many are not placed yet). A small fixed set for one builder, **open to visitors** like `builder_listings` (ADR-231).
+8. **`explore_floors(p_project)`**: one row per floor of one live project: how many flats are available, on hold and sold, the BHK kinds, the smallest and largest size and the facings on that floor (D5). **Never a price, a unit number or a floor plan.** Open to visitors like the project page. Units without a floor number are left out.
+9. **Each repeats the public row rule** (ADR-017): an approved, published project of an active builder. Anything else gives an empty list, never an error. No phone, no email, no price anywhere.
+10. **One shared reader.** `explore_projects(p_city, p_builder)` builds the list for both `explore_city` and `explore_builder`, so both draw the same building. Only the database itself and the server may run it.
+
+## Consequences (part 2)
+
+- Tests: `supabase/tests/explore_readers.test.sql` (grants, the row rule for each reader, the sponsored and Featured marks, no price and no phone); the function lists in `function_grants.test.sql` and `public_projections.test.sql` gain the new names.
+- The generated types gain the four functions (written by hand; CI compares them).
+- Rollback: drop the four functions in a new migration; nothing is stored by them.

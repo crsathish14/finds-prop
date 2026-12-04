@@ -166,8 +166,8 @@ select set_eq(
     where space.nspname = 'public'
       and has_function_privilege('anon', proc.oid, 'EXECUTE')
   $$,
-  $$values ('agent_listings'), ('blog_body_text'), ('builder_listings'), ('city_key'), ('home_developers'), ('home_projects'), ('home_properties'), ('listed_cities'), ('listing_is_public'), ('listing_label'), ('project_is_live'), ('public_agents'), ('public_builders'), ('public_project'), ('public_project_form'), ('public_property'), ('search_blog_posts'), ('search_faqs'), ('search_job_postings'), ('sitemap_entries')$$,
-  'DB-RLS-column-grants: anon can run only the content searches, the one-home and one-project reads, the homepage and sitemap reads, the label, the project form lookup, the article text helper and the two row-policy helpers in the public schema'
+  $$values ('agent_listings'), ('blog_body_text'), ('builder_listings'), ('city_key'), ('explore_builder'), ('explore_floors'), ('home_developers'), ('home_projects'), ('home_properties'), ('listed_cities'), ('listing_is_public'), ('listing_label'), ('project_is_live'), ('public_agents'), ('public_builders'), ('public_project'), ('public_project_form'), ('public_property'), ('search_blog_posts'), ('search_faqs'), ('search_job_postings'), ('sitemap_entries')$$,
+  'DB-RLS-column-grants: anon can run only the content searches, the one-home and one-project reads, the homepage and sitemap reads, the 3D builder and floor reads, the label, the project form lookup, the article text helper and the two row-policy helpers in the public schema'
 );
 
 -- Data for the rounding checks: one approved home with an exact point, one live project.
