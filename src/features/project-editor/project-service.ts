@@ -5,6 +5,7 @@ import {
   plotStatusApplies,
   rentAmountsApply,
   possessionApplies,
+  towersAndFloorsApply,
   villaTypeApplies,
 } from "./rules";
 import type {
@@ -41,6 +42,8 @@ export interface ProjectRow {
   area_max_sqft?: number | null;
   bhk_options?: number[];
   land_area_acres?: number | null;
+  tower_count?: number | null;
+  floor_count?: number | null;
   possession_date?: string | null;
   contact_phone?: string | null;
   city?: string;
@@ -169,6 +172,12 @@ export function mapProjectError(failure: ProjectFailure): ActionError {
   if (says(failure, "projects_maintenance_positive")) {
     return onBox("maintenancePerMonth", "validation.invalid", "The maintenance is not valid");
   }
+  if (says(failure, "projects_tower_count") || says(failure, "projects_tower_floor_for_type")) {
+    return onBox("towerCount", "validation.invalid", "The number of towers is not valid");
+  }
+  if (says(failure, "projects_floor_count")) {
+    return onBox("floorCount", "validation.invalid", "The number of floors is not valid");
+  }
   if (says(failure, "projects_coordinates_together")) {
     return onBox("longitude", "validation.coordinatesTogether", "Give both coordinates or none");
   }
@@ -222,7 +231,7 @@ function put<Key extends keyof ProjectRow>(
  * The columns from what the form gave (ADR-148). What does not apply to this kind of project is cleared, whatever the
  * form sent: bedrooms only for a residential apartment or villa, the sale or rent choice as offerTypeFrom keeps it,
  * the deposit and maintenance only for a project for rent (ADR-214), the area range only for a plot and commercial projects, the possession month only while the project is
- * still to be built, the RERA number only when RERA applies and the reason only when it does not (the database
+ * still to be built, the towers and floors only for an apartment, a flat or an office (ADR-233), the RERA number only when RERA applies and the reason only when it does not (the database
  * refuses a number without RERA, so a leftover box never blocks a save).
  */
 export function projectRowFrom(
@@ -248,6 +257,8 @@ export function projectRowFrom(
     bhk_options: bedroomsApply(input.projectType, input.propertyType)
       ? (input.bhkOptions ?? [])
       : [],
+    tower_count: towersAndFloorsApply(input.propertyType) ? (input.towerCount ?? null) : null,
+    floor_count: towersAndFloorsApply(input.propertyType) ? (input.floorCount ?? null) : null,
     possession_date: possessionApplies(input.projectStatus) ? (input.possessionDate ?? null) : null,
     rera_number: input.reraApplicable ? (input.reraNumber ?? null) : null,
     rera_not_applicable_reason: input.reraApplicable

@@ -66,6 +66,10 @@ const WORDS: ProjectFieldsWords = {
   areaMax: "Maximum area (sq ft)",
   bhk: "BHK options",
   landArea: "Land area (acres)",
+  towerCount: "Number of towers or blocks",
+  towerCountHint: "A whole number, such as 3.",
+  floorCount: "Floors (G + N)",
+  floorCountHint: "Floors above the ground floor: G + 12 means 12.",
   possession: "Possession (month and year)",
   contactPhone: "Contact phone",
   city: "City",
@@ -176,6 +180,7 @@ function appliesTo(values: ProjectFieldValues) {
     possession:
       values.projectStatus === "new_launch" || values.projectStatus === "under_construction",
     rentAmounts: offers && values.offerType === "rent",
+    towersAndFloors: ["apartment", "flat", "office"].includes(values.propertyType),
   };
 }
 
@@ -198,6 +203,8 @@ const EMPTY: ProjectFieldValues = {
   areaMaxSqft: "",
   bhkOptions: [],
   landAreaAcres: "",
+  towerCount: "",
+  floorCount: "",
   possessionDate: "",
   contactPhone: "",
   city: "",
@@ -235,6 +242,8 @@ const FILLED: ProjectFieldValues = {
   areaMaxSqft: "",
   bhkOptions: [2, 3],
   landAreaAcres: "4.2",
+  towerCount: "3",
+  floorCount: "14",
   possessionDate: "2028-12",
   contactPhone: "+91 90000 00000",
   city: "Chennai",

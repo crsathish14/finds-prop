@@ -58,6 +58,8 @@ const saved: ProjectEditView = {
   areaMaxSqft: null,
   bhkOptions: [2, 3],
   landAreaAcres: 4.2,
+  towerCount: null,
+  floorCount: null,
   possessionDate: "2028-12-01",
   contactPhone: null,
   city: "Chennai",

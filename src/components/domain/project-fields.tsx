@@ -9,7 +9,7 @@
  *   reraApplicable as true or false), errors (the message of each box with a problem, by box), onChange (box, value),
  *   options ({ builders?, projectTypes, propertyTypes, statuses }, each { value, label }[]; give builders only for the
  *   admin: that is what shows the Builder box; offerTypes and priceTypes are the choices that fit what is chosen above
- *   them), applies ({ offerType, bedrooms, area, possession }: which of those boxes show), amenitySuggestions (phrases offered under Amenities), slugLocked
+ *   them), applies ({ offerType, bedrooms, area, possession, towersAndFloors }: which of those boxes show), amenitySuggestions (phrases offered under Amenities), slugLocked
  *   (a builder cannot change the page address of an approved project), media (what goes in the Media section;
  *   leave it out and the section is not shown), placePicker (the place search box of the Location section, a component
  *   the page gives: choosing a place writes the latitude and longitude boxes, which stay editable; left out, the boxes
@@ -59,6 +59,10 @@ type ProjectFieldValues = {
   areaMaxSqft: string;
   bhkOptions: number[];
   landAreaAcres: string;
+  /** Towers or blocks (1 to 50), or ""; only for an apartment, a flat or an office (ADR-233) */
+  towerCount: string;
+  /** Floors above the ground floor, the N of "G + N" (1 to 120), or ""; same kinds as towerCount */
+  floorCount: string;
   /** yyyy-mm, or "" */
   possessionDate: string;
   contactPhone: string;
@@ -117,6 +121,10 @@ type ProjectFieldsWords = {
   areaMax: string;
   bhk: string;
   landArea: string;
+  towerCount: string;
+  towerCountHint: string;
+  floorCount: string;
+  floorCountHint: string;
   possession: string;
   contactPhone: string;
   city: string;
@@ -169,6 +177,8 @@ type ProjectFieldsProps = {
     possession: boolean;
     /** The security deposit and maintenance boxes: a project for rent only (ADR-214). */
     rentAmounts: boolean;
+    /** The towers and floors boxes: an apartment, a flat or an office (ADR-233). Left out = not shown. */
+    towersAndFloors?: boolean;
   };
   amenitySuggestions?: readonly string[];
   slugLocked?: boolean;
@@ -356,6 +366,26 @@ function ProjectFields({
                 <p className="text-caption font-semibold text-danger">{errors.bhkOptions}</p>
               ) : null}
             </fieldset>
+          ) : null}
+          {applies.towersAndFloors ? (
+            <>
+              <FormField
+                label={words.towerCount}
+                hint={words.towerCountHint}
+                {...optional}
+                {...problem("towerCount")}
+              >
+                <Input {...text("towerCount")} inputMode="numeric" autoComplete="off" />
+              </FormField>
+              <FormField
+                label={words.floorCount}
+                hint={words.floorCountHint}
+                {...optional}
+                {...problem("floorCount")}
+              >
+                <Input {...text("floorCount")} inputMode="numeric" autoComplete="off" />
+              </FormField>
+            </>
           ) : null}
           <FormField label={words.landArea} {...optional} {...problem("landAreaAcres")}>
             <Input {...text("landAreaAcres")} inputMode="decimal" autoComplete="off" />

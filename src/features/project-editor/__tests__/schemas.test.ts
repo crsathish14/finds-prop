@@ -365,6 +365,20 @@ describe("UT-project-schemas: the rules between boxes (ADR-148)", () => {
     expect(parse({ ...minimal, plotStatus: "investment", villaType: "duplex" })).toEqual([]);
   });
 
+  it("takes towers and floors as optional whole numbers in range (ADR-233)", () => {
+    expect(parse({ ...minimal, towerCount: "3", floorCount: "12" })).toEqual([]);
+    expect(parse({ ...minimal, towerCount: "", floorCount: "" })).toEqual([]);
+    expect(parse({ ...minimal, towerCount: "0" })).toEqual(["towerCount:validation.invalid"]);
+    expect(parse({ ...minimal, towerCount: "51" })).toEqual(["towerCount:validation.invalid"]);
+    expect(parse({ ...minimal, floorCount: "121" })).toEqual(["floorCount:validation.invalid"]);
+    expect(parse({ ...minimal, floorCount: "12.5" })).toEqual([
+      "floorCount:validation.numberInvalid",
+    ]);
+    expect(
+      createMyProjectSchema.parse({ ...minimal, towerCount: "3", floorCount: "12" }),
+    ).toMatchObject({ towerCount: 3, floorCount: 12 });
+  });
+
   it("needs sale or rent for a commercial project, and ignores it for a residential one", () => {
     expect(parse({ ...commercial, offerType: "" })).toEqual(["offerType:validation.required"]);
     expect(parse({ ...commercial, offerType: "lease" })).toEqual(["offerType:validation.invalid"]);

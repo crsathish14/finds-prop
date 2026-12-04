@@ -71,6 +71,8 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
       area_min_sqft: null,
       area_max_sqft: null,
       bhk_options: [],
+      tower_count: null,
+      floor_count: null,
       possession_date: null,
       rera_applicable: false,
       rera_number: null,
@@ -103,6 +105,8 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
         price: "7800000",
         bhkOptions: [2, 3],
         landAreaAcres: "4.5",
+        towerCount: "3",
+        floorCount: "12",
         possessionDate: "2027-06",
         contactPhone: "+91 98410 55512",
         address: "Navalur, Chennai",
@@ -138,6 +142,8 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
       area_max_sqft: null,
       bhk_options: [2, 3],
       land_area_acres: 4.5,
+      tower_count: 3,
+      floor_count: 12,
       possession_date: "2027-06-01",
       contact_phone: "+919841055512",
       address: "Navalur, Chennai",
@@ -203,6 +209,31 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
     expect(
       mapProjectError({ code: "23514", message: "projects.villa_type_required" }),
     ).toMatchObject({ fieldErrors: { villaType: [{ key: "validation.required" }] } });
+  });
+
+  it("writes towers and floors only for an apartment, a flat or an office, and maps their refusals (ADR-233)", () => {
+    const villa = projectRowFrom(
+      createMyProjectSchema.parse({
+        ...minimal,
+        propertyType: "villa",
+        villaType: "duplex",
+        towerCount: "3",
+        floorCount: "12",
+      }),
+    );
+    expect(villa).toMatchObject({ tower_count: null, floor_count: null });
+    expect(
+      mapProjectError({
+        code: "23514",
+        message: 'violates check constraint "projects_tower_count"',
+      }),
+    ).toMatchObject({ fieldErrors: { towerCount: [{ key: "validation.invalid" }] } });
+    expect(
+      mapProjectError({
+        code: "23514",
+        message: 'violates check constraint "projects_floor_count"',
+      }),
+    ).toMatchObject({ fieldErrors: { floorCount: [{ key: "validation.invalid" }] } });
   });
 
   it("writes a commercial project for rent with its offer type, area range and no bedrooms", () => {
