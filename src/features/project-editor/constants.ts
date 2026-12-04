@@ -89,3 +89,12 @@ export const AREA_SQFT_MAX = 99_999_999.99;
 export const TREND_MONTHS_MAX = 120;
 export const TREND_PRICE_MIN = 1;
 export const TREND_PRICE_MAX = 10_000_000;
+
+/**
+ * Towers or blocks, and floors above the ground floor (the N of "G + N"), as `projects.tower_count` and
+ * `projects.floor_count` hold them (ADR-233): optional, asked for an apartment, a flat and an office.
+ */
+export const TOWER_COUNT_MIN = 1;
+export const TOWER_COUNT_MAX = 50;
+export const FLOOR_COUNT_MIN = 1;
+export const FLOOR_COUNT_MAX = 120;

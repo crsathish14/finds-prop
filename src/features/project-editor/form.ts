@@ -6,7 +6,16 @@ import type {
   ProjectSectionState,
 } from "@/components/domain/project-section-nav";
 import type { MediaItem } from "@/components/patterns/media-group-field";
-import { RERA_NUMBER_PATTERN, SLUG_MAX, TREND_PRICE_MAX, TREND_PRICE_MIN } from "./constants";
+import {
+  FLOOR_COUNT_MAX,
+  FLOOR_COUNT_MIN,
+  RERA_NUMBER_PATTERN,
+  SLUG_MAX,
+  TOWER_COUNT_MAX,
+  TOWER_COUNT_MIN,
+  TREND_PRICE_MAX,
+  TREND_PRICE_MIN,
+} from "./constants";
 import {
   areaApplies,
   bedroomsApply,
@@ -14,6 +23,7 @@ import {
   offerTypeRequired,
   plotStatusApplies,
   rentAmountsApply,
+  towersAndFloorsApply,
   villaTypeApplies,
   possessionApplies,
   priceTypesFor,
@@ -76,6 +86,8 @@ export const EMPTY_PROJECT_VALUES: ProjectFieldValues = {
   areaMaxSqft: "",
   bhkOptions: [],
   landAreaAcres: "",
+  towerCount: "",
+  floorCount: "",
   possessionDate: "",
   contactPhone: "",
   city: "",
@@ -118,6 +130,8 @@ export function valuesOf(project: ProjectEditView): ProjectFieldValues {
     areaMaxSqft: text(project.areaMaxSqft),
     bhkOptions: project.bhkOptions,
     landAreaAcres: text(project.landAreaAcres),
+    towerCount: text(project.towerCount),
+    floorCount: text(project.floorCount),
     // The month box holds "yyyy-mm"; the project keeps the first day of that month.
     possessionDate: text(project.possessionDate).slice(0, 7),
     contactPhone: text(project.contactPhone),
@@ -161,6 +175,7 @@ export function appliesOf(values: ProjectFieldValues): {
   area: boolean;
   possession: boolean;
   rentAmounts: boolean;
+  towersAndFloors: boolean;
 } {
   return {
     offerType: offerTypeApplies(values.projectType),
@@ -170,6 +185,7 @@ export function appliesOf(values: ProjectFieldValues): {
     area: areaApplies(values.projectType, values.propertyType),
     possession: possessionApplies(values.projectStatus),
     rentAmounts: rentAmountsApply(values.projectType, values.offerType),
+    towersAndFloors: towersAndFloorsApply(values.propertyType),
   };
 }
 
@@ -195,6 +211,10 @@ export function reconcile(values: ProjectFieldValues): ProjectFieldValues {
   }
   if (!bedroomsApply(next.projectType, next.propertyType)) next.bhkOptions = [];
   if (!possessionApplies(next.projectStatus)) next.possessionDate = "";
+  if (!towersAndFloorsApply(next.propertyType)) {
+    next.towerCount = "";
+    next.floorCount = "";
+  }
   if (!rentAmountsApply(next.projectType, next.offerType)) {
     next.securityDeposit = "";
     next.maintenancePerMonth = "";
@@ -220,6 +240,8 @@ export type ProjectProblem =
   | "rentAmount"
   | "area"
   | "areaRange"
+  | "towers"
+  | "floors"
   | "reraNumber"
   | "reraFormat"
   | "reraReason";
@@ -272,6 +294,16 @@ export function projectProblems(
       found.areaMaxSqft = "areaRange";
     }
   }
+  if (applies.towersAndFloors) {
+    const within = (typed: string, low: number, high: number) => {
+      const count = numberOf(typed);
+      return Number.isInteger(count) && count >= low && count <= high;
+    };
+    if (!blank(values.towerCount) && !within(values.towerCount, TOWER_COUNT_MIN, TOWER_COUNT_MAX))
+      found.towerCount = "towers";
+    if (!blank(values.floorCount) && !within(values.floorCount, FLOOR_COUNT_MIN, FLOOR_COUNT_MAX))
+      found.floorCount = "floors";
+  }
   if (values.reraApplicable) {
     if (blank(values.reraNumber)) found.reraNumber = "reraNumber";
     else if (!RERA_NUMBER_PATTERN.test(values.reraNumber.trim())) found.reraNumber = "reraFormat";
@@ -301,6 +333,8 @@ export const SECTION_OF: Record<ProjectFieldName, ProjectSectionId> = {
   areaMaxSqft: "basics",
   bhkOptions: "basics",
   landAreaAcres: "basics",
+  towerCount: "basics",
+  floorCount: "basics",
   possessionDate: "basics",
   contactPhone: "basics",
   city: "location",

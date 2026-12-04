@@ -29,6 +29,9 @@ export interface ProjectEditView {
   areaMaxSqft: number | null;
   bhkOptions: number[];
   landAreaAcres: number | null;
+  /** Towers or blocks, and floors above the ground floor (ADR-233); null when not given. */
+  towerCount: number | null;
+  floorCount: number | null;
   /** yyyy-mm-dd, the first day of the month */
   possessionDate: string | null;
   contactPhone: string | null;
@@ -97,6 +100,8 @@ export interface ProjectDbRow {
   area_max_sqft: number | string | null;
   bhk_options: number[];
   land_area_acres: number | string | null;
+  tower_count?: number | null;
+  floor_count?: number | null;
   possession_date: string | null;
   contact_phone: string | null;
   city: string;
@@ -169,6 +174,8 @@ export function toProjectEditView(
     areaMaxSqft: asNumber(row.area_max_sqft),
     bhkOptions: row.bhk_options,
     landAreaAcres: asNumber(row.land_area_acres),
+    towerCount: row.tower_count ?? null,
+    floorCount: row.floor_count ?? null,
     possessionDate: row.possession_date,
     contactPhone: row.contact_phone,
     city: row.city,

@@ -1,7 +1,7 @@
 -- F04 projects, units and price trends. Tests: DB-CON-projects, DB-RLS-projects-*,
 -- DB-TRG-projects-guard, DB-TRG-units-project-lock, DB-RLS-units, DB-RLS-price_trends.
 begin;
-select plan(89);
+select plan(93);
 
 -- b1 and b2 are builders (records B1 and B2), c1 is a customer, ad is the reserved admin.
 insert into auth.users (id, email, email_confirmed_at) values
@@ -354,6 +354,47 @@ select throws_ok(
       'Below the size that needs registration.'
     )$$,
   '23514', null, 'a villa type goes only with a villa'
+);
+-- ADR-233: towers and floors (G + N), optional, for an apartment, a flat or an office only.
+select lives_ok(
+  $$insert into public.projects (
+      slug, name, locality, project_type, property_type, project_status, price, price_type,
+      rera_not_applicable_reason, tower_count, floor_count
+    ) values (
+      'b1-apt-towers', 'B1 Apt Towers', 'Adyar', 'residential', 'apartment', 'ready_to_move', 5000000, 'basic',
+      'Below the size that needs registration.', 3, 12
+    )$$,
+  'a builder can give an apartment its towers and floors'
+);
+select throws_ok(
+  $$insert into public.projects (
+      slug, name, locality, project_type, property_type, project_status, price, price_type,
+      rera_not_applicable_reason, tower_count
+    ) values (
+      'b1-apt-no-tower', 'B1 Apt Zero', 'Adyar', 'residential', 'apartment', 'ready_to_move', 5000000, 'basic',
+      'Below the size that needs registration.', 0
+    )$$,
+  '23514', null, 'towers are 1 to 50'
+);
+select throws_ok(
+  $$insert into public.projects (
+      slug, name, locality, project_type, property_type, project_status, price, price_type,
+      rera_not_applicable_reason, floor_count
+    ) values (
+      'b1-apt-tall', 'B1 Apt Tall', 'Adyar', 'residential', 'apartment', 'ready_to_move', 5000000, 'basic',
+      'Below the size that needs registration.', 121
+    )$$,
+  '23514', null, 'floors are 1 to 120'
+);
+select throws_ok(
+  $$insert into public.projects (
+      slug, name, locality, project_type, property_type, villa_type, project_status, price, price_type,
+      rera_not_applicable_reason, tower_count
+    ) values (
+      'b1-villa-towers', 'B1 Villa Towers', 'Adyar', 'residential', 'villa', 'row_house', 'ready_to_move',
+      5000000, 'basic', 'Below the size that needs registration.', 2
+    )$$,
+  '23514', null, 'towers and floors go only with an apartment, a flat or an office'
 );
 select throws_ok(
   $$insert into public.projects (slug, name, builder_id, locality)

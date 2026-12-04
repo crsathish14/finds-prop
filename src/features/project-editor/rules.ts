@@ -83,3 +83,11 @@ export function areaApplies(projectType: string, propertyType: string): boolean 
 export function possessionApplies(projectStatus: string): boolean {
   return projectStatus === "new_launch" || projectStatus === "under_construction";
 }
+
+/**
+ * The number of towers or blocks and the floors above the ground floor (ADR-233) are asked for a building of flats or
+ * offices: an apartment, a flat and an office. Both are optional; the 3D view guesses when they are blank.
+ */
+export function towersAndFloorsApply(propertyType: string): boolean {
+  return propertyType === "apartment" || propertyType === "flat" || propertyType === "office";
+}

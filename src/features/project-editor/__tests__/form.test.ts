@@ -47,6 +47,8 @@ const project: ProjectEditView = {
   areaMaxSqft: null,
   bhkOptions: [2, 3],
   landAreaAcres: 4.2,
+  towerCount: 3,
+  floorCount: 12,
   possessionDate: "2028-12-01",
   contactPhone: null,
   city: "Chennai",
@@ -91,6 +93,8 @@ describe("UT-project-form-helpers: what the form opens with and sends (S7-T02)",
     expect(values.offerType).toBe("sale");
     expect(values.areaMinSqft).toBe("");
     expect(values.landAreaAcres).toBe("4.2");
+    expect(values.towerCount).toBe("3");
+    expect(values.floorCount).toBe("12");
     expect(values.latitude).toBe("12.8451");
     expect(values.propertyType).toBe("");
     expect(values.address).toBe("");
@@ -419,6 +423,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
         area: false,
         possession: false,
         rentAmounts: false,
+        towersAndFloors: true,
       },
     ],
     [
@@ -431,6 +436,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
         area: false,
         possession: true,
         rentAmounts: false,
+        towersAndFloors: false,
       },
     ],
     [
@@ -443,6 +449,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
         area: true,
         possession: true,
         rentAmounts: false,
+        towersAndFloors: false,
       },
     ],
     [
@@ -455,6 +462,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
         area: true,
         possession: false,
         rentAmounts: false,
+        towersAndFloors: true,
       },
     ],
     [
@@ -467,6 +475,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
         area: true,
         possession: true,
         rentAmounts: false,
+        towersAndFloors: false,
       },
     ],
     [
@@ -479,6 +488,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
         area: false,
         possession: false,
         rentAmounts: false,
+        towersAndFloors: false,
       },
     ],
   ])("%j asks for %j", (chosen, expected) => {
@@ -668,6 +678,30 @@ describe("UT-project-form-problems: what is missing before a save is sent (ADR-1
     const villa = complete({ propertyType: "villa", villaType: "duplex" });
     expect(reconcile(villa).villaType).toBe("duplex");
     expect(reconcile({ ...villa, propertyType: "apartment" }).villaType).toBe("");
+  });
+
+  it("checks the towers and floors only when typed, for an apartment, a flat or an office (ADR-233)", () => {
+    const apartment = { propertyType: "apartment" };
+    expect(found(apartment).towerCount).toBeUndefined();
+    expect(found(apartment).floorCount).toBeUndefined();
+    expect(found({ ...apartment, towerCount: "3", floorCount: "12" })).toEqual({});
+    expect(found({ ...apartment, towerCount: "0" }).towerCount).toBe("towers");
+    expect(found({ ...apartment, towerCount: "51" }).towerCount).toBe("towers");
+    expect(found({ ...apartment, towerCount: "2.5" }).towerCount).toBe("towers");
+    expect(found({ ...apartment, floorCount: "121" }).floorCount).toBe("floors");
+    expect(found({ ...apartment, floorCount: "G+12" }).floorCount).toBe("floors");
+    expect(
+      found({ projectType: "commercial", propertyType: "office", floorCount: "0" }).floorCount,
+    ).toBe("floors");
+  });
+
+  it("clears the towers and floors when the property type changes to one without them (ADR-233)", () => {
+    const apartment = complete({ propertyType: "apartment", towerCount: "3", floorCount: "12" });
+    expect(reconcile(apartment)).toMatchObject({ towerCount: "3", floorCount: "12" });
+    expect(reconcile({ ...apartment, propertyType: "villa" })).toMatchObject({
+      towerCount: "",
+      floorCount: "",
+    });
   });
 
   it("needs the possession month while the project is still to be built, and not for a ready one", () => {
