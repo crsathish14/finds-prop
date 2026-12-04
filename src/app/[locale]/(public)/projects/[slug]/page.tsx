@@ -10,8 +10,12 @@ import {
   extraRows,
   getProject,
   parseProjectSlug,
+  ProjectContactGate,
+  ProjectContactSlot,
   ProjectEnquirySlot,
-  ProjectMobileBar,
+  ProjectMobileBarGate,
+  ProjectMobileEnquire,
+  ProjectMobileBarSlot,
   projectMetaDescription,
   projectPath,
   PROJECTS_PATH,
@@ -82,6 +86,9 @@ export default async function ProjectPage({ params }: PageProps) {
   const imageSources = project.images.map(source);
   const url = absoluteUrl(projectPath(project.slug));
   const { signInHref, createAccountHref } = enquiryLinks(projectPath(project.slug));
+  const contact = contactLinks(project.contactPhone);
+  const brochureSource = project.brochurePath === null ? null : source(project.brochurePath);
+  const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   return (
     // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
@@ -108,7 +115,27 @@ export default async function ProjectPage({ params }: PageProps) {
         }
         imageSources={imageSources}
         floorPlanSources={project.floorPlans.map(source)}
-        brochureSource={project.brochurePath === null ? null : source(project.brochurePath)}
+        // Call, WhatsApp and Brochure are for a visitor signed in with a phone: a guest's page holds no number and no
+        // brochure address, only buttons that open the sign-in. While the check runs, the guest's buttons stand in, so
+        // nothing moves when the real links arrive.
+        contactActions={
+          <Suspense
+            fallback={
+              <ProjectContactGate
+                hasCall={contact.call !== null}
+                hasWhatsapp={contact.whatsapp !== null}
+                hasBrochure={brochureSource !== null}
+                siteKey={siteKey}
+              />
+            }
+          >
+            <ProjectContactSlot
+              contact={contact}
+              brochureSource={brochureSource}
+              siteKey={siteKey}
+            />
+          </Suspense>
+        }
         enquiry={
           <Suspense fallback={<EnquiryCardSkeleton />}>
             <ProjectEnquirySlot
@@ -124,7 +151,21 @@ export default async function ProjectPage({ params }: PageProps) {
           project.propertyType,
           project.extraFields,
         )}
-        mobileEnquiry={<ProjectMobileBar contact={contactLinks(project.contactPhone)} />}
+        mobileEnquiry={
+          <Suspense
+            fallback={
+              <ProjectMobileBarGate
+                hasCall={contact.call !== null}
+                hasWhatsapp={contact.whatsapp !== null}
+                siteKey={siteKey}
+              >
+                <ProjectMobileEnquire />
+              </ProjectMobileBarGate>
+            }
+          >
+            <ProjectMobileBarSlot contact={contact} siteKey={siteKey} />
+          </Suspense>
+        }
         prime={isPrimeProject(settings.project_prime, project)}
       />
     </main>

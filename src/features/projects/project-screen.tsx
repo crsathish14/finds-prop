@@ -5,13 +5,10 @@ import {
   CalendarDays,
   Check,
   CircleCheck,
-  Download,
   House,
   Layers,
   MapPin,
   Maximize2,
-  MessageCircle,
-  Phone,
   Ruler,
   Tag,
   Video,
@@ -26,7 +23,6 @@ import { Breadcrumb } from "@/components/patterns/breadcrumb";
 import { SpecTile } from "@/components/patterns/spec-tile";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
@@ -35,6 +31,7 @@ import { builderPath } from "@/lib/builder-path";
 import { formatAcres, formatMonth, formatPrice, type Translate } from "@/lib/format";
 import { textParagraphs, uniqueTexts } from "@/lib/text";
 import { PROJECTS_PATH } from "./address";
+import { ProjectContactRow } from "./contact-row";
 import { PriceTrend } from "./price-trend";
 import type {
   PriceType,
@@ -139,6 +136,11 @@ type ProjectScreenProps = {
   brochureSource?: string | null | undefined;
   /** The enquiry card in the column beside the details (the page puts it behind its own Suspense). */
   enquiry?: ReactNode;
+  /**
+   * Call, WhatsApp and Brochure under the photos, when the page decides who sees them (it reads who is looking, so
+   * a guest gets buttons that open the sign-in and no number). Left out, the real links are drawn.
+   */
+  contactActions?: ReactNode;
   /** Buttons under the title (the page gives them, so this feature needs no other). */
   actions?: ReactNode;
   /** The bar and sheet of a phone. */
@@ -164,6 +166,7 @@ export function ProjectScreen({
   floorPlanSources,
   brochureSource,
   enquiry,
+  contactActions,
   actions,
   mobileEnquiry,
   extras = [],
@@ -358,46 +361,10 @@ export function ProjectScreen({
 
           {gallery}
 
-          {contact.call === null && brochureSource == null ? null : (
-            <div className="flex flex-wrap gap-3">
-              {contact.call === null ? null : (
-                <Button asChild variant="primary">
-                  <Link
-                    href={contact.call}
-                    className="text-on-primary no-underline hover:text-on-primary"
-                  >
-                    <Icon icon={Phone} size="sm" />
-                    {translate("projects.page.actions.call")}
-                  </Link>
-                </Button>
-              )}
-              {contact.whatsapp === null ? null : (
-                <Button asChild variant="secondary">
-                  <Link
-                    href={contact.whatsapp}
-                    external
-                    newTabLabel={newTab}
-                    className="text-primary no-underline hover:text-primary"
-                  >
-                    <Icon icon={MessageCircle} size="sm" />
-                    {translate("projects.page.actions.whatsapp")}
-                  </Link>
-                </Button>
-              )}
-              {brochureSource == null ? null : (
-                <Button asChild variant="secondary">
-                  <Link
-                    href={brochureSource}
-                    external
-                    newTabLabel={newTab}
-                    className="text-primary no-underline hover:text-primary"
-                  >
-                    <Icon icon={Download} size="sm" />
-                    {translate("projects.page.actions.brochure")}
-                  </Link>
-                </Button>
-              )}
-            </div>
+          {contactActions !== undefined ? (
+            contactActions
+          ) : (
+            <ProjectContactRow contact={contact} brochureSource={brochureSource} />
           )}
 
           {specs.length === 0 ? null : (
