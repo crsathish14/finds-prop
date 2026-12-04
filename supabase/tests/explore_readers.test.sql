@@ -148,7 +148,7 @@ select is(
   'one row per floor that has units with a floor number'
 );
 select is(
-  (select public.explore_floors('00000000-0000-4000-c000-0000000000e1') -> 0
+  (select (public.explore_floors('00000000-0000-4000-c000-0000000000e1') -> 0)
      - 'area_min_sqft' - 'area_max_sqft'),
   '{"floor": 1, "available": 2, "hold": 0, "sold": 1, "bhk": [2, 3], "facings": ["East", "North"]}'::jsonb,
   'floor 1: two available, one sold, its BHK and facings'
