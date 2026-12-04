@@ -357,43 +357,43 @@ select throws_ok(
 );
 -- ADR-233: towers and floors (G + N), optional, for an apartment, a flat or an office only.
 select lives_ok(
-  $insert into public.projects (
+  $$insert into public.projects (
       slug, name, locality, project_type, property_type, project_status, price, price_type,
       rera_not_applicable_reason, tower_count, floor_count
     ) values (
       'b1-apt-towers', 'B1 Apt Towers', 'Adyar', 'residential', 'apartment', 'ready_to_move', 5000000, 'basic',
       'Below the size that needs registration.', 3, 12
-    )$,
+    )$$,
   'a builder can give an apartment its towers and floors'
 );
 select throws_ok(
-  $insert into public.projects (
+  $$insert into public.projects (
       slug, name, locality, project_type, property_type, project_status, price, price_type,
       rera_not_applicable_reason, tower_count
     ) values (
       'b1-apt-no-tower', 'B1 Apt Zero', 'Adyar', 'residential', 'apartment', 'ready_to_move', 5000000, 'basic',
       'Below the size that needs registration.', 0
-    )$,
+    )$$,
   '23514', null, 'towers are 1 to 50'
 );
 select throws_ok(
-  $insert into public.projects (
+  $$insert into public.projects (
       slug, name, locality, project_type, property_type, project_status, price, price_type,
       rera_not_applicable_reason, floor_count
     ) values (
       'b1-apt-tall', 'B1 Apt Tall', 'Adyar', 'residential', 'apartment', 'ready_to_move', 5000000, 'basic',
       'Below the size that needs registration.', 121
-    )$,
+    )$$,
   '23514', null, 'floors are 1 to 120'
 );
 select throws_ok(
-  $insert into public.projects (
+  $$insert into public.projects (
       slug, name, locality, project_type, property_type, villa_type, project_status, price, price_type,
       rera_not_applicable_reason, tower_count
     ) values (
       'b1-villa-towers', 'B1 Villa Towers', 'Adyar', 'residential', 'villa', 'row_house', 'ready_to_move',
       5000000, 'basic', 'Below the size that needs registration.', 2
-    )$,
+    )$$,
   '23514', null, 'towers and floors go only with an apartment, a flat or an office'
 );
 select throws_ok(

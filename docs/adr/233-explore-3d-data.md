@@ -17,11 +17,11 @@ The owner asked for a continuous 3D world at `/explore`: the city with every liv
 2. **Only for an apartment, a flat or an office.** A check ties them to those property types; the form shows them only for those, and the service clears them when the property type changes to another kind (the same pattern as ADR-148 and ADR-160).
 3. **Optional (D2).** Old projects keep a blank and still save; the form guard is not changed. While they are blank the 3D view guesses from `total_units` (about four flats a floor, 12 floors, at most six towers). They may become required later by a new decision.
 4. **Both forms.** The builder's and the admin's project forms share `ProjectFields`, so both get the boxes, with the hint "Floors above the ground floor: G + 12 means 12."
-5. **Public** like the other facts on the project page: `select` to visitors and signed-in people, `insert` and `update` to signed-in people (row rules decide whose project).
+5. **Readable by signed-in people** (visitors read projects only through the public functions, login wall ADR-171): `select` to signed-in people, `insert` and `update` to signed-in people (row rules decide whose project).
 
 ## Consequences
 
-- Tests: `supabase/tests/projects.test.sql` (an apartment with towers and floors is saved; 0 towers, 121 floors and towers on a villa are refused) and the public column list in `supabase/tests/public_projections.test.sql`; unit tests for the schema, the form helpers and the service.
+- Tests: `supabase/tests/projects.test.sql` (an apartment with towers and floors is saved; 0 towers, 121 floors and towers on a villa are refused); unit tests for the schema, the form helpers and the service.
 - The generated types gain the two columns (written by hand, as before; CI compares them with the real ones).
 - Rollback: nothing is destructive. Drop the two columns in a new migration; only these two numbers are lost.
 - Production: the migration reaches production only through the release workflow, run by the owner.
