@@ -22,7 +22,8 @@ export type LabBoardId =
   | "charts"
   | "ai-chat"
   | "blog"
-  | "careers";
+  | "careers"
+  | "explore";
 
 export type LabEntry = {
   /** Anchor on the board page: lowercase words joined by hyphens. */

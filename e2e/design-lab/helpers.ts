@@ -26,6 +26,7 @@ export const BOARDS = [
   "ai-chat",
   "blog",
   "careers",
+  "explore",
 ] as const;
 
 export async function settle(page: Page) {

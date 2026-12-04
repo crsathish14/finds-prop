@@ -8,6 +8,7 @@ import { CHARTS } from "./boards/charts";
 import { CRM } from "./boards/crm";
 import { DISCOVERY } from "./boards/discovery";
 import { DOMAIN } from "./boards/domain";
+import { EXPLORE } from "./boards/explore";
 import { FEEDBACK } from "./boards/feedback";
 import { FORMS } from "./boards/forms";
 import { FOUNDATIONS } from "./boards/foundations";
@@ -156,6 +157,14 @@ export const LAB_BOARDS: LabBoard[] = [
     summary:
       "What Careers is drawn with: on the public side the job card, the search box and filters with their empty and loading states, the job page's header and body, and the Apply button (a link or an email, or a note when the job has closed); on the admin side the list of jobs with its status tabs, the job form and the Close posting button with its question. Careers has no approved design yet, so it follows the admin Site content screen and the public pages, and is drawn for the owner's approval.",
     entries: CAREERS,
+  },
+  {
+    id: "explore",
+    title: "Explore",
+    uxBoard: "project",
+    summary:
+      "What the experimental cartoon walkthrough of a project is drawn with: so far the walking man, an SVG cut-out who walks, stands, turns to the visitor and waves, facing either way, played on his own or step by step as the visitor scrolls, and his size in a 16:9 scene. The walkthrough has no approved design yet, so it follows the project page, where it will start, and is drawn for the owner's approval.",
+    entries: EXPLORE,
   },
 ];
 
