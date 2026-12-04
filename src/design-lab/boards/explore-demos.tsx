@@ -50,18 +50,26 @@ const PHASES = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
 
 export function WalkCharacterFramesDemo() {
   return (
-    <Stage tone="canvas" className="overflow-x-auto">
-      <div className="flex w-max items-start">
-        {PHASES.map((phase) => (
-          <div key={phase} className="flex flex-col items-center gap-2">
-            <div className="border-b-2 border-line-strong px-1">
-              <WalkCharacter state="walking" phase={phase} className="h-36" />
+    <Stage tone="canvas">
+      {/* Scrolls sideways on phones, so it can take keyboard focus and has a name. */}
+      <div
+        role="region"
+        aria-label="Walk cycle, eight frames"
+        tabIndex={0}
+        className="overflow-x-auto rounded-md"
+      >
+        <div className="flex w-max items-start">
+          {PHASES.map((phase) => (
+            <div key={phase} className="flex flex-col items-center gap-2">
+              <div className="border-b-2 border-line-strong px-1">
+                <WalkCharacter state="walking" phase={phase} className="h-36" />
+              </div>
+              <Text variant="caption" tone="muted">
+                Phase {phase.toFixed(3)}
+              </Text>
             </div>
-            <Text variant="caption" tone="muted">
-              Phase {phase.toFixed(3)}
-            </Text>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </Stage>
   );
