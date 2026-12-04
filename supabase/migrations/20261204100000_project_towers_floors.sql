@@ -22,7 +22,8 @@ comment on column public.projects.tower_count is
 comment on column public.projects.floor_count is
   'Floors above the ground floor, the N of G + N (1 to 120); same kinds as tower_count (ADR-233). Null = not given.';
 
--- Public, like the other facts of the project page; written by the builder and the admin.
-grant select (tower_count, floor_count) on table public.projects to anon, authenticated;
+-- Read by signed-in people (visitors read projects only through the public functions, login wall ADR-171);
+-- written by the builder and the admin.
+grant select (tower_count, floor_count) on table public.projects to authenticated;
 grant insert (tower_count, floor_count) on table public.projects to authenticated;
 grant update (tower_count, floor_count) on table public.projects to authenticated;
