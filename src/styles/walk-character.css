@@ -1,7 +1,21 @@
-/* Walk character: the colours and lines of the walkthrough's cartoon figure (plan section 12,
-   option A; src/features/builder-explore/character). Not part of globals.css: each route that shows
-   him imports it (today src/app/[locale]/design-system/explore/page.tsx), so it loads only with the
+/* Walk character: the colours and lines of the walkthrough's figure (plan section 12, option A;
+   src/features/builder-explore/character). Not part of globals.css: each route that shows him
+   imports it (today src/app/[locale]/design-system/explore/page.tsx), so it loads only with the
    figure and touches nothing else on the site.
+
+   STYLE RULES: detailed comic (owner, 4 Dec 2026). Every new character follows them.
+   - Outline: a bold warm near-black line (--wc-ink, #2a2420) around every part, 2.25 units wide
+     (--wc-outline), which is 2.25 px on screen at the board size (224 px tall); lines scale with the
+     figure. Round joins and caps. The component draws it as an ink pass: each group's silhouette in
+     ink at twice the width, behind its paint, so no line shows at the joints inside a group.
+   - Details: thinner ink lines (--wc-detail, 1 unit) for folds, creases, seams, the ear, the nose.
+   - Shading: one flat base colour per part plus ONE hard-edged shadow shape in a darker tone of
+     the same colour, on the side away from the light. No gradients, no soft shadows, no highlights
+     except the one on the hair.
+   - Light: from the top left. Shadows go on the right and underneath. (Facing left is the mirror
+     image, so there the light comes from the top right.)
+   - Limbs on the far side of the body use a darker set of the same colours, for depth.
+   - Natural proportions, not chibi; the head is only 6% larger than life.
 
    The figure is an illustration painted over the AI-drawn scenes, not part of the interface, so its
    skin, hair and clothes are illustration colours kept here (the one folder where colour values are
@@ -17,36 +31,32 @@
 
 @layer components {
   .wc {
-    /* Skin, hair */
-    --wc-skin: #b67858;
-    --wc-skin-shade: #9f654a;
-    --wc-skin-line: #6b4231;
-    --wc-hair: #2a211d;
-    --wc-hair-shade: #1f1815;
-    --wc-hair-line: #54443c;
-    --wc-blush: #d9866c;
-    --wc-eye: #221a16;
+    /* Lines */
+    --wc-ink: #2a2420;
+    --wc-outline: 2.25px;
+    --wc-detail: 1px;
+    /* Skin, hair, face */
+    --wc-skin: #bb7c5c;
+    --wc-skin-shade: #985a40;
+    --wc-hair: #2d2420;
+    --wc-hair-light: #6a584e;
+    --wc-eye: #2a2420;
     --wc-glint: #fff7ef;
-    --wc-mouth: #8a4434;
+    --wc-mouth: #7e3a2c;
     /* Clothes: light blue shirt, beige trousers, brown loafers and belt */
-    --wc-shirt: #a3c8e6;
-    --wc-shirt-shade: #86afd3;
-    --wc-shirt-far: #8fb5d8;
-    --wc-shirt-line: #4f7193;
-    --wc-trousers: #d2b98f;
-    --wc-trousers-shade: #b99f76;
-    --wc-trousers-line: #7c6545;
-    --wc-shoe: #6f4a34;
-    --wc-shoe-shade: #5b3c2a;
-    --wc-sole: #3a2a21;
-    --wc-belt: #5a3d2d;
-    --wc-buckle: #d6bd86;
+    --wc-shirt: #a0c6e6;
+    --wc-shirt-shade: #6f9bc4;
+    --wc-trousers: #d3b98e;
+    --wc-trousers-shade: #ab8f63;
+    --wc-shoe: #74492f;
+    --wc-shoe-shade: #4f3020;
+    --wc-sole: #3b2b22;
+    --wc-belt: #4e3324;
+    --wc-buckle: #d8bd84;
     --wc-watch: #3a3e47;
+    --wc-watch-face: #e9eef2;
     --wc-button: #eef4fa;
     --wc-shadow: #1c2430;
-    /* Lines: thin and soft, the same width on screen at any size */
-    --wc-line-width: 1.15px;
-    --wc-line-opacity: 0.7;
 
     display: block;
     width: auto;
@@ -54,146 +64,132 @@
     overflow: visible;
   }
 
-  .wc path,
-  .wc ellipse,
-  .wc circle {
-    stroke-width: var(--wc-line-width);
+  /* The far limbs: the same parts in a darker set of colours */
+  .wc-far {
+    --wc-skin: #a86d50;
+    --wc-skin-shade: #85503a;
+    --wc-shirt: #87afd4;
+    --wc-shirt-shade: #5e87b0;
+    --wc-trousers: #bba177;
+    --wc-trousers-shade: #937851;
+    --wc-shoe: #5f3b27;
+    --wc-shoe-shade: #42281b;
+  }
+
+  .wc :where(path, ellipse, circle) {
+    stroke: none;
     stroke-linejoin: round;
     stroke-linecap: round;
-    stroke-opacity: var(--wc-line-opacity);
-    vector-effect: non-scaling-stroke;
   }
 
-  .wc-skin {
-    fill: var(--wc-skin);
-    stroke: var(--wc-skin-line);
-  }
-  .wc-hair {
-    fill: var(--wc-hair);
-    stroke: var(--wc-hair-shade);
-  }
-  .wc-beard {
-    fill: var(--wc-hair);
-    fill-opacity: 0.55;
-    stroke: none;
-  }
-  .wc-moustache {
-    fill: var(--wc-hair);
-    fill-opacity: 0.9;
-    stroke: none;
-  }
-  .wc-blush {
-    fill: var(--wc-blush);
-    fill-opacity: 0.35;
-    stroke: none;
-  }
-  .wc-eye {
-    fill: var(--wc-eye);
-    stroke: none;
-  }
-  .wc-glint {
-    fill: var(--wc-glint);
-    stroke: none;
-  }
-  .wc-mouth {
-    fill: var(--wc-mouth);
-    stroke: none;
-  }
-  .wc-shirt {
-    fill: var(--wc-shirt);
-    stroke: var(--wc-shirt-line);
-  }
-  .wc-shirt-shade {
-    fill: var(--wc-shirt-shade);
-    stroke: var(--wc-shirt-line);
-  }
-  .wc-trousers {
-    fill: var(--wc-trousers);
-    stroke: var(--wc-trousers-line);
-  }
-  .wc-shoe {
-    fill: var(--wc-shoe);
-    stroke: var(--wc-sole);
-  }
-  .wc-sole {
-    fill: var(--wc-sole);
-    stroke: none;
-  }
-  .wc-belt {
-    fill: var(--wc-belt);
-    stroke: none;
-  }
-  .wc-buckle {
-    fill: var(--wc-buckle);
-    stroke: var(--wc-belt);
-  }
-  .wc-watch {
-    fill: var(--wc-watch);
-    stroke: none;
-  }
-  .wc-button {
-    fill: var(--wc-button);
-    stroke: var(--wc-shirt-line);
+  /* The ink pass: a part's silhouette in ink, twice the outline wide, behind its paint */
+  .wc .wc-ink {
+    fill: var(--wc-ink);
+    stroke: var(--wc-ink);
+    stroke-width: calc(var(--wc-outline) * 2);
   }
 
-  /* Lines drawn on top of a part: creases, the ear, the nose, the hair's parting, the brows, the smile */
-  .wc-skin-line,
-  .wc-hair-line,
-  .wc-shirt-line,
-  .wc-trousers-line,
-  .wc-brow,
-  .wc-mouth-line {
+  /* Lines in the paint pass */
+  .wc .wc-edge {
     fill: none;
+    stroke: var(--wc-ink);
+    stroke-width: var(--wc-outline);
   }
-  .wc-skin-line {
-    stroke: var(--wc-skin-line);
+  .wc .wc-lined-thin {
+    stroke: var(--wc-ink);
+    stroke-width: var(--wc-detail);
   }
-  .wc-hair-line {
-    stroke: var(--wc-hair-line);
+  .wc .wc-detail {
+    fill: none;
+    stroke: var(--wc-ink);
+    stroke-width: var(--wc-detail);
   }
-  .wc-shirt-line {
-    stroke: var(--wc-shirt-line);
-  }
-  .wc-trousers-line {
-    stroke: var(--wc-trousers-line);
+  .wc .wc-hair-line {
+    fill: none;
+    stroke: var(--wc-hair-light);
+    stroke-width: var(--wc-detail);
   }
   .wc .wc-brow {
+    fill: none;
     stroke: var(--wc-hair);
-    stroke-width: 1.6px;
-    stroke-opacity: 1;
+    stroke-width: 1.7px;
   }
   .wc .wc-mouth-line {
+    fill: none;
     stroke: var(--wc-mouth);
     stroke-width: 1.3px;
-    stroke-opacity: 1;
   }
 
-  /* A fill with no outline: the seat of the trousers over the tops of the legs */
-  .wc .wc-flat {
-    stroke: none;
+  /* Base colours and their one shadow tone */
+  .wc .wc-skin {
+    fill: var(--wc-skin);
   }
-
-  /* The limbs on the far side of the body are a shade darker, which gives the flat figure its depth */
-  .wc-far .wc-skin {
+  .wc .wc-skin-shade {
     fill: var(--wc-skin-shade);
   }
-  .wc-far .wc-shirt {
-    fill: var(--wc-shirt-far);
+  .wc .wc-hair {
+    fill: var(--wc-hair);
   }
-  .wc-far .wc-shirt-shade {
+  .wc .wc-hair-light {
+    fill: var(--wc-hair-light);
+  }
+  .wc .wc-beard {
+    fill: var(--wc-hair);
+    fill-opacity: 0.55;
+  }
+  .wc .wc-moustache {
+    fill: var(--wc-hair);
+    fill-opacity: 0.9;
+  }
+  .wc .wc-eye {
+    fill: var(--wc-eye);
+  }
+  .wc .wc-glint {
+    fill: var(--wc-glint);
+  }
+  .wc .wc-mouth {
+    fill: var(--wc-mouth);
+  }
+  .wc .wc-shirt {
+    fill: var(--wc-shirt);
+  }
+  .wc .wc-shirt-shade {
     fill: var(--wc-shirt-shade);
   }
-  .wc-far .wc-trousers {
+  .wc .wc-trousers {
+    fill: var(--wc-trousers);
+  }
+  .wc .wc-trousers-shade {
     fill: var(--wc-trousers-shade);
   }
-  .wc-far .wc-shoe {
+  .wc .wc-shoe {
+    fill: var(--wc-shoe);
+  }
+  .wc .wc-shoe-shade {
     fill: var(--wc-shoe-shade);
+  }
+  .wc .wc-sole {
+    fill: var(--wc-sole);
+  }
+  .wc .wc-belt {
+    fill: var(--wc-belt);
+  }
+  .wc .wc-buckle {
+    fill: var(--wc-buckle);
+  }
+  .wc .wc-watch {
+    fill: var(--wc-watch);
+  }
+  .wc .wc-watch-face {
+    fill: var(--wc-watch-face);
+  }
+  .wc .wc-button {
+    fill: var(--wc-button);
   }
 
   /* The soft shadow he stands on */
   .wc .wc-shadow {
     fill: var(--wc-shadow);
-    fill-opacity: 0.14;
-    stroke: none;
+    fill-opacity: 0.16;
   }
 }

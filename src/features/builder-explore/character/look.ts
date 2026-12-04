@@ -3,6 +3,9 @@
  * (walk-character.tsx). A new character (a woman, a child, a family member) is a new CharacterLook: the
  * same skeleton with other limb lengths, other clothes and hair, and its own colours in
  * src/styles/walk-character.css (`.wc[data-look="<id>"]`). The walk itself is not rewritten.
+ * Every character is drawn in the same detailed comic style; its rules (bold #2a2420 outline,
+ * 2.25 units; one hard shadow tone per part; light from the top left; no gradients) are at the top of
+ * that CSS file.
  *
  * All lengths are in the drawing's own units: the figure stands in a 120 × 224 box, feet on y = 216.
  */
