@@ -29,6 +29,7 @@ const flagsOff: FeatureFlags = {
   mapView: false,
   pgListings: false,
   buyerInterest: false,
+  explore3d: false,
 };
 const flagsOn: FeatureFlags = { ...flagsOff, aiSearch: true };
 

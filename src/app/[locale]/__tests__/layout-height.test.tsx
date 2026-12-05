@@ -16,6 +16,7 @@ vi.mock("@/features/site", () => ({
     mapView: false,
     pgListings: false,
     buyerInterest: true,
+    explore3d: false,
   }),
 }));
 vi.mock("@/features/buyer-interest", () => ({

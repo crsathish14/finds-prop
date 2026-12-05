@@ -28,6 +28,7 @@ vi.mock("../flags", () => ({
     mapView: false,
     pgListings: false,
     buyerInterest: false,
+    explore3d: false,
   }),
 }));
 vi.mock("@/server/auth/get-session-view", () => ({

@@ -13,7 +13,7 @@ export const roofKit: Kit<TowerPlan> = {
     const south = context.south + tower.south;
     const top = GROUND_FLOOR_HEIGHT + tower.floors * FLOOR_HEIGHT;
     const parapet = bag.plain(bag.palette.roof);
-    const pick = { pick: context.pick };
+    const pick = { pick: { ...context.pick, part: "tower" } };
     const edge = 0.3;
     batches.add(
       "roof-parapet",

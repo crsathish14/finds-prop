@@ -11,6 +11,7 @@ const visitor = vi.hoisted(() => ({
   contact: null as string | null,
   contactReads: 0,
   buyerInterest: false,
+  explore3d: false,
 }));
 
 vi.mock("@/features/buyer-interest", () => ({

@@ -13,10 +13,12 @@ import {
   type Flight,
   type Orbit,
 } from "../camera/orbit";
+import { FLOOR_SPREAD, type FloorMark } from "../plan/floors";
 import { FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT } from "../plan/shape";
 import type { CityPlan } from "../plan/world";
 import type { QualitySettings } from "../quality";
 import { pickOf, type PickInfo } from "./batches";
+import { closeFloors, floorPoint, openFloors, pickFloor, type OpenFloors } from "./floors";
 import { readPalette } from "./colours";
 import { addLights, fitFog, makeRenderer, type SceneLights } from "./light";
 import { makeKitbag, type Kitbag } from "./materials";
@@ -50,6 +52,8 @@ export type ScreenPoint = { east: number; up: number; visible: boolean };
 const FIELD_OF_VIEW = 45;
 /** How long a builder's buildings take to sink or rise, in milliseconds. */
 const SINK_MS = 700;
+/** How long opened floors take to move apart, in milliseconds. */
+const FLOORS_MS = 650;
 /** How far the other builders' buildings sink when one is picked. */
 export const STUB_HEIGHT = 0.18;
 
@@ -67,6 +71,8 @@ export class ExploreEngine {
   private flight: { path: Flight; started: number } | null = null;
   /** Each builder's target height and where it is now (1 = full, STUB_HEIGHT = sunk). */
   private readonly sink = new Map<string, { from: number; to: number; started: number }>();
+  private floors: { open: OpenFloors; started: number } | null = null;
+  private autoTurn: number;
   private frameRequest = 0;
   private lastTime = 0;
   private disposed = false;
@@ -78,12 +84,14 @@ export class ExploreEngine {
     this.bag = makeKitbag(palette);
     this.lights = addLights(this.scene, palette, options.quality);
     this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 20000);
+    this.autoTurn = options.autoTurn ?? 0;
     if (options.interactive !== false) this.listen();
     this.resize();
   }
 
   /** Draws a city (or one builder's world) and frames it whole, without a flight. */
   setPlan(plan: CityPlan): void {
+    this.closeFloors();
     if (this.world) {
       this.scene.remove(this.world.root);
       disposeWorld(this.world, this.bag);
@@ -179,6 +187,73 @@ export class ExploreEngine {
     );
   }
 
+  /** Turns slowly on its own (radians a second), or stops (0). */
+  setAutoTurn(speed: number): void {
+    this.autoTurn = speed;
+    this.invalidate();
+  }
+
+  /**
+   * Opens a project's floors: its towers are hidden and the tallest is drawn as separate floors that move apart.
+   * Returns the opened stack's box for the camera, or null when the project has nothing to open.
+   */
+  openFloors(
+    projectId: string,
+    marks: readonly FloorMark[],
+  ): { minX: number; maxX: number; minZ: number; maxZ: number; height: number } | null {
+    this.closeFloors();
+    const site = this.plan?.sites.find((one) => one.project.id === projectId);
+    if (!site || !this.world) return null;
+    const open = openFloors(this.world, site, marks, this.bag);
+    if (!open) return null;
+    open.group.scale.setY(this.options.reducedMotion ? 1 : 1 / FLOOR_SPREAD);
+    this.scene.add(open.group);
+    this.floors = { open, started: performance.now() };
+    this.invalidate();
+    return {
+      minX: open.east - open.width,
+      maxX: open.east + open.width,
+      minZ: open.south - open.depth,
+      maxZ: open.south + open.depth,
+      height: open.height,
+    };
+  }
+
+  /** Marks one opened floor as picked (null: none). */
+  pickFloor(floor: number | null): void {
+    if (!this.floors) return;
+    pickFloor(this.floors.open, floor, this.bag);
+    this.invalidate();
+  }
+
+  /** Puts the towers back if floors are open. */
+  closeFloors(): void {
+    if (!this.floors) return;
+    closeFloors(this.floors.open);
+    this.floors = null;
+    this.invalidate();
+  }
+
+  /** Where a project's tag goes on the canvas (above its tallest part), or null when it is not drawn. */
+  screenOfProject(projectId: string): ScreenPoint | null {
+    const top = this.topOf(projectId);
+    return top ? this.toScreen(top) : null;
+  }
+
+  /** Where an opened floor's tag goes on the canvas, or null. */
+  screenOfFloor(floor: number): ScreenPoint | null {
+    if (!this.floors) return null;
+    const point = floorPoint(this.floors.open, floor);
+    if (!point) return null;
+    point.setY(point.y * this.floors.open.group.scale.y);
+    return this.toScreen(point);
+  }
+
+  /** Where a point on the ground is on the canvas. */
+  screenOfGround(east: number, south: number): ScreenPoint {
+    return this.toScreen(new Vector3(east, 1, south));
+  }
+
   /** Where a world point is on the canvas, in CSS pixels; not visible when behind the camera. */
   toScreen(point: Vector3): ScreenPoint {
     const projected = point.clone().project(this.camera);
@@ -210,6 +285,7 @@ export class ExploreEngine {
 
   dispose(): void {
     this.disposed = true;
+    this.closeFloors();
     if (this.frameRequest !== 0) cancelAnimationFrame(this.frameRequest);
     for (const remove of this.removeListeners) remove();
     if (this.world) disposeWorld(this.world, this.bag);
@@ -235,12 +311,19 @@ export class ExploreEngine {
         this.orbit = this.flight.path.to;
         this.flight = null;
       } else moving = true;
-    } else if (this.options.autoTurn && this.gestures.active === 0 && !this.options.reducedMotion) {
+    } else if (this.autoTurn && this.gestures.active === 0 && !this.options.reducedMotion) {
       this.orbit = {
         ...this.orbit,
-        azimuth: this.orbit.azimuth + (this.options.autoTurn * elapsed) / 1000,
+        azimuth: this.orbit.azimuth + (this.autoTurn * elapsed) / 1000,
       };
       moving = true;
+    }
+
+    if (this.floors && this.floors.open.group.scale.y < 1) {
+      const share = Math.min((time - this.floors.started) / FLOORS_MS, 1);
+      const eased = 1 - Math.pow(1 - share, 3);
+      this.floors.open.group.scale.setY(1 / FLOOR_SPREAD + (1 - 1 / FLOOR_SPREAD) * eased);
+      if (share < 1) moving = true;
     }
 
     if (this.world) {
@@ -276,7 +359,10 @@ export class ExploreEngine {
       -((clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(pointer, this.camera);
-    const targets = [...this.world.builders.values()];
+    const targets = [
+      ...(this.floors ? [this.floors.open.group] : []),
+      ...this.world.builders.values(),
+    ];
     for (const hit of this.raycaster.intersectObjects(targets, true)) {
       const pick = pickOf(hit.object, hit.instanceId);
       if (pick && pick.projectId) return pick;

@@ -1,0 +1,620 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { Link } from "@/components/ui/link";
+import { cn } from "@/lib/cn";
+import { canDraw3d } from "./explore-canvas.client";
+import { floorMarks, floorTower } from "./plan/floors";
+import { planCity } from "./plan/world";
+import { QUALITY, qualityFor, type QualityLevel } from "./quality";
+import type { PickInfo } from "./scene/batches";
+import type { ExploreEngine, ScreenPoint } from "./scene/engine";
+import {
+  hrefOf,
+  levelOf,
+  nextStep,
+  sameStep,
+  type ExploreLevel,
+  type ExploreStep,
+  type ExploreTap,
+} from "./state";
+import type { ExploreCityKey, ExploreFloor, ExploreProject } from "./types";
+
+/**
+ * ExploreWorld: the 3D world of /explore (ADR-235) on one canvas, with its floating name tags. It draws the projects
+ * it is given, moves the camera to the step it is given (a flight, or a cut under reduced motion) and reports taps as
+ * the next step; it holds no address itself (ExploreStage does), so the Design Lab can show any step (without
+ * `onStep` it keeps its own step). No buttons over
+ * the picture: the tags are real links (keyboard reachable, Enter = tap) placed over their buildings each frame.
+ * Props: projects, cityKey (the hand-drawn ground), step (resolved), onStep (a tap's next step; "back" when it went up
+ *   a step), showTags (false for a guest's city: no names at all), onGuestTap (a guest's tap in the city), floors (of
+ *   the step's project, once read), projectBase (the project pages' address, for Enquire), quality (forced level),
+ *   interactive, label, hint (the first-visit line, or null), fallback (no WebGL or a weak device), overlay.
+ */
+
+type ExploreWorldProps = {
+  projects: readonly ExploreProject[];
+  cityKey: ExploreCityKey | null;
+  step: ExploreStep;
+  /** Left out (the Design Lab), the world keeps its own step, starting at `step`. */
+  onStep?: (next: ExploreStep, how: "push" | "back") => void;
+  showTags: boolean;
+  onGuestTap?: () => void;
+  floors: readonly ExploreFloor[] | null;
+  /** The address of the project pages without the slug ("/projects"). */
+  projectBase: string;
+  quality?: QualityLevel;
+  interactive?: boolean;
+  /** No slow turn around a project in focus (fixed pictures, such as the Design Lab's, which must come to rest). */
+  still?: boolean;
+  label: string;
+  hint: string | null;
+  fallback: ReactNode;
+  overlay?: ReactNode;
+  className?: string;
+};
+
+/** The order tags are placed in: a tag placed earlier wins a place a later one would cover. */
+const TAG_RANK: Record<string, number> = { strong: 0, normal: 1, muted: 2, area: 3 };
+
+function rankOf(tone: string | undefined): number {
+  return TAG_RANK[tone ?? ""] ?? 3;
+}
+
+type TagAnchor =
+  | { kind: "project"; projectId: string }
+  | { kind: "ground"; east: number; south: number }
+  | { kind: "floor"; floor: number };
+
+type Tag = {
+  key: string;
+  anchor: TagAnchor;
+  title: string;
+  lines: string[];
+  /** The next step when the tag is followed; none for a tag that only names (an area, a floor). */
+  next: ExploreStep | null;
+  tone: "strong" | "normal" | "muted" | "area";
+  enquireHref?: string;
+};
+
+/** The camera turns slowly around a project in focus, in radians a second. */
+const PROJECT_TURN = 0.05;
+/** How long the first-visit hint stays before it fades (explore.css), and the browser key that remembers it. */
+const HINT_KEY = "fp_explore_hint";
+/** The most area names on the city ground (thinning by zoom comes with step 6). */
+const AREA_TAGS = 8;
+
+let drawCheck: boolean | null = null;
+let hintSeen: boolean | null = null;
+
+function subscribeToNothing(): () => void {
+  return () => {};
+}
+
+function navigatorHints() {
+  const info = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean };
+  };
+  return {
+    cores: info.hardwareConcurrency,
+    memory: info.deviceMemory,
+    touch: window.matchMedia?.("(pointer: coarse)").matches,
+    screenWidth: window.innerWidth,
+    saveData: info.connection?.saveData,
+  };
+}
+
+/** True when the device can draw the world: WebGL, and not reporting itself as very weak (≤ 2 cores and ≤ 2 GB). */
+function canDrawWorld(): boolean {
+  if (drawCheck === null) {
+    const hints = typeof navigator === "undefined" ? null : navigatorHints();
+    const veryWeak = hints !== null && (hints.cores ?? 4) <= 2 && (hints.memory ?? 4) <= 2;
+    drawCheck = canDraw3d() && !veryWeak;
+  }
+  return drawCheck;
+}
+
+/** Whether the first-visit hint was shown before; read once per page, in try/catch (storage may be blocked). */
+function readHintSeen(): boolean {
+  if (hintSeen === null) {
+    try {
+      hintSeen = window.localStorage.getItem(HINT_KEY) === "1";
+    } catch {
+      hintSeen = false;
+    }
+  }
+  return hintSeen;
+}
+
+/** True when a project can open its floors: it has towers drawn. */
+function hasTowers(project: ExploreProject | undefined): boolean {
+  return (
+    project !== undefined &&
+    project.propertyType !== "villa" &&
+    project.propertyType !== "plot" &&
+    project.propertyType !== "vacant_land" &&
+    project.propertyType !== "co_working"
+  );
+}
+
+const STATUS_KEY = {
+  new_launch: "newLaunch",
+  under_construction: "underConstruction",
+  ready_to_move: "readyToMove",
+} as const;
+const TYPE_KEY = {
+  apartment: "apartment",
+  villa: "villa",
+  plot: "plot",
+  vacant_land: "vacantLand",
+  flat: "flat",
+  office: "office",
+  co_working: "coWorking",
+} as const;
+
+export function ExploreWorld({
+  projects,
+  cityKey,
+  step: givenStep,
+  onStep: givenOnStep,
+  showTags,
+  onGuestTap,
+  floors,
+  projectBase,
+  quality,
+  interactive = true,
+  still = false,
+  label,
+  hint,
+  fallback,
+  overlay,
+  className,
+}: ExploreWorldProps) {
+  const translate = useTranslations("explore3d");
+  const translateAll = useTranslations();
+  const [ownStep, setOwnStep] = useState(givenStep);
+  const step = givenOnStep ? givenStep : ownStep;
+  const onStep = givenOnStep ?? setOwnStep;
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const engineRef = useRef<ExploreEngine | null>(null);
+  const tagNodes = useRef(new Map<string, { node: HTMLElement; anchor: TagAnchor }>());
+  const tapRef = useRef<(pick: PickInfo | null) => void>(() => {});
+  const stepRef = useRef(step);
+  const floorsRef = useRef(floors);
+  const levelRef = useRef<ExploreLevel | null>(null);
+  /** The step (and whether its floors were known) the camera was last sent to, so a repeat changes nothing. */
+  const appliedRef = useRef("");
+  const [selection, setSelection] = useState<{ project: string | null; floor: number } | null>(
+    null,
+  );
+  const supported = useSyncExternalStore<boolean | null>(
+    subscribeToNothing,
+    canDrawWorld,
+    () => null,
+  );
+  const seenBefore = useSyncExternalStore<boolean>(subscribeToNothing, readHintSeen, () => true);
+
+  const plan = useMemo(() => planCity(projects, cityKey), [projects, cityKey]);
+  const level = levelOf(step);
+  const focus = step.project ? projects.find((one) => one.slug === step.project) : undefined;
+  const pickedFloor =
+    level === "floors" && selection && selection.project === step.project ? selection.floor : null;
+
+  const statusLabel = useCallback(
+    (project: ExploreProject) =>
+      project.status ? translateAll(`domain.projectCard.status.${STATUS_KEY[project.status]}`) : "",
+    [translateAll],
+  );
+  const typeLabel = useCallback(
+    (project: ExploreProject) =>
+      project.propertyType
+        ? translateAll(`projects.page.propertyType.${TYPE_KEY[project.propertyType]}`)
+        : "",
+    [translateAll],
+  );
+
+  // The tags of this step (plan section 1).
+  const tags = useMemo<Tag[]>(() => {
+    if (!showTags) return [];
+    const list: Tag[] = [];
+    const ownBuilder = step.builder ?? step.pick;
+    if (level === "city" || level === "picked") {
+      for (const area of plan.areas.slice(0, AREA_TAGS)) {
+        list.push({
+          key: `area-${area.name}`,
+          anchor: { kind: "ground", east: area.east, south: area.south },
+          title: area.name,
+          lines: [],
+          next: null,
+          tone: "area",
+        });
+      }
+      for (const mark of plan.builders) {
+        const picked = mark.builderId === step.pick;
+        list.push({
+          key: `builder-${mark.builderId}`,
+          anchor: { kind: "project", projectId: mark.anchorProjectId },
+          title: mark.builderName,
+          lines: picked
+            ? [mark.areas.slice(0, 3).join(", "), translate("tag.seeProjects")]
+            : [translate("tag.projects", { count: mark.projectIds.length })],
+          next: picked
+            ? { city: step.city, pick: null, builder: mark.builderId, project: null, floors: false }
+            : {
+                city: step.city,
+                pick: mark.builderId,
+                builder: null,
+                project: null,
+                floors: false,
+              },
+          tone: picked ? "strong" : level === "picked" ? "muted" : "normal",
+        });
+      }
+      return list;
+    }
+    for (const site of plan.sites) {
+      if (site.project.builderId !== ownBuilder) continue;
+      const project = site.project;
+      const inFocus = project.slug === step.project;
+      if (inFocus) {
+        const lines = [[project.locality, statusLabel(project)].filter(Boolean).join(" · ")];
+        if (level === "project" && hasTowers(project)) lines.push(translate("tag.seeFloors"));
+        if (level === "floors") lines.push(translate("tag.floorsHint"));
+        list.push({
+          key: `project-${project.id}`,
+          anchor: { kind: "project", projectId: project.id },
+          title: project.name,
+          lines,
+          next: level === "project" && hasTowers(project) ? { ...step, floors: true } : null,
+          tone: "strong",
+          enquireHref: `${projectBase}/${project.slug}#enquiry`,
+        });
+      } else {
+        list.push({
+          key: `project-${project.id}`,
+          anchor: { kind: "project", projectId: project.id },
+          title: project.name,
+          lines: [typeLabel(project)].filter(Boolean),
+          next: { ...step, project: project.slug, floors: false },
+          tone: level === "builder" ? "normal" : "muted",
+        });
+      }
+    }
+    if (level === "floors" && pickedFloor !== null) {
+      const floor = floors?.find((one) => one.floor === pickedFloor);
+      const lines: string[] = [];
+      if (floor && floor.available + floor.hold + floor.sold > 0) {
+        lines.push(
+          translate("tag.free", {
+            free: floor.available,
+            total: floor.available + floor.hold + floor.sold,
+          }),
+        );
+        if (floor.bhk.length > 0) lines.push(translate("tag.bhk", { list: floor.bhk.join(", ") }));
+        if (floor.areaMinSqft !== null && floor.areaMaxSqft !== null) {
+          lines.push(
+            floor.areaMinSqft === floor.areaMaxSqft
+              ? translate("tag.areaOne", { size: floor.areaMinSqft })
+              : translate("tag.area", { min: floor.areaMinSqft, max: floor.areaMaxSqft }),
+          );
+        }
+        if (floor.facings.length > 0)
+          lines.push(translate("tag.facing", { list: floor.facings.join(", ") }));
+      } else {
+        lines.push(translate("tag.noFlats"));
+      }
+      list.push({
+        key: `floor-${pickedFloor}`,
+        anchor: { kind: "floor", floor: pickedFloor },
+        title: translate("tag.floor", { floor: pickedFloor }),
+        lines,
+        next: null,
+        tone: "strong",
+      });
+    }
+    return list;
+  }, [
+    showTags,
+    level,
+    step,
+    plan,
+    translate,
+    statusLabel,
+    typeLabel,
+    projectBase,
+    pickedFloor,
+    floors,
+  ]);
+
+  // Places every tag over its point; called after each drawn frame.
+  const placeTags = useCallback(() => {
+    const engine = engineRef.current;
+    const canvas = canvasRef.current;
+    if (!engine || !canvas) return;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    // Tags are placed strongest first; one that would cover a placed tag is hidden, so tags never sit on each other
+    // (their links stay whole tap targets). Area names lie on the ground and never hide a tag.
+    const placed: { left: number; top: number; right: number; bottom: number }[] = [];
+    const entries = [...tagNodes.current.values()].sort(
+      (one, other) => rankOf(one.node.dataset.tone) - rankOf(other.node.dataset.tone),
+    );
+    for (const { node, anchor } of entries) {
+      let point: ScreenPoint | null;
+      if (anchor.kind === "project") point = engine.screenOfProject(anchor.projectId);
+      else if (anchor.kind === "floor") point = engine.screenOfFloor(anchor.floor);
+      else point = engine.screenOfGround(anchor.east, anchor.south);
+      let shown =
+        point !== null &&
+        point.visible &&
+        point.east > -40 &&
+        point.east < width + 40 &&
+        point.up > 0 &&
+        point.up < height + 40;
+      if (shown && point && node.dataset.tone !== "area") {
+        const box = {
+          left: point.east - node.offsetWidth / 2,
+          top: point.up - node.offsetHeight,
+          right: point.east + node.offsetWidth / 2,
+          bottom: point.up,
+        };
+        const covers = placed.some(
+          (other) =>
+            box.left < other.right &&
+            box.right > other.left &&
+            box.top < other.bottom &&
+            box.bottom > other.top,
+        );
+        if (covers) shown = false;
+        else placed.push(box);
+      }
+      node.style.visibility = shown ? "visible" : "hidden";
+      if (shown && point) {
+        node.style.transform = `translate3d(${Math.round(point.east)}px, ${Math.round(point.up)}px, 0) translate(-50%, -100%)`;
+      }
+    }
+  }, []);
+
+  const registerTag = useCallback(
+    (key: string, anchor: TagAnchor) => (node: HTMLElement | null) => {
+      if (node) tagNodes.current.set(key, { node, anchor });
+      else tagNodes.current.delete(key);
+    },
+    [],
+  );
+
+  // Moves the camera, the sinking and the floors to a step.
+  const apply = useCallback(
+    (engine: ExploreEngine, target: ExploreStep, animate: boolean) => {
+      const targetLevel = levelOf(target);
+      const key = `${hrefOf(target)}|${targetLevel === "floors" && floorsRef.current ? "floors" : ""}`;
+      if (animate && key === appliedRef.current) return;
+      appliedRef.current = key;
+      const previous = levelRef.current;
+      levelRef.current = targetLevel;
+      engine.setPicked(target.builder ?? target.pick);
+      const project = target.project
+        ? projects.find((one) => one.slug === target.project)
+        : undefined;
+      const builderIds = plan.sites
+        .filter((site) => site.project.builderId === target.builder)
+        .map((site) => site.project.id);
+      engine.setAutoTurn(targetLevel === "project" && !still ? PROJECT_TURN : 0);
+      if (targetLevel !== "floors") engine.closeFloors();
+
+      if (targetLevel === "city" || (targetLevel === "picked" && previous !== "city")) {
+        if (previous !== null || !animate) engine.view(engine.frameOf(plan.bounds, 0), animate);
+        return;
+      }
+      if (targetLevel === "picked") return;
+      if (targetLevel === "builder") {
+        const box = engine.boxOf(builderIds);
+        engine.view(engine.frameOf(box, box.height, { polar: 1.0 }), animate);
+        return;
+      }
+      if (!project) return;
+      if (targetLevel === "floors") {
+        const site = plan.sites.find((one) => one.project.id === project.id);
+        const tower = site ? floorTower(site.plan) : null;
+        const known = floorsRef.current;
+        if (site && tower && known) {
+          const box = engine.openFloors(project.id, floorMarks(known, tower.floors));
+          if (box) {
+            engine.view(engine.frameOf(box, box.height, { polar: 1.2 }), animate);
+            return;
+          }
+        }
+      }
+      const box = engine.boxOf([project.id]);
+      engine.view(engine.frameOf(box, box.height, { polar: 1.1 }), animate);
+    },
+    [plan, projects, still],
+  );
+
+  // The tap handler is replaced on every render, so it always sees the current step.
+  useEffect(() => {
+    tapRef.current = (pick) => {
+      if (!showTags) {
+        onGuestTap?.();
+        return;
+      }
+      if (pick?.part === "floor" && typeof pick.floor === "number") {
+        setSelection({ project: step.project, floor: pick.floor });
+        return;
+      }
+      const tap: ExploreTap = pick
+        ? {
+            kind: "site",
+            builderId: pick.builderId,
+            projectId: pick.projectId,
+            tower: pick.part === "tower",
+          }
+        : { kind: "ground" };
+      const next = nextStep(step, tap, projects, (slug) =>
+        hasTowers(projects.find((one) => one.slug === slug)),
+      );
+      if (!sameStep(next, step)) onStep(next, tap.kind === "ground" ? "back" : "push");
+    };
+  });
+
+  // The engine: made once per plan, after the device is checked; three.js loads only then.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!supported || !canvas) return;
+    let stopped = false;
+    let engine: ExploreEngine | null = null;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const resize = () => engine?.resize();
+    void import("./scene/engine").then(({ ExploreEngine: Engine }) => {
+      if (stopped) return;
+      engine = new Engine({
+        canvas,
+        quality: QUALITY[quality ?? qualityFor(navigatorHints())],
+        tokens: document.documentElement,
+        reducedMotion,
+        interactive,
+        onTap: (pick) => tapRef.current(pick),
+        onFrame: placeTags,
+      });
+      engine.setPlan(plan);
+      engineRef.current = engine;
+      levelRef.current = null;
+      appliedRef.current = "";
+      apply(engine, stepRef.current, false);
+      window.addEventListener("resize", resize);
+    });
+    return () => {
+      stopped = true;
+      window.removeEventListener("resize", resize);
+      engine?.dispose();
+      engineRef.current = null;
+    };
+  }, [supported, plan, quality, interactive, placeTags, apply]);
+
+  // A new step (or the floors arriving) moves the world there.
+  useEffect(() => {
+    stepRef.current = step;
+    floorsRef.current = floors;
+    const engine = engineRef.current;
+    if (engine) apply(engine, step, true);
+  }, [step, floors, apply]);
+
+  useEffect(() => {
+    engineRef.current?.pickFloor(pickedFloor);
+  }, [pickedFloor]);
+
+  // New tags are placed at once, not on the next moving frame.
+  useEffect(() => {
+    engineRef.current?.invalidate();
+  }, [tags]);
+
+  // The hint is remembered once shown.
+  useEffect(() => {
+    if (!hint || seenBefore) return;
+    try {
+      window.localStorage.setItem(HINT_KEY, "1");
+    } catch {
+      // Storage blocked: the hint simply shows again next time.
+    }
+  }, [hint, seenBefore]);
+
+  if (supported === false) return <>{fallback}</>;
+
+  const follow = (tag: Tag) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!tag.next) return;
+    event.preventDefault();
+    onStep(tag.next, "push");
+  };
+
+  return (
+    <div
+      data-slot="explore-world"
+      data-level={level}
+      className={cn("relative size-full overflow-hidden bg-canvas", className)}
+    >
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label={label}
+        data-slot="explore-canvas"
+        className="block size-full touch-none select-none"
+      />
+      <div aria-hidden={tags.length === 0} className="pointer-events-none absolute inset-0">
+        {tags.map((tag) => (
+          <div
+            key={tag.key}
+            ref={registerTag(tag.key, tag.anchor)}
+            data-slot="explore-tag"
+            data-tone={tag.tone}
+            className="invisible absolute top-0 left-0 will-change-transform"
+          >
+            {tag.tone === "area" ? (
+              <span className="explore-area-tag block whitespace-nowrap text-overline text-muted">
+                {tag.title}
+              </span>
+            ) : (
+              <div
+                className={cn(
+                  "pointer-events-auto mb-2 flex max-w-60 flex-col gap-1 rounded-md border bg-surface px-3 py-2 text-small shadow-card",
+                  tag.tone === "strong" ? "border-primary" : "border-line",
+                  tag.tone === "muted" && "opacity-70",
+                )}
+              >
+                {tag.next ? (
+                  <Link
+                    href={hrefOf(tag.next)}
+                    variant="nav"
+                    className="flex min-h-6 min-w-0 items-center font-semibold"
+                    onClick={follow(tag)}
+                  >
+                    <span className="truncate">{tag.title}</span>
+                  </Link>
+                ) : (
+                  <span className="truncate font-semibold text-ink">{tag.title}</span>
+                )}
+                {tag.lines.map((line) => (
+                  <span key={line} className="text-caption text-muted">
+                    {line}
+                  </span>
+                ))}
+                {tag.enquireHref ? (
+                  <Link
+                    href={tag.enquireHref}
+                    className="inline-flex min-h-6 items-center text-caption"
+                  >
+                    {translate("tag.enquire")}
+                  </Link>
+                ) : null}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {focus === undefined && plan.sites.length === 0 && supported ? (
+        <p className="absolute inset-x-4 top-1/2 text-center text-body text-muted">
+          {translate("empty")}
+        </p>
+      ) : null}
+      {hint && !seenBefore ? (
+        <p
+          data-slot="explore-hint"
+          className="explore-hint pointer-events-none absolute inset-x-4 bottom-4 text-center text-small font-semibold text-ink"
+        >
+          {hint}
+        </p>
+      ) : null}
+      {overlay}
+    </div>
+  );
+}

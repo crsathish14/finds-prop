@@ -1,4 +1,11 @@
-import { ExploreCanvas, planCity, SAMPLE_PROJECTS } from "@/features/explore";
+import {
+  ExploreCanvas,
+  ExploreWorld,
+  planCity,
+  SAMPLE_PROJECTS,
+  type ExploreFloor,
+  type ExploreStep,
+} from "@/features/explore";
 import type { ReactNode } from "react";
 import { Specimen } from "../frame";
 
@@ -82,6 +89,91 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
+    </div>
+  );
+}
+
+const BUILDER_A = SAMPLE_PROJECTS[0]?.builderId ?? "";
+const TOWERS = SAMPLE_PROJECTS[0]?.slug ?? null;
+const CITY_STEP: ExploreStep = {
+  city: "chennai",
+  pick: null,
+  builder: null,
+  project: null,
+  floors: false,
+};
+const ALT = "A 3D city of sample projects";
+
+/** Fictional floors for the sample tower project: some free, some on hold, some sold, one unknown (floor 7). */
+const FLOORS: ExploreFloor[] = Array.from({ length: 18 }, (_, index) => {
+  const floor = index + 1;
+  const available = floor % 4 === 0 ? 0 : floor % 3;
+  const hold = floor % 5 === 0 ? 1 : 0;
+  return {
+    floor,
+    available,
+    hold,
+    sold: 4 - available - hold,
+    bhk: floor > 12 ? [3] : [2, 3],
+    areaMinSqft: 1080,
+    areaMaxSqft: floor > 12 ? 1640 : 1420,
+    facings: ["East", "North"],
+  };
+}).filter((floor) => floor.floor !== 7);
+
+/** One view of the page's world, starting at `start`. */
+function StepView({
+  label,
+  start,
+  guest = false,
+}: {
+  label: string;
+  start: ExploreStep;
+  guest?: boolean;
+}) {
+  return (
+    <Specimen label={label} className="w-full">
+      <div className="aspect-video w-full overflow-hidden rounded-lg border border-line">
+        <ExploreWorld
+          projects={SAMPLE_PROJECTS}
+          cityKey="chennai"
+          step={start}
+          showTags={!guest}
+          floors={FLOORS}
+          projectBase="/projects"
+          quality="strong"
+          label={ALT}
+          hint={null}
+          fallback={NO_3D}
+          still
+        />
+      </div>
+    </Specimen>
+  );
+}
+
+/**
+ * The /explore page's world (ADR-235), each view starting at one step; taps move it on as on the page, without an
+ * address. The guest's city shows no names.
+ */
+export function ExplorePageDemo() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <StepView label="City: one tag per builder, area names" start={CITY_STEP} />
+      <StepView label="Builder picked: the others sink" start={{ ...CITY_STEP, pick: BUILDER_A }} />
+      <StepView
+        label="Builder's world: one tag per project"
+        start={{ ...CITY_STEP, builder: BUILDER_A }}
+      />
+      <StepView
+        label="Project in focus: area, status, Enquire"
+        start={{ ...CITY_STEP, builder: BUILDER_A, project: TOWERS }}
+      />
+      <StepView
+        label="Floors open: free flats glow"
+        start={{ ...CITY_STEP, builder: BUILDER_A, project: TOWERS, floors: true }}
+      />
+      <StepView label="Guest's city: no names (sign-in on the first tap)" start={CITY_STEP} guest />
     </div>
   );
 }

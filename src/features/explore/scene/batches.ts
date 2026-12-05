@@ -15,7 +15,8 @@ import {
  * calls. A part may carry a colour per copy (a car's paint) and what a tap on that copy picks.
  */
 
-export type PickInfo = { projectId: string; builderId: string; part?: string };
+/** What a tap picks: a project's site (and which part of it, such as "tower"), or one floor of opened floors. */
+export type PickInfo = { projectId: string; builderId: string; part?: string; floor?: number };
 
 type Part = {
   geometry: BufferGeometry;

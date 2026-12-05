@@ -32,7 +32,7 @@ export const officeKit: Kit<TowerPlan> = {
           height,
           0.5,
         ),
-        { pick: context.pick },
+        { pick: { ...context.pick, part: "tower" } },
       );
     }
   },

@@ -3,7 +3,7 @@ import { DashboardPageDemo } from "./dashboard-demos";
 import { MyListingsDemo, ReceivedEnquiriesDemo } from "./dashboard-owner-demos";
 import { CompareBarDemo, ComparePageDemo } from "./discovery-demos";
 import { ContactPageDemo } from "./contact-demos";
-import { ExploreEngineDemo } from "./explore-demos";
+import { ExploreEngineDemo, ExplorePageDemo } from "./explore-demos";
 import { FaqAccordionDemo, FaqFilterBarDemo } from "./discovery-demos-faq";
 import { LegalPagesDemo } from "./legal-demos";
 import { ProjectPageDemo } from "./project-demos";
@@ -164,5 +164,13 @@ export const DISCOVERY: LabEntry[] = [
       "The 3D world of live projects drawn by the app from each project's own data (ADR-233, ADR-234), shown here with fictional projects and no page yet. The city with every kind of site on a stylised ground (sea, river, main roads, typed by hand), one builder's sites, and close views of a tower project with a pool and cars, villas under construction with a crane, and a plotted layout with its site board; then the same city at the weak quality level (no shadows, fewer parts). Drag to turn, pinch or the wheel to zoom. three.js loads only when a view is drawn; without WebGL each view shows a plain line instead. The pictures in CI come from software drawing, so they are looked at, not compared.",
     sources: [],
     Demo: ExploreEngineDemo,
+  },
+  {
+    id: "explore-page",
+    name: "Explore in 3D: the page",
+    description:
+      "The /explore page's world (ADR-235) with fictional projects, each view starting at one step: the city with one tag per builder and the area names on the ground; a builder picked, the other builders sunk to stubs; the builder's world with one tag per project; one project in focus with its area, status and Enquire; its floors opened, the floors with free flats glowing; and a guest's city with no names at all (on the page the first tap opens the phone sign-in). Tapping moves each view on as on the page: a building picks, flies in or opens floors, empty ground goes back one step. The tags are real links. On the page every step is its own address, so the browser's back button goes back one step. The pictures in CI come from software drawing, so they are looked at, not compared.",
+    sources: [],
+    Demo: ExplorePageDemo,
   },
 ];
