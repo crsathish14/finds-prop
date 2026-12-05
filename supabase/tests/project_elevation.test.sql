@@ -27,8 +27,14 @@ insert into public.projects (
   ('00000000-0000-4000-c000-000000000001', 'elev-one', 'Elev One', '00000000-0000-4000-b000-000000000001', 'Adyar', 'Chennai', 'approved', true, now(), 13.0, 80.25, 'residential', 'apartment', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', 1, 3),
   ('00000000-0000-4000-c000-000000000002', 'elev-villa', 'Elev Villa', '00000000-0000-4000-b000-000000000001', 'Adyar', 'Chennai', 'approved', true, now(), 13.01, 80.25, 'residential', 'villa', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', null, null),
   ('00000000-0000-4000-c000-000000000003', 'elev-no-floors', 'Elev No Floors', '00000000-0000-4000-b000-000000000001', 'Adyar', 'Chennai', 'approved', true, now(), 13.02, 80.25, 'residential', 'apartment', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', null, null),
-  ('00000000-0000-4000-c000-000000000004', 'elev-switch', 'Elev Switch', '00000000-0000-4000-b000-000000000001', 'Adyar', 'Chennai', 'approved', true, now(), 13.03, 80.25, 'residential', 'apartment', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', 2, 5),
-  ('00000000-0000-4000-c000-000000000005', 'elev-office', 'Elev Office', '00000000-0000-4000-b000-000000000001', 'Guindy', 'Chennai', 'approved', true, now(), 13.04, 80.25, 'commercial', 'office', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', 1, 8);
+  ('00000000-0000-4000-c000-000000000004', 'elev-switch', 'Elev Switch', '00000000-0000-4000-b000-000000000001', 'Adyar', 'Chennai', 'approved', true, now(), 13.03, 80.25, 'residential', 'apartment', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', 2, 5);
+-- A commercial project gives its offer and its area.
+insert into public.projects (
+  id, slug, name, builder_id, locality, city, moderation, published, moderated_at, latitude, longitude,
+  project_type, property_type, project_status, price, price_type, rera_not_applicable_reason, tower_count, floor_count,
+  offer_type, area_min_sqft, area_max_sqft
+) values
+  ('00000000-0000-4000-c000-000000000005', 'elev-office', 'Elev Office', '00000000-0000-4000-b000-000000000001', 'Guindy', 'Chennai', 'approved', true, now(), 13.04, 80.25, 'commercial', 'office', 'ready_to_move', 5000000, 'basic', 'Below the size that needs registration.', 1, 8, 'sale', 1200, 2400);
 
 -- The entries of one project, oldest first.
 create function pg_temp.elevation_entries(project uuid)
