@@ -67,6 +67,22 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
   },
 };
 
+/**
+ * The same levels without the real-looking finish. Fixed Design Lab pictures use them (the page views that stand
+ * still, and engine views that opt out): every finished view builds its own sky reflections and heavier shaders, and
+ * the discovery board must be photographed within its time limit. Visitors always get QUALITY.
+ */
+export const PLAIN_QUALITY: Record<QualityLevel, QualitySettings> = {
+  strong: { ...QUALITY.strong, realistic: false },
+  normal: QUALITY.normal,
+  weak: QUALITY.weak,
+};
+
+/** The settings of a level, with or without the real-looking finish (where the level has it). */
+export function settingsFor(level: QualityLevel, finish = true): QualitySettings {
+  return finish ? QUALITY[level] : PLAIN_QUALITY[level];
+}
+
 export type DeviceHints = {
   /** navigator.hardwareConcurrency */
   cores?: number | undefined;

@@ -15,8 +15,9 @@ import { Specimen } from "../frame";
  * The 3D engine of "Explore in 3D" (ADR-234) with fictional projects: the city with every kind of site, one builder's
  * sites in the evening (lit windows, street lights and lit names, strong level only), and close views of a tower project (with
  * the builder's name on each roof), villas
- * and a plotted layout, at the strong and weak quality levels. The strong views show the real-looking finish (sky and haze,
- * reflections, soft corner shadows).
+ * and a plotted layout, at the strong and weak quality levels. The city, evening and tower views show the real-looking
+ * finish (sky and haze, reflections, soft corner shadows); the other views keep the plain look, so the board's picture
+ * stays within its time limit.
  * Drag to turn, pinch or wheel to zoom. Without WebGL each view shows a line saying so.
  */
 
@@ -69,21 +70,23 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
-      <View label="Villas, under construction (crane), with a clubhouse, pool and play area">
+      <View label="Villas, under construction (crane), with a clubhouse, pool and play area (plain look, to keep the board quick)">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(1)], polar: 1.0 }}
           label="Palm Court Villas up close"
           quality="strong"
+          finish={false}
           fallback={NO_3D}
         />
       </View>
-      <View label="Plotted layout, new launch (site board)">
+      <View label="Plotted layout, new launch (site board; plain look, to keep the board quick)">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(2)], polar: 0.9 }}
           label="Green Acres Layout up close"
           quality="strong"
+          finish={false}
           fallback={NO_3D}
         />
       </View>

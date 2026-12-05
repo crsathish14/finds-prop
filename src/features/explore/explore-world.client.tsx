@@ -17,7 +17,7 @@ import { canDraw3d } from "./explore-canvas.client";
 import { floorMarks, floorTower } from "./plan/floors";
 import { CITY_GROUNDS } from "./plan/cities";
 import { planCity } from "./plan/world";
-import { QUALITY, qualityFor, type QualityLevel } from "./quality";
+import { qualityFor, settingsFor, type QualityLevel } from "./quality";
 import type { PickInfo } from "./scene/batches";
 import type { ExploreEngine, ScreenPoint } from "./scene/engine";
 import {
@@ -61,7 +61,10 @@ type ExploreWorldProps = {
   onEnquire?: () => void;
   quality?: QualityLevel;
   interactive?: boolean;
-  /** No slow turn around a project in focus (fixed pictures, such as the Design Lab's, which must come to rest). */
+  /**
+   * No slow turn around a project in focus, and no real-looking finish (fixed pictures, such as the Design Lab's, which
+   * must come to rest and be photographed quickly).
+   */
   still?: boolean;
   /** Starts this many times farther out than the step's own view (Design Lab pictures of the far city and clouds). */
   distance?: number;
@@ -581,7 +584,8 @@ export function ExploreWorld({
       if (stopped) return;
       engine = new Engine({
         canvas,
-        quality: QUALITY[quality ?? qualityFor(navigatorHints())],
+        // A still picture (the Design Lab's) keeps the plain look: no real-looking finish (quality.ts).
+        quality: settingsFor(quality ?? qualityFor(navigatorHints()), !still),
         tokens: document.documentElement,
         reducedMotion,
         interactive,
@@ -614,7 +618,7 @@ export function ExploreWorld({
       engine?.dispose();
       engineRef.current = null;
     };
-  }, [supported, plan, quality, interactive, evening, placeTags, distance]);
+  }, [supported, plan, quality, interactive, evening, placeTags, distance, still]);
 
   // A new step (or the floors arriving) moves the world there; an unchanged step changes nothing (appliedRef).
   useEffect(() => {

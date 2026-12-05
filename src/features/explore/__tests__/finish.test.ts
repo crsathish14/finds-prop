@@ -16,7 +16,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clipPlanes } from "../camera/clip";
 import { planCity } from "../plan/world";
-import { QUALITY, type QualityLevel } from "../quality";
+import { QUALITY, settingsFor, type QualityLevel } from "../quality";
 import { SAMPLE_CHENNAI, SAMPLE_PROJECTS } from "../sample";
 import { Batches } from "../scene/batches";
 import { readPalette } from "../scene/colours";
@@ -107,6 +107,13 @@ describe("UT-explore-finish-level: the real-looking finish is for strong devices
     expect(QUALITY.strong.realistic).toBe(true);
     expect(QUALITY.normal.realistic).toBe(false);
     expect(QUALITY.weak.realistic).toBe(false);
+  });
+
+  it("leaves the finish out of fixed Design Lab pictures that ask for the plain look, keeping the rest", () => {
+    expect(settingsFor("strong")).toBe(QUALITY.strong);
+    expect(settingsFor("strong", false)).toEqual({ ...QUALITY.strong, realistic: false });
+    expect(settingsFor("strong", false)).toBe(settingsFor("strong", false));
+    expect(settingsFor("weak", false)).toBe(QUALITY.weak);
   });
 
   it("keeps the plain kitbag (normal and weak) free of reflections, shine pictures and grain", () => {
