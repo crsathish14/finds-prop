@@ -127,8 +127,10 @@ $$;
 
 revoke execute on function public.audit_project_elevation() from public, anon, authenticated;
 
+-- Not "update of elevation": a column trigger fires only when the statement names the column, and the kind trigger
+-- above clears it without naming it.
 create trigger projects_audit_elevation
-  after update of elevation on public.projects
+  after update on public.projects
   for each row
   when (old.elevation is distinct from new.elevation)
   execute function public.audit_project_elevation();
