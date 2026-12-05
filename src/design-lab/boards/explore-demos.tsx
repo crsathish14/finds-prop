@@ -150,12 +150,15 @@ function StepView({
   guest = false,
   projects = SAMPLE_PROJECTS,
   distance = 1,
+  quality = "strong",
 }: {
   label: string;
   start: ExploreStep;
   guest?: boolean;
   projects?: ExploreProject[];
   distance?: number;
+  /** The step 6 views show tags and clouds, not detail: they draw at the weak level, which keeps CI's picture quick. */
+  quality?: "strong" | "weak";
 }) {
   return (
     <Specimen label={label} className="w-full">
@@ -167,7 +170,7 @@ function StepView({
           showTags={!guest}
           floors={FLOORS}
           projectBase="/projects"
-          quality="strong"
+          quality={quality}
           label={ALT}
           hint={null}
           fallback={NO_3D}
@@ -202,20 +205,16 @@ export function ExplorePageDemo() {
       />
       <StepView label="Guest's city: no names (sign-in on the first tap)" start={CITY_STEP} guest />
       <StepView
-        label="Many builders, far out: area names, sponsored and featured builders only"
+        label="Many builders, far out: area names, sponsored and featured builders only (closer, every builder's tag)"
         start={CITY_STEP}
         projects={MANY_BUILDERS}
-      />
-      <StepView
-        label="Many builders, closer: every builder's tag"
-        start={CITY_STEP}
-        projects={MANY_BUILDERS}
-        distance={0.6}
+        quality="weak"
       />
       <StepView
         label="Zoomed far out: in the clouds, the other city offered"
         start={CITY_STEP}
         distance={10}
+        quality="weak"
       />
     </div>
   );
