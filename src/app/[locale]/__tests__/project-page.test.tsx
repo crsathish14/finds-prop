@@ -83,13 +83,27 @@ vi.mock("@/features/projects", async () => {
     ProjectViewTracker: (props: { slug: string }) => (
       <div data-testid="tracker" data-slug={props.slug} />
     ),
-    ProjectMobileBar: (props: { contact: { call: string | null; whatsapp: string | null } }) => (
+    ProjectMobileBarSlot: (props: {
+      contact: { call: string | null; whatsapp: string | null };
+    }) => (
       <div
         data-testid="bar"
         data-call={props.contact.call ?? ""}
         data-whatsapp={props.contact.whatsapp ?? ""}
       />
     ),
+    ProjectMobileBarFallback: () => <div data-testid="bar-gate" />,
+    ProjectContactSlot: (props: {
+      contact: { call: string | null; whatsapp: string | null };
+      brochureSource: string | null;
+    }) => (
+      <div
+        data-testid="contact"
+        data-call={props.contact.call ?? ""}
+        data-brochure={props.brochureSource ?? ""}
+      />
+    ),
+    ProjectContactFallback: () => <div data-testid="contact-gate" />,
     getProject: async (slug: string) => {
       state.asked.push(slug);
       return state.result;
@@ -97,19 +111,19 @@ vi.mock("@/features/projects", async () => {
     ProjectScreen: (props: {
       imageSources: string[];
       floorPlanSources: string[];
-      brochureSource: string | null;
       project: { name: string };
       enquiry?: ReactNode;
+      contactActions?: ReactNode;
       mobileEnquiry?: ReactNode;
     }) => (
       <div
         data-testid="screen"
         data-images={props.imageSources.join("|")}
         data-plans={props.floorPlanSources.join("|")}
-        data-brochure={props.brochureSource ?? ""}
       >
         {props.project.name}
         {props.enquiry}
+        {props.contactActions}
         {props.mobileEnquiry}
       </div>
     ),
@@ -176,10 +190,18 @@ describe("the project page (S4-T09)", () => {
       "data-plans",
       "https://example.supabase.co/project-media/kadal/plan.webp",
     );
-    expect(node).toHaveAttribute(
+  });
+
+  it("hands the brochure address and the number to the contact slot, not to the screen", async () => {
+    state.result = found();
+    render(await ProjectPage(props("kadal-vista")));
+    const contact = screen.getByTestId("contact");
+    expect(contact).toHaveAttribute(
       "data-brochure",
       "https://example.supabase.co/project-media/kadal/brochure.pdf",
     );
+    expect(contact).toHaveAttribute("data-call", "tel:+914412345678");
+    expect(screen.getByTestId("screen")).not.toHaveAttribute("data-brochure");
   });
 
   it("puts the enquiry card, with the project and the sign-in links that lead back to it, in the screen", async () => {
@@ -223,7 +245,7 @@ describe("the project page (S4-T09)", () => {
   it("gives no brochure address when the project has none", async () => {
     state.result = found({ brochurePath: null });
     render(await ProjectPage(props("kadal-vista")));
-    expect(screen.getByTestId("screen")).toHaveAttribute("data-brochure", "");
+    expect(screen.getByTestId("contact")).toHaveAttribute("data-brochure", "");
   });
 
   it("titles the page from the project's own words, describes it, and gives it one canonical address", async () => {

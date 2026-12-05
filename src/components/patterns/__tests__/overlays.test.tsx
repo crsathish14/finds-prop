@@ -201,7 +201,7 @@ describe("ConfirmDialog", () => {
 });
 
 describe("Sheet", () => {
-  function Example({ side }: { side?: "bottom" | "right" }) {
+  function Example({ side }: { side?: "bottom" | "right" | "center" }) {
     const [open, setOpen] = useState(false);
     return (
       <Sheet open={open} onOpenChange={setOpen}>
@@ -254,6 +254,16 @@ describe("Sheet", () => {
     render(<Example side="right" />);
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByRole("dialog").querySelector("span[aria-hidden]")).not.toBeInTheDocument();
+  });
+
+  it("opens a centred modal with no grabber, closed by Escape", async () => {
+    render(<Example side="center" />);
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const dialog = screen.getByRole("dialog", { name: "Filters" });
+    expect(dialog).toHaveClass("max-w-120", "rounded-xl");
+    expect(dialog.querySelector("span[aria-hidden]")).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("slides the right drawer in and fades its backdrop; the bottom sheet has no motion", async () => {

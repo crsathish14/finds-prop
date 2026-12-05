@@ -713,6 +713,11 @@
         "whatsapp": "WhatsApp",
         "brochure": "Brochure"
       },
+      "contactGate": {
+        "title": "Sign in to continue",
+        "contactBody": "Enter your phone number to see how to reach the developer. It takes a minute.",
+        "brochureBody": "Enter your phone number to download the brochure. It takes a minute."
+      },
       "overview": {
         "heading": "Project overview",
         "price": "Starting price",

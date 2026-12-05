@@ -5,10 +5,11 @@
  * Purpose: filters on phones, the enquiry form, long menus, edit panels. Owner: design system.
  *   Wraps Radix Dialog (focus trap, Escape, scroll lock). Drag-to-dismiss is not included.
  * Props: Sheet (open, onOpenChange, defaultOpen), SheetTrigger (use asChild), SheetContent (side
- *   "bottom" default | "right", tone "default" | "dark", title and closeLabel required and already-translated, description
+ *   "bottom" default | "right" | "center", tone "default" | "dark", title and closeLabel required and already-translated, description
  *   optional, footer optional for sticky actions), SheetClose.
  * Responsive: the bottom sheet is full width, up to 90% of the screen height, with a grabber; the
- *   right drawer is up to 540 px wide and full height.
+ *   right drawer is up to 540 px wide and full height; the centred one is a modal card up to 480 px wide
+ *   (the phone sign-in on a page, where the visitor should stay on the page).
  * Accessibility: role dialog named by its title; focus moves in, is trapped, and returns to the
  *   trigger on close; Escape and the close button close it. Content behind is inert.
  * Motion: the right drawer slides in from the edge and back out while the backdrop fades (theme.css, menu motion);
@@ -42,6 +43,7 @@ const panelStyles = cva("flex flex-col bg-surface shadow-modal", {
     side: {
       bottom: "max-h-[90vh] w-full rounded-t-xl",
       right: "h-full w-full max-w-135",
+      center: "max-h-[90vh] w-full max-w-120 rounded-xl",
     },
   },
   defaultVariants: { side: "bottom" },
@@ -50,11 +52,13 @@ const panelStyles = cva("flex flex-col bg-surface shadow-modal", {
 const placementStyles = {
   bottom: "items-end",
   right: "items-stretch justify-end",
+  center: "items-center justify-center p-5",
 } as const;
 
 /** A drawer from the right slides in from the edge and back out; its backdrop fades (theme.css, menu motion). */
 const motionStyles = {
   bottom: { overlay: "", panel: "" },
+  center: { overlay: "", panel: "" },
   right: {
     overlay:
       "overflow-hidden data-[state=open]:animate-backdrop-in data-[state=closed]:animate-backdrop-out",
@@ -63,7 +67,7 @@ const motionStyles = {
 } as const;
 
 type SheetContentProps = Omit<ComponentProps<typeof Dialog.Content>, "title"> & {
-  side?: "bottom" | "right";
+  side?: "bottom" | "right" | "center";
   /** "dark" is for the portal sidebar drawer: dark green with light text. */
   tone?: "default" | "dark";
   title: string;
