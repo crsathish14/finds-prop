@@ -15,9 +15,9 @@ import { Specimen } from "../frame";
  * The 3D engine of "Explore in 3D" (ADR-234) with fictional projects: the city with every kind of site, one builder's
  * sites in the evening (lit windows, street lights and lit names, strong level only), and close views of a tower project (with
  * the builder's name on each roof), villas
- * and a plotted layout, at the strong and weak quality levels. The city, evening and tower views show the real-looking
- * finish (sky and haze, reflections, soft corner shadows); the other views keep the plain look, so the board's picture
- * stays within its time limit.
+ * and a plotted layout, at the strong and weak quality levels. Only the tower view shows the real-looking finish (sky
+ * reflections, soft corner shadows); the other views keep the plain look, so the board's picture stays within its time
+ * limit.
  * Drag to turn, pinch or wheel to zoom. Without WebGL each view shows a line saying so.
  */
 
@@ -43,11 +43,12 @@ function View({ label, children }: { label: string; children: ReactNode }) {
 export function ExploreEngineDemo() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <View label="City, every site (strong): sky with haze, glass and water reflecting the sky, soft shadows round the buildings">
+      <View label="City, every site (strong, plain look to keep the board quick)">
         <ExploreCanvas
           plan={CITY}
           label="A 3D city of sample projects"
           quality="strong"
+          finish={false}
           fallback={NO_3D}
         />
       </View>
@@ -58,10 +59,11 @@ export function ExploreEngineDemo() {
           label="The sites of Sample Builder A in the evening"
           quality="strong"
           evening
+          finish={false}
           fallback={NO_3D}
         />
       </View>
-      <View label="Towers: 3 towers, G + 18, the builder's name on each roof, cars, and the amenities their list names: pool, clubhouse, jogging track, tennis court, play area">
+      <View label="Towers with the real-looking finish (strong only): glass reflecting the sky, soft shadows at the buildings' feet; 3 towers, G + 18, the builder's name on each roof, cars, and the amenities their list names: pool, clubhouse, jogging track, tennis court, play area">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(0)], polar: 0.8 }}
