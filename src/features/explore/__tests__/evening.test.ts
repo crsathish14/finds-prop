@@ -6,7 +6,14 @@ import { QUALITY, type QualitySettings } from "../quality";
 import { SAMPLE_CHENNAI } from "../sample";
 import { readPalette } from "../scene/colours";
 import { lampKit, POOL_ORDER } from "../scene/kits/lamp";
-import { facadeBox, GLOW_TILE, LIT_SHARE, litWindows, makeKitbag } from "../scene/materials";
+import {
+  facadeBox,
+  GLOW_TILE,
+  LIT_SHARE,
+  litWindows,
+  makeKitbag,
+  spotValues,
+} from "../scene/materials";
 import { drawWorld } from "../scene/world";
 
 /** A plan with nothing but the given ground lines, sea and sites. */
@@ -142,5 +149,15 @@ describe("UT-explore-evening: lit windows and street lights on strong devices (p
       expect(day.bag.evening).toBe(false);
       expect(parts(day.world.root).has("lamp-post")).toBe(false);
     }
+  });
+
+  it("makes the pool of light a soft spot: full in the middle, nothing at the edge", () => {
+    const size = 16;
+    const values = spotValues(size);
+    const at = (column: number, row: number) => values[(row * size + column) * 4] ?? -1;
+    expect(at(8, 8)).toBeGreaterThan(200);
+    expect(at(0, 0)).toBe(0);
+    expect(at(8, 8)).toBeGreaterThan(at(12, 8));
+    expect(at(12, 8)).toBeGreaterThan(at(15, 8));
   });
 });

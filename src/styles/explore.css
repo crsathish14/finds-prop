@@ -137,6 +137,16 @@
 
 :root {
   --explore-hint-glow: #ffffffcc;
+  --explore-night-text: #e8edf7;
+  --explore-night-glow: #0b1222cc;
+}
+
+/* In the evening (`evening=1`, drawn on strong devices only) the ground is dark: area names and the first-visit hint
+   turn light, with a dark edge. */
+[data-evening] .explore-area-tag,
+[data-evening] .explore-hint {
+  color: var(--explore-night-text);
+  text-shadow: 0 1px 2px var(--explore-night-glow);
 }
 
 /* Between two cities (ADR-235, step 6): zooming far out rises into the clouds. Soft white banks over a pale sky; the

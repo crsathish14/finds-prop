@@ -1,4 +1,4 @@
-import { AdditiveBlending, MeshStandardMaterial } from "three";
+import { AdditiveBlending, Color, MeshStandardMaterial } from "three";
 import type { StreetLamp } from "../../plan/lamps";
 import { placeMatrix } from "../batches";
 import { STRONG_ONLY, type Kit } from "./kit";
@@ -39,7 +39,8 @@ export const lampKit: Kit<StreetLamp> = {
     const pool = bag.material("lamp-pool", () => {
       const spot = bag.glowSpot();
       return new MeshStandardMaterial({
-        color: 0x000000,
+        // No colour of its own: only the glow adds light to the road under it.
+        color: new Color(0, 0, 0),
         emissive: palette["lamp-glow"],
         emissiveIntensity: 0.9,
         emissiveMap: spot,

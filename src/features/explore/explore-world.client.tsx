@@ -40,7 +40,8 @@ import type { ExploreCityKey, ExploreFloor, ExploreProject } from "./types";
  * Props: projects, cityKey (the hand-drawn ground), step (resolved), onStep (a tap's next step; "back" when it went up
  *   a step), showTags (false for a guest's city: no names at all), onGuestTap (a guest's tap in the city), floors (of
  *   the step's project, once read), projectBase (the project pages' address, for Enquire), quality (forced level),
- *   interactive, label, hint (the first-visit line, or null), fallback (no WebGL or a weak device), overlay.
+ *   interactive, evening (the address asked for the evening: drawn on strong devices only, and every link keeps it),
+ *   label, hint (the first-visit line, or null), fallback (no WebGL or a weak device), overlay.
  */
 
 type ExploreWorldProps = {
@@ -49,6 +50,8 @@ type ExploreWorldProps = {
   step: ExploreStep;
   /** Left out (the Design Lab), the world keeps its own step, starting at `step`. */
   onStep?: (next: ExploreStep, how: "push" | "back") => void;
+  /** Draw the evening (strong devices only); the tags' links keep it in their addresses. */
+  evening?: boolean;
   showTags: boolean;
   onGuestTap?: () => void;
   floors: readonly ExploreFloor[] | null;
@@ -194,6 +197,7 @@ export function ExploreWorld({
   cityKey,
   step: givenStep,
   onStep: givenOnStep,
+  evening = false,
   showTags,
   onGuestTap,
   floors,
@@ -212,6 +216,7 @@ export function ExploreWorld({
   const translate = useTranslations("explore3d");
   const translateAll = useTranslations();
   const [ownStep, setOwnStep] = useState(givenStep);
+  const look = useMemo(() => (evening ? { evening: true } : {}), [evening]);
   const step = givenOnStep ? givenStep : ownStep;
   const onStep = givenOnStep ?? setOwnStep;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -549,7 +554,7 @@ export function ExploreWorld({
     };
   });
 
-  // The engine: made once per plan (and quality, interactivity, starting distance), after the device is checked;
+  // The engine: made once per plan (and quality, interactivity, evening, starting distance), after the device is checked;
   // three.js loads only then. A new step never makes a new engine.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -566,11 +571,14 @@ export function ExploreWorld({
         tokens: document.documentElement,
         reducedMotion,
         interactive,
+        evening,
         onTap: (pick) => tapRef.current(pick),
         onFrame: placeTags,
       });
       engine.setPlan(plan);
       engineRef.current = engine;
+      // The ground is dark only when the evening is really drawn (strong devices): the area names turn light then.
+      if (engine.evening) canvas.parentElement?.setAttribute("data-evening", "1");
       levelRef.current = null;
       appliedRef.current = "";
       applyRef.current(engine, stepRef.current, false);
@@ -588,10 +596,11 @@ export function ExploreWorld({
     return () => {
       stopped = true;
       window.removeEventListener("resize", resize);
+      canvas.parentElement?.removeAttribute("data-evening");
       engine?.dispose();
       engineRef.current = null;
     };
-  }, [supported, plan, quality, interactive, placeTags, distance]);
+  }, [supported, plan, quality, interactive, evening, placeTags, distance]);
 
   // A new step (or the floors arriving) moves the world there; an unchanged step changes nothing (appliedRef).
   useEffect(() => {
@@ -679,7 +688,7 @@ export function ExploreWorld({
               >
                 {tag.next ? (
                   <Link
-                    href={hrefOf(tag.next)}
+                    href={hrefOf(tag.next, look)}
                     variant="nav"
                     className="flex min-h-6 min-w-0 items-center font-semibold"
                     onClick={follow(tag)}
@@ -730,13 +739,16 @@ export function ExploreWorld({
             {otherCities.map((ground) => (
               <Link
                 key={ground.key}
-                href={hrefOf({
-                  city: ground.key,
-                  pick: null,
-                  builder: null,
-                  project: null,
-                  floors: false,
-                })}
+                href={hrefOf(
+                  {
+                    city: ground.key,
+                    pick: null,
+                    builder: null,
+                    project: null,
+                    floors: false,
+                  },
+                  look,
+                )}
                 variant="nav"
                 onClick={goDown(ground.key)}
                 className="pointer-events-auto inline-flex min-h-10 items-center rounded-md bg-surface px-4 py-2 font-semibold shadow-card"

@@ -78,6 +78,8 @@ export class ExploreEngine {
   private readonly camera: PerspectiveCamera;
   private readonly bag: Kitbag;
   private readonly lights: SceneLights;
+  /** The scene is drawn in the evening (asked for, and the device is strong enough). */
+  readonly evening: boolean;
   private readonly gestures = new Gestures();
   private readonly raycaster = new Raycaster();
   private world: DrawnWorld | null = null;
@@ -102,9 +104,9 @@ export class ExploreEngine {
   constructor(private readonly options: EngineOptions) {
     this.renderer = makeRenderer(options.canvas, options.quality);
     const palette = readPalette(options.tokens);
-    const evening = Boolean(options.evening) && options.quality.evening;
-    this.bag = makeKitbag(palette, { evening });
-    this.lights = addLights(this.scene, palette, options.quality, evening ? "evening" : "day");
+    this.evening = Boolean(options.evening) && options.quality.evening;
+    this.bag = makeKitbag(palette, { evening: this.evening });
+    this.lights = addLights(this.scene, palette, options.quality, this.evening ? "evening" : "day");
     this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 20000);
     this.autoTurn = options.autoTurn ?? 0;
     if (options.interactive !== false) this.listen();

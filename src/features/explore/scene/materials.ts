@@ -3,10 +3,13 @@ import {
   CanvasTexture,
   CircleGeometry,
   ConeGeometry,
+  DataTexture,
   CylinderGeometry,
   IcosahedronGeometry,
+  LinearFilter,
   MeshStandardMaterial,
   RepeatWrapping,
+  RGBAFormat,
   SRGBColorSpace,
   type BufferGeometry,
   type Color,
@@ -61,8 +64,8 @@ export type Kitbag = {
   ) => MeshStandardMaterial;
   /** The scene is drawn in the evening (strong devices only): windows glow and street lights are drawn. */
   evening: boolean;
-  /** A soft round spot, white in the middle fading to black at the edge (made once; null without a canvas). */
-  glowSpot: () => Texture | null;
+  /** A soft round spot, full in the middle and fading to nothing at the edge (made once). */
+  glowSpot: () => Texture;
   dispose: () => void;
 };
 
@@ -177,19 +180,20 @@ function drawGlow(kind: FacadeKind, seed: string, palette: ScenePalette): HTMLCa
   canvas.height = size;
   const paint = canvas.getContext("2d");
   if (!paint) return null;
-  paint.fillStyle = "#000000";
-  paint.fillRect(0, 0, size, size);
+  // A new canvas is clear (no light): only what is painted on it glows.
   const warm = palette.css(palette["window-lit"]);
   const soft = palette.css(palette["window-lit-3"]);
   const white = palette.css(palette["window-lit-2"]);
   // Sizes below are in 128ths of a bay, as the facade pictures are drawn.
   const rect = (left: number, top: number, width: number, height: number, unit: number) =>
     paint.fillRect(left * unit, top * unit, width * unit, height * unit);
+  // Window frames stay dark: cleared back to no light.
+  const frame = (left: number, top: number, width: number, height: number, unit: number) =>
+    paint.clearRect(left * unit, top * unit, width * unit, height * unit);
   if (kind === "lobby") {
     paint.fillStyle = soft;
     rect(10, 14, 108, 114, 1);
-    paint.fillStyle = "#000000";
-    rect(62, 14, 4, 114, 1);
+    frame(62, 14, 4, 114, 1);
     return canvas;
   }
   if (kind === "villa") {
@@ -215,15 +219,43 @@ function drawGlow(kind: FacadeKind, seed: string, palette: ScenePalette): HTMLCa
         // Now and then only one half of the window is lit (a curtain drawn over the other).
         const half = random() < 0.2;
         rect(20, 22, half ? 44 : 88, 74, unit);
-        paint.globalAlpha = 1;
-        paint.fillStyle = "#000000";
-        rect(62, 22, 4, 74, unit);
-        rect(20, 56, 88, 3, unit);
+        frame(62, 22, 4, 74, unit);
+        frame(20, 56, 88, 3, unit);
       }
       paint.restore();
     }),
   );
   return canvas;
+}
+
+/** The side of the glow spot picture, in pixels. */
+const SPOT_SIZE = 64;
+
+/**
+ * A soft round spot as numbers (no colours): full in the middle, falling off smoothly to nothing at the edge. Used as
+ * a mask (how much light, and how much shows), so its values are light amounts, not design colours.
+ */
+export function spotValues(size = SPOT_SIZE): Uint8Array {
+  const values = new Uint8Array(size * size * 4);
+  const middle = (size - 1) / 2;
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const reach = Math.min(Math.hypot(column - middle, row - middle) / (size / 2), 1);
+      const amount = Math.round(255 * Math.pow(1 - reach, 2));
+      const at = (row * size + column) * 4;
+      values.fill(amount, at, at + 3);
+      values[at + 3] = 255;
+    }
+  }
+  return values;
+}
+
+function makeSpot(): Texture {
+  const texture = new DataTexture(spotValues(), SPOT_SIZE, SPOT_SIZE, RGBAFormat);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 export function makeKitbag(palette: ScenePalette, options: { evening?: boolean } = {}): Kitbag {
@@ -243,24 +275,12 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
   hipRoof.translate(0, 0.5, 0);
   const disc = new CircleGeometry(1, 24);
   disc.rotateX(-Math.PI / 2);
-  let spot: Texture | null | undefined;
+  let spot: Texture | null = null;
   const glowSpot = () => {
-    if (spot !== undefined) return spot;
-    spot = null;
-    if (typeof document === "undefined") return spot;
-    const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 64;
-    const paint = canvas.getContext("2d");
-    if (!paint) return spot;
-    const gradient = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.45, "#8c8c8c");
-    gradient.addColorStop(1, "#000000");
-    paint.fillStyle = gradient;
-    paint.fillRect(0, 0, 64, 64);
-    spot = new CanvasTexture(canvas);
-    textures.push(spot);
+    if (!spot) {
+      spot = makeSpot();
+      textures.push(spot);
+    }
     return spot;
   };
 
