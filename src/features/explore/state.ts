@@ -141,6 +141,21 @@ export function hrefOf(step: ExploreStep, look: ExploreLook = {}): string {
   return query ? `${EXPLORE_PATH}?${query}` : EXPLORE_PATH;
 }
 
+/**
+ * Where a change of the header's city takes the world (owner's request, 5 Dec 2026): to the top of the new city, with
+ * the pick, builder, project and floors cleared, as if its clouds link had been used. Nothing when the header's city
+ * did not change (the first load, where the address's own city wins) or when the new city is already on screen.
+ * `before` is the header's city at the last render, `shownCity` the city on screen then.
+ */
+export function headerCityStep(
+  before: string,
+  now: string,
+  shownCity: string | null,
+): ExploreStep | null {
+  if (now === before || now === shownCity || !CITY_PATTERN.test(now)) return null;
+  return { city: now, pick: null, builder: null, project: null, floors: false };
+}
+
 /** True when two steps are the same place. */
 export function sameStep(first: ExploreStep, second: ExploreStep): boolean {
   return hrefOf(first) === hrefOf(second);

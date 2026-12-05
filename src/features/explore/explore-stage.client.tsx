@@ -18,8 +18,10 @@ import { Text } from "@/components/ui/text";
 import { trackAnalyticsEvent } from "@/features/analytics";
 import type { ActionResult } from "@/types/action";
 import { ExploreProjectSheet } from "./explore-project-sheet.client";
-import { ExploreWorld } from "./explore-world.client";
+import { arriveFromClouds, ExploreWorld } from "./explore-world.client";
+import { cityKeyOf } from "./plan/cities";
 import {
+  headerCityStep,
   hrefOf,
   levelOf,
   parseLook,
@@ -58,6 +60,11 @@ type ExploreStageProps = {
   /** The city's key as the address holds it ("chennai"), also for cities without a hand-drawn ground. */
   city: string;
   cityName: string;
+  /**
+   * The city chosen in the site header (its cookie). When it changes while the page is open, the world goes down into
+   * that city as its clouds link would; on the first load the address's own city wins.
+   */
+  headerCity: string;
   /** Floors already read for the project in the address. */
   initialFloors: { projectId: string; floors: ExploreFloor[] } | null;
   loadFloors: (input: { projectId: string }) => Promise<ActionResult<{ floors: ExploreFloor[] }>>;
@@ -85,6 +92,7 @@ export function ExploreStage({
   cityKey,
   city,
   cityName,
+  headerCity,
   initialFloors,
   loadFloors,
   projectBase,
@@ -178,6 +186,34 @@ export function ExploreStage({
     },
     [mode, router, setShown, look],
   );
+
+  // A guest's builder world shows only that builder's projects, so it does not follow the header's city.
+  const followsHeader = mode !== "builder";
+
+  // An address without a city (the "See in 3D" link of the homepage) is given the city on screen, without a new
+  // history entry, so going back after the header's city changed returns to this city rather than the header's new one.
+  const addressCity = searchParams.get("city");
+  useEffect(() => {
+    if (!followsHeader || addressCity || !shown.city) return;
+    const address = new URL(window.location.href);
+    address.searchParams.set("city", shown.city);
+    window.history.replaceState(null, "", `${address.pathname}${address.search}`);
+  }, [followsHeader, addressCity, shown.city]);
+
+  // The header's city changed while the page is open (its picker refreshes the page): go down into the new city as its
+  // clouds link would (a pushed step, so back returns here). A city without a hand-drawn ground is opened like any
+  // other address for it, without the flight through the clouds. Runs after every render: `seen` keeps the header's
+  // city and the city on screen of the render before.
+  const seen = useRef({ header: headerCity, shown: shown.city });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { header: headerCity, shown: shown.city };
+    if (!followsHeader) return;
+    const next = headerCityStep(before.header, headerCity, before.shown);
+    if (!next) return;
+    if (cityKeyOf(next.city)) arriveFromClouds();
+    onStep(next, "push");
+  });
 
   const showSheet = useCallback((atEnquiry: boolean) => {
     setSheetOpen(true);

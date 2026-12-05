@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_PROJECTS } from "../sample";
 import {
   backOf,
+  headerCityStep,
   hrefOf,
   levelOf,
   nextStep,
@@ -169,5 +170,30 @@ describe("UT-explore-look: the evening flag in the address (plan step 7, owner 5
     const deep = fromAddress("city=chennai&b=" + builderA + "&evening=1");
     expect(hrefOf(deep, lookOf("evening=1"))).toContain("evening=1");
     expect(hrefOf(deep)).not.toContain("evening");
+  });
+});
+
+describe("UT-explore-header-city: the header's city moves the world (owner 5 Dec 2026)", () => {
+  it("goes to the top of a new header city, with everything else cleared", () => {
+    expect(headerCityStep("chennai", "madurai", "chennai")).toEqual({
+      city: "madurai",
+      pick: null,
+      builder: null,
+      project: null,
+      floors: false,
+    });
+  });
+
+  it("does nothing when the header's city did not change (the first load, where the address wins)", () => {
+    expect(headerCityStep("chennai", "chennai", "madurai")).toBeNull();
+  });
+
+  it("does nothing when the new header city is already on screen", () => {
+    expect(headerCityStep("chennai", "madurai", "madurai")).toBeNull();
+  });
+
+  it("goes to a city without a hand-drawn ground too, and ignores a key the address could not hold", () => {
+    expect(headerCityStep("chennai", "coimbatore", "chennai")?.city).toBe("coimbatore");
+    expect(headerCityStep("chennai", "Navi Mumbai", "chennai")).toBeNull();
   });
 });
