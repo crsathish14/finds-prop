@@ -11,17 +11,20 @@ import {
   type Color,
   type Material,
 } from "three";
+import { streetLamps } from "../plan/lamps";
 import type { ScenePoint } from "../plan/place";
 import { LINE_WIDTH, type CityPlan } from "../plan/world";
-import type { QualitySettings } from "../quality";
+import { drawsAt, type QualitySettings } from "../quality";
 import type { Batches } from "./batches";
+import { lampKit } from "./kits/lamp";
 import { treeKit } from "./kits/tree";
 import type { KitContext } from "./kits/kit";
 import type { Kitbag } from "./materials";
 
 /**
  * The stylised ground (plan section 2.4): a plain land colour, the sea beyond the coastline, the river and the main
- * roads as flat ribbons drawn from the hand-typed points, and trees on the open ground. No map data.
+ * roads as flat ribbons drawn from the hand-typed points, trees on the open ground, and in the evening street lights
+ * along the roads. No map data.
  */
 
 /** A flat ribbon along a line, `width` metres wide, `lift` metres above the ground. */
@@ -167,6 +170,11 @@ export function drawGround(
     }
   }
   for (const child of group.children) child.userData.ground = true;
+
+  // In the evening (strong devices only), street lights along the main roads.
+  if (bag.evening && drawsAt(lampKit.levels, quality.level)) {
+    for (const lamp of streetLamps(plan)) lampKit.draw(treeContext, lamp);
+  }
 
   const share = quality.groundTrees;
   plan.trees.forEach((tree, index) => {

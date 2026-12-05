@@ -5,6 +5,7 @@ import {
   hrefOf,
   levelOf,
   nextStep,
+  parseLook,
   parseStep,
   resolveStep,
   stepFromSearch,
@@ -148,5 +149,25 @@ describe("UT-explore-taps: what a tap leads to (ADR-235, plan section 1)", () =>
       ...city,
       pick: builderA,
     });
+  });
+});
+
+describe("UT-explore-look: the evening flag in the address (plan step 7, owner 5 Dec 2026)", () => {
+  const lookOf = (query: string) => parseLook((name) => new URLSearchParams(query).get(name));
+
+  it("reads evening=1 and nothing else as the evening", () => {
+    expect(lookOf("city=chennai&evening=1")).toEqual({ evening: true });
+    expect(lookOf("city=chennai")).toEqual({});
+    expect(lookOf("evening=0")).toEqual({});
+    expect(lookOf("evening=yes")).toEqual({});
+  });
+
+  it("keeps the flag in every address it is given to, and leaves it out otherwise", () => {
+    expect(hrefOf(city, { evening: true })).toBe("/explore?city=chennai&evening=1");
+    expect(hrefOf(city, {})).toBe("/explore?city=chennai");
+    expect(hrefOf(city)).toBe("/explore?city=chennai");
+    const deep = fromAddress("city=chennai&b=" + builderA + "&evening=1");
+    expect(hrefOf(deep, lookOf("evening=1"))).toContain("evening=1");
+    expect(hrefOf(deep)).not.toContain("evening");
   });
 });

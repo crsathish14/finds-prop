@@ -54,6 +54,18 @@ export function parseStep(read: (name: string) => SearchValue): ExploreStep {
   return tidyStep(step);
 }
 
+/**
+ * How the scene is drawn, kept in the address beside the step: `evening=1` asks for the evening (lit windows and
+ * street lights, plan step 7). Only strong devices draw it. The owner chose an address flag (5 Dec 2026): there is
+ * no button for it, and without the flag everyone sees the day. Every address the page makes keeps the flag.
+ */
+export type ExploreLook = { evening?: boolean };
+
+/** Reads the look from the address. */
+export function parseLook(read: (name: string) => SearchValue): ExploreLook {
+  return single(read("evening")) === "1" ? { evening: true } : {};
+}
+
 /** The step from a page's `searchParams` object. */
 export function stepFromSearch(search: Record<string, SearchValue>): ExploreStep {
   return parseStep((name) => search[name]);
@@ -113,14 +125,18 @@ export function backOf(step: ExploreStep): ExploreStep {
   }
 }
 
-/** The address of a step. Empty parts are left out, so the city alone is `/explore?city=chennai`. */
-export function hrefOf(step: ExploreStep): string {
+/**
+ * The address of a step (and the look, when one is given). Empty parts are left out, so the city alone is
+ * `/explore?city=chennai`.
+ */
+export function hrefOf(step: ExploreStep, look: ExploreLook = {}): string {
   const search = new URLSearchParams();
   if (step.city) search.set("city", step.city);
   if (step.pick && !step.builder) search.set("pick", step.pick);
   if (step.builder) search.set("b", step.builder);
   if (step.project) search.set("p", step.project);
   if (step.project && step.floors) search.set("floors", "1");
+  if (look.evening) search.set("evening", "1");
   const query = search.toString();
   return query ? `${EXPLORE_PATH}?${query}` : EXPLORE_PATH;
 }

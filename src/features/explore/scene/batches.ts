@@ -26,6 +26,7 @@ type Part = {
   picks: (PickInfo | null)[];
   castShadow: boolean;
   receiveShadow: boolean;
+  renderOrder: number;
 };
 
 const position = new Vector3();
@@ -63,6 +64,8 @@ export class Batches {
       pick?: PickInfo;
       castShadow?: boolean;
       receiveShadow?: boolean;
+      /** When the part is painted (flat layers on the ground are painted after it, in order). */
+      renderOrder?: number;
     } = {},
   ): void {
     let part = this.parts.get(name);
@@ -75,6 +78,7 @@ export class Batches {
         picks: [],
         castShadow: options.castShadow ?? true,
         receiveShadow: options.receiveShadow ?? true,
+        renderOrder: options.renderOrder ?? 0,
       };
       this.parts.set(name, part);
     }
@@ -102,6 +106,7 @@ export class Batches {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.castShadow = shadows && part.castShadow;
       mesh.receiveShadow = shadows && part.receiveShadow;
+      mesh.renderOrder = part.renderOrder;
       mesh.userData.picks = part.picks;
       mesh.computeBoundingSphere();
       parent.add(mesh);

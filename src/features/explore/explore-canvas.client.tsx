@@ -14,7 +14,8 @@ import type { ExploreEngine } from "./scene/engine";
  * Props: plan (what to draw), view (where the camera looks: "all" frames the whole plan, a list of project ids frames
  *   those, an orbit is used as it is), label (what the picture shows, for screen readers), quality (forced level;
  *   left out, worked out from the device), interactive (drag, pinch and wheel; false for a still picture), autoTurn
- *   (radians a second), fallback (shown without WebGL), className.
+ *   (radians a second), evening (lit windows and street lights; drawn only at the strong level), fallback (shown
+ *   without WebGL), className.
  */
 
 export type ExploreView = "all" | { projectIds: string[]; polar?: number } | Orbit;
@@ -26,6 +27,8 @@ type ExploreCanvasProps = {
   quality?: QualityLevel;
   interactive?: boolean;
   autoTurn?: number;
+  /** Draw the evening (strong level only; other levels stay in the day). */
+  evening?: boolean;
   /** False leaves the mouse wheel to the page. */
   wheel?: boolean;
   fallback?: ReactNode;
@@ -78,6 +81,7 @@ function ExploreCanvas({
   quality,
   interactive = true,
   autoTurn = 0,
+  evening = false,
   wheel = true,
   fallback = null,
   className,
@@ -106,6 +110,7 @@ function ExploreCanvas({
         reducedMotion,
         interactive,
         autoTurn,
+        evening,
         wheel,
       });
       engine.setPlan(plan);
@@ -124,7 +129,7 @@ function ExploreCanvas({
       window.removeEventListener("resize", resize);
       engine?.dispose();
     };
-  }, [supported, plan, view, quality, interactive, autoTurn, wheel]);
+  }, [supported, plan, view, quality, interactive, autoTurn, evening, wheel]);
 
   if (supported === false) return <>{fallback}</>;
   return (

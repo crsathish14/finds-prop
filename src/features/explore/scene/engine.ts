@@ -40,6 +40,12 @@ export type EngineOptions = {
   quality: QualitySettings;
   /** The element the colour tokens are read from (document.documentElement). */
   tokens: Element | null;
+  /**
+   * Draw the evening: lit windows, street lights and a dusk sky (plan step 7). Only strong devices draw it; on normal
+   * and weak devices the scene stays in the day whatever this says. Fixed for the engine's life: a change of mind
+   * means a new engine.
+   */
+  evening?: boolean;
   /** No flights: the camera cuts to each view (the phone's reduced-motion setting). */
   reducedMotion?: boolean;
   /** Turn slowly on its own (radians a second), as the project page's turntable does. 0 = still. */
@@ -72,6 +78,8 @@ export class ExploreEngine {
   private readonly camera: PerspectiveCamera;
   private readonly bag: Kitbag;
   private readonly lights: SceneLights;
+  /** The scene is drawn in the evening (asked for, and the device is strong enough). */
+  readonly evening: boolean;
   private readonly gestures = new Gestures();
   private readonly raycaster = new Raycaster();
   private world: DrawnWorld | null = null;
@@ -96,8 +104,9 @@ export class ExploreEngine {
   constructor(private readonly options: EngineOptions) {
     this.renderer = makeRenderer(options.canvas, options.quality);
     const palette = readPalette(options.tokens);
-    this.bag = makeKitbag(palette);
-    this.lights = addLights(this.scene, palette, options.quality);
+    this.evening = Boolean(options.evening) && options.quality.evening;
+    this.bag = makeKitbag(palette, { evening: this.evening });
+    this.lights = addLights(this.scene, palette, options.quality, this.evening ? "evening" : "day");
     this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 20000);
     this.autoTurn = options.autoTurn ?? 0;
     if (options.interactive !== false) this.listen();
