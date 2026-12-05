@@ -8,6 +8,7 @@ import {
   IcosahedronGeometry,
   LinearFilter,
   MeshStandardMaterial,
+  PlaneGeometry,
   RepeatWrapping,
   RGBAFormat,
   SRGBColorSpace,
@@ -17,6 +18,7 @@ import {
 } from "three";
 import { seededRandom } from "../plan/random";
 import type { ScenePalette } from "./colours";
+import { drawSign, signName } from "./sign";
 
 /**
  * Shared shapes, materials and facade pictures for the drawing kits (ADR-234). One copy of each, made the first time
@@ -37,6 +39,8 @@ export const GLOW_TILE = 8;
 export const LIT_SHARE = 0.45;
 /** How strongly lit windows glow. */
 const GLOW_STRENGTH = 1.5;
+/** How strongly the builder's name glows in the evening. */
+const SIGN_GLOW_STRENGTH = 1.2;
 
 export type Kitbag = {
   palette: ScenePalette;
@@ -47,6 +51,8 @@ export type Kitbag = {
   hipRoof: BufferGeometry;
   /** A flat round disc of radius 1 lying on the ground, facing up (a street light's pool of light). */
   disc: BufferGeometry;
+  /** A flat square of side 1 standing upright, facing south (+z), from the ground up to 1 (a sign's face). */
+  plane: BufferGeometry;
   material: (name: string, make: () => MeshStandardMaterial) => MeshStandardMaterial;
   plain: (
     colour: Color,
@@ -66,6 +72,11 @@ export type Kitbag = {
   evening: boolean;
   /** A soft round spot, full in the middle and fading to nothing at the edge (made once). */
   glowSpot: () => Texture;
+  /**
+   * The material of a builder's sign: the name drawn on a board, one per name, made the first time and disposed with
+   * the kitbag. In the evening its letters glow. Null for an empty name (a guest's made-up city) or without a canvas.
+   */
+  sign: (name: string) => MeshStandardMaterial | null;
   dispose: () => void;
 };
 
@@ -275,6 +286,9 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
   hipRoof.translate(0, 0.5, 0);
   const disc = new CircleGeometry(1, 24);
   disc.rotateX(-Math.PI / 2);
+  const plane = new PlaneGeometry(1, 1);
+  plane.translate(0, 0.5, 0);
+  const signs = new Map<string, MeshStandardMaterial | null>();
   let spot: Texture | null = null;
   const glowSpot = () => {
     if (!spot) {
@@ -356,6 +370,34 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
   const facade: Kitbag["facade"] = (kind, wall, glass, choice = {}) =>
     evening && choice.lit !== false ? litFacade(kind, wall, glass) : dayFacade(kind, wall, glass);
 
+  const signTexture = (canvas: HTMLCanvasElement) => {
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 4;
+    textures.push(texture);
+    return texture;
+  };
+
+  const makeSign = (name: string): MeshStandardMaterial | null => {
+    const canvas = drawSign(name, palette, false);
+    if (!canvas) return null;
+    const made = new MeshStandardMaterial({ map: signTexture(canvas), roughness: 0.6 });
+    const glow = evening ? drawSign(name, palette, true) : null;
+    if (glow) {
+      made.emissive.setRGB(1, 1, 1);
+      made.emissiveMap = signTexture(glow);
+      made.emissiveIntensity = SIGN_GLOW_STRENGTH;
+    }
+    return made;
+  };
+
+  const sign: Kitbag["sign"] = (name) => {
+    const key = signName(name);
+    if (!key) return null;
+    if (!signs.has(key)) signs.set(key, makeSign(key));
+    return signs.get(key) ?? null;
+  };
+
   return {
     palette,
     box,
@@ -364,13 +406,16 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
     coneCrown,
     hipRoof,
     disc,
+    plane,
     material,
     plain,
     facade,
     evening,
     glowSpot,
+    sign,
     dispose: () => {
       for (const one of materials.values()) one.dispose();
+      for (const one of signs.values()) one?.dispose();
       for (const texture of textures) texture.dispose();
       box.dispose();
       cylinder.dispose();
@@ -378,7 +423,9 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
       coneCrown.dispose();
       hipRoof.dispose();
       disc.dispose();
+      plane.dispose();
       materials.clear();
+      signs.clear();
     },
   };
 }

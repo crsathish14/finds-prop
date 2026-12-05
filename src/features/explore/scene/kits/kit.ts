@@ -24,6 +24,8 @@ export type KitContext = {
   east: number;
   south: number;
   plan: SitePlan;
+  /** The builder's name, for the sign on its towers; empty or missing draws no sign (a guest's made-up city). */
+  builderName?: string;
   /** Meshes of this project that the scene changes later (a tower's body hides while its floors are open). */
   towerMeshes: Mesh[];
   /** Parts that turn slowly while the scene draws (a crane's jib); their start angle is in `userData.turn`. */

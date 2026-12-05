@@ -99,6 +99,13 @@
   --explore-lamp: #ffe2a3;
   --explore-lamp-glow: #ffcc7a;
   --explore-lamp-post: #4a4f55;
+
+  /* The builder's name on towers (plan step 7): a light board with dark letters by day; in the evening (strong
+     devices only) the letters glow. The typeface is the site's own UI font. */
+  --explore-sign: #f7f5ef;
+  --explore-sign-text: #1f2a37;
+  --explore-sign-lit: #fff1cf;
+  --explore-sign-font: var(--font-ui);
 }
 
 /* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden
