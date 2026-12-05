@@ -110,7 +110,7 @@ describe("FeaturedSection: Featured homes (S4-T06)", () => {
     const region = screen.getByRole("region", { name: "Featured homes" });
     expect(within(region).getByRole("link", { name: "First home" })).toHaveAttribute(
       "href",
-      "/properties/home-aaa11111-aaa11111",
+      "/resale-and-rent/home-aaa11111-aaa11111",
     );
     expect(within(region).getByRole("link", { name: "Second home" })).toBeInTheDocument();
   });
@@ -120,7 +120,7 @@ describe("FeaturedSection: Featured homes (S4-T06)", () => {
     renderWithMessages(<>{await FeaturedSection()}</>);
     expect(screen.getByRole("link", { name: "View all" })).toHaveAttribute(
       "href",
-      "/properties?label=featured",
+      "/resale-and-rent?label=featured",
     );
   });
 
@@ -153,7 +153,7 @@ describe("FeaturedSection: Featured homes (S4-T06)", () => {
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
     expect(links.indexOf("/projects/kadal-vista")).toBeLessThan(
-      links.indexOf("/properties/home-aaa11111-aaa11111"),
+      links.indexOf("/resale-and-rent/home-aaa11111-aaa11111"),
     );
     // only the home has Save and Compare
     expect(screen.getAllByRole("button")).toHaveLength(2);
@@ -226,7 +226,7 @@ describe("NewestSection: Newest on Find Prop (S4-T06)", () => {
     const hrefs = within(list)
       .getAllByRole("link")
       .map((link) => link.getAttribute("href") ?? "")
-      .filter((href) => href.startsWith("/projects/") || href.startsWith("/properties/"));
+      .filter((href) => href.startsWith("/projects/") || href.startsWith("/resale-and-rent/"));
     expect(new Set(hrefs).size).toBe(8);
   });
 

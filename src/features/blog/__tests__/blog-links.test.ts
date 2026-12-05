@@ -59,7 +59,7 @@ describe("UT-blog-links: inline links in the block format (ADR-169)", () => {
   /** The same vectors are in supabase/tests/blog_inline_links.test.sql: the two functions are one function. */
   it.each([
     ["Read [the guide](https://example.com/a?b=1) now", "Read the guide now"],
-    ["Go [home](/) or [search](/properties?city=chennai).", "Go home or search."],
+    ["Go [home](/) or [search](/resale-and-rent?city=chennai).", "Go home or search."],
     ["[bad](http://example.com) stays", "[bad](http://example.com) stays"],
     ["[x](//evil.example) stays", "[x](//evil.example) stays"],
     ["[a [b](https://e.example)", "[a b"],

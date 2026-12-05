@@ -102,7 +102,7 @@ export function BlogArticleCardDemo() {
 const BODY: BlogBlock[] = [
   {
     type: "paragraph",
-    text: "Buying a flat is mostly paperwork. Most of the money goes to the seller; a smaller part goes to the state, and that part is easy to forget. Read [the state's registration guide](https://example.com/registration) and [our search](/properties).",
+    text: "Buying a flat is mostly paperwork. Most of the money goes to the seller; a smaller part goes to the state, and that part is easy to forget. Read [the state's registration guide](https://example.com/registration) and [our search](/resale-and-rent).",
   },
   { type: "heading", level: 2, text: "What you pay besides the price" },
   {

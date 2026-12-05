@@ -51,7 +51,7 @@ describe("the cards under an answer (AI-P5-T02)", () => {
     expect(project?.kind === "project" && project.card.href).toBe("/projects/kadal-vista");
     expect(project?.kind === "project" && project.card.name).toBe("Kadal Vista");
     // The link comes from the id and slug the database returned, never from the reference.
-    expect(home?.kind === "home" && home.card.href).toBe("/properties/two-bhk-k3x9a2bd");
+    expect(home?.kind === "home" && home.card.href).toBe("/resale-and-rent/two-bhk-k3x9a2bd");
     expect(home?.kind === "home" && home.shortId).toBe("k3x9a2bd");
   });
 

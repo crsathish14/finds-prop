@@ -75,12 +75,12 @@ describe("IconButton", () => {
 describe("Link", () => {
   it("renders an internal link and marks the current page", () => {
     render(
-      <Link href="/properties" current>
+      <Link href="/resale-and-rent" current>
         Properties
       </Link>,
     );
     const link = screen.getByRole("link", { name: "Properties" });
-    expect(link).toHaveAttribute("href", "/properties");
+    expect(link).toHaveAttribute("href", "/resale-and-rent");
     expect(link).toHaveAttribute("aria-current", "page");
     expect(link).not.toHaveAttribute("target");
   });

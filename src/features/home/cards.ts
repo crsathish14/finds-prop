@@ -24,13 +24,13 @@ function isPropertyType(value: string): value is PropertyType {
 }
 
 /**
- * A home as the property card takes it. The address is `/properties/{slug}-{shortId}` (ADR-025). The
+ * A home as the property card takes it. The address is `/resale-and-rent/{slug}-{shortId}` (ADR-025). The
  * kind of property is shown only when this site knows it, and the picture only when the home has one.
  * Save and Compare are not part of the data: the page gives the card those controls (S5-T01, S4-T02).
  */
 export function toPropertyCard(row: ListingRow, context: CardContext): PropertyCardData {
   return {
-    href: `/properties/${row.slug}-${row.short_id}`,
+    href: `/resale-and-rent/${row.slug}-${row.short_id}`,
     title: row.title,
     locality: row.locality ?? "",
     city: row.city ?? "",

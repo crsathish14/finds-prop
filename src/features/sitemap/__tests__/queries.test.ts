@@ -9,7 +9,10 @@ const rpc = vi.fn();
 vi.mock("next/cache", () => ({ cacheTag: tag, cacheLife: life }));
 vi.mock("@/server/supabase/public", () => ({ createPublicSupabase: () => ({ rpc }) }));
 vi.mock("@/server/logger", () => ({ logger: { warn, error } }));
-vi.mock("@/features/search", () => ({ LISTINGS_TAG: "home-listings", SEARCH_PATH: "/properties" }));
+vi.mock("@/features/search", () => ({
+  LISTINGS_TAG: "home-listings",
+  SEARCH_PATH: "/resale-and-rent",
+}));
 vi.mock("@/features/projects", () => ({
   PROJECTS_TAG: "projects",
   PROJECTS_PATH: "/projects",
@@ -39,7 +42,7 @@ vi.mock("@/features/careers", () => ({
 vi.mock("@/features/blog", () => ({ getBlogSitemapEntries: async () => blogState.posts }));
 vi.mock("@/features/faq", () => ({ getPublicFaqs: async () => faqState.faqs }));
 vi.mock("@/features/property", () => ({
-  propertyPath: (slug: string, shortId: string) => `/properties/${slug}-${shortId}`,
+  propertyPath: (slug: string, shortId: string) => `/resale-and-rent/${slug}-${shortId}`,
 }));
 
 const { getSitemapBlog, getSitemapCareers, getSitemapFaq, getSitemapSources } =

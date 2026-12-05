@@ -9,23 +9,23 @@ describe("LocalityTile: a tile that links to one locality (S4-T01)", () => {
     renderWithMessages(
       <LocalityTile
         name="Adyar"
-        href="/properties?locality=adyar"
+        href="/resale-and-rent?locality=adyar"
         subtitle="Apartments · Villas"
       />,
     );
     const link = screen.getByRole("link", { name: "Adyar Apartments · Villas" });
-    expect(link).toHaveAttribute("href", "/properties?locality=adyar");
+    expect(link).toHaveAttribute("href", "/resale-and-rent?locality=adyar");
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("leaves out the subtitle when there is none", () => {
-    renderWithMessages(<LocalityTile name="Porur" href="/properties" />);
+    renderWithMessages(<LocalityTile name="Porur" href="/resale-and-rent" />);
     expect(screen.getByRole("link", { name: "Porur" })).toBeInTheDocument();
     expect(document.querySelector("small")).not.toBeInTheDocument();
   });
 
   it("hides the arch drawing from screen readers", () => {
-    renderWithMessages(<LocalityTile name="Adyar" href="/properties" />);
+    renderWithMessages(<LocalityTile name="Adyar" href="/resale-and-rent" />);
     expect(document.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 

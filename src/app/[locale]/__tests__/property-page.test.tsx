@@ -69,7 +69,7 @@ vi.mock("@/features/property", async () => {
 });
 
 const { default: PropertyPage, generateMetadata } =
-  await import("../(public)/properties/[slug]/page");
+  await import("../(public)/resale-and-rent/[slug]/page");
 
 const SLUG = "3-bhk-apartment-in-velachery";
 const ID = "k3x9a2bd";
@@ -113,14 +113,14 @@ describe("the property page's metadata (FR-PUB-14)", () => {
     const metadata = await generateMetadata(props(ADDRESS));
     expect(metadata.title).toBe("3 BHK apartment in Velachery");
     expect(metadata.description).toBe("Bright corner flat near the lake.");
-    expect(metadata.alternates?.canonical).toBe(`/properties/${ADDRESS}`);
+    expect(metadata.alternates?.canonical).toBe(`/resale-and-rent/${ADDRESS}`);
   });
 
   it("shares the cover photo, described by the owner's words", async () => {
     state.result = found();
     const metadata = await generateMetadata(props(ADDRESS));
     expect(metadata.openGraph).toMatchObject({
-      url: `/properties/${ADDRESS}`,
+      url: `/resale-and-rent/${ADDRESS}`,
       images: [{ url: "https://example.supabase.co/listing-media/a/1.webp", alt: "Living room" }],
     });
   });
@@ -170,7 +170,7 @@ describe("the property page's structured data (FR-PUB-14)", () => {
     expect(documents).toHaveLength(2);
     expect(documents[0]).toMatchObject({
       "@type": "RealEstateListing",
-      url: `https://findsprop.test/properties/${ADDRESS}`,
+      url: `https://findsprop.test/resale-and-rent/${ADDRESS}`,
       image: [
         "https://example.supabase.co/listing-media/a/1.webp",
         "https://example.supabase.co/listing-media/a/2.webp",
@@ -183,12 +183,12 @@ describe("the property page's structured data (FR-PUB-14)", () => {
         {
           position: 2,
           name: "property.page.crumb.properties",
-          item: "https://findsprop.test/properties",
+          item: "https://findsprop.test/resale-and-rent",
         },
         {
           position: 3,
           name: "3 BHK apartment in Velachery",
-          item: `https://findsprop.test/properties/${ADDRESS}`,
+          item: `https://findsprop.test/resale-and-rent/${ADDRESS}`,
         },
       ],
     });

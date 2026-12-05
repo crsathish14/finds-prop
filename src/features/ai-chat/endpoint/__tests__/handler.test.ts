@@ -583,7 +583,7 @@ describe("UT-ai-endpoint: provider errors", () => {
       type: "replace",
       key: "ai.fallback",
       text: words("ai.fallback"),
-      href: "/properties",
+      href: "/resale-and-rent",
     });
     expect(events.at(-1)).toEqual({ type: "done", outcome: "fallback" });
     expect(harness.usage[0]).toMatchObject({
@@ -623,7 +623,7 @@ describe("UT-ai-endpoint: the output check and the replace event", () => {
       type: "replace",
       key: "ai.fallback",
       text: words("ai.fallback"),
-      href: "/properties",
+      href: "/resale-and-rent",
     });
     expect(events.at(-1)).toEqual({ type: "done", outcome: "blocked" });
     expect(harness.usage[0]).toMatchObject({ outcome: "blocked", outputTags: ["contact_blocked"] });

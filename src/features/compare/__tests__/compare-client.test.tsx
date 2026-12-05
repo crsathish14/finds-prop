@@ -9,7 +9,7 @@ import { CompareButton, CompareCardToggle } from "../compare-controls.client";
 import { COMPARE_KEY } from "../store";
 import { resetCompareStore, useCompare } from "../use-compare.client";
 
-let pathname = "/properties";
+let pathname = "/resale-and-rent";
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -26,7 +26,7 @@ const words = en.compare;
 beforeEach(() => {
   window.localStorage.clear();
   resetCompareStore();
-  pathname = "/properties";
+  pathname = "/resale-and-rent";
 });
 
 describe("useCompare: the selection in the browser (S4-T02)", () => {
@@ -186,8 +186,8 @@ describe("CompareBar: appears after the first home is chosen (S4-T02)", () => {
     choose(FIRST);
     for (const [path, shown] of [
       ["/", true],
-      ["/properties", true],
-      ["/properties/3-bhk-velachery-k3x9a2bd", true],
+      ["/resale-and-rent", true],
+      ["/resale-and-rent/3-bhk-velachery-k3x9a2bd", true],
       ["/compare", false],
       ["/projects", false],
     ] as const) {
@@ -201,7 +201,7 @@ describe("CompareBar: appears after the first home is chosen (S4-T02)", () => {
 
   it("is hidden below 1024 px on a home's page, where the sticky price bar is", () => {
     choose(FIRST);
-    pathname = "/properties/3-bhk-velachery-k3x9a2bd";
+    pathname = "/resale-and-rent/3-bhk-velachery-k3x9a2bd";
     renderWithMessages(<CompareBar />);
     expect(screen.getByRole("region", { name: words.bar.label })).toHaveClass("max-lg:hidden");
   });

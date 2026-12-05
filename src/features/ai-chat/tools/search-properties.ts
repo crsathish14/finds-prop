@@ -65,7 +65,7 @@ import type { ProjectAssessment } from "./search-projects";
 /**
  * `search_properties` (ADR-128 section 5.1): the homes that match what the customer asked for, through the
  * same cached read the results page uses (`getSearchResults`, the `search_properties()` function as an
- * anonymous visitor). So the assistant finds exactly what `/properties` finds: approved homes only, public
+ * anonymous visitor). So the assistant finds exactly what `/resale-and-rent` finds: approved homes only, public
  * columns only, the same filters with the same limits.
  *
  * There are two shapes of this tool (ADR-142). `searchPropertiesTool` is the one that has always existed and is the

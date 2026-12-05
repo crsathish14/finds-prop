@@ -129,7 +129,7 @@ describe("UT-site-merge: stored site content over the built-in defaults (BR-81)"
           key: "header",
           value: {
             links: [
-              { label: "Inside", href: "/properties" },
+              { label: "Inside", href: "/resale-and-rent" },
               { label: "Outside", href: "https://example.org/page" },
             ],
           },

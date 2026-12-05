@@ -83,7 +83,7 @@ import { setChatBusy } from "@/lib/interest-signals";
 const SIGN_IN_HREF = "/auth?redirect=%2Fai-search";
 
 /** The normal search, offered by the limit notices and the fixed fallback. */
-const FILTERS_HREF = "/properties";
+const FILTERS_HREF = "/resale-and-rent";
 
 const COMPOSER_ID = "ai-chat-message";
 

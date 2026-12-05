@@ -87,7 +87,7 @@ const admin: SessionView = { ...customer, roles: ["super_admin", "customer"] };
 const builder: SessionView = { ...customer, roles: ["builder", "customer"], builderId: "record-1" };
 
 const links = [
-  { label: "Buy", href: "/properties" },
+  { label: "Buy", href: "/resale-and-rent" },
   { label: "AI Search", href: "/ai-search", accent: true },
 ];
 const cta = { label: "Post property", href: "/post-property" };
@@ -130,7 +130,7 @@ describe("HeaderAccountActions: the right side of the header", () => {
           label: "Explore",
           phoneOnly: true,
           items: [
-            { label: "Buy", href: "/properties" },
+            { label: "Buy", href: "/resale-and-rent" },
             { label: "AI Search", href: "/ai-search" },
           ],
         },

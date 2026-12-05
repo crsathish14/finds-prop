@@ -26,12 +26,12 @@ describe("UT-schemas-site-content: header (S7-T10)", () => {
   it("trims the words, clears a blank name and a blank button", () => {
     const parsed = headerInputSchema.parse({
       name: "   ",
-      links: [{ label: "  Buy ", href: "/properties?listingType=sale" }],
+      links: [{ label: "  Buy ", href: "/resale-and-rent?listingType=sale" }],
       cta: { label: "", href: "" },
     });
     expect(parsed.name).toBeNull();
     expect(parsed.cta).toBeNull();
-    expect(parsed.links).toEqual([{ label: "Buy", href: "/properties?listingType=sale" }]);
+    expect(parsed.links).toEqual([{ label: "Buy", href: "/resale-and-rent?listingType=sale" }]);
   });
 
   it("accepts a page on this site and an https address, nothing else", () => {

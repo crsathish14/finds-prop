@@ -55,7 +55,7 @@ afterEach(() => {
 
 async function sendTo(typed: string, response: ActionResult<Sent>) {
   answerAdd(response);
-  renderWithMessages(<EmailStep redirectTo="/properties/home-1" />);
+  renderWithMessages(<EmailStep redirectTo="/resale-and-rent/home-1" />);
   await user().type(field(), typed);
   await user().click(sendButton());
 }
@@ -76,9 +76,9 @@ describe("email step: the entry state (ADD-03)", () => {
   });
 
   it("lets the visitor skip to where they were headed", async () => {
-    renderWithMessages(<EmailStep redirectTo="/properties/home-1" />);
+    renderWithMessages(<EmailStep redirectTo="/resale-and-rent/home-1" />);
     await user().click(screen.getByRole("button", { name: words.skip }));
-    expect(go).toHaveBeenCalledWith("/properties/home-1");
+    expect(go).toHaveBeenCalledWith("/resale-and-rent/home-1");
     expect(add).not.toHaveBeenCalled();
   });
 

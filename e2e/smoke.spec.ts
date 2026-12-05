@@ -315,7 +315,7 @@ test.describe("@smoke results page", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/properties?bhk=3&listingType=rent&propertyType=villa");
+    await page.goto("/resale-and-rent?bhk=3&listingType=rent&propertyType=villa");
     await expect(page.getByRole("heading", { level: 1, name: WALL.title })).toBeVisible(LIST_WAIT);
     await expect(page).toHaveTitle(`${WALL.metaTitle} · findsprop`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -326,27 +326,41 @@ test.describe("@smoke results page", () => {
   test("the phone sign-in is inside the card: number field and Send code, and the address does not change", async ({
     page,
   }) => {
-    await page.goto("/properties?bhk=3&listingType=rent&propertyType=villa");
+    await page.goto("/resale-and-rent?bhk=3&listingType=rent&propertyType=villa");
     const panel = page.locator('[data-slot="login-wall-panel"]');
     await expect(panel.getByLabel(en.auth.phone.label)).toBeVisible(LIST_WAIT);
     await expect(
       panel.getByRole("button", { name: en.auth.phone.send, exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveURL(/\/properties\?bhk=3&listingType=rent&propertyType=villa$/);
+    await expect(page).toHaveURL(/\/resale-and-rent\?bhk=3&listingType=rent&propertyType=villa$/);
     await expect(page.locator("#main a[href^='/auth']")).toHaveCount(0);
+  });
+
+  test("the old /properties addresses answer 308 with the new one, filters kept (ADR-236)", async ({
+    request,
+  }) => {
+    const moves: ReadonlyArray<readonly [string, string]> = [
+      ["/properties?bhk=3&listingType=rent", "/resale-and-rent?bhk=3&listingType=rent"],
+      ["/properties/flat-k3x9a2bd", "/resale-and-rent/flat-k3x9a2bd"],
+    ];
+    for (const [from, to] of moves) {
+      const response = await request.get(from, { maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(response.headers()["location"]).toBe(to);
+    }
   });
 
   test("sends a hand-edited address to its canonical form before it shows the wall", async ({
     page,
   }) => {
-    await page.goto("/properties?view=grid&bhk=9&sort=newest&listingType=sale");
-    await expect(page).toHaveURL(/\/properties\?listingType=sale$/);
+    await page.goto("/resale-and-rent?view=grid&bhk=9&sort=newest&listingType=sale");
+    await expect(page).toHaveURL(/\/resale-and-rent\?listingType=sale$/);
   });
 
   test("the cards behind the message are made up, hidden and cannot be reached", async ({
     page,
   }) => {
-    await page.goto("/properties");
+    await page.goto("/resale-and-rent");
     await expect(page.getByRole("heading", { level: 1, name: WALL.title })).toBeVisible(LIST_WAIT);
     const mock = page.locator('[data-slot="login-wall-mock"]');
     await expect(mock).toHaveAttribute("aria-hidden", "true");
@@ -358,7 +372,7 @@ test.describe("@smoke results page", () => {
   // test below covers it.)
   // The card stays in view below the header and above the phone bar while only the made-up cards scroll, and it leaves
   // with them before the footer; a short screen (a phone with the keyboard open) keeps it usable by scrolling inside it.
-  for (const route of ["/properties", "/projects"]) {
+  for (const route of ["/resale-and-rent", "/projects"]) {
     test(`the card stays in view while the cards behind it scroll, on ${route}`, async ({
       page,
     }) => {
@@ -377,7 +391,7 @@ test.describe("@smoke results page", () => {
     });
   }
 
-  for (const route of ["/properties", "/projects", "/compare"]) {
+  for (const route of ["/resale-and-rent", "/projects", "/compare"]) {
     test(`the card leaves with the cards at the end of the page and never covers the footer, on ${route}`, async ({
       page,
     }) => {
@@ -396,7 +410,7 @@ test.describe("@smoke results page", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 420 });
-    await page.goto("/properties");
+    await page.goto("/resale-and-rent");
     const panel = page.locator('[data-slot="login-wall-panel"]');
     await expect(panel).toBeVisible(LIST_WAIT);
     const box = await panel.boundingBox();
@@ -412,7 +426,7 @@ test.describe("@smoke results page", () => {
   test("has no serious accessibility violation, wide and on a phone", async ({ page }) => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/properties?bhk=3&listingType=sale&propertyType=apartment");
+      await page.goto("/resale-and-rent?bhk=3&listingType=sale&propertyType=apartment");
       await expect(page.getByRole("heading", { level: 1, name: WALL.title })).toBeVisible(
         LIST_WAIT,
       );
@@ -438,13 +452,13 @@ test.describe("@smoke property page", () => {
   test("an address that is not a home's says so and leads to the available homes", async ({
     page,
   }) => {
-    await page.goto("/properties/not-an-id");
+    await page.goto("/resale-and-rent/not-an-id");
     await expect(
       page.getByRole("heading", { level: 1, name: en.property.page.notFound.title }),
     ).toBeVisible();
     await expect(page.getByText(en.property.page.notFound.body)).toBeVisible();
     await page.getByRole("link", { name: en.property.page.notFound.browse }).click();
-    await expect(page).toHaveURL(/\/properties$/);
+    await expect(page).toHaveURL(/\/resale-and-rent$/);
     // The list is for signed-in visitors (ADR-171): a visitor who is not signed in lands on the wall.
     await expect(page.getByRole("heading", { level: 1, name: en.loginWall.title })).toBeVisible(
       LIST_WAIT,
@@ -454,7 +468,7 @@ test.describe("@smoke property page", () => {
   test("keeps the site header and footer around the not-found screen and is kept out of search results", async ({
     page,
   }) => {
-    await page.goto("/properties/not-an-id");
+    await page.goto("/resale-and-rent/not-an-id");
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
     await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -463,7 +477,7 @@ test.describe("@smoke property page", () => {
   test("has no serious accessibility violation, wide and on a phone", async ({ page }) => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/properties/not-an-id");
+      await page.goto("/resale-and-rent/not-an-id");
       await expect(
         page.getByRole("heading", { level: 1, name: en.property.page.notFound.title }),
       ).toBeVisible();
@@ -752,9 +766,9 @@ const fromMessages = (text: string) =>
 test.describe("@smoke text origin", () => {
   for (const route of [
     "/",
-    "/properties",
-    "/properties?bhk=3&listingType=sale&propertyType=apartment",
-    "/properties/not-an-id",
+    "/resale-and-rent",
+    "/resale-and-rent?bhk=3&listingType=sale&propertyType=apartment",
+    "/resale-and-rent/not-an-id",
     "/compare",
     "/projects",
     "/projects/not_a_slug",
@@ -835,7 +849,7 @@ test.describe("@smoke search engines", () => {
   test("a results page shows a visitor who is not signed in one generic title and asks not to be indexed", async ({
     page,
   }) => {
-    await page.goto("/properties?bhk=3&sort=price_asc&view=list");
+    await page.goto("/resale-and-rent?bhk=3&sort=price_asc&view=list");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       /noindex/,
@@ -914,7 +928,7 @@ test.describe("@smoke saving a home", () => {
   test("a visitor who taps save without signing in is asked to sign in, with the words for saving", async ({
     page,
   }) => {
-    await page.goto("/auth?gate=save&redirect=%2Fproperties");
+    await page.goto("/auth?gate=save&redirect=%2Fresale-and-rent");
     await expect(page.getByText(en.auth.phone.saveGateTitle)).toBeVisible();
   });
 });

@@ -112,7 +112,7 @@ describe("MyListingsBoard: what the owner sees and can do (S6-T03)", () => {
     });
     expect(screen.getByRole("link", { name: "Flat number 1" })).toHaveAttribute(
       "href",
-      "/properties/flat-in-adyar-abcd2341",
+      "/resale-and-rent/flat-in-adyar-abcd2341",
     );
     expect(screen.queryByRole("link", { name: "Flat number 3" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Flat number 5" })).toBeNull();

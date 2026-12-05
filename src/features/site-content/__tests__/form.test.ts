@@ -19,7 +19,7 @@ import {
 const STANDARD_HEADER: StandardHeader = {
   brandName: "Find Prop",
   links: [
-    { label: "Buy", href: "/properties" },
+    { label: "Buy", href: "/resale-and-rent" },
     { label: "Projects", href: "/projects" },
   ],
   cta: { label: "Post property", href: "/post-property" },

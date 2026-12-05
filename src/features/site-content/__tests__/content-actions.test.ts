@@ -73,7 +73,7 @@ function harness(options: { session?: SessionView | null; rateLimited?: boolean 
   };
 }
 
-const validHeader = { links: [{ label: "Buy", href: "/properties" }] };
+const validHeader = { links: [{ label: "Buy", href: "/resale-and-rent" }] };
 const validHero = { title: "Find a home", layout: "search_desk" };
 const validHomepage = {
   showFeatured: true,

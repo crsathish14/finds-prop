@@ -14,7 +14,7 @@ const sent = (overrides: Partial<SentEnquiry> = {}): SentEnquiry => ({
   sentAt: "2026-11-06T10:00:00Z",
   status: "new",
   message: "Is the apartment still available?",
-  home: { href: "/properties/sea-view-k3x9a2bd", title: "Sea view 2 BHK" },
+  home: { href: "/resale-and-rent/sea-view-k3x9a2bd", title: "Sea view 2 BHK" },
   ...overrides,
 });
 
@@ -57,7 +57,7 @@ describe("EnquiryList: the My enquiries tab (S5-T03, FR-ACC-05)", () => {
     const list = screen.getByRole("list", { name: words.listLabel });
     expect(within(list).getByRole("link", { name: "Sea view 2 BHK" })).toHaveAttribute(
       "href",
-      "/properties/sea-view-k3x9a2bd",
+      "/resale-and-rent/sea-view-k3x9a2bd",
     );
     expect(within(list).getByText("Sent 2 hours ago")).toBeInTheDocument();
     expect(within(list).getByText(en.status.enquiry.waitingForOwner)).toBeInTheDocument();

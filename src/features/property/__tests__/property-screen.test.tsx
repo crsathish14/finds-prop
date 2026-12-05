@@ -76,7 +76,7 @@ describe("PropertyScreen: a full listing (S4-T03)", () => {
     );
     expect(within(trail).getAllByRole("link", { name: words.crumb.properties })[0]).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
     expect(within(trail).getByText("Velachery")).toHaveAttribute("aria-current", "page");
     expect(within(trail).getByRole("link", { name: words.crumb.back })).toBeInTheDocument();
@@ -287,7 +287,7 @@ describe("PropertyNotFound and PropertySkeleton (S4-T03)", () => {
     expect(screen.getByText(words.notFound.body)).toBeVisible();
     expect(screen.getByRole("link", { name: words.notFound.browse })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
   });
 

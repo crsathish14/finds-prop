@@ -14,7 +14,7 @@ function listing(overrides: Partial<Parameters<typeof MyListingRow>[0]> = {}) {
     <MyListingsList label="Your listings" footnote="Only approved listings can be marked sold.">
       <MyListingRow
         title="Flat in Adyar"
-        href="/properties/flat-abcd2345"
+        href="/resale-and-rent/flat-abcd2345"
         price="₹1.25 Cr"
         place="Adyar"
         posted="Posted 2 days ago"
@@ -44,7 +44,7 @@ describe("MyListingRow: one of the owner's listings (S6-T03)", () => {
     const { unmount } = renderWithMessages(listing());
     expect(screen.getByRole("link", { name: "Flat in Adyar" })).toHaveAttribute(
       "href",
-      "/properties/flat-abcd2345",
+      "/resale-and-rent/flat-abcd2345",
     );
     unmount();
     renderWithMessages(listing({ href: null }));

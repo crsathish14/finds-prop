@@ -39,7 +39,7 @@ import type { ChatOutcome, ChatStreamEvent } from "./events";
  */
 
 /** The search page the fixed fallback offers, built by code (ADR-128 section 4.5). */
-export const FALLBACK_HREF = "/properties";
+export const FALLBACK_HREF = "/resale-and-rent";
 
 export interface TurnInput {
   readonly provider: AiProvider;

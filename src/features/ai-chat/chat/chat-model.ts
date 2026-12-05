@@ -353,10 +353,18 @@ export function safeHref(href: string | undefined): string | undefined {
   return href.startsWith("/") && !href.startsWith("//") && !unsafe ? href : undefined;
 }
 
+/**
+ * The results page's addresses: today's, and the old `/properties` (ADR-236), which a chat kept from before the move
+ * can still hold and which redirects to today's.
+ */
+const SEE_ALL_PATHS = ["/resale-and-rent", "/properties"] as const;
+
 /** A "See all" link is drawn only when it is the results page (ADR-206), with or without its filters. */
 export function isSeeAllPath(href: string): boolean {
   const safe = safeHref(href);
-  return safe !== undefined && (safe === "/properties" || safe.startsWith("/properties?"));
+  return (
+    safe !== undefined && SEE_ALL_PATHS.some((path) => safe === path || safe.startsWith(`${path}?`))
+  );
 }
 
 /**

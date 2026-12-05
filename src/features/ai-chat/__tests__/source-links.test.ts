@@ -56,7 +56,7 @@ describe("UT-ai-source-links: the address of a source", () => {
       "/faq#other",
       "/faq#faq-x",
       "/admin/blog/x",
-      "/properties/x",
+      "/resale-and-rent/x",
     ]) {
       expect(isSourcePath(path), path).toBe(false);
     }

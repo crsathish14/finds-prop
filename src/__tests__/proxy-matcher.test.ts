@@ -19,7 +19,7 @@ function runsFor(pathname: string): boolean {
 
 describe("UT-proxy-matcher: which requests get the language rewrite and the session refresh", () => {
   it("runs for pages and for route handlers under /api", () => {
-    for (const path of ["/", "/properties", "/properties/flat-k3x9a2bd", "/api/health"]) {
+    for (const path of ["/", "/resale-and-rent", "/resale-and-rent/flat-k3x9a2bd", "/api/health"]) {
       expect(runsFor(path), path).toBe(true);
     }
   });

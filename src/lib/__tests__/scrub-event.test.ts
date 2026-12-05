@@ -15,7 +15,7 @@ function fullEvent(): ErrorEvent {
     release: "abc123",
     server_name: "ip-10-0-0-1",
     message: "Could not text +91 98765 43210 or email priya.raman@example.com",
-    transaction: "/properties/[slug]",
+    transaction: "/resale-and-rent/[slug]",
     user: {
       id: "u1",
       email: "priya.raman@example.com",
@@ -111,7 +111,7 @@ describe("UT-redact: error report scrubbing", () => {
     expect(scrubbed.event_id).toBe("e1");
     expect(scrubbed.environment).toBe("dev");
     expect(scrubbed.release).toBe("abc123");
-    expect(scrubbed.transaction).toBe("/properties/[slug]");
+    expect(scrubbed.transaction).toBe("/resale-and-rent/[slug]");
     expect(scrubbed.tags).toEqual({
       request_id: "req-abcdefgh",
       route: "createEnquiry",

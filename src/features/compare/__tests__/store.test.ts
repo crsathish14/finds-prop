@@ -137,13 +137,13 @@ describe("UT-compare-store: the address of the comparison", () => {
 describe("UT-compare-store: where the bar is drawn", () => {
   it("is above the bottom bar on the homepage and the results", () => {
     expect(compareBarMode("/")).toBe("above-bottom-bar");
-    expect(compareBarMode("/properties")).toBe("above-bottom-bar");
-    expect(compareBarMode("/properties?bhk=3")).toBe("above-bottom-bar");
-    expect(compareBarMode("/properties/")).toBe("above-bottom-bar");
+    expect(compareBarMode("/resale-and-rent")).toBe("above-bottom-bar");
+    expect(compareBarMode("/resale-and-rent?bhk=3")).toBe("above-bottom-bar");
+    expect(compareBarMode("/resale-and-rent/")).toBe("above-bottom-bar");
   });
 
   it("is for wide screens only beside a home's page", () => {
-    expect(compareBarMode("/properties/3-bhk-velachery-k3x9a2bd")).toBe("wide-only");
+    expect(compareBarMode("/resale-and-rent/3-bhk-velachery-k3x9a2bd")).toBe("wide-only");
   });
 
   it("is not drawn on the comparison or anywhere else", () => {

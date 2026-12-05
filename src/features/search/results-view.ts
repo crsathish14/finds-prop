@@ -207,7 +207,7 @@ const TITLE_WORDS = {
 
 /**
  * The heading of the page: "Apartments for sale in Velachery". The place is the part set in copper;
- * without one the heading has no emphasis. With nothing chosen it reads "Homes for sale and rent".
+ * without one the heading has no emphasis. With nothing chosen it reads "Homes for resale and rent".
  */
 export function resultsHeading(
   params: SearchParams,
@@ -223,7 +223,7 @@ export function resultsHeading(
 
 /**
  * What the results page says about itself (FR-PUB-14): a title and a description that follow the
- * search, so each search has its own. With no filter the title is the plain "Properties". With filters
+ * search, so each search has its own. With no filter the title is the plain "Resale and rent". With filters
  * it is the heading ("Apartments for sale in Velachery"), followed by the filters the heading does not
  * already say (bedrooms, budget, keyword).
  */

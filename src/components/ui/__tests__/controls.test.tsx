@@ -48,11 +48,11 @@ describe("Button", () => {
     render(
       <Button asChild variant="secondary">
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- checks that the button look can sit on a plain link */}
-        <a href="/properties">Browse</a>
+        <a href="/resale-and-rent">Browse</a>
       </Button>,
     );
     const link = screen.getByRole("link", { name: "Browse" });
-    expect(link).toHaveAttribute("href", "/properties");
+    expect(link).toHaveAttribute("href", "/resale-and-rent");
     expect(link).toHaveClass("text-ink", "border-line-strong");
   });
 });

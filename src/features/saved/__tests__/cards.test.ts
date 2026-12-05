@@ -49,7 +49,7 @@ describe("toSavedCard: a saved home as the search card draws it", () => {
 
   it("links to the home's address and carries its facts", () => {
     const card = toSavedCard(home, context);
-    expect(card.href).toBe("/properties/sea-view-2-bhk-k3x9a2bd");
+    expect(card.href).toBe("/resale-and-rent/sea-view-2-bhk-k3x9a2bd");
     expect(card.title).toBe(home.title);
     expect(card.locality).toBe("Velachery");
     expect(card.city).toBe("Chennai");

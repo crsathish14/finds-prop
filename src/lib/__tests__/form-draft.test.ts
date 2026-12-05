@@ -11,7 +11,7 @@ import {
   takeDraft,
 } from "../form-draft";
 
-const PAGE = "/properties/3-bhk-velachery";
+const PAGE = "/resale-and-rent/3-bhk-velachery";
 
 beforeEach(() => {
   window.sessionStorage.clear();
@@ -43,7 +43,7 @@ describe("form-draft: answers kept while the visitor signs in again (S5-T07)", (
 
   it("keeps each form on each page apart", () => {
     saveDraft("enquiry", PAGE, { name: "Priya Raman" });
-    expect(takeDraft("enquiry", "/properties/another-home")).toBeNull();
+    expect(takeDraft("enquiry", "/resale-and-rent/another-home")).toBeNull();
     expect(takeDraft("project-lead", PAGE)).toBeNull();
     expect(takeDraft("enquiry", PAGE)).toEqual({ name: "Priya Raman" });
   });

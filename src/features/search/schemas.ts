@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ALL_SORT_OPTIONS, PROPERTY_TYPES } from "@/config/search-options";
 
 /**
- * The search address contract: what `/properties` accepts in its address (docs/engineering/frontend.md
+ * The search address contract: what `/resale-and-rent` accepts in its address (docs/engineering/frontend.md
  * section 6.1, names from Phase 1, BR-91). Zod only, no framework code, so the same rules run on the
  * server (parsing `searchParams`) and in the browser (building links).
  *
@@ -14,7 +14,7 @@ import { ALL_SORT_OPTIONS, PROPERTY_TYPES } from "@/config/search-options";
  */
 
 /** The page the search address points to. */
-export const SEARCH_PATH = "/properties";
+export const SEARCH_PATH = "/resale-and-rent";
 
 export const LISTING_TYPES = ["sale", "rent"] as const;
 export const LABEL_FILTERS = ["featured", "prime", "budget"] as const;

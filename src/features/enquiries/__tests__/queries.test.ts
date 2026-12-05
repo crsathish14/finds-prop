@@ -96,7 +96,7 @@ describe("getSentEnquiries: the enquiries the visitor sent", () => {
         sentAt: "2026-11-06T10:00:00Z",
         status: "new",
         message: "Is it available?",
-        home: { href: "/properties/sea-view-2-bhk-k3x9a2bd", title: "Sea view 2 BHK" },
+        home: { href: "/resale-and-rent/sea-view-2-bhk-k3x9a2bd", title: "Sea view 2 BHK" },
       },
     ]);
     expect(now).toBeGreaterThan(0);

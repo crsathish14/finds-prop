@@ -58,7 +58,7 @@ vi.mock("@/features/site", async () => ({
 }));
 vi.mock("@/features/agents", () => ({ HomeAgentsSection: () => null }));
 vi.mock("@/features/explore", () => ({ EXPLORE_PATH: "/explore" }));
-vi.mock("@/features/search", () => ({ SEARCH_PATH: "/properties" }));
+vi.mock("@/features/search", () => ({ SEARCH_PATH: "/resale-and-rent" }));
 vi.mock("@/features/sponsored", () => ({
   SpotlightSection: () => <section data-testid="spotlight" />,
   trackSponsorEvent: async () => ({ ok: true }),
@@ -316,7 +316,7 @@ describe("the homepage (S4-T06)", () => {
   it("draws the AI search bar while AI search is on, and a keyword search of the results otherwise (ADR-150)", async () => {
     const view = render(await HomePage());
     expect(screen.getByTestId("search")).toHaveAttribute("data-mode", "keyword");
-    expect(screen.getByTestId("search")).toHaveAttribute("data-action", "/properties");
+    expect(screen.getByTestId("search")).toHaveAttribute("data-action", "/resale-and-rent");
     view.unmount();
     state.aiSearch = true;
     render(await HomePage());
