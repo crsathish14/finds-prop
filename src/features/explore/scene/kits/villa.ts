@@ -5,7 +5,7 @@ import { ALL_LEVELS, DETAIL_LEVELS, type Kit } from "./kit";
 
 /**
  * A two-storey villa: walls with windows and a door, a terracotta four-sided hip roof, and (in detail) a car porch on
- * posts with a car under it.
+ * posts with a car under it, a sit-out slab at the front door and a front lawn with a low hedge.
  */
 export const villaKit: Kit<VillaPlan & { index: number }> = {
   name: "villa",
@@ -63,6 +63,45 @@ export const villaKit: Kit<VillaPlan & { index: number }> = {
       bag.box,
       post,
       placeMatrix(porchX + 1.6, 0, porchZ - 2.2, 0, 0.2, 2.6, 0.2),
+    );
+    // The sit-out at the front door, and the front lawn edged by a low hedge.
+    const frontZ = south + facing * (villa.depth / 2 + 1);
+    batches.add(
+      "villa-sitout",
+      bag.box,
+      slab,
+      placeMatrix(east - villa.width * 0.15, 0, frontZ, 0, villa.width * 0.45, 0.35, 2),
+      pick,
+    );
+    batches.add(
+      "villa-lawn",
+      bag.box,
+      bag.plain(bag.palette.lawn),
+      placeMatrix(
+        east - villa.width * 0.1,
+        0,
+        frontZ + facing * 2.4,
+        0,
+        villa.width * 0.7,
+        0.1,
+        2.6,
+      ),
+      { castShadow: false, pick: context.pick },
+    );
+    batches.add(
+      "villa-hedge",
+      bag.box,
+      bag.plain(bag.palette["tree-dark"]),
+      placeMatrix(
+        east - villa.width * 0.1,
+        0,
+        frontZ + facing * 3.8,
+        0,
+        villa.width * 0.7,
+        0.7,
+        0.5,
+      ),
+      pick,
     );
     if (villa.index % 3 !== 2) {
       carKit.draw(context, {

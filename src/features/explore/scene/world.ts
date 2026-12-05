@@ -7,6 +7,7 @@ import { boardKit } from "./kits/board";
 import { carKit } from "./kits/car";
 import { coworkingKit } from "./kits/coworking";
 import { craneKit } from "./kits/crane";
+import { entranceKit } from "./kits/entrance";
 import type { Kit, KitContext } from "./kits/kit";
 import { landKit } from "./kits/land";
 import { officeKit } from "./kits/office";
@@ -40,6 +41,7 @@ function run<Part>(kit: Kit<Part>, context: KitContext, part: Part): void {
 function drawSite(site: PlacedSite, context: KitContext): void {
   const { plan } = site;
   run(wallKit, context, plan);
+  run(entranceKit, context, plan);
   for (const tower of plan.towers)
     run(plan.kind === "office" ? officeKit : towerKit, context, tower);
   plan.villas.forEach((villa, index) => run(villaKit, context, { ...villa, index }));
