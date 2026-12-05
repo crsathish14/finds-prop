@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { Box } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { EnquiryCardSkeleton } from "@/components/domain/enquiry-card";
+import { Icon } from "@/components/ui/icon";
+import { Link } from "@/components/ui/link";
 import { AskAboutButton } from "@/features/ai-chat";
+import { exploreHref, ProjectTurntableSlot } from "@/features/explore";
 import { PROJECT_BUCKET, publicStorageUrl } from "@/features/home";
 import {
   canonicalProjectPath,
@@ -88,6 +92,15 @@ export default async function ProjectPage({ params }: PageProps) {
   const contact = contactLinks(project.contactPhone);
   const brochureSource = project.brochurePath === null ? null : source(project.brochurePath);
   const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  // Explore in 3D (ADR-235): a turntable above the photos and a "See in 3D" link, only while the flag is on.
+  const explore3d = getFeatureFlags().explore3d;
+  const inExplore = exploreHref({
+    city: null,
+    pick: null,
+    builder: project.developer.id,
+    project: project.slug,
+    floors: false,
+  });
 
   return (
     // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
@@ -110,7 +123,23 @@ export default async function ProjectPage({ params }: PageProps) {
           <>
             <SaveProjectAction slug={project.slug} />
             <AskAboutButton subject={{ kind: "project", slug: project.slug }} />
+            {explore3d ? (
+              <Link href={inExplore} variant="nav" className="inline-flex items-center gap-2">
+                <Icon icon={Box} size="sm" />
+                {translate("explore3d.seeIn3d")}
+              </Link>
+            ) : null}
           </>
+        }
+        hero={
+          explore3d ? (
+            <ProjectTurntableSlot
+              builderId={project.developer.id}
+              slug={project.slug}
+              photoSrc={imageSources[0] ?? null}
+              photoCount={imageSources.length}
+            />
+          ) : null
         }
         imageSources={imageSources}
         floorPlanSources={project.floorPlans.map(source)}

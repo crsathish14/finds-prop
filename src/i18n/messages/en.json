@@ -5359,6 +5359,15 @@
       "noWebgl": "This device cannot draw the 3D view, so here is the list instead.",
       "builderPage": "About {builder}",
       "projectMeta": "{locality} · {status}"
+    },
+    "seeIn3d": "See in 3D",
+    "strip": {
+      "from": "From {price}",
+      "details": "See all details of {name}"
+    },
+    "turntable": {
+      "label": "{name} in 3D",
+      "photos": "{count, plural, one {# photo} other {# photos}}"
     }
   }
 }

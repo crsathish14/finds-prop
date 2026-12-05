@@ -6,6 +6,7 @@
  */
 export { ExploreCanvas, canDraw3d, type ExploreView } from "./explore-canvas.client";
 export { ExploreScreen } from "./explore-screen";
+export { ProjectTurntableSlot } from "./project-turntable-slot";
 export { ExploreWorld } from "./explore-world.client";
 export { planCity, planBuilder, type CityPlan } from "./plan/world";
 export { cityKeyOf } from "./plan/cities";

@@ -53,6 +53,8 @@ type ExploreWorldProps = {
   floors: readonly ExploreFloor[] | null;
   /** The address of the project pages without the slug ("/projects"). */
   projectBase: string;
+  /** The focused project's Enquire (the page opens its sheet); without it Enquire is a link to the project page. */
+  onEnquire?: () => void;
   quality?: QualityLevel;
   interactive?: boolean;
   /** No slow turn around a project in focus (fixed pictures, such as the Design Lab's, which must come to rest). */
@@ -172,6 +174,7 @@ export function ExploreWorld({
   onGuestTap,
   floors,
   projectBase,
+  onEnquire,
   quality,
   interactive = true,
   still = false,
@@ -205,7 +208,15 @@ export function ExploreWorld({
   );
   const seenBefore = useSyncExternalStore<boolean>(subscribeToNothing, readHintSeen, () => true);
 
-  const plan = useMemo(() => planCity(projects, cityKey), [projects, cityKey]);
+  // The plan is kept while the projects stay the same, even when the page sends them again as a new list (each step
+  // re-renders the page on the server), so the scene is never drawn twice for the same city.
+  const planKey = useMemo(
+    () => `${cityKey ?? ""}|${JSON.stringify(projects)}`,
+    [projects, cityKey],
+  );
+  const [drawn, setDrawn] = useState(() => ({ key: planKey, plan: planCity(projects, cityKey) }));
+  if (drawn.key !== planKey) setDrawn({ key: planKey, plan: planCity(projects, cityKey) });
+  const plan = drawn.plan;
   const level = levelOf(step);
   const focus = step.project ? projects.find((one) => one.slug === step.project) : undefined;
   const pickedFloor =
@@ -592,6 +603,14 @@ export function ExploreWorld({
                   <Link
                     href={tag.enquireHref}
                     className="inline-flex min-h-6 items-center text-caption"
+                    {...(onEnquire
+                      ? {
+                          onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+                            event.preventDefault();
+                            onEnquire();
+                          },
+                        }
+                      : {})}
                   >
                     {translate("tag.enquire")}
                   </Link>

@@ -25,4 +25,12 @@ Steps 1 to 3 of the plan gave the two project fields, the readers (`explore_city
 - New visitor words (`explore3d.*` in `en.json`) await the owner's approval (D8).
 - The Design Lab's Discovery board has "Explore in 3D: the page" with six views (city, picked, builder, project, floors, guest's city) that can be tapped; CI draws them in software, so the pictures are looked at, not compared.
 - No end-to-end test opens `/explore`: the flag is off in CI, and the scene is drawn in software there. The pure modules and the page's flag behaviour are unit tested.
-- Next: step 5 (the project strip and sheet, "See in 3D" links, the project page's turntable, analytics), step 6 (two cities, tags by zoom), step 7 (detail kits).
+- Next: step 6 (two cities, tags by zoom), step 7 (detail kits).
+
+## Step 5: the project strip and sheet, links in, the turntable, analytics (5 Dec 2026)
+
+9. **Steps move through the router.** Each step is now `router.push` (no scroll) with an optimistic step, so the camera still flies at once while the server sends the step's extras; the browser's back and the ground tap work as before. The world keeps its scene across these re-renders (it rebuilds only when the set of projects changes).
+10. **The project strip and sheet** (owner approved 4 Dec 2026 as the one exception to "no buttons over the picture"): a slim strip at the bottom of the scene for the project in focus with name, area, "From … · BHK · possession" and Enquire. A tap or a pull up opens a sheet with the project page's own sections (`ProjectScreen` without its breadcrumb, heading one level lower), so the content lives once; Enquire, on the strip or the project's tag, opens the sheet at the enquiry card, which keeps today's rules, and its sign-in comes back to the same scene.
+11. **Links in, only while the flag is on:** "See in 3D" on the builder page (the builder's world), on the project page (the project) and next to the home page's new launches (the city).
+12. **The project page's turntable:** a small live view of just that project above the photos, turning slowly; a sideways drag turns it, the page still scrolls, the wheel stays with the page. "See in 3D" opens `/explore` at the project; "N photos" goes to the gallery. It starts only once on screen and the page is idle; no WebGL, a weak device or reduced motion get the first photo instead. A project without a map point keeps the page as before.
+13. **Analytics (GA4, after consent only):** `explore_open`, `explore_builder_pick`, `explore_builder_open`, `explore_project_open`, `explore_floors_open`, `explore_enquiry_start`, sent through a small `trackAnalyticsEvent` that does nothing without consent or without the tag.

@@ -149,8 +149,12 @@ type ProjectScreenProps = {
   extras?: readonly { id: string; label: string; value: string }[];
   /** Prime under the admin's current amounts (ADR-208): the page works it out from the site settings. */
   prime?: boolean;
-  /** Design Lab only: several screens on one board need a lower heading level. */
+  /** A lower heading level: the Design Lab's boards, and the project sheet of Explore in 3D (ADR-235). */
   titleAs?: "h1" | "h2";
+  /** False leaves out the breadcrumb (the project sheet of Explore in 3D, which is not a page). */
+  crumbs?: boolean;
+  /** Drawn above the photos: the small 3D view of the project (ADR-235, only while FLAG_EXPLORE_3D is on). */
+  hero?: ReactNode;
 };
 
 /**
@@ -172,6 +176,8 @@ export function ProjectScreen({
   extras = [],
   prime = false,
   titleAs = "h1",
+  crumbs = true,
+  hero = null,
 }: ProjectScreenProps) {
   const ids = useId();
   const sectionId = (name: string) => `${ids}-${name}`;
@@ -309,16 +315,18 @@ export function ProjectScreen({
 
   return (
     <Container className="py-6 md:py-8">
-      <Breadcrumb
-        navLabel={translate("projects.page.crumb.nav")}
-        backLabel={translate("projects.page.crumb.back")}
-        items={[
-          { label: translate("projects.page.crumb.home"), href: "/" },
-          { label: translate("projects.page.crumb.projects"), href: PROJECTS_PATH },
-          { label: project.name },
-        ]}
-        className="mb-4"
-      />
+      {crumbs ? (
+        <Breadcrumb
+          navLabel={translate("projects.page.crumb.nav")}
+          backLabel={translate("projects.page.crumb.back")}
+          items={[
+            { label: translate("projects.page.crumb.home"), href: "/" },
+            { label: translate("projects.page.crumb.projects"), href: PROJECTS_PATH },
+            { label: project.name },
+          ]}
+          className="mb-4"
+        />
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--w-detail-aside)] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
           <header className="flex flex-col gap-3">
@@ -359,7 +367,14 @@ export function ProjectScreen({
             {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
           </header>
 
-          {gallery}
+          {hero === null ? (
+            gallery
+          ) : (
+            <>
+              {hero}
+              {gallery === null ? null : <div id="photos">{gallery}</div>}
+            </>
+          )}
 
           {contactActions !== undefined ? (
             contactActions

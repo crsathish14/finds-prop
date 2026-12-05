@@ -13,9 +13,9 @@ async function FeaturedForCity() {
   return <FeaturedSection cityKey={city.key} />;
 }
 
-async function NewLaunchesForCity() {
+async function NewLaunchesForCity({ exploreHref }: { exploreHref: string | undefined }) {
   const city = await getSelectedCity();
-  return <NewLaunchesSection cityKey={city.key} />;
+  return <NewLaunchesSection cityKey={city.key} exploreHref={exploreHref} />;
 }
 
 async function NewestForCity({ brandName }: { brandName: string }) {
@@ -41,10 +41,10 @@ export function CityFeaturedSection() {
 }
 
 /** "Top developers" with the projects of the city in the header (see CityFeaturedSection). */
-export function CityNewLaunchesSection() {
+export function CityNewLaunchesSection({ exploreHref }: { exploreHref?: string | undefined } = {}) {
   return (
     <Suspense fallback={<SectionPlaceholder />}>
-      <NewLaunchesForCity />
+      <NewLaunchesForCity exploreHref={exploreHref} />
     </Suspense>
   );
 }
