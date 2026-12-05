@@ -1,4 +1,5 @@
 import { Color } from "three";
+import { ELEVATION_COLOURS, type ElevationColour } from "../elevation/parts";
 import { CAR_COLOURS, GLASS_COLOURS, WALL_COLOURS } from "../plan/shape";
 
 /**
@@ -81,6 +82,8 @@ export type ScenePalette = Record<ColourName, Color> & {
   walls: Color[];
   glass: Color[];
   cars: Color[];
+  /** The named colours of building descriptions (ADR-237), from `--explore-elevation-<name>`. */
+  elevation: Record<ElevationColour, Color>;
   /** The raw text of a colour, for drawing on canvases (facade textures). */
   css: (colour: Color) => string;
   /** The font family of the builder's name on towers (canvas pictures), from the site's own type tokens. */
@@ -120,6 +123,9 @@ export function readPalette(element: Element | null): ScenePalette {
     walls: list("wall", WALL_COLOURS),
     glass: list("glass", GLASS_COLOURS),
     cars: list("car", CAR_COLOURS),
+    elevation: Object.fromEntries(
+      ELEVATION_COLOURS.map((name) => [name, colour(read(`elevation-${name}`))]),
+    ) as Record<ElevationColour, Color>,
     css: (value) => `#${value.getHexString()}`,
     font: read("sign-font") || FALLBACK_FONT,
   };

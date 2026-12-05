@@ -4,6 +4,8 @@
  * kits draw.
  */
 
+import type { ElevationDescription } from "./elevation/schema";
+
 /** What is sold or let, as `projects.property_type` holds it. */
 export type ExplorePropertyType =
   "apartment" | "villa" | "plot" | "vacant_land" | "flat" | "office" | "co_working";
@@ -39,6 +41,12 @@ export type ExploreProject = {
    * ones it knows (plan/amenities.ts) and skips the rest. A guest's made-up city carries made-up ones only.
    */
   amenities: string[];
+  /**
+   * The project's building description (ADR-237), checked by elevation/schema.ts: its real building drawn from the
+   * shared parts. Only apartments, flats and offices use it; without one the tower is guessed as before. Filled only by
+   * the sample data until the database carries it (plan PR 2).
+   */
+  elevation?: ElevationDescription | null;
 };
 
 /** One floor of a project, as `explore_floors` gives it. No prices. */

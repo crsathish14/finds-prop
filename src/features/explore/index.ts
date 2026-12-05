@@ -10,6 +10,12 @@ export { ProjectTurntableSlot } from "./project-turntable-slot";
 export { ExploreWorld } from "./explore-world.client";
 export { planCity, planBuilder, type CityPlan } from "./plan/world";
 export { cityKeyOf } from "./plan/cities";
-export { SAMPLE_CHENNAI, SAMPLE_PROJECTS } from "./sample";
+export { SAMPLE_CHENNAI, SAMPLE_ELEVATION_PROJECT, SAMPLE_PROJECTS } from "./sample";
+export {
+  checkElevation,
+  elevationSchema,
+  type ElevationCheck,
+  type ElevationDescription,
+} from "./elevation/schema";
 export { EXPLORE_PATH, hrefOf as exploreHref, type ExploreStep } from "./state";
 export type { ExploreCityKey, ExploreFloor, ExploreProject } from "./types";

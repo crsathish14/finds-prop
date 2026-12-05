@@ -3,6 +3,7 @@ import {
   ExploreWorld,
   planCity,
   SAMPLE_CHENNAI,
+  SAMPLE_ELEVATION_PROJECT,
   SAMPLE_PROJECTS,
   type ExploreFloor,
   type ExploreProject,
@@ -15,13 +16,15 @@ import { Specimen } from "../frame";
  * The 3D engine of "Explore in 3D" (ADR-234) with fictional projects: the city with every kind of site, one builder's
  * sites in the evening (lit windows, street lights and lit names, strong level only), and close views of a tower project (with
  * the builder's name on each roof), villas
- * and a plotted layout, at the strong and weak quality levels. Only the tower view shows the real-looking finish (sky
+ * and a building drawn from its description (ADR-237), at the strong and weak quality levels. Only the tower view shows the real-looking finish (sky
  * reflections, soft corner shadows); the other views keep the plain look, so the board's picture stays within its time
  * limit.
  * Drag to turn, pinch or wheel to zoom. Without WebGL each view shows a line saying so.
  */
 
 const CITY = planCity(SAMPLE_PROJECTS, "chennai");
+/** The sample building description (ADR-237) on its own, so its view shows only it. */
+const DESCRIBED = planCity([SAMPLE_ELEVATION_PROJECT], "chennai");
 
 /** The id of the sample project at `index` (the list is fixed, so it is always there). */
 function sampleId(index: number): string {
@@ -82,11 +85,11 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
-      <View label="Plotted layout, new launch (site board; plain look, to keep the board quick)">
+      <View label="A building drawn from its description (G + 3 on stilts): window with sunshade, two-floor balcony frame with a tree screen, wood-look boards, a wood box on the top floor, overhanging roof with planters, compound wall with a slatted gate (plain look, to keep the board quick)">
         <ExploreCanvas
-          plan={CITY}
-          view={{ projectIds: [sampleId(2)], polar: 0.9 }}
-          label="Green Acres Layout up close"
+          plan={DESCRIBED}
+          view={{ projectIds: [SAMPLE_ELEVATION_PROJECT.id], polar: 1.2 }}
+          label="A sample building drawn from its description up close"
           quality="strong"
           finish={false}
           fallback={NO_3D}
