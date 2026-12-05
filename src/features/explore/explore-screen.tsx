@@ -12,7 +12,7 @@ import { ExploreStage } from "./explore-stage.client";
 import { madeUpCity } from "./made-up";
 import { cityKeyOf } from "./plan/cities";
 import { getExploreBuilder, getExploreCity, getExploreFloors } from "./queries";
-import { hrefOf, resolveStep, stepFromSearch } from "./state";
+import { hrefOf, parseLook, resolveStep, stepFromSearch } from "./state";
 import type { ExploreFloor, ExploreProject } from "./types";
 
 type ExploreScreenProps = {
@@ -35,7 +35,9 @@ function titleOf(key: string): string {
  * project comes into focus. Reads cookies and the address, so it sits under Suspense.
  */
 export async function ExploreScreen({ searchParams }: ExploreScreenProps) {
-  const step = stepFromSearch(await searchParams);
+  const search = await searchParams;
+  const step = stepFromSearch(search);
+  const look = parseLook((name) => search[name]);
   const [signedOut, chosen, translate] = await Promise.all([
     isSignedOut(),
     getSelectedCity(),
@@ -76,7 +78,9 @@ export async function ExploreScreen({ searchParams }: ExploreScreenProps) {
     !["villa", "plot", "vacant_land", "co_working"].includes(focus.propertyType ?? "");
   const [floors, panel] = await Promise.all([
     focus && towers ? getExploreFloors(focus.id) : Promise.resolve(null),
-    focus ? getExplorePanel(focus.slug, hrefOf({ ...resolved, city })) : Promise.resolve(null),
+    focus
+      ? getExplorePanel(focus.slug, hrefOf({ ...resolved, city }, look))
+      : Promise.resolve(null),
   ]);
   if (focus && floors) initialFloors = { projectId: focus.id, floors };
 

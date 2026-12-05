@@ -12,7 +12,8 @@ import { terraceKit } from "./terrace";
 /**
  * A tower: a glass lobby on the ground floor (G), then a body of stacked floors with the builder's facade (framed
  * windows, floor bands) or a glass curtain for an office, then its balconies, facade depth (sunshades, fins, the
- * lobby canopy), roof parts and roof top (solar panels or a terrace garden) from their own kits.
+ * lobby canopy), roof parts and roof top (solar panels or a terrace garden) from their own kits. In the evening
+ * (strong devices only) some of its windows and its lobby glow.
  */
 export const towerKit: Kit<TowerPlan> = {
   name: "tower",
@@ -22,8 +23,15 @@ export const towerKit: Kit<TowerPlan> = {
     const east = context.east + tower.east;
     const south = context.south + tower.south;
     const height = tower.floors * FLOOR_HEIGHT;
-    const facade = bag.facade(tower.glass ? "glass" : "flats", plan.wallColour, plan.glassColour);
-    const body = new Mesh(facadeBox(tower.width, height, tower.depth, tower.floors), facade);
+    const kind = tower.glass ? "glass" : "flats";
+    const facade = bag.facade(kind, plan.wallColour, plan.glassColour);
+    // In the evening only the four walls glow; the roof and the underside keep the day picture (a box draws its
+    // faces in the order +x, -x, +y, -y, +z, -z).
+    const roof = bag.facade(kind, plan.wallColour, plan.glassColour, { lit: false });
+    const faces = facade === roof ? facade : [facade, facade, roof, roof, facade, facade];
+    // Each tower shifts its lit windows differently (from where it stands), so a builder's towers do not match.
+    const shift = Math.round(Math.abs(east * 7 + south * 13));
+    const body = new Mesh(facadeBox(tower.width, height, tower.depth, tower.floors, shift), faces);
     body.position.set(east, GROUND_FLOOR_HEIGHT, south);
     body.castShadow = context.shadows;
     body.receiveShadow = context.shadows;

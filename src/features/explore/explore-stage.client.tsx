@@ -22,6 +22,7 @@ import { ExploreWorld } from "./explore-world.client";
 import {
   hrefOf,
   levelOf,
+  parseLook,
   parseStep,
   resolveStep,
   type ExploreLevel,
@@ -99,6 +100,8 @@ export function ExploreStage({
   const [signInOpen, setSignInOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, ExploreFloor[]>>({});
+  // The look (`evening=1`) is read once: the scene is drawn in it for as long as the page is open.
+  const [look] = useState(() => parseLook((name) => searchParams.get(name)));
 
   const step = useMemo<ExploreStep>(() => {
     const parsed = parseStep((name) => searchParams.get(name));
@@ -151,12 +154,14 @@ export function ExploreStage({
 
   const onStep = useCallback(
     (next: ExploreStep, how: "push" | "back") => {
-      const target = hrefOf(next);
+      const target = hrefOf(next, look);
       const nextLevel = levelOf(next);
       setSheetOpen(false);
       if (mode === "builder" && (nextLevel === "city" || nextLevel === "picked")) {
         // A guest's builder world has only that builder's projects: the city is another page.
-        router.push(hrefOf({ ...next, pick: null, builder: null, project: null, floors: false }));
+        router.push(
+          hrefOf({ ...next, pick: null, builder: null, project: null, floors: false }, look),
+        );
         return;
       }
       const here = `${window.location.pathname}${window.location.search}`;
@@ -171,7 +176,7 @@ export function ExploreStage({
         router.push(target, { scroll: false });
       });
     },
-    [mode, router, setShown],
+    [mode, router, setShown, look],
   );
 
   const showSheet = useCallback((atEnquiry: boolean) => {
@@ -202,6 +207,7 @@ export function ExploreStage({
         cityKey={cityKey}
         step={shown}
         onStep={onStep}
+        evening={look.evening ?? false}
         showTags={!guest}
         onGuestTap={() => setSignInOpen(true)}
         floors={floors}
