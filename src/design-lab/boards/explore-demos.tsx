@@ -2,6 +2,7 @@ import {
   ExploreCanvas,
   ExploreWorld,
   planCity,
+  SAMPLE_CHENNAI,
   SAMPLE_PROJECTS,
   type ExploreFloor,
   type ExploreProject,
@@ -122,27 +123,6 @@ const FLOORS: ExploreFloor[] = Array.from({ length: 18 }, (_, index) => {
   };
 }).filter((floor) => floor.floor !== 7);
 
-/**
- * A busier city for the "many builders" views (step 6): the sample three times over, each copy moved a little north
- * and given its own builders. Still fictional.
- */
-const MANY_BUILDERS: ExploreProject[] = [0, 1, 2].flatMap((copy) =>
-  SAMPLE_PROJECTS.map((project) =>
-    copy === 0
-      ? project
-      : {
-          ...project,
-          id: project.id.replace("-c000-", `-c00${copy}-`),
-          slug: `${project.slug}-${copy}`,
-          builderId: project.builderId.replace("-b000-", `-b00${copy}-`),
-          builderName: `${project.builderName} ${copy + 1}`,
-          latitude: project.latitude === null ? null : project.latitude + copy * 0.05,
-          featured: false,
-          sponsored: false,
-        },
-  ),
-);
-
 /** One view of the page's world, starting at `start`. */
 function StepView({
   label,
@@ -205,9 +185,9 @@ export function ExplorePageDemo() {
       />
       <StepView label="Guest's city: no names (sign-in on the first tap)" start={CITY_STEP} guest />
       <StepView
-        label="Many builders, far out: area names, sponsored and featured builders only (closer, every builder's tag)"
+        label="Many builders, far out, laid out like Chennai: area names, sponsored and featured builders only (closer, every builder's tag); the shore makes room for seaside sites"
         start={CITY_STEP}
-        projects={MANY_BUILDERS}
+        projects={SAMPLE_CHENNAI}
         quality="weak"
       />
       <StepView
