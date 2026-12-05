@@ -471,9 +471,14 @@ export function ExploreWorld({
     [],
   );
 
-  // Moves the camera, the sinking and the floors to a step.
-  const apply = useCallback(
-    (engine: ExploreEngine, target: ExploreStep, animate: boolean) => {
+  // Moves the camera, the sinking and the floors to a step. Replaced on every render and called through a ref, like
+  // the tap handler: the page sends its projects again as a new (equal) list after each step, and a callback that
+  // changed with them used to rebuild the engine mid-flight, so the flight froze and ended in a cut.
+  const applyRef = useRef<(engine: ExploreEngine, target: ExploreStep, animate: boolean) => void>(
+    () => {},
+  );
+  useEffect(() => {
+    applyRef.current = (engine, target, animate) => {
       const targetLevel = levelOf(target);
       const key = `${hrefOf(target)}|${targetLevel === "floors" && floorsRef.current ? "floors" : ""}`;
       if (animate && key === appliedRef.current) return;
@@ -515,9 +520,8 @@ export function ExploreWorld({
       }
       const box = engine.boxOf([project.id]);
       engine.view(engine.frameOf(box, box.height, { polar: 1.1 }), animate);
-    },
-    [plan, projects, still],
-  );
+    };
+  });
 
   // The tap handler is replaced on every render, so it always sees the current step.
   useEffect(() => {
@@ -545,7 +549,8 @@ export function ExploreWorld({
     };
   });
 
-  // The engine: made once per plan, after the device is checked; three.js loads only then.
+  // The engine: made once per plan (and quality, interactivity, starting distance), after the device is checked;
+  // three.js loads only then. A new step never makes a new engine.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!supported || !canvas) return;
@@ -568,7 +573,7 @@ export function ExploreWorld({
       engineRef.current = engine;
       levelRef.current = null;
       appliedRef.current = "";
-      apply(engine, stepRef.current, false);
+      applyRef.current(engine, stepRef.current, false);
       if (arriving) {
         // Down into a city through the clouds: start above them and come down to the city's view.
         arriving = false;
@@ -586,15 +591,15 @@ export function ExploreWorld({
       engine?.dispose();
       engineRef.current = null;
     };
-  }, [supported, plan, quality, interactive, placeTags, apply, distance]);
+  }, [supported, plan, quality, interactive, placeTags, distance]);
 
-  // A new step (or the floors arriving) moves the world there.
+  // A new step (or the floors arriving) moves the world there; an unchanged step changes nothing (appliedRef).
   useEffect(() => {
     stepRef.current = step;
     floorsRef.current = floors;
     const engine = engineRef.current;
-    if (engine) apply(engine, step, true);
-  }, [step, floors, apply]);
+    if (engine) applyRef.current(engine, step, true);
+  }, [step, floors]);
 
   useEffect(() => {
     engineRef.current?.pickFloor(pickedFloor);
