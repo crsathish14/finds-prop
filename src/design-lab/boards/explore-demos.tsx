@@ -145,6 +145,7 @@ function StepView({
           label={ALT}
           hint={null}
           fallback={NO_3D}
+          still
         />
       </div>
     </Specimen>

@@ -55,6 +55,8 @@ type ExploreWorldProps = {
   projectBase: string;
   quality?: QualityLevel;
   interactive?: boolean;
+  /** No slow turn around a project in focus (fixed pictures, such as the Design Lab's, which must come to rest). */
+  still?: boolean;
   label: string;
   hint: string | null;
   fallback: ReactNode;
@@ -172,6 +174,7 @@ export function ExploreWorld({
   projectBase,
   quality,
   interactive = true,
+  still = false,
   label,
   hint,
   fallback,
@@ -407,7 +410,7 @@ export function ExploreWorld({
       const builderIds = plan.sites
         .filter((site) => site.project.builderId === target.builder)
         .map((site) => site.project.id);
-      engine.setAutoTurn(targetLevel === "project" ? PROJECT_TURN : 0);
+      engine.setAutoTurn(targetLevel === "project" && !still ? PROJECT_TURN : 0);
       if (targetLevel !== "floors") engine.closeFloors();
 
       if (targetLevel === "city" || (targetLevel === "picked" && previous !== "city")) {
@@ -436,7 +439,7 @@ export function ExploreWorld({
       const box = engine.boxOf([project.id]);
       engine.view(engine.frameOf(box, box.height, { polar: 1.1 }), animate);
     },
-    [plan, projects],
+    [plan, projects, still],
   );
 
   // The tap handler is replaced on every render, so it always sees the current step.
