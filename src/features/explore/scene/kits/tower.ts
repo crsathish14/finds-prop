@@ -7,13 +7,14 @@ import { balconyKit } from "./balcony";
 import { facadeKit } from "./facade";
 import { ALL_LEVELS, type Kit } from "./kit";
 import { roofKit } from "./roof";
+import { signKit } from "./sign";
 import { terraceKit } from "./terrace";
 
 /**
  * A tower: a glass lobby on the ground floor (G), then a body of stacked floors with the builder's facade (framed
  * windows, floor bands) or a glass curtain for an office, then its balconies, facade depth (sunshades, fins, the
- * lobby canopy), roof parts and roof top (solar panels or a terrace garden) from their own kits. In the evening
- * (strong devices only) some of its windows and its lobby glow.
+ * lobby canopy), roof parts, roof top (solar panels or a terrace garden) and the builder's name on the roof's front
+ * edge from their own kits. In the evening (strong devices only) some of its windows, its lobby and the name glow.
  */
 export const towerKit: Kit<TowerPlan> = {
   name: "tower",
@@ -49,5 +50,6 @@ export const towerKit: Kit<TowerPlan> = {
     if (drawsAt(facadeKit.levels, context.quality)) facadeKit.draw(context, tower);
     if (drawsAt(roofKit.levels, context.quality)) roofKit.draw(context, tower);
     if (drawsAt(terraceKit.levels, context.quality)) terraceKit.draw(context, tower);
+    if (drawsAt(signKit.levels, context.quality)) signKit.draw(context, tower);
   },
 };

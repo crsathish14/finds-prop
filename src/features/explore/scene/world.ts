@@ -111,6 +111,7 @@ export function drawWorld(plan: CityPlan, bag: Kitbag, quality: QualitySettings)
         east: site.east,
         south: site.south,
         plan: site.plan,
+        builderName: site.project.builderName,
         towerMeshes,
         spinners,
       });
@@ -132,6 +133,7 @@ export function disposeWorld(world: DrawnWorld, bag: Kitbag): void {
     bag.coneCrown,
     bag.hipRoof,
     bag.disc,
+    bag.plane,
   ]);
   world.root.traverse((object) => {
     const mesh = object as Mesh;
