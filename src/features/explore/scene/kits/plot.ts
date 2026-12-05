@@ -1,5 +1,6 @@
 import type { BoxPlan, PlotCell } from "../../plan/shape";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix } from "../site-layers";
 import { ALL_LEVELS, DETAIL_LEVELS, type Kit } from "./kit";
 
 /** A plotted layout: the plots as light patches with marking stones at their corners, and the internal roads. */
@@ -8,7 +9,7 @@ export const plotKit: Kit<{ plots: PlotCell[]; roads: BoxPlan[] }> = {
   levels: ALL_LEVELS,
   draw: (context, layout) => {
     const { bag, batches } = context;
-    const patch = bag.plain(bag.palette.plot);
+    const patch = flatMaterial(bag, "plot-patch", bag.palette.plot);
     const stone = bag.plain(bag.palette["plot-line"]);
     for (const plot of layout.plots) {
       const east = context.east + plot.east;
@@ -17,7 +18,7 @@ export const plotKit: Kit<{ plots: PlotCell[]; roads: BoxPlan[] }> = {
         "plot-patch",
         bag.box,
         patch,
-        placeMatrix(east, 0.06, south, 0, plot.width, 0.08, plot.depth),
+        flatMatrix("plot-patch", east, south, plot.width, plot.depth),
         { castShadow: false, pick: context.pick },
       );
       if (DETAIL_LEVELS.includes(context.quality)) {
@@ -34,14 +35,12 @@ export const plotKit: Kit<{ plots: PlotCell[]; roads: BoxPlan[] }> = {
       batches.add(
         "site-road",
         bag.box,
-        bag.plain(bag.palette.road),
-        placeMatrix(
+        flatMaterial(bag, "site-road", bag.palette.road),
+        flatMatrix(
+          "site-road",
           context.east + road.east,
-          0.07,
           context.south + road.south,
-          0,
           road.width,
-          0.06,
           road.depth,
         ),
         { castShadow: false, pick: context.pick },

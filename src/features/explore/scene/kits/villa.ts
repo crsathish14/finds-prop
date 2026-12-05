@@ -1,5 +1,6 @@
 import type { VillaPlan } from "../../plan/shape";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix } from "../site-layers";
 import { carKit } from "./car";
 import { ALL_LEVELS, DETAIL_LEVELS, type Kit } from "./kit";
 
@@ -76,14 +77,12 @@ export const villaKit: Kit<VillaPlan & { index: number }> = {
     batches.add(
       "villa-lawn",
       bag.box,
-      bag.plain(bag.palette.lawn),
-      placeMatrix(
+      flatMaterial(bag, "villa-lawn", bag.palette.lawn),
+      flatMatrix(
+        "villa-lawn",
         east - villa.width * 0.1,
-        0,
         frontZ + facing * 2.4,
-        0,
         villa.width * 0.7,
-        0.1,
         2.6,
       ),
       { castShadow: false, pick: context.pick },

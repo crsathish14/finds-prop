@@ -288,6 +288,7 @@ function testBag(): Kitbag {
     box: new BoxGeometry(1, 1, 1),
     cylinder: new CylinderGeometry(0.5, 0.5, 1, 12),
     palette: readPalette(null),
+    material: (name: string, make: () => MeshStandardMaterial) => make(),
     plain: () => material,
     facade: () => material,
   } as unknown as Kitbag;

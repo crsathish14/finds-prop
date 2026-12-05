@@ -1,5 +1,6 @@
 import type { AmenityPlan } from "../../plan/amenities";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix, flatTop } from "../site-layers";
 import { DETAIL_LEVELS, type Kit } from "./kit";
 
 /**
@@ -23,23 +24,23 @@ export const courtKit: Kit<AmenityPlan> = {
     const strip = (forward: number, side: number, length: number, width: number) => {
       const stripEast = along ? east + forward : east + side;
       const stripSouth = along ? south + side : south + forward;
-      return placeMatrix(stripEast, 0, stripSouth, turn, length, 0.12, width);
+      return flatMatrix("court-line", stripEast, stripSouth, length, width, turn);
     };
     batches.add(
       "court-apron",
       bag.box,
-      bag.plain(bag.palette.kerb),
-      placeMatrix(east, 0, south, 0, court.width, 0.08, court.depth),
+      flatMaterial(bag, "court-apron", bag.palette.kerb),
+      flatMatrix("court-apron", east, south, court.width, court.depth),
       { castShadow: false, pick },
     );
     batches.add(
       "court-surface",
       bag.box,
-      bag.plain(bag.palette.court),
-      placeMatrix(east, 0, south, 0, along ? long : short, 0.1, along ? short : long),
+      flatMaterial(bag, "court-surface", bag.palette.court),
+      flatMatrix("court-surface", east, south, along ? long : short, along ? short : long),
       { castShadow: false, pick },
     );
-    const line = bag.plain(bag.palette["court-line"]);
+    const line = flatMaterial(bag, "court-line", bag.palette["court-line"]);
     const lines: [number, number, number, number][] = [
       [0, -short / 2 + 0.6, long - 1.2, 0.12],
       [0, short / 2 - 0.6, long - 1.2, 0.12],
@@ -58,7 +59,7 @@ export const courtKit: Kit<AmenityPlan> = {
       "court-net",
       bag.box,
       bag.plain(bag.palette.railing, { opacity: 0.7 }),
-      placeMatrix(east, 0.1, south, turn + Math.PI / 2, short - 0.6, 1, 0.05),
+      placeMatrix(east, flatTop("court-surface"), south, turn + Math.PI / 2, short - 0.6, 1, 0.05),
       { castShadow: false, pick },
     );
     for (const side of [-1, 1]) {

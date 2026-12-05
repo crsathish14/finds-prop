@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, type WebGLRenderer } from "three";
+import { clipPlanes } from "../camera/clip";
 import { Gestures } from "../camera/gestures";
 import {
   cameraPosition,
@@ -98,7 +99,8 @@ export class ExploreEngine {
     const palette = readPalette(options.tokens);
     this.bag = makeKitbag(palette);
     this.lights = addLights(this.scene, palette, options.quality);
-    this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 20000);
+    const planes = clipPlanes(this.orbit.radius);
+    this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, planes.near, planes.far);
     this.autoTurn = options.autoTurn ?? 0;
     if (options.interactive !== false) this.listen();
     this.watchVisibility();
@@ -396,7 +398,11 @@ export class ExploreEngine {
     const at = cameraPosition(this.orbit);
     this.camera.position.set(at.east, at.up, at.south);
     this.camera.lookAt(this.orbit.focusX, this.orbit.focusY, this.orbit.focusZ);
-    this.camera.far = Math.max(this.orbit.radius * 8, 6000);
+    // The clip planes follow the camera's distance (also through a flight's hop), so the depth buffer keeps
+    // millimetres apart near the ground at every distance (camera/clip.ts).
+    const planes = clipPlanes(this.orbit.radius);
+    this.camera.near = planes.near;
+    this.camera.far = planes.far;
     this.camera.updateProjectionMatrix();
     this.lights.follow(this.orbit.focusX, this.orbit.focusZ, Math.max(this.orbit.radius, 200));
     fitFog(this.scene, this.orbit.radius);

@@ -1,5 +1,6 @@
 import type { SitePlan } from "../../plan/shape";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix } from "../site-layers";
 import { DETAIL_LEVELS, type Kit } from "./kit";
 
 /**
@@ -45,8 +46,8 @@ export const entranceKit: Kit<SitePlan> = {
     batches.add(
       "entrance-drive",
       bag.box,
-      bag.plain(bag.palette.kerb),
-      placeMatrix(east, 0.06, front - drive / 2, 0, plan.gate.width, 0.04, drive),
+      flatMaterial(bag, "entrance-drive", bag.palette.kerb),
+      flatMatrix("entrance-drive", east, front - drive / 2, plan.gate.width, drive),
       { castShadow: false, pick: context.pick },
     );
     const hedge = bag.plain(bag.palette["tree-dark"]);
