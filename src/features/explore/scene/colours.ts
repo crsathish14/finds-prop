@@ -67,6 +67,9 @@ const NAMES = [
   "lamp",
   "lamp-glow",
   "lamp-post",
+  "sign",
+  "sign-text",
+  "sign-lit",
 ] as const;
 
 export type ColourName = (typeof NAMES)[number];
@@ -77,7 +80,12 @@ export type ScenePalette = Record<ColourName, Color> & {
   cars: Color[];
   /** The raw text of a colour, for drawing on canvases (facade textures). */
   css: (colour: Color) => string;
+  /** The font family of the builder's name on towers (canvas pictures), from the site's own type tokens. */
+  font: string;
 };
+
+/** The sign's font family when no stylesheet gives one (a test). */
+const FALLBACK_FONT = "sans-serif";
 
 /** A neutral grey, as red, green and blue from 0 to 1. */
 const FALLBACK: [number, number, number] = [0.6, 0.6, 0.6];
@@ -110,5 +118,6 @@ export function readPalette(element: Element | null): ScenePalette {
     glass: list("glass", GLASS_COLOURS),
     cars: list("car", CAR_COLOURS),
     css: (value) => `#${value.getHexString()}`,
+    font: read("sign-font") || FALLBACK_FONT,
   };
 }

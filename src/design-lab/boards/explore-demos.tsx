@@ -13,7 +13,8 @@ import { Specimen } from "../frame";
 
 /**
  * The 3D engine of "Explore in 3D" (ADR-234) with fictional projects: the city with every kind of site, one builder's
- * sites in the evening (lit windows and street lights, strong level only), and close views of a tower project, villas
+ * sites in the evening (lit windows, street lights and lit names, strong level only), and close views of a tower project (with
+ * the builder's name on each roof), villas
  * and a plotted layout, at the strong and weak quality levels.
  * Drag to turn, pinch or wheel to zoom. Without WebGL each view shows a line saying so.
  */
@@ -48,7 +49,7 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
-      <View label="One builder's sites in the evening (strong only): lit windows and street lights">
+      <View label="One builder's sites in the evening (strong only): lit windows, street lights and the builder's name lit on the towers">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(0), sampleId(1)] }}
@@ -58,7 +59,7 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
-      <View label="Towers: 3 towers, G + 18, cars, and the amenities their list names: pool, clubhouse, jogging track, tennis court, play area">
+      <View label="Towers: 3 towers, G + 18, the builder's name on each roof, cars, and the amenities their list names: pool, clubhouse, jogging track, tennis court, play area">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(0)], polar: 0.8 }}
