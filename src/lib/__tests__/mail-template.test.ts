@@ -17,7 +17,7 @@ import {
 const values: MailTemplateValues = {
   enquirerName: "Test Person",
   propertyTitle: "A test home",
-  propertyLink: "https://example.test/properties/a-test-home",
+  propertyLink: "https://example.test/resale-and-rent/a-test-home",
   dashboardLink: "https://example.test/dashboard/enquiries",
   siteName: "testsite",
 };
@@ -128,7 +128,7 @@ describe("UT-mail-template-render: filling a template in (ADR-183)", () => {
       "Someone named Test Person sent an enquiry about A test home on testsite.",
     );
     expect(mail.text).toContain("https://example.test/dashboard/enquiries");
-    expect(mail.text).toContain("https://example.test/properties/a-test-home");
+    expect(mail.text).toContain("https://example.test/resale-and-rent/a-test-home");
     expect(`${mail.subject}${mail.text}`).not.toMatch(/[{}]/);
   });
 
@@ -141,7 +141,7 @@ describe("UT-mail-template-render: filling a template in (ADR-183)", () => {
     );
     expect(mail.subject).toBe("We sent your enquiry about A test home");
     expect(mail.text).toContain("Hello Test Person,");
-    expect(mail.text).toContain("https://example.test/properties/a-test-home");
+    expect(mail.text).toContain("https://example.test/resale-and-rent/a-test-home");
     expect(mail.text).not.toContain("dashboard");
   });
 

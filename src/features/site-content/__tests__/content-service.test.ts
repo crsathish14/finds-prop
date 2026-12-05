@@ -57,11 +57,11 @@ describe("UT-site-content-service: what is stored (S7-T10)", () => {
     const value = headerValue(
       headerInputSchema.parse({
         name: "",
-        links: [{ label: "Buy", href: "/properties" }],
+        links: [{ label: "Buy", href: "/resale-and-rent" }],
         cta: { label: "", href: "" },
       }),
     );
-    expect(value).toEqual({ links: [{ label: "Buy", href: "/properties" }] });
+    expect(value).toEqual({ links: [{ label: "Buy", href: "/resale-and-rent" }] });
   });
 
   it("stores a header with its name and button", () => {

@@ -134,7 +134,7 @@ describe("EmptyState, Alert, StatTile and SpecTile", () => {
   it("shows a heading, a sentence and one next step", () => {
     render(
       <EmptyState title="No saved homes yet" description="Tap the heart on a home to keep it here.">
-        <Link href="/properties">Browse homes</Link>
+        <Link href="/resale-and-rent">Browse homes</Link>
       </EmptyState>,
     );
     expect(
@@ -204,7 +204,7 @@ describe("EmptyState, Alert, StatTile and SpecTile", () => {
 describe("Breadcrumb", () => {
   const items = [
     { label: "Home", href: "/" },
-    { label: "Properties", href: "/properties" },
+    { label: "Properties", href: "/resale-and-rent" },
     { label: "Velachery" },
   ];
 
@@ -219,7 +219,7 @@ describe("Breadcrumb", () => {
   it("offers a single back link to the parent page for small screens", () => {
     render(<Breadcrumb items={items} navLabel="Breadcrumb" backLabel="Back to Properties" />);
     const back = screen.getByRole("link", { name: "Back to Properties" });
-    expect(back).toHaveAttribute("href", "/properties");
+    expect(back).toHaveAttribute("href", "/resale-and-rent");
     expect(back).toHaveClass("lg:hidden");
   });
 });

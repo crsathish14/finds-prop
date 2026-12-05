@@ -77,7 +77,7 @@ export function createEnquiryMailFinder(requestId: string): EnquiryMailFinder {
       enquirerName: row.data.name,
       enquirerEmail: row.data.email,
       title: home.title,
-      pagePath: `/properties/${home.slug}-${home.short_id}`,
+      pagePath: `/resale-and-rent/${home.slug}-${home.short_id}`,
       dashboardPath: "/dashboard?tab=received",
     };
   };

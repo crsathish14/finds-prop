@@ -26,7 +26,7 @@ describe("ExploreSection: Explore by locality (S4-T06)", () => {
     const region = screen.getByRole("region", { name: "Explore by locality" });
     expect(within(region).getByRole("link", { name: "Adyar" })).toHaveAttribute(
       "href",
-      "/properties?lat=13.0012&lng=80.2565&place=Adyar&r=3",
+      "/resale-and-rent?lat=13.0012&lng=80.2565&place=Adyar&r=3",
     );
     expect(within(region).getByRole("link", { name: "Anna Nagar" })).toBeInTheDocument();
   });
@@ -35,7 +35,7 @@ describe("ExploreSection: Explore by locality (S4-T06)", () => {
     render(await ExploreSection({ localities: CURATED }));
     expect(screen.getByRole("link", { name: "See all localities" })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
   });
 
@@ -53,10 +53,10 @@ describe("BrowseSection: Browse by what matters (S4-T06)", () => {
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual([
-      "/properties?label=featured",
-      "/properties?label=prime",
-      "/properties?label=budget",
-      "/properties",
+      "/resale-and-rent?label=featured",
+      "/resale-and-rent?label=prime",
+      "/resale-and-rent?label=budget",
+      "/resale-and-rent",
     ]);
   });
 

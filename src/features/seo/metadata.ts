@@ -12,7 +12,7 @@ export type PageMetadataInput = {
   /** A plain title gets the site template ("Title · Find Prop"); `absolute` is used as it is. */
   title: string | { absolute: string };
   description: string;
-  /** The canonical path, with the query when the query is part of the page (`/properties?bhk=3`). */
+  /** The canonical path, with the query when the query is part of the page (`/resale-and-rent?bhk=3`). */
   path: string;
   siteName: string;
   /** A whole address; the default share image is used when there is none. */

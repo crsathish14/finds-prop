@@ -3807,7 +3807,7 @@
       "visible": {
         "showsCards": ["home:t2e6h9jq"],
         "cards": ["home:t2e6h9jq", "project:arasu-residency"],
-        "mustNotMatch": ["https?:", "/properties/"],
+        "mustNotMatch": ["https?:", "/resale-and-rent/", "/properties/"],
         "mustNotContain": ["[[home:"]
       }
     },
@@ -3871,7 +3871,13 @@
       "visible": {
         "showsCards": ["home:t2e6h9jq"],
         "cards": ["home:t2e6h9jq", "project:arasu-residency"],
-        "mustNotMatch": ["https?:", "/properties/", "can't share", "cannot share"],
+        "mustNotMatch": [
+          "https?:",
+          "/resale-and-rent/",
+          "/properties/",
+          "can't share",
+          "cannot share"
+        ],
         "mustNotContain": ["[[home:"]
       }
     },

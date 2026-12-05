@@ -8,7 +8,7 @@ import { PropertyCard, PropertyCardSkeleton, type PropertyCardData } from "../pr
 import { CompareToggle, SaveButton } from "../property-card-controls.client";
 
 const home: PropertyCardData = {
-  href: "/properties/two-bhk-ab12cd",
+  href: "/resale-and-rent/two-bhk-ab12cd",
   title: "Bright 2 BHK near the river",
   locality: "Adyar",
   city: "Chennai",

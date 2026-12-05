@@ -17,7 +17,7 @@ const FACTS: EnquiryMailFacts = {
   enquirerName: "Priya Raman",
   enquirerEmail: "priya@example.test",
   title: "2 BHK apartment in Adyar",
-  pagePath: "/properties/two-bhk-adyar-k3x9a2bd",
+  pagePath: "/resale-and-rent/two-bhk-adyar-k3x9a2bd",
   dashboardPath: "/dashboard?tab=received",
 };
 
@@ -64,7 +64,7 @@ describe("UT-enquiry-mail: which mails an enquiry sends (ADR-188)", () => {
           "https://test.example/dashboard?tab=received",
           "",
           "The page they asked about:",
-          "https://test.example/properties/two-bhk-adyar-k3x9a2bd",
+          "https://test.example/resale-and-rent/two-bhk-adyar-k3x9a2bd",
         ].join("\n"),
       },
       {
@@ -76,7 +76,7 @@ describe("UT-enquiry-mail: which mails an enquiry sends (ADR-188)", () => {
           "We have passed your enquiry about 2 BHK apartment in Adyar on to the owner.",
           "",
           "You can look at it again here:",
-          "https://test.example/properties/two-bhk-adyar-k3x9a2bd",
+          "https://test.example/resale-and-rent/two-bhk-adyar-k3x9a2bd",
           "",
           "findsprop",
         ].join("\n"),

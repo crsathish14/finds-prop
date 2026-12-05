@@ -19,7 +19,7 @@ export interface EnquiryMailFacts {
   enquirerEmail: string | null;
   /** The home's title (a home may have none) or the project's name. */
   title: string | null;
-  /** The public page of the home or project, as a path (`/properties/...`). */
+  /** The public page of the home or project, as a path (`/resale-and-rent/...`). */
   pagePath: string;
   /** Where the poster reads the enquiry: the dashboard tab or the builder's leads page, as a path. */
   dashboardPath: string;

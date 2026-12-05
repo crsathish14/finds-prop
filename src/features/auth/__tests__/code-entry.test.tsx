@@ -138,7 +138,7 @@ describe("code entry: checking the code", () => {
 
   it("takes the visitor on after a short pause, or at once with Continue", async () => {
     answerVerify({ ok: true, data: { signedIn: true, needsName: false } });
-    renderCode({ redirectTo: "/properties/home-1" });
+    renderCode({ redirectTo: "/resale-and-rent/home-1" });
     await user().type(field(), "482916");
     await screen.findByText(words.successTitle);
     expect(screen.getByText(words.successBody)).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("code entry: checking the code", () => {
     await act(async () => undefined);
     pass(2);
     expect(go).toHaveBeenCalledOnce();
-    expect(go).toHaveBeenCalledWith("/properties/home-1");
+    expect(go).toHaveBeenCalledWith("/resale-and-rent/home-1");
   });
 
   it("hands over to the name step, with no success screen and no redirect, for a new account", async () => {

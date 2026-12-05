@@ -97,8 +97,8 @@ export const tabs = (current: string) => [
 const row = (id: string, label: string, href: string): LinkRow => ({ id, label, href });
 
 const HEADER_LINKS = [
-  row("h1", "Buy", "/properties?listingType=sale"),
-  row("h2", "Rent", "/properties?listingType=rent"),
+  row("h1", "Buy", "/resale-and-rent?listingType=sale"),
+  row("h2", "Rent", "/resale-and-rent?listingType=rent"),
   row("h3", "Projects", "/projects"),
 ];
 

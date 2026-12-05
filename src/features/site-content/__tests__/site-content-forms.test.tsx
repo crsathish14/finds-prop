@@ -19,7 +19,7 @@ const words = en.admin.siteContent;
 const STANDARD_HEADER: StandardHeader = {
   brandName: "Find Prop",
   links: [
-    { label: "Buy a home", href: "/properties" },
+    { label: "Buy a home", href: "/resale-and-rent" },
     { label: "New projects", href: "/projects" },
   ],
   cta: { label: "Post property", href: "/post-property" },
@@ -114,7 +114,7 @@ describe("UT-header-form: the Header page (S7-T10)", () => {
     expect(save).toHaveBeenCalledWith({
       name: "Kadal Homes",
       links: [
-        { label: "Buy a home", href: "/properties" },
+        { label: "Buy a home", href: "/resale-and-rent" },
         { label: "New projects", href: "/projects" },
       ],
       cta: { label: "Post property", href: "/post-property" },

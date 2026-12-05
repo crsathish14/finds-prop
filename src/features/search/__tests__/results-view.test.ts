@@ -90,7 +90,7 @@ describe("UT-results-view: filter values as a search", () => {
   it("turns a curated locality into its place, point and radius, whatever the capitals", () => {
     const href = buildSearchHref(searchFromFilterValues(parse({}), values, CURATED));
     expect(href).toBe(
-      "/properties?bhk=3&lat=12.9815&listingType=sale&lng=80.2209&maxPrice=15000000&place=Velachery&propertyType=apartment&r=4&sort=price_desc",
+      "/resale-and-rent?bhk=3&lat=12.9815&listingType=sale&lng=80.2209&maxPrice=15000000&place=Velachery&propertyType=apartment&r=4&sort=price_desc",
     );
   });
 
@@ -210,13 +210,13 @@ describe("UT-results-view: the heading", () => {
     }
   });
 
-  it("says Homes for sale and rent when nothing is chosen, with no emphasis", () => {
-    expect(resultsHeading(parse({}), translate)).toEqual({ title: "Homes for sale and rent" });
+  it("says Homes for resale and rent when nothing is chosen, with no emphasis", () => {
+    expect(resultsHeading(parse({}), translate)).toEqual({ title: "Homes for resale and rent" });
   });
 
   it("uses a text locality as the place too", () => {
     expect(resultsHeading(parse({ locality: "Adyar" }), translate)).toEqual({
-      title: "Homes for sale and rent in Adyar",
+      title: "Homes for resale and rent in Adyar",
       emphasis: "Adyar",
     });
   });
@@ -231,17 +231,17 @@ describe("UT-results-view: the canonical address", () => {
 
   it("sends a hand-edited address to its canonical form: order, defaults and invalid values", () => {
     const raw = { sort: "newest", bhk: "9", listingType: "sale", view: "grid" };
-    expect(canonicalRedirect(raw, parse(raw))).toBe("/properties?listingType=sale");
+    expect(canonicalRedirect(raw, parse(raw))).toBe("/resale-and-rent?listingType=sale");
   });
 
   it("sends an address with its parameters in another order to the alphabetical one", () => {
     const raw = { listingType: "sale", bhk: "3" };
-    expect(canonicalRedirect(raw, parse(raw))).toBe("/properties?bhk=3&listingType=sale");
+    expect(canonicalRedirect(raw, parse(raw))).toBe("/resale-and-rent?bhk=3&listingType=sale");
   });
 
   it("drops a place with only one coordinate", () => {
     const raw = { lat: "12.9", listingType: "rent" };
-    expect(canonicalRedirect(raw, parse(raw))).toBe("/properties?listingType=rent");
+    expect(canonicalRedirect(raw, parse(raw))).toBe("/resale-and-rent?listingType=rent");
   });
 
   it("leaves parameters outside the contract alone (a campaign tag)", () => {
@@ -271,8 +271,8 @@ describe("UT-results-meta: what the results page says about itself (FR-PUB-14)",
 
   it("is the plain title and a description of the homes when nothing is filtered", () => {
     expect(meta({})).toEqual({
-      title: "Properties",
-      description: "Homes for sale and rent. Photos, prices and details of homes on findsprop.",
+      title: "Resale and rent",
+      description: "Homes for resale and rent. Photos, prices and details of homes on findsprop.",
     });
   });
 
@@ -335,13 +335,15 @@ describe("UT-results-view: a place with a point from the place search (ADR-136)"
     const params = parse({ place: "Old", lat: "13.1", lng: "80.1", ["r"]: "10" });
     const href = buildSearchHref(searchFromFilterValues(params, values, CURATED));
     expect(href).toBe(
-      "/properties?bhk=2&lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar&r=10",
+      "/resale-and-rent?bhk=2&lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar&r=10",
     );
   });
 
   it("uses the default radius when the address had none", () => {
     const href = buildSearchHref(searchFromFilterValues(parse({}), values, CURATED));
-    expect(href).toBe("/properties?bhk=2&lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar");
+    expect(href).toBe(
+      "/resale-and-rent?bhk=2&lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar",
+    );
   });
 
   it("gives a text locality no point, and ignores a point when there is no locality", () => {
@@ -378,20 +380,20 @@ describe("UT-results-view: the distance chips and the distance sort (ADR-137)", 
     const params = parse(placed);
     expect(
       buildSearchHref(searchFromFilterValues(params, { ...base, radiusKm: 10 }, CURATED)),
-    ).toBe("/properties?lat=13.1&lng=80.1&place=Old&r=10");
+    ).toBe("/resale-and-rent?lat=13.1&lng=80.1&place=Old&r=10");
     const wide = parse({ ...placed, ["r"]: "10" });
     expect(
       buildSearchHref(
         searchFromFilterValues(wide, { ...filterValuesFromParams(wide), radiusKm: 5 }, CURATED),
       ),
-    ).toBe("/properties?lat=13.1&lng=80.1&place=Old");
+    ).toBe("/resale-and-rent?lat=13.1&lng=80.1&place=Old");
   });
 
   it("keeps a radius the chips do not offer while no chip is chosen", () => {
     const params = parse({ ...placed, ["r"]: "7" });
     expect(
       buildSearchHref(searchFromFilterValues(params, filterValuesFromParams(params), CURATED)),
-    ).toBe("/properties?lat=13.1&lng=80.1&place=Old&r=7");
+    ).toBe("/resale-and-rent?lat=13.1&lng=80.1&place=Old&r=7");
   });
 
   it("keeps the distance sort with the place, and drops it when the place goes", () => {
@@ -402,7 +404,7 @@ describe("UT-results-view: the distance chips and the distance sort (ADR-137)", 
     );
     expect(
       buildSearchHref(searchFromFilterValues(params, { ...values, locality: null }, CURATED)),
-    ).toBe("/properties");
-    expect(buildSearchHref(withoutFilter(params, "place"))).toBe("/properties");
+    ).toBe("/resale-and-rent");
+    expect(buildSearchHref(withoutFilter(params, "place"))).toBe("/resale-and-rent");
   });
 });

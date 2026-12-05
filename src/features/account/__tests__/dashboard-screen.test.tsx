@@ -24,7 +24,7 @@ function screenFor(
 ) {
   return (
     <DashboardScreen name={name} active={tab} postHref="/post-property">
-      <TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />
+      <TabEmpty tab={tab} browseHref="/resale-and-rent" postHref="/post-property" />
     </DashboardScreen>
   );
 }
@@ -151,14 +151,16 @@ describe("DashboardTabs: the four tabs live in the address", () => {
 
 describe("TabEmpty: what each tab says while it has nothing", () => {
   const cases = [
-    ["saved", words.empty.saved, "/properties"],
+    ["saved", words.empty.saved, "/resale-and-rent"],
     ["listings", words.empty.listings, "/post-property"],
     ["received", words.empty.received, "/post-property"],
-    ["sent", words.empty.sent, "/properties"],
+    ["sent", words.empty.sent, "/resale-and-rent"],
   ] as const;
 
   it.each(cases)("the %s tab has its own words and next step", (tab, text, href) => {
-    renderWithMessages(<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />);
+    renderWithMessages(
+      <TabEmpty tab={tab} browseHref="/resale-and-rent" postHref="/post-property" />,
+    );
     expect(screen.getByRole("heading", { level: 2, name: text.title })).toBeInTheDocument();
     expect(screen.getByText(text.body)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: text.action })).toHaveAttribute("href", href);

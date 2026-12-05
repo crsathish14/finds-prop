@@ -41,8 +41,8 @@ async function violationsOn(page: Page): Promise<Violation[]> {
 const PAGES = [
   "/",
   "/ta",
-  "/properties",
-  "/properties?bhk=3&listingType=rent&propertyType=villa",
+  "/resale-and-rent",
+  "/resale-and-rent?bhk=3&listingType=rent&propertyType=villa",
   "/projects",
   "/compare",
   "/contact",

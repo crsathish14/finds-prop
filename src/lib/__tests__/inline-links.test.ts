@@ -23,11 +23,11 @@ describe("UT-inline-links: the one link of an article (ADR-169)", () => {
       link("the guide", "https://example.com/a?b=1#c"),
       text(" now"),
     ]);
-    expect(parseInline("Go [home](/) or [search](/properties?city=chennai).")).toEqual([
+    expect(parseInline("Go [home](/) or [search](/resale-and-rent?city=chennai).")).toEqual([
       text("Go "),
       link("home", "/"),
       text(" or "),
-      link("search", "/properties?city=chennai"),
+      link("search", "/resale-and-rent?city=chennai"),
       text("."),
     ]);
   });

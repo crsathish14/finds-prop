@@ -493,7 +493,7 @@
       "crumb": {
         "nav": "Breadcrumb",
         "home": "Home",
-        "properties": "Properties",
+        "properties": "Resale and rent",
         "back": "Back to results"
       },
       "metaFallback": "{title}. See the photos, price and details on findsprop.",
@@ -626,7 +626,7 @@
     }
   },
   "results": {
-    "metaTitle": "Properties",
+    "metaTitle": "Resale and rent",
     "meta": {
       "titleFiltered": "{heading}, {filters}",
       "description": "{title}. Photos, prices and details of homes on findsprop."
@@ -635,7 +635,7 @@
     "title": {
       "sale": "{kind} for sale",
       "rent": "{kind} for rent",
-      "any": "{kind} for sale and rent",
+      "any": "{kind} for resale and rent",
       "inPlace": "{base} in {place}",
       "label": "Results"
     },
@@ -657,9 +657,9 @@
     "crumb": {
       "nav": "Breadcrumb",
       "home": "Home",
-      "properties": "Properties",
+      "properties": "Resale and rent",
       "backHome": "Home",
-      "backProperties": "Back to Properties"
+      "backProperties": "Back to resale and rent"
     },
     "rentProjects": {
       "title": "Projects for rent",
@@ -1230,7 +1230,7 @@
     "crumb": {
       "nav": "Breadcrumb",
       "home": "Home",
-      "properties": "Properties",
+      "properties": "Resale and rent",
       "current": "Compare",
       "back": "Back to results"
     },
@@ -4086,7 +4086,7 @@
           "label": "Words to show",
           "labelHint": "What readers see and click, such as the name of the page.",
           "address": "Address",
-          "addressHint": "Start with https:// for another website, or with / for a page of this site, such as /properties.",
+          "addressHint": "Start with https:// for another website, or with / for a page of this site, such as /resale-and-rent.",
           "insert": "Insert link",
           "cancel": "Cancel"
         }

@@ -19,7 +19,7 @@ describe("the filters' choices as search values (S4-T06)", () => {
 
   it("makes a curated locality a search of its place alone", () => {
     expect(buildSearchHref(placeParams(PORUR))).toBe(
-      "/properties?lat=13.0382&lng=80.1565&place=Porur&r=4",
+      "/resale-and-rent?lat=13.0382&lng=80.1565&place=Porur&r=4",
     );
   });
 });

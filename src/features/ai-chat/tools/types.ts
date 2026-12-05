@@ -120,7 +120,7 @@ export interface SearchMemory {
 /**
  * A record a tool result names. The loop keeps these for one customer message, so a card or a link is only
  * ever built by code for an id a tool returned in that message (ADR-128 section 4.1, principle 3). The model
- * is shown the id only; the slug is here for the address, which code builds (`/properties/{slug}-{shortId}`
+ * is shown the id only; the slug is here for the address, which code builds (`/resale-and-rent/{slug}-{shortId}`
  * for a home, `/projects/{slug}` for a project, whose slug is its only id).
  */
 export type ToolReference = CardReference | SourceReference;

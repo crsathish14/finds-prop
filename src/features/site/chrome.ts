@@ -139,8 +139,8 @@ export function resolveBrandName(header: SiteSettings["header"], translate: Tran
 function defaultNavigation(translate: Translate): { label: string; href: string }[] {
   return [
     // Buy and Rent share an address until the search page defines its filters (S4-T04).
-    { label: translate("site.nav.buy"), href: "/properties" },
-    { label: translate("site.nav.rent"), href: "/properties" },
+    { label: translate("site.nav.buy"), href: "/resale-and-rent" },
+    { label: translate("site.nav.rent"), href: "/resale-and-rent" },
     { label: translate("site.nav.projects"), href: "/projects" },
     { label: translate("site.nav.aiSearch"), href: AI_SEARCH_PATH },
     { label: translate("site.nav.blog"), href: "/blog" },
@@ -177,8 +177,8 @@ export function buildHeader(
 /** What the footer shows when the content team has saved no links (BR-81). */
 function defaultFooterLinks(translate: Translate): { label: string; href: string }[] {
   return [
-    { label: translate("site.footer.linkBuy"), href: "/properties" },
-    { label: translate("site.footer.linkRent"), href: "/properties" },
+    { label: translate("site.footer.linkBuy"), href: "/resale-and-rent" },
+    { label: translate("site.footer.linkRent"), href: "/resale-and-rent" },
     { label: translate("site.footer.linkProjects"), href: "/projects" },
     { label: translate("site.footer.linkAiSearch"), href: AI_SEARCH_PATH },
     { label: translate("site.footer.linkContact"), href: "/contact" },
@@ -274,7 +274,7 @@ export function buildBottomBar(translate: Translate, flags: FeatureFlags): Botto
   const search = {
     key: "search",
     label: translate("site.bottomBar.search"),
-    href: "/properties",
+    href: "/resale-and-rent",
   } as const;
   const me = { key: "me", label: translate("site.bottomBar.me"), href: "/dashboard" } as const;
   const post = {
@@ -313,7 +313,7 @@ export function buildBottomBar(translate: Translate, flags: FeatureFlags): Botto
 /** The pages that show the bottom bar (navigation doc, section 6). Everything else hides it. */
 const BOTTOM_BAR_PAGES = new Set([
   "/",
-  "/properties",
+  "/resale-and-rent",
   "/projects",
   "/compare",
   "/ai-search",
@@ -347,7 +347,7 @@ export function signInHref(pathname: string): string {
 export function bottomBarCurrentKey(pathname: string): BottomBarKey | undefined {
   const path = pathOf(pathname);
   if (path === "/") return "home";
-  if (path === "/properties") return "search";
+  if (path === "/resale-and-rent") return "search";
   if (path === AI_SEARCH_PATH) return "ai";
   if (path === "/dashboard") return "me";
   return undefined;

@@ -17,6 +17,12 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+/** The old addresses of the results page and of a home's page, and where each now is (ADR-236). */
+const OLD_HOME_ADDRESSES = [
+  { source: "/properties", destination: "/resale-and-rent", permanent: true },
+  { source: "/properties/:segment", destination: "/resale-and-rent/:segment", permanent: true },
+];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -38,6 +44,11 @@ const nextConfig: NextConfig = {
   experimental: { globalNotFound: true },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  // The homes moved from /properties to /resale-and-rent (ADR-236): the old addresses answer 308 with the new one,
+  // the query (the search's filters) kept as it was, so old links, bookmarks and search results still land.
+  async redirects() {
+    return OLD_HOME_ADDRESSES;
   },
   turbopack: {
     rules: {

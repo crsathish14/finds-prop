@@ -27,8 +27,8 @@ describe("isSessionEnded: the visitor is no longer signed in with a verified pho
 
 describe("sessionEndedHref: where Sign in again leads", () => {
   it("says why and asks to come back to this page, with the address encoded", () => {
-    expect(sessionEndedHref("/properties/3-bhk-velachery")).toBe(
-      "/auth?gate=expired&redirect=%2Fproperties%2F3-bhk-velachery",
+    expect(sessionEndedHref("/resale-and-rent/3-bhk-velachery")).toBe(
+      "/auth?gate=expired&redirect=%2Fresale-and-rent%2F3-bhk-velachery",
     );
   });
 

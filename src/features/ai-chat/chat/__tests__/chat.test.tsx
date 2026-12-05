@@ -349,7 +349,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
     fetchMock.mockResolvedValueOnce(
       stream([
         { type: "start", requestId: "r" },
-        { type: "replace", key: "ai.fallback", text: words.fallback, href: "/properties" },
+        { type: "replace", key: "ai.fallback", text: words.fallback, href: "/resale-and-rent" },
         { type: "done", outcome: "fallback" },
       ]),
     );
@@ -360,7 +360,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
     expect(await screen.findByText(words.fallback)).toBeVisible();
     expect(screen.getByRole("link", { name: words.notice.useFilters })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
   });
 
@@ -389,7 +389,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
           key: "home:aaaaaaaa",
           shortId: "aaaaaaaa",
           card: {
-            href: "/properties/two-bhk-aaaaaaaa",
+            href: "/resale-and-rent/two-bhk-aaaaaaaa",
             title: "Two bedroom flat in Velachery",
             locality: "Velachery",
             city: "Chennai",
@@ -430,7 +430,7 @@ describe("sending a message and reading the answer (AI-P5-T02)", () => {
     await user.click(sendButton());
     expect(
       await screen.findByRole("link", { name: /Two bedroom flat in Velachery/ }),
-    ).toHaveAttribute("href", "/properties/two-bhk-aaaaaaaa");
+    ).toHaveAttribute("href", "/resale-and-rent/two-bhk-aaaaaaaa");
     expect(screen.getByRole("link", { name: /Kadal Vista/ })).toHaveAttribute(
       "href",
       "/projects/kadal-vista",
@@ -527,7 +527,7 @@ describe("the limits (AI-P5-T02)", () => {
     expect(alert).toHaveTextContent("30 seconds");
     expect(within(alert).getByRole("link", { name: words.notice.useFilters })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
     expect(box()).toBeDisabled();
     expect(box()).toHaveValue("hello");
@@ -563,7 +563,7 @@ describe("the limits (AI-P5-T02)", () => {
     expect(notice).toBeVisible();
     expect(screen.getByRole("link", { name: words.notice.searchWithFilters })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
     expect(box()).toBeDisabled();
   });
@@ -1062,7 +1062,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
     fetchMock.mockResolvedValueOnce(
       answered("Six homes.", [
         { type: "card", reference: { kind: "home", homeId: "k3x9a2bd", slug: "flat" } },
-        { type: "see_all", text: "See all 45 matching homes", href: "/properties?bhk=2" },
+        { type: "see_all", text: "See all 45 matching homes", href: "/resale-and-rent?bhk=2" },
       ]),
     );
     renderWithMessages(<ChatIsland owner="account-a" controls={controls} />);
@@ -1070,7 +1070,7 @@ describe("the requirements state and Show more (ADR-206)", () => {
     const user = await type("2 BHK homes");
     await user.click(sendButton());
     const link = await screen.findByRole("link", { name: "See all 45 matching homes" });
-    expect(link).toHaveAttribute("href", "/properties?bhk=2");
+    expect(link).toHaveAttribute("href", "/resale-and-rent?bhk=2");
   });
 
   it("draws no See all link that leads anywhere but the results page", async () => {
@@ -1152,7 +1152,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
     key: `home:${id}`,
     shortId: id,
     card: {
-      href: `/properties/${id}`,
+      href: `/resale-and-rent/${id}`,
       title,
       locality: "Velachery",
       city: "Chennai",
@@ -1196,7 +1196,7 @@ describe("the cards page beside the chat, from lg (ADR-220)", () => {
     await user.click(sendButton());
     const aside = await screen.findByRole("complementary", { name: words.cardsPage.label });
     const link = await within(aside).findByRole("link", { name: /Two bedroom flat in Velachery/ });
-    expect(link).toHaveAttribute("href", "/properties/aaaaaaaa");
+    expect(link).toHaveAttribute("href", "/resale-and-rent/aaaaaaaa");
     expect(within(aside).getByText("Bright flat")).toBeVisible();
     // The chat holds the text and the line only: each card is drawn once, on the page.
     expect(screen.getAllByRole("link", { name: /Two bedroom flat in Velachery/ })).toHaveLength(1);

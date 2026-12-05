@@ -38,11 +38,13 @@ describe("BlogBlockEditor: adding a link (ADR-169)", () => {
     openForm(2);
     const form = screen.getByRole("group", { name: "New link for block 2" });
     fireEvent.change(within(form).getByLabelText("Words to show"), { target: { value: "Home" } });
-    fireEvent.change(within(form).getByLabelText("Address"), { target: { value: "/properties" } });
+    fireEvent.change(within(form).getByLabelText("Address"), {
+      target: { value: "/resale-and-rent" },
+    });
     fireEvent.click(within(form).getByRole("button", { name: "Insert link" }));
     expect(onChange.mock.calls[0]?.[0][1]).toEqual({
       type: "paragraph",
-      text: "Some[Home](/properties) words.",
+      text: "Some[Home](/resale-and-rent) words.",
     });
     expect(screen.queryByRole("group", { name: "New link for block 2" })).not.toBeInTheDocument();
   });

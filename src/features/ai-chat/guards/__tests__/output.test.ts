@@ -430,7 +430,7 @@ describe("UT-ai-output-guard: the output check (ADR-128 section 6.4.2)", () => {
 
     it("accepts a known project and a known path, and sends each card once", () => {
       const { events } = expectPassed(
-        "Kadal Vista [[project:kadal-vista]] is near. See /projects/kadal-vista and /properties/3-bhk-apartment-velachery-k3x9a2bd as well. [[home:K3X9A2BD]]",
+        "Kadal Vista [[project:kadal-vista]] is near. See /projects/kadal-vista and /resale-and-rent/3-bhk-apartment-velachery-k3x9a2bd as well. [[home:K3X9A2BD]]",
       );
       expect(events.filter((event) => event.type === "card")).toEqual([
         { type: "card", reference: PROJECT_REFERENCE },
@@ -438,9 +438,19 @@ describe("UT-ai-output-guard: the output check (ADR-128 section 6.4.2)", () => {
       ]);
     });
 
+    it("reads a home's old /properties/ address as the same home (ADR-236)", () => {
+      const { events } = expectPassed(
+        "See /properties/3-bhk-apartment-velachery-k3x9a2bd for this one.",
+      );
+      expect(events.filter((event) => event.type === "card")).toEqual([
+        { type: "card", reference: HOME_REFERENCE },
+      ]);
+      expect(textOf(events)).not.toContain("/properties/");
+    });
+
     it("drops a reference no tool returned, keeps the text and counts it", () => {
       const { events, summary } = expectPassed(
-        "Try this one [[home:zzzzzzzz]] and /projects/not-a-project too, or /properties/nothing here.",
+        "Try this one [[home:zzzzzzzz]] and /projects/not-a-project too, or /resale-and-rent/nothing here.",
       );
       expect(events.some((event) => event.type === "card")).toBe(false);
       expect(textOf(events)).toContain("Try this one");
@@ -501,7 +511,7 @@ describe("UT-ai-output-guard: the output check (ADR-128 section 6.4.2)", () => {
     });
 
     it("still drops a forged or foreign reference, and adds nothing the tools did not return", () => {
-      const result = checkOutput("Try [[home:zzzzzzzz]] and /properties/fake-home-zzzzzzzz.", {
+      const result = checkOutput("Try [[home:zzzzzzzz]] and /resale-and-rent/fake-home-zzzzzzzz.", {
         ...evidence(),
         references: [HOME_REFERENCE],
         automaticCards: true,

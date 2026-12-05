@@ -85,7 +85,7 @@ describe("UT-site-chrome: header", () => {
       {
         name: "Nest Finder",
         links: [
-          { label: "Homes", href: "/properties" },
+          { label: "Homes", href: "/resale-and-rent" },
           { label: "Ask", href: "/ai-search" },
         ],
         cta: { label: "List a home", href: "/post-property" },
@@ -95,7 +95,7 @@ describe("UT-site-chrome: header", () => {
     );
     expect(header).toEqual({
       brandName: "Nest Finder",
-      links: [{ label: "Homes", href: "/properties" }],
+      links: [{ label: "Homes", href: "/resale-and-rent" }],
       cta: { label: "List a home", href: "/post-property" },
     });
   });
@@ -112,15 +112,15 @@ describe("UT-site-chrome: header", () => {
 
 describe("UT-site-chrome: current page", () => {
   const items = [
-    { href: "/properties" },
-    { href: "/properties" },
+    { href: "/resale-and-rent" },
+    { href: "/resale-and-rent" },
     { href: "/projects" },
     { href: "/contact" },
     { href: "https://example.org/projects" },
   ];
 
   it("marks one link, the first of two that share an address", () => {
-    const marked = markCurrent(items, "/properties");
+    const marked = markCurrent(items, "/resale-and-rent");
     expect(marked.map((item) => item.current)).toEqual([
       true,
       undefined,
@@ -305,7 +305,7 @@ describe("UT-site-chrome: bottom bar", () => {
   it("shows only on the pages the navigation doc lists", () => {
     for (const path of [
       "/",
-      "/properties",
+      "/resale-and-rent",
       "/projects",
       "/compare",
       "/ai-search",
@@ -315,7 +315,7 @@ describe("UT-site-chrome: bottom bar", () => {
       expect(isBottomBarVisible(path)).toBe(true);
     }
     for (const path of [
-      "/properties/two-bhk-ab12cd",
+      "/resale-and-rent/two-bhk-ab12cd",
       "/projects/green-acres",
       "/post-property",
       "/post-property/1234",
@@ -330,7 +330,7 @@ describe("UT-site-chrome: bottom bar", () => {
 
   it("marks Home, Search and Me as current on their own pages", () => {
     expect(bottomBarCurrentKey("/")).toBe("home");
-    expect(bottomBarCurrentKey("/properties")).toBe("search");
+    expect(bottomBarCurrentKey("/resale-and-rent")).toBe("search");
     expect(bottomBarCurrentKey("/dashboard")).toBe("me");
     expect(bottomBarCurrentKey("/ai-search")).toBe("ai");
     expect(bottomBarCurrentKey("/contact")).toBeUndefined();
@@ -423,13 +423,15 @@ describe("UT-site-chrome: initials", () => {
 describe("UT-site-chrome: the header's Sign in link", () => {
   it("asks to come back to the page the visitor is on", () => {
     expect(signInHref("/projects")).toBe("/auth?redirect=%2Fprojects");
-    expect(signInHref("/properties/two-bhk-ab12cd")).toBe(
-      "/auth?redirect=%2Fproperties%2Ftwo-bhk-ab12cd",
+    expect(signInHref("/resale-and-rent/two-bhk-ab12cd")).toBe(
+      "/auth?redirect=%2Fresale-and-rent%2Ftwo-bhk-ab12cd",
     );
   });
 
   it("leaves the query out, because it could hold something private", () => {
-    expect(signInHref("/properties?min=5000000&phone=1")).toBe("/auth?redirect=%2Fproperties");
+    expect(signInHref("/resale-and-rent?min=5000000&phone=1")).toBe(
+      "/auth?redirect=%2Fresale-and-rent",
+    );
   });
 
   it("sends no return address from home or from a sign-in page", () => {

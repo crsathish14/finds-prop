@@ -105,7 +105,7 @@ describe("the projects page (S4-T09)", () => {
     render(await ProjectsPage());
     const screenNode = screen.getByTestId("screen");
     expect(screenNode).toHaveAttribute("data-region", "Chennai");
-    expect(screenNode).toHaveAttribute("data-browse", "/properties");
+    expect(screenNode).toHaveAttribute("data-browse", "/resale-and-rent");
     expect(screenNode).toHaveAttribute("data-status", "ok");
     expect(screenNode).toHaveAttribute("data-count", "0");
   });

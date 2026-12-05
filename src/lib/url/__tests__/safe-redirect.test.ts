@@ -6,9 +6,9 @@ describe("UT-safe-redirect (BR-06)", () => {
     "/",
     "/dashboard",
     "/x?y=1",
-    "/properties/sea-view-ab12cd34?show=24",
+    "/resale-and-rent/sea-view-ab12cd34?show=24",
     "/projects#units",
-    "/properties?q=100%25",
+    "/resale-and-rent?q=100%25",
   ])("accepts %s", (path) => {
     expect(isSafeRedirectPath(path)).toBe(true);
     expect(safeRedirectPath(path)).toBe(path);

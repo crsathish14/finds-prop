@@ -129,7 +129,7 @@ export async function getSentEnquiries(
       message: parsed.data.message,
       home:
         home && home.title
-          ? { href: `/properties/${home.slug}-${home.short_id}`, title: home.title }
+          ? { href: `/resale-and-rent/${home.slug}-${home.short_id}`, title: home.title }
           : null,
     });
   }
@@ -217,7 +217,8 @@ export async function getReceivedEnquiries(): Promise<{
       home: home
         ? {
             title: home.title,
-            href: home.status === "approved" ? `/properties/${home.slug}-${home.short_id}` : null,
+            href:
+              home.status === "approved" ? `/resale-and-rent/${home.slug}-${home.short_id}` : null,
           }
         : null,
     });

@@ -236,9 +236,9 @@ describe("convertMarkdown: paragraphs, lists and quotes", () => {
 
 describe("convertMarkdown: links (ADR-169 rules)", () => {
   it("keeps an https link and a link to a page of this site", () => {
-    const result = convertMarkdown("See [a](https://example.com/x?y=1) and [b](/properties).");
+    const result = convertMarkdown("See [a](https://example.com/x?y=1) and [b](/resale-and-rent).");
     expect(result.blocks).toEqual([
-      { type: "paragraph", text: "See [a](https://example.com/x?y=1) and [b](/properties)." },
+      { type: "paragraph", text: "See [a](https://example.com/x?y=1) and [b](/resale-and-rent)." },
     ]);
     expect(result.warnings).toEqual([]);
   });

@@ -30,9 +30,12 @@ vi.mock("@/features/projects", () => ({
   PROJECTS_TAG: "projects",
 }));
 vi.mock("@/features/property", () => ({
-  propertyPath: (slug: string, shortId: string) => `/properties/${slug}-${shortId}`,
+  propertyPath: (slug: string, shortId: string) => `/resale-and-rent/${slug}-${shortId}`,
 }));
-vi.mock("@/features/search", () => ({ SEARCH_PATH: "/properties", LISTINGS_TAG: "home-listings" }));
+vi.mock("@/features/search", () => ({
+  SEARCH_PATH: "/resale-and-rent",
+  LISTINGS_TAG: "home-listings",
+}));
 vi.mock("@/features/faq", () => ({ FAQ_PATH: "/faq" }));
 vi.mock("@/features/careers", () => ({
   CAREERS_PATH: "/careers",
@@ -103,7 +106,7 @@ describe("sitemap.xml (FR-PUB-14)", () => {
     expect(urls).toEqual([
       "https://findsprop.test/",
       "https://findsprop.test/projects/kadal-vista",
-      "https://findsprop.test/properties/flat-k3x9a2bd",
+      "https://findsprop.test/resale-and-rent/flat-k3x9a2bd",
     ]);
   });
 

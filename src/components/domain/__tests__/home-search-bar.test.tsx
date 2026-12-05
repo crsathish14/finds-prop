@@ -48,10 +48,10 @@ describe("HomeSearchBar: the home page's search box (ADR-150)", () => {
   });
 
   it("is a plain keyword search of the results while AI search is off", () => {
-    renderWithMessages(<HomeSearchBar mode="keyword" action="/properties" />);
+    renderWithMessages(<HomeSearchBar mode="keyword" action="/resale-and-rent" />);
     expect(screen.getByRole("search", { name: words.label })).toHaveAttribute(
       "action",
-      "/properties",
+      "/resale-and-rent",
     );
     const box = screen.getByRole("searchbox", { name: words.keyword.fieldLabel });
     expect(box).toHaveAttribute("name", "q");

@@ -54,7 +54,7 @@ const BADGE_OF = {
 
 /** The public page of a listing, only while it is Live (no other state has an open page). */
 function homeHref(listing: MyListing, status: MyListingStatus): string | null {
-  return status === "approved" ? `/properties/${listing.slug}-${listing.shortId}` : null;
+  return status === "approved" ? `/resale-and-rent/${listing.slug}-${listing.shortId}` : null;
 }
 
 /**

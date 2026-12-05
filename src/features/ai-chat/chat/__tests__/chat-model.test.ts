@@ -7,6 +7,7 @@ import {
   EMPTY_CHAT,
   GUEST_OWNER,
   forStorage,
+  isSeeAllPath,
   MAX_STORED_ENTRIES,
   loadChat,
   MASKED_NOTICE_KEY,
@@ -194,7 +195,7 @@ describe("what the chat sends (AI-P5-T02)", () => {
 
 describe("a link the server offers (AI-P5-T02)", () => {
   it("is drawn only when it is a path on this site", () => {
-    expect(safeHref("/properties")).toBe("/properties");
+    expect(safeHref("/resale-and-rent")).toBe("/resale-and-rent");
     expect(safeHref(undefined)).toBeUndefined();
     expect(safeHref("https://example.com")).toBeUndefined();
     expect(safeHref("//example.com")).toBeUndefined();
@@ -203,6 +204,14 @@ describe("a link the server offers (AI-P5-T02)", () => {
     // A tab or a line break inside the address is dropped by browsers: "/" + tab + "/host" would read as "//host".
     expect(safeHref("/\t/example.com")).toBeUndefined();
     expect(safeHref("/\n/example.com")).toBeUndefined();
+  });
+
+  it("draws See all for the results page, at its new and its old address (ADR-236)", () => {
+    expect(isSeeAllPath("/resale-and-rent")).toBe(true);
+    expect(isSeeAllPath("/resale-and-rent?bhk=3")).toBe(true);
+    expect(isSeeAllPath("/properties?listingType=rent")).toBe(true);
+    expect(isSeeAllPath("/resale-and-rent/flat-k3x9a2bd")).toBe(false);
+    expect(isSeeAllPath("/projects")).toBe(false);
   });
 });
 

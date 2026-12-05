@@ -154,19 +154,19 @@ describe("search address: reading it (frontend.md 6.1)", () => {
 
 describe("search address: writing it", () => {
   it("is just the page for a search with nothing in it", () => {
-    expect(buildSearchHref()).toBe("/properties");
-    expect(buildSearchHref({})).toBe("/properties");
+    expect(buildSearchHref()).toBe("/resale-and-rent");
+    expect(buildSearchHref({})).toBe("/resale-and-rent");
   });
 
   it("leaves out what is the default", () => {
     expect(
       buildSearchHref({ sort: "newest", show: 12, view: "grid", lat: 13, lng: 80, radiusKm: 5 }),
-    ).toBe("/properties?lat=13&lng=80");
+    ).toBe("/resale-and-rent?lat=13&lng=80");
   });
 
   it("writes the parameters alphabetically, so one search has one address", () => {
     expect(buildSearchHref({ maxPrice: 7_500_000, listingType: "sale", bhk: 3 })).toBe(
-      "/properties?bhk=3&listingType=sale&maxPrice=7500000",
+      "/resale-and-rent?bhk=3&listingType=sale&maxPrice=7500000",
     );
     expect(buildSearchHref({ bhk: 3, listingType: "sale", maxPrice: 7_500_000 })).toBe(
       buildSearchHref({ maxPrice: 7_500_000, bhk: 3, listingType: "sale" }),
@@ -176,12 +176,12 @@ describe("search address: writing it", () => {
   it("writes the radius and the keyword under their address names, r and q", () => {
     expect(
       buildSearchHref({ keyword: "sea view", lat: 13, lng: 80, radiusKm: 3, sort: "price_asc" }),
-    ).toBe("/properties?lat=13&lng=80&q=sea+view&r=3&sort=price_asc");
+    ).toBe("/resale-and-rent?lat=13&lng=80&q=sea+view&r=3&sort=price_asc");
   });
 
   it("encodes text safely", () => {
     const href = buildSearchHref({ locality: "OMR & Sholinganallur #2" });
-    expect(href).toBe("/properties?locality=OMR+%26+Sholinganallur+%232");
+    expect(href).toBe("/resale-and-rent?locality=OMR+%26+Sholinganallur+%232");
     expect(parseSearchParams(new URL(href, "https://example.test").searchParams).locality).toBe(
       "OMR & Sholinganallur #2",
     );
@@ -189,19 +189,21 @@ describe("search address: writing it", () => {
 
   it("keeps six decimals of a coordinate", () => {
     expect(buildSearchHref({ lat: 13.0827412345, lng: 80.270718 })).toBe(
-      "/properties?lat=13.082741&lng=80.270718",
+      "/resale-and-rent?lat=13.082741&lng=80.270718",
     );
   });
 
   it("leaves out a value that does not fit instead of writing it", () => {
-    expect(buildSearchHref({ bhk: 9, listingType: "rent" })).toBe("/properties?listingType=rent");
-    expect(buildSearchHref({ lat: 13 })).toBe("/properties");
-    expect(buildSearchHref({ show: 13 })).toBe("/properties");
+    expect(buildSearchHref({ bhk: 9, listingType: "rent" })).toBe(
+      "/resale-and-rent?listingType=rent",
+    );
+    expect(buildSearchHref({ lat: 13 })).toBe("/resale-and-rent");
+    expect(buildSearchHref({ show: 13 })).toBe("/resale-and-rent");
   });
 
   it("writes sort, view and show when they are not the default", () => {
     expect(buildSearchHref({ sort: "area_desc", view: "list", show: 24 })).toBe(
-      "/properties?show=24&sort=area_desc&view=list",
+      "/resale-and-rent?show=24&sort=area_desc&view=list",
     );
   });
 
@@ -267,7 +269,7 @@ describe("search address: Clear all", () => {
     });
     const cleared = clearSearchFilters(search);
     expect(cleared).toEqual({ sort: "price_asc", show: 12, view: "list" });
-    expect(buildSearchHref(cleared)).toBe("/properties?sort=price_asc&view=list");
+    expect(buildSearchHref(cleared)).toBe("/resale-and-rent?sort=price_asc&view=list");
   });
 
   it("treats every parameter but sort, show and view as a filter", () => {
@@ -298,7 +300,7 @@ describe("UT-search-canonical: the canonical address of a search (FR-PUB-14)", (
 
   it("is the plain list address when nothing is filtered", () => {
     expect(canonicalSearchHref(parseSearchParams({ view: "list", sort: "price_asc" }))).toBe(
-      "/properties",
+      "/resale-and-rent",
     );
   });
 });
@@ -313,7 +315,7 @@ describe("search address: the distance sort (ADR-137)", () => {
   it("drops sort=distance without a place, as it drops an out-of-range radius", () => {
     expect(parseSearchParams({ sort: "distance" }).sort).toBe("newest");
     expect(parseSearchParams({ sort: "distance", lat: "12.98" }).sort).toBe("newest");
-    expect(buildSearchHref({ sort: "distance" })).toBe("/properties");
+    expect(buildSearchHref({ sort: "distance" })).toBe("/resale-and-rent");
   });
 
   it("drops sort=distance when the place lies outside the bounds", () => {
@@ -333,7 +335,7 @@ describe("search address: the distance sort (ADR-137)", () => {
 
   it("writes the place and its distance sort in one address, in order", () => {
     expect(buildSearchHref(parseSearchParams({ ...PLACE, sort: "distance", ["r"]: "10" }))).toBe(
-      "/properties?lat=12.98&lng=80.22&place=Velachery&r=10&sort=distance",
+      "/resale-and-rent?lat=12.98&lng=80.22&place=Velachery&r=10&sort=distance",
     );
   });
 });

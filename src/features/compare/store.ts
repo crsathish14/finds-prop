@@ -116,7 +116,7 @@ export type CompareBarMode = "hidden" | "above-bottom-bar" | "wide-only";
 
 export function compareBarMode(pathname: string): CompareBarMode {
   const path = pathname.split(/[?#]/, 1)[0]?.replace(/\/+$/, "") || "/";
-  if (path === "/" || path === "/properties") return "above-bottom-bar";
-  if (path.startsWith("/properties/")) return "wide-only";
+  if (path === "/" || path === "/resale-and-rent") return "above-bottom-bar";
+  if (path.startsWith("/resale-and-rent/")) return "wide-only";
   return "hidden";
 }

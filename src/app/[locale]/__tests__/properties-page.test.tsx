@@ -65,7 +65,8 @@ vi.mock("@/features/search", async () => {
   };
 });
 
-const { default: PropertiesPage, generateMetadata } = await import("../(public)/properties/page");
+const { default: PropertiesPage, generateMetadata } =
+  await import("../(public)/resale-and-rent/page");
 
 const search = (raw: Record<string, string | string[] | undefined>) => ({
   searchParams: Promise.resolve(raw),
@@ -96,9 +97,9 @@ describe("the results page for a visitor who is not signed in (login wall)", () 
 describe("the results page's metadata (FR-PUB-14)", () => {
   it("is the plain title, with the list as its canonical address, when nothing is filtered", async () => {
     const metadata = await generateMetadata(search({}));
-    expect(metadata.title).toBe("Properties");
-    expect(metadata.alternates?.canonical).toBe("/properties");
-    expect(metadata.openGraph).toMatchObject({ url: "/properties", siteName: "findsprop" });
+    expect(metadata.title).toBe("Resale and rent");
+    expect(metadata.alternates?.canonical).toBe("/resale-and-rent");
+    expect(metadata.openGraph).toMatchObject({ url: "/resale-and-rent", siteName: "findsprop" });
   });
 
   it("is titled and described by the search", async () => {
@@ -108,7 +109,7 @@ describe("the results page's metadata (FR-PUB-14)", () => {
     expect(metadata.title).toBe("Apartments for sale in Velachery");
     expect(metadata.description).toContain("Apartments for sale in Velachery");
     expect(metadata.alternates?.canonical).toBe(
-      "/properties?listingType=sale&locality=Velachery&propertyType=apartment",
+      "/resale-and-rent?listingType=sale&locality=Velachery&propertyType=apartment",
     );
   });
 
@@ -118,12 +119,12 @@ describe("the results page's metadata (FR-PUB-14)", () => {
       search({ bhk: "3", view: "list", sort: "price_asc", show: "24" }),
     );
     expect(list.alternates?.canonical).toBe(grid.alternates?.canonical);
-    expect(grid.alternates?.canonical).toBe("/properties?bhk=3");
+    expect(grid.alternates?.canonical).toBe("/resale-and-rent?bhk=3");
   });
 
   it("reads a repeated or broken parameter as the page itself does", async () => {
     const metadata = await generateMetadata(search({ bhk: ["3", "4"], listingType: "nonsense" }));
-    expect(metadata.alternates?.canonical).toBe("/properties?bhk=3");
+    expect(metadata.alternates?.canonical).toBe("/resale-and-rent?bhk=3");
   });
 });
 

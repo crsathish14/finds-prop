@@ -1,5 +1,5 @@
 /**
- * The address of a property page: `/properties/{slug}-{shortId}` (ADR-025). The last eight characters
+ * The address of a property page: `/resale-and-rent/{slug}-{shortId}` (ADR-025). The last eight characters
  * are the public id (`short_id`, from a 32-letter alphabet with no look-alike characters); the slug
  * in front of them is only for people and search engines. The page finds the home by the id alone,
  * so a link with an old or hand-edited slug still opens it, and is sent to the canonical address.
@@ -9,7 +9,7 @@ import { isShortId } from "@/lib/short-id";
 
 const SLUG = /^[a-z0-9-]{1,100}$/;
 
-export const PROPERTIES_PATH = "/properties";
+export const PROPERTIES_PATH = "/resale-and-rent";
 
 export type PropertyAddress = { slug: string; shortId: string };
 

@@ -117,6 +117,6 @@ describe("UT-admin-nav: which link is the current page", () => {
     expect(currentNavHref(groups, undefined)).toBeNull();
     expect(currentNavHref(groups, "/admin")).toBeNull();
     expect(currentNavHref(groups, "/admin/listingsx")).toBeNull();
-    expect(currentNavHref(groups, "/properties")).toBeNull();
+    expect(currentNavHref(groups, "/resale-and-rent")).toBeNull();
   });
 });

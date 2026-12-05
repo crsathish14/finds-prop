@@ -255,7 +255,7 @@ Steps are in order. "Owner" means the owner does it; "agent" means an agent sess
 
 ### 7.1 The provider is down or very slow
 
-Signs: many `error`, `fallback` or `aborted` outcomes with `fallback_reason` `provider_error` or `time_limit`; customers see "I couldn't finish that. Try a simpler question, or use the search filters." with a link to `/properties`, or "We couldn't answer that".
+Signs: many `error`, `fallback` or `aborted` outcomes with `fallback_reason` `provider_error` or `time_limit`; customers see "I couldn't finish that. Try a simpler question, or use the search filters." with a link to `/resale-and-rent`, or "We couldn't answer that".
 
 1. **Owner:** run the outcome-per-day query and the caps-and-fallbacks query (section 4) for the last hour (change the interval).
 2. **Owner:** check the provider's own status page and your account page (addresses **not verified** here; find them from the provider's site). Check the key has not been revoked or run out of credit.

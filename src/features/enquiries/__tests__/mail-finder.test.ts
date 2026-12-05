@@ -53,7 +53,7 @@ describe("UT-enquiry-mail-finder: what the mail reads about an enquiry (ADR-188,
       enquirerName: "Priya Raman",
       enquirerEmail: "priya@example.test",
       title: "2 BHK apartment in Adyar",
-      pagePath: "/properties/two-bhk-adyar-k3x9a2bd",
+      pagePath: "/resale-and-rent/two-bhk-adyar-k3x9a2bd",
       dashboardPath: "/dashboard?tab=received",
     });
     expect(reads).toEqual([
