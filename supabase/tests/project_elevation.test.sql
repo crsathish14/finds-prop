@@ -215,7 +215,7 @@ select throws_ok(
   '42501', null, 'nor read it directly'
 );
 select lives_ok(
-  $update public.projects set description = 'Now with a terrace garden.' where id = '00000000-0000-4000-c000-000000000005'$,
+  $$update public.projects set description = 'Now with a terrace garden.' where id = '00000000-0000-4000-c000-000000000005'$$,
   'the builder''s ordinary edit still works'
 );
 select lives_ok(
@@ -279,9 +279,9 @@ select is(
 
 -- The audit entries (ADR-123): project 1 was saved, saved again, saved the same (nothing), undone, removed and undone.
 select results_eq(
-  $select actor_role, had, has, bytes, undo from pg_temp.elevation_entries('00000000-0000-4000-c000-000000000001')$,
-  $values ('super_admin'::text, false, true, 67, false), ('super_admin', true, true, 59, false),
-    ('super_admin', true, true, 67, true), ('super_admin', true, false, 0, false), ('super_admin', false, true, 67, true)$,
+  $$select actor_role, had, has, bytes, undo from pg_temp.elevation_entries('00000000-0000-4000-c000-000000000001')$$,
+  $$values ('super_admin'::text, false, true, 67, false), ('super_admin', true, true, 59, false),
+    ('super_admin', true, true, 67, true), ('super_admin', true, false, 0, false), ('super_admin', false, true, 67, true)$$,
   'DB-TRG-audit-project-elevation: each save, undo and remove is recorded with the admin, before and after, the size and undo; saving the same one writes nothing'
 );
 select ok(
