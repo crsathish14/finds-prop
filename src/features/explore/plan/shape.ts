@@ -1,4 +1,11 @@
 import type { ExploreProject, ExplorePropertyType, ExploreStatus } from "../types";
+import {
+  AMENITY_SIZE,
+  amenityKinds,
+  freeSpot,
+  type AmenityKind,
+  type AmenityPlan,
+} from "./amenities";
 import { guessCount, guessTowers } from "./guess";
 import { between, hashText, pick, seededRandom, type RandomSource } from "./random";
 
@@ -70,7 +77,8 @@ export type SitePlan = {
   boundary: "wall" | "fence";
   /** The gate, in the middle of the south (+z) side. */
   gate: { east: number; south: number; width: number };
-  pool: BoxPlan | null;
+  /** The amenities of the project's own list that the scene draws (plan/amenities.ts), each on open ground. */
+  amenities: AmenityPlan[];
   trees: TreePlan[];
   cars: CarPlan[];
   crane: CranePlan | null;
@@ -86,6 +94,8 @@ export type SitePlan = {
 export const WALL_COLOURS = 6;
 export const GLASS_COLOURS = 4;
 export const CAR_COLOURS = 5;
+/** How far a tower site's front pool keeps from the middle line (the drive from the gate is 6 m wide). */
+const POOL_DRIVE_CLEAR = 4.5;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -119,7 +129,7 @@ export function sideForAcres(acres: number | null, fallback: number, low: number
   return clamp(Math.sqrt(acres * 4046.86) * 0.45, low, high);
 }
 
-type Draft = Omit<
+export type Draft = Omit<
   SitePlan,
   | "projectId"
   | "radius"
@@ -132,7 +142,7 @@ type Draft = Omit<
   | "gate"
 > & { parking: BoxPlan | null };
 
-function towerSite(project: ExploreProject, office: boolean): Draft {
+function towerSite(project: ExploreProject, office: boolean, kinds: AmenityKind[]): Draft {
   const guess = guessTowers({
     totalUnits: project.totalUnits,
     towerCount: project.towerCount,
@@ -164,7 +174,12 @@ function towerSite(project: ExploreProject, office: boolean): Draft {
   const builtDepth = rows * stepZ;
   const siteWidth = Math.max(builtWidth + 16, 44);
   const siteDepth = builtDepth + 34;
-  const hasPool = !office && guess.towers >= 2;
+  // A listed pool keeps its place in front of the towers, beside a shorter parking strip, when the site is wide
+  // enough for both beside the drive; otherwise it is placed like any other amenity.
+  const hasPool =
+    !office &&
+    kinds.includes("pool") &&
+    siteWidth / 4 - AMENITY_SIZE.pool.long / 2 >= POOL_DRIVE_CLEAR;
   const front = siteDepth / 2;
   return {
     kind: office ? "office" : "apartment",
@@ -177,7 +192,17 @@ function towerSite(project: ExploreProject, office: boolean): Draft {
     roads: [],
     lowBlock: null,
     boundary: "wall",
-    pool: hasPool ? { east: -siteWidth / 4, south: front - 12, width: 14, depth: 7 } : null,
+    amenities: hasPool
+      ? [
+          {
+            kind: "pool",
+            east: -siteWidth / 4,
+            south: front - 12,
+            width: AMENITY_SIZE.pool.long,
+            depth: AMENITY_SIZE.pool.short,
+          },
+        ]
+      : [],
     parking: {
       east: hasPool ? siteWidth / 4 : 0,
       south: front - 11,
@@ -238,7 +263,7 @@ function villaSite(project: ExploreProject): Draft {
     roads,
     lowBlock: null,
     boundary: "wall",
-    pool: null,
+    amenities: [],
     parking: null,
     guessed: project.totalUnits === null,
   };
@@ -297,7 +322,7 @@ function plotSite(project: ExploreProject): Draft {
     roads,
     lowBlock: null,
     boundary: "fence",
-    pool: null,
+    amenities: [],
     parking: null,
     guessed: project.totalUnits === null,
   };
@@ -315,7 +340,7 @@ function coworkingSite(): Draft {
     roads: [],
     lowBlock: { east: 0, south: -6, width: 32, depth: 20, floors: 2 },
     boundary: "wall",
-    pool: null,
+    amenities: [],
     parking: { east: 0, south: 14, width: 34, depth: 8 },
     guessed: false,
   };
@@ -334,7 +359,7 @@ function landSite(project: ExploreProject): Draft {
     roads: [],
     lowBlock: null,
     boundary: "fence",
-    pool: null,
+    amenities: [],
     parking: null,
     guessed: false,
   };
@@ -349,7 +374,97 @@ function blocked(east: number, south: number, boxes: BoxPlan[], margin: number):
   );
 }
 
-/** Trees along the inside of the boundary, kept clear of buildings, roads, the pool and the gate. */
+/** A box grown by `margin` on every side. */
+function grown(box: BoxPlan, margin: number): BoxPlan {
+  return {
+    east: box.east,
+    south: box.south,
+    width: box.width + margin * 2,
+    depth: box.depth + margin * 2,
+  };
+}
+
+/** Where the crane stands (north corner, on `side`), or null without one. */
+function craneSpot(draft: Draft, side: number): { east: number; south: number } {
+  return { east: side * (draft.width / 2 - 5), south: -draft.depth / 2 + 6 };
+}
+
+/**
+ * Everything on a site that an amenity must keep clear of: the towers with their balconies and canopies, the villas
+ * with their porches and front gardens, plots, roads, the co-working block, the parking strip, amenities already
+ * placed, the entrance and front grounds of plan step 7b (the band along the front wall with its hedges, benches,
+ * cabin and site board, and the drive in from the gate) and the crane.
+ */
+export function siteTaken(draft: Draft, craneSide: number | null): BoxPlan[] {
+  const front = draft.depth / 2;
+  const drive = Math.min(draft.depth * 0.3, 18);
+  return [
+    ...draft.towers.map((tower) => grown(tower, 3.5)),
+    ...draft.villas.map((villa) => grown(villa, 4)),
+    ...draft.plots,
+    ...draft.roads,
+    ...(draft.lowBlock ? [grown(draft.lowBlock, 2)] : []),
+    ...(draft.parking ? [draft.parking] : []),
+    ...draft.amenities,
+    { east: 0, south: front - 2.75, width: draft.width, depth: 5.5 },
+    { east: 0, south: front - drive / 2, width: 8, depth: drive },
+    ...(craneSide === null ? [] : [{ ...craneSpot(draft, craneSide), width: 8, depth: 8 }]),
+  ];
+}
+
+/** The draft with everything on it moved `by` metres south (the site grows to the north). */
+function shifted(draft: Draft, by: number): Draft {
+  const move = <Item extends { south: number }>(item: Item): Item => ({
+    ...item,
+    south: item.south + by,
+  });
+  return {
+    ...draft,
+    depth: draft.depth + by * 2,
+    towers: draft.towers.map(move),
+    villas: draft.villas.map(move),
+    plots: draft.plots.map(move),
+    roads: draft.roads.map(move),
+    lowBlock: draft.lowBlock ? move(draft.lowBlock) : null,
+    parking: draft.parking ? move(draft.parking) : null,
+    amenities: draft.amenities.map(move),
+  };
+}
+
+/** How many times a site may grow to make room. */
+const GROWTHS = 6;
+
+/**
+ * Puts each listed amenity on the site's open ground, nearest the open middle first. When one does not fit (villa
+ * rows and plot layouts fill their site), the site grows a strip on its north side and tries again; after
+ * `GROWTHS` strips, what still does not fit is left out.
+ */
+export function withAmenities(
+  draft: Draft,
+  kinds: readonly AmenityKind[],
+  craneSide: number | null,
+): Draft {
+  let current = draft;
+  let left = kinds.filter((kind) => !current.amenities.some((placed) => placed.kind === kind));
+  for (let round = 0; left.length > 0; round += 1) {
+    const missed: AmenityKind[] = [];
+    for (const kind of left) {
+      const spot = freeSpot(current, AMENITY_SIZE[kind], siteTaken(current, craneSide), {
+        east: 0,
+        south: 0,
+      });
+      if (spot) current = { ...current, amenities: [...current.amenities, { kind, ...spot }] };
+      else missed.push(kind);
+    }
+    left = missed;
+    if (left.length === 0 || round >= GROWTHS) break;
+    const strip = Math.max(...left.map((kind) => AMENITY_SIZE[kind].short)) + 3;
+    current = shifted(current, strip / 2);
+  }
+  return current;
+}
+
+/** Trees along the inside of the boundary, kept clear of buildings, roads, the amenities and the gate. */
 function treesFor(draft: Draft, random: RandomSource): TreePlan[] {
   if (draft.kind === "vacant_land") {
     const trees: TreePlan[] = [];
@@ -369,7 +484,7 @@ function treesFor(draft: Draft, random: RandomSource): TreePlan[] {
     ...draft.towers,
     ...draft.villas,
     ...draft.roads,
-    ...(draft.pool ? [draft.pool] : []),
+    ...draft.amenities,
     ...(draft.parking ? [draft.parking] : []),
     ...(draft.lowBlock ? [draft.lowBlock] : []),
     { east: 0, south: draft.depth / 2, width: 12, depth: 8 },
@@ -444,7 +559,8 @@ function carsFor(draft: Draft, random: RandomSource): CarPlan[] {
 /** The plan of one project's site. */
 export function planSite(project: ExploreProject): SitePlan {
   const kind = siteKindOf(project.propertyType);
-  const draft =
+  const kinds = kind === "vacant_land" ? [] : amenityKinds(project.amenities);
+  const plain =
     kind === "villa"
       ? villaSite(project)
       : kind === "plot"
@@ -453,14 +569,21 @@ export function planSite(project: ExploreProject): SitePlan {
           ? coworkingSite()
           : kind === "vacant_land"
             ? landSite(project)
-            : towerSite(project, kind === "office");
+            : towerSite(project, kind === "office", kinds);
   const random = seededRandom(project.id);
   const colours = builderColours(project.builderId);
   const status: ExploreStatus | null = project.status;
   const side = random() < 0.5 ? -1 : 1;
+  const hasCrane = status === "under_construction" && kind !== "plot" && kind !== "vacant_land";
+  const draft = withAmenities(plain, kinds, hasCrane ? side : null);
+  const clubhouse = draft.amenities.some((amenity) => amenity.kind === "clubhouse");
   return {
     ...draft,
     projectId: project.id,
+    // A clubhouse on a plot layout stands taller than the plots.
+    height: clubhouse
+      ? Math.max(draft.height, GROUND_FLOOR_HEIGHT + FLOOR_HEIGHT + 2)
+      : draft.height,
     radius: Math.hypot(draft.width, draft.depth) / 2,
     gate: {
       east: 0,
@@ -469,14 +592,7 @@ export function planSite(project: ExploreProject): SitePlan {
     },
     trees: treesFor(draft, random),
     cars: carsFor(draft, random),
-    crane:
-      status === "under_construction" && kind !== "plot" && kind !== "vacant_land"
-        ? {
-            east: side * (draft.width / 2 - 5),
-            south: -draft.depth / 2 + 6,
-            height: draft.height + 10,
-          }
-        : null,
+    crane: hasCrane ? { ...craneSpot(draft, side), height: draft.height + 10 } : null,
     board:
       status === "new_launch"
         ? { east: -side * (draft.width / 2 - 4), south: draft.depth / 2 - 2 }

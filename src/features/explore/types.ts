@@ -34,6 +34,11 @@ export type ExploreProject = {
   coverPath: string | null;
   featured: boolean;
   sponsored: boolean;
+  /**
+   * The project's own amenities list, free text as the builder typed it ("Swimming Pool", "Gym"). The scene draws the
+   * ones it knows (plan/amenities.ts) and skips the rest. A guest's made-up city carries made-up ones only.
+   */
+  amenities: string[];
 };
 
 /** One floor of a project, as `explore_floors` gives it. No prices. */

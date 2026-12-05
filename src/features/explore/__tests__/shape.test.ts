@@ -22,13 +22,13 @@ describe("UT-explore-shape: what each kind of project is drawn as (ADR-234)", ()
     expect(planSite(project)).toEqual(planSite(project));
   });
 
-  it("draws towers with their floors, a wall, a pool for two or more towers and parked cars", () => {
+  it("draws towers with their floors, a wall, the listed pool and parked cars", () => {
     const plan = planSite(sample("sample-sea-breeze"));
     expect(plan.kind).toBe("apartment");
     expect(plan.towers).toHaveLength(3);
     expect(plan.towers.every((tower) => tower.floors === 18 && !tower.glass)).toBe(true);
     expect(plan.boundary).toBe("wall");
-    expect(plan.pool).not.toBeNull();
+    expect(plan.amenities.map((amenity) => amenity.kind)).toContain("pool");
     expect(plan.cars.length).toBeGreaterThan(0);
     expect(plan.guessed).toBe(false);
     // Every tower stands inside the site.
@@ -38,15 +38,16 @@ describe("UT-explore-shape: what each kind of project is drawn as (ADR-234)", ()
     }
   });
 
-  it("has no pool for one tower, and marks a guessed tower", () => {
+  it("has no pool when the list names none, and marks a guessed tower", () => {
     const plan = planSite({
       ...sample("sample-sea-breeze"),
       towerCount: null,
       floorCount: null,
       totalUnits: 30,
+      amenities: ["Security", "Lift"],
     });
     expect(plan.towers).toHaveLength(1);
-    expect(plan.pool).toBeNull();
+    expect(plan.amenities).toEqual([]);
     expect(plan.guessed).toBe(true);
   });
 

@@ -35,6 +35,14 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     towerCount: 3,
     floorCount: 18,
     featured: true,
+    amenities: [
+      "Swimming Pool",
+      "Gym",
+      "Children's Play Area",
+      "Jogging Track",
+      "Tennis Court",
+      "Security",
+    ],
   },
   {
     ...base,
@@ -51,6 +59,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     totalUnits: 14,
     towerCount: null,
     floorCount: null,
+    amenities: ["Clubhouse", "Swimming pool", "Kids play area", "Landscaped Garden"],
   },
   {
     ...base,
@@ -68,6 +77,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     towerCount: null,
     floorCount: null,
     landAreaAcres: 6.5,
+    amenities: ["Children's park", "Blacktop roads", "Street lights"],
   },
   {
     ...base,
@@ -84,6 +94,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     totalUnits: 120,
     towerCount: null,
     floorCount: null,
+    amenities: ["Gym", "Badminton Court", "Lift"],
   },
   {
     ...base,
@@ -101,6 +112,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     towerCount: 1,
     floorCount: 14,
     sponsored: true,
+    amenities: ["Cafeteria", "Gym", "Power Backup"],
   },
   {
     ...base,
@@ -117,6 +129,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     totalUnits: null,
     towerCount: null,
     floorCount: null,
+    amenities: ["Meeting rooms", "High-speed internet"],
   },
   {
     ...base,
@@ -134,6 +147,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     towerCount: null,
     floorCount: null,
     landAreaAcres: 3,
+    amenities: [],
   },
   {
     ...base,
@@ -150,6 +164,7 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     totalUnits: 64,
     towerCount: 2,
     floorCount: 8,
+    amenities: ["Swimming Pool", "Play Area", "Walking Track"],
   },
   {
     ...base,
@@ -166,7 +181,18 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     totalUnits: 40,
     towerCount: null,
     floorCount: null,
+    amenities: [],
   },
+];
+
+/** Fictional amenities lists for the city below, taken in turn: known kinds, unknown words and none. */
+const CHENNAI_AMENITIES: readonly (readonly string[])[] = [
+  ["Swimming Pool", "Gym", "Children's Play Area", "Security"],
+  ["Clubhouse", "Jogging Track", "Power Backup"],
+  [],
+  ["Swimming pool", "Kids play area", "Basketball Court"],
+  ["Gym", "Lift", "Rainwater Harvesting"],
+  ["Children's park", "Street lights"],
 ];
 
 /** One row of the city below: area, type, latitude, longitude, units, acres. */
@@ -247,6 +273,7 @@ export const SAMPLE_CHENNAI: ExploreProject[] = CHENNAI_ROWS.map(
       floorCount: null,
       sponsored: index === 0,
       featured: index === 1,
+      amenities: [...(CHENNAI_AMENITIES[index % CHENNAI_AMENITIES.length] ?? [])],
     };
   },
 );

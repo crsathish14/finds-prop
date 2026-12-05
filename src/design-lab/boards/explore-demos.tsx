@@ -56,7 +56,7 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
-      <View label="Towers: 3 towers, G + 18, pool, cars">
+      <View label="Towers: 3 towers, G + 18, cars">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(0)], polar: 1.15 }}
@@ -65,7 +65,16 @@ export function ExploreEngineDemo() {
           fallback={NO_3D}
         />
       </View>
-      <View label="Villas, under construction (crane)">
+      <View label="Amenities from the project's list: pool, clubhouse, jogging track, tennis court, play area">
+        <ExploreCanvas
+          plan={CITY}
+          view={{ projectIds: [sampleId(0)], polar: 0.75 }}
+          label="The amenities of Sea Breeze Towers from above"
+          quality="strong"
+          fallback={NO_3D}
+        />
+      </View>
+      <View label="Villas, under construction (crane), with a clubhouse, pool and play area">
         <ExploreCanvas
           plan={CITY}
           view={{ projectIds: [sampleId(1)], polar: 1.0 }}

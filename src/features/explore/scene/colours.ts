@@ -51,6 +51,11 @@ const NAMES = [
   "hold",
   "sold",
   "solar",
+  "court",
+  "court-line",
+  "track",
+  "play-pad",
+  "play-frame",
 ] as const;
 
 export type ColourName = (typeof NAMES)[number];
