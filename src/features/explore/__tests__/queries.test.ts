@@ -28,6 +28,7 @@ const row = {
   cover_path: "a/b.webp",
   featured: true,
   sponsored: false,
+  amenities: ["Swimming Pool", "Gym"],
 };
 
 describe("UT-explore-readers: the rows of the explore readers (ADR-233, ADR-235)", () => {
@@ -53,8 +54,18 @@ describe("UT-explore-readers: the rows of the explore readers (ADR-233, ADR-235)
         coverPath: "a/b.webp",
         featured: true,
         sponsored: false,
+        amenities: ["Swimming Pool", "Gym"],
       },
     ]);
+  });
+
+  it("reads a missing or odd amenities list as none (rows from before the amenities change)", () => {
+    const older = Object.fromEntries(Object.entries(row).filter(([key]) => key !== "amenities"));
+    const projects = parseExploreProjects(
+      [older, { ...row, amenities: "pool" }, { ...row, amenities: [1, 2] }],
+      "city",
+    );
+    expect(projects.map((project) => project.amenities)).toEqual([[], [], []]);
   });
 
   it("keeps a row with an unknown type or status (drawn as an apartment), and skips a row without an id", () => {

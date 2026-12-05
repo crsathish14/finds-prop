@@ -4,7 +4,7 @@ import type { ExploreCityKey, ExploreProject } from "./types";
 
 /**
  * The made-up city a guest sees behind the sign-in (ADR-235, D1 with ADR-171): the city's own hand-drawn ground with
- * fictional buildings standing around its middle, no names and no tags. Like the login wall's blurred cards, it reads
+ * fictional buildings standing around its middle, no names and no tags (and only the samples' made-up amenities). Like the login wall's blurred cards, it reads
  * nothing from the database, so no real project, builder or place can reach a guest through it. After the code, the
  * page refreshes in place and draws the real city.
  */
@@ -62,6 +62,8 @@ export function madeUpCity(city: ExploreCityKey | null): ExploreProject[] {
         coverPath: null,
         featured: false,
         sponsored: false,
+        // The sample's made-up amenities: a guest never sees a real project's list.
+        amenities: [...project.amenities],
       };
     }),
   );

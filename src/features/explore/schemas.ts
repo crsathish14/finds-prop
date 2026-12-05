@@ -40,6 +40,8 @@ export const exploreProjectRowSchema = z.object({
   cover_path: z.string().max(500).nullable().catch(null),
   featured: z.boolean().catch(false),
   sponsored: z.boolean().catch(false),
+  /** The project's own amenities, free text as typed (at most 30 in the database). Missing or odd: none. */
+  amenities: z.array(z.string().max(200)).max(40).catch([]),
 });
 export type ExploreProjectRow = z.infer<typeof exploreProjectRowSchema>;
 

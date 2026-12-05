@@ -39,3 +39,15 @@ The owner asked for a continuous 3D world at `/explore`: the city with every liv
 - Tests: `supabase/tests/explore_readers.test.sql` (grants, the row rule for each reader, the sponsored and Featured marks, no price and no phone); the function lists in `function_grants.test.sql` and `public_projections.test.sql` gain the new names.
 - The generated types gain the four functions (written by hand; CI compares them).
 - Rollback: drop the four functions in a new migration; nothing is stored by them.
+
+### Part 3: each project's amenities in the readers (plan step 7, 5 Dec 2026)
+
+11. **`explore_projects` also gives `amenities`**: the project's own amenities list (`projects.amenities`, free text, at most 30), as typed and in order, an empty list when there are none. `explore_city` and `explore_builder` read through it, so both gain the field. The list is already public on the project page (`public_project_detail`), so nothing new is shown to anyone. Migration `20261205120000_explore_amenities.sql` replaces the shared reader's body only; the grants stay the same (`explore_city` signed-in only, `explore_builder` open, `explore_projects` for the database itself) and are stated again in the file.
+12. **The scene decides what to draw** (ADR-235 "Step 7: amenities"): the names are matched to the kinds it can draw, and unknown names draw nothing. A guest's made-up city never carries a real list.
+
+## Consequences (part 3)
+
+- Tests: `supabase/tests/explore_readers.test.sql` (the list in a city row and a builder's world, an empty list for a project without amenities, the shared reader's grants unchanged).
+- The generated types do not change (the readers return `jsonb`).
+- Rollback: re-create `explore_projects` from `20261204110000_explore_readers.sql` in a new migration; nothing is stored.
+- Production: the owner runs the migration through the release workflow.

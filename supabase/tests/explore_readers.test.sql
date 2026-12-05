@@ -1,10 +1,11 @@
--- Explore in 3D readers (ADR-233 part 2). Tests: DB-FN-explore-city, DB-FN-explore-builder, DB-FN-explore-floors.
+-- Explore in 3D readers (ADR-233 parts 2 and 3). Tests: DB-FN-explore-city, DB-FN-explore-builder, DB-FN-explore-floors,
+-- DB-FN-explore-amenities.
 -- explore_city() lists the live projects of one city that have a map point, for signed-in people only (login wall,
 -- ADR-171); explore_builder() gives one active builder's live projects to anyone; explore_floors() gives per floor
 -- counts of available, on hold and sold flats with their BHK, sizes and facings, never a price. Each repeats the
 -- public row rule (approved, published, active builder). Fictional data only.
 begin;
-select plan(22);
+select plan(26);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-0000000000e1', 'explore1@example.test', now()),
@@ -31,6 +32,7 @@ insert into public.projects (id, slug, name, builder_id, locality, city, moderat
   ('00000000-0000-4000-c000-0000000000e4', 'tide-four', 'Tide Four', '00000000-0000-4000-b000-0000000000e1', 'Adyar', 'Chennai', 'pending', false, 13.02, 80.25),
   ('00000000-0000-4000-c000-0000000000e5', 'tide-five', 'Tide Five', '00000000-0000-4000-b000-0000000000e1', 'Adyar', 'Chennai', 'approved', false, 13.03, 80.25);
 update public.projects set tower_count = 2, floor_count = 12 where id = '00000000-0000-4000-c000-0000000000e1';
+update public.projects set amenities = '{Swimming Pool,Gym,Security}' where id = '00000000-0000-4000-c000-0000000000e1';
 
 -- Units of Tide One: floor 1 has two available 2 BHK and one sold 3 BHK; floor 2 one on hold; one unit has no floor.
 insert into public.project_units (project_id, unit_number, floor_number, bhk, area_sqft, facing, price, status) values
@@ -106,6 +108,11 @@ select is(
   'the Featured flag is included'
 );
 select is(
+  (select public.explore_city('Chennai') -> 0 -> 'amenities'),
+  '["Swimming Pool", "Gym", "Security"]'::jsonb,
+  'DB-FN-explore-amenities: the project''s own amenities list comes with each city row, as typed and in order'
+);
+select is(
   (select jsonb_array_length(public.explore_city('Madurai'))),
   1,
   'another city lists its own projects'
@@ -139,6 +146,24 @@ select is(
   (select public.explore_builder('00000000-0000-4000-b000-0000000000ff')),
   '[]'::jsonb,
   'an unknown builder gives an empty list'
+);
+
+select is(
+  (select (public.explore_builder('00000000-0000-4000-b000-0000000000e1') -> 0) -> 'amenities'),
+  '["Swimming Pool", "Gym", "Security"]'::jsonb,
+  'a builder''s world gives the same amenities list'
+);
+select is(
+  (select jsonb_agg(row_item -> 'amenities')
+     from jsonb_array_elements(public.explore_builder('00000000-0000-4000-b000-0000000000e1')) as row_item
+     where row_item ->> 'slug' = 'tide-two'),
+  '[[]]'::jsonb,
+  'a project with no amenities gives an empty list, never null'
+);
+select ok(
+  not has_function_privilege('anon', 'public.explore_projects(text, uuid)', 'execute')
+  and has_function_privilege('service_role', 'public.explore_projects(text, uuid)', 'execute'),
+  'the shared reader keeps its grants after the amenities change'
 );
 
 -- explore_floors()

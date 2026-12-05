@@ -36,6 +36,7 @@ export function toExploreProject(row: ExploreProjectRow): ExploreProject {
     coverPath: row.cover_path,
     featured: row.featured,
     sponsored: row.sponsored,
+    amenities: row.amenities,
   };
 }
 

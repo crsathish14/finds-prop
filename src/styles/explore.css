@@ -78,6 +78,13 @@
 
   /* Detail kits (plan step 7) */
   --explore-solar: #2b3f5c;
+
+  /* Amenities (plan step 7): courts, the jogging track and the play area */
+  --explore-court: #4f8a6b;
+  --explore-court-line: #f4f3ee;
+  --explore-track: #b65d44;
+  --explore-play-pad: #e7b45a;
+  --explore-play-frame: #d0473b;
 }
 
 /* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden
