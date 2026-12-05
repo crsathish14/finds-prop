@@ -75,6 +75,9 @@
   --explore-free: #63c27c;
   --explore-hold: #f0b74a;
   --explore-sold: #a7a39a;
+
+  /* Detail kits (plan step 7) */
+  --explore-solar: #2b3f5c;
 }
 
 /* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden

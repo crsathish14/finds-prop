@@ -4,12 +4,15 @@ import { drawsAt } from "../../quality";
 import { placeMatrix } from "../batches";
 import { facadeBox } from "../materials";
 import { balconyKit } from "./balcony";
+import { facadeKit } from "./facade";
 import { ALL_LEVELS, type Kit } from "./kit";
 import { roofKit } from "./roof";
+import { terraceKit } from "./terrace";
 
 /**
  * A tower: a glass lobby on the ground floor (G), then a body of stacked floors with the builder's facade (framed
- * windows, floor bands) or a glass curtain for an office, then its balconies and roof parts from their own kits.
+ * windows, floor bands) or a glass curtain for an office, then its balconies, facade depth (sunshades, fins, the
+ * lobby canopy), roof parts and roof top (solar panels or a terrace garden) from their own kits.
  */
 export const towerKit: Kit<TowerPlan> = {
   name: "tower",
@@ -35,6 +38,8 @@ export const towerKit: Kit<TowerPlan> = {
       { pick: { ...context.pick, part: "tower" } },
     );
     if (drawsAt(balconyKit.levels, context.quality)) balconyKit.draw(context, tower);
+    if (drawsAt(facadeKit.levels, context.quality)) facadeKit.draw(context, tower);
     if (drawsAt(roofKit.levels, context.quality)) roofKit.draw(context, tower);
+    if (drawsAt(terraceKit.levels, context.quality)) terraceKit.draw(context, tower);
   },
 };

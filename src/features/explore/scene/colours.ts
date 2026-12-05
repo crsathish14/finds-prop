@@ -50,6 +50,7 @@ const NAMES = [
   "free",
   "hold",
   "sold",
+  "solar",
 ] as const;
 
 export type ColourName = (typeof NAMES)[number];
