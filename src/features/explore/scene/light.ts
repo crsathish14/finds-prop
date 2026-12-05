@@ -14,7 +14,11 @@ import type { ScenePalette } from "./colours";
 /**
  * Light and atmosphere (ADR-234, a day-one foundation): sRGB output, ACES tone mapping, a sky-coloured background with
  * matching fog, a hemisphere light for the sky and a warm sun. Soft shadows only on strong devices. Room is kept for
- * later steps (corner shadows, sky and haze, evening light) without changing callers.
+ * later steps (corner shadows, sky and haze) without changing callers.
+ *
+ * The evening (plan step 7, strong devices only): a dusk-blue sky and fog, a dimmer blue hemisphere light and a cool,
+ * low moon in place of the sun, so the walls darken and the lit windows and street lights (which glow on their own)
+ * stand out. It is fixed when the scene starts: nothing fades or flickers.
  */
 
 export function makeRenderer(canvas: HTMLCanvasElement, quality: QualitySettings): WebGLRenderer {
@@ -39,16 +43,25 @@ export type SceneLights = {
   follow: (east: number, south: number, reach: number) => void;
 };
 
+/** How the scene is lit: by day, or in the evening (only when the quality level allows it). */
+export type LightMode = "day" | "evening";
+
 export function addLights(
   scene: Scene,
   palette: ScenePalette,
   quality: QualitySettings,
+  mode: LightMode = "day",
 ): SceneLights {
-  scene.background = palette.sky.clone();
-  scene.fog = new Fog(palette.fog.clone(), 800, 4000);
-  const sky = new HemisphereLight(palette["hemi-sky"], palette["hemi-ground"], 1.25);
+  const evening = mode === "evening";
+  scene.background = (evening ? palette["night-sky"] : palette.sky).clone();
+  scene.fog = new Fog((evening ? palette["night-fog"] : palette.fog).clone(), 800, 4000);
+  const sky = evening
+    ? new HemisphereLight(palette["night-hemi-sky"], palette["night-hemi-ground"], 0.7)
+    : new HemisphereLight(palette["hemi-sky"], palette["hemi-ground"], 1.25);
   scene.add(sky);
-  const sun = new DirectionalLight(palette.sun, 2.4);
+  const sun = evening
+    ? new DirectionalLight(palette.moon, 0.55)
+    : new DirectionalLight(palette.sun, 2.4);
   sun.castShadow = quality.shadows;
   if (quality.shadows) {
     sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);

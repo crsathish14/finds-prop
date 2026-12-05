@@ -125,7 +125,14 @@ export function drawWorld(plan: CityPlan, bag: Kitbag, quality: QualitySettings)
 
 /** Frees every geometry the world made itself (the shared ones belong to the kitbag). */
 export function disposeWorld(world: DrawnWorld, bag: Kitbag): void {
-  const shared = new Set([bag.box, bag.cylinder, bag.roundCrown, bag.coneCrown, bag.hipRoof]);
+  const shared = new Set([
+    bag.box,
+    bag.cylinder,
+    bag.roundCrown,
+    bag.coneCrown,
+    bag.hipRoof,
+    bag.disc,
+  ]);
   world.root.traverse((object) => {
     const mesh = object as Mesh;
     if (mesh.geometry && !shared.has(mesh.geometry)) mesh.geometry.dispose();

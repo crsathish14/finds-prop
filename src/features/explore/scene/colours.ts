@@ -56,6 +56,17 @@ const NAMES = [
   "track",
   "play-pad",
   "play-frame",
+  "night-sky",
+  "night-fog",
+  "moon",
+  "night-hemi-sky",
+  "night-hemi-ground",
+  "window-lit",
+  "window-lit-2",
+  "window-lit-3",
+  "lamp",
+  "lamp-glow",
+  "lamp-post",
 ] as const;
 
 export type ColourName = (typeof NAMES)[number];

@@ -18,6 +18,11 @@ export type QualitySettings = {
   detail: boolean;
   /** Trees on the open ground, as a share of what the plan offers. */
   groundTrees: number;
+  /**
+   * Can draw the evening (lit windows, street lights, a dusk sky; plan step 7). A heavy item, so strong devices only:
+   * normal and weak devices always get the day view, whatever the page asks for.
+   */
+  evening: boolean;
 };
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
@@ -29,6 +34,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     antialias: true,
     detail: true,
     groundTrees: 1,
+    evening: true,
   },
   normal: {
     level: "normal",
@@ -38,6 +44,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     antialias: true,
     detail: true,
     groundTrees: 0.6,
+    evening: false,
   },
   weak: {
     level: "weak",
@@ -47,6 +54,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     antialias: false,
     detail: false,
     groundTrees: 0.25,
+    evening: false,
   },
 };
 

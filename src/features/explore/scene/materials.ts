@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   CanvasTexture,
+  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   IcosahedronGeometry,
@@ -11,6 +12,7 @@ import {
   type Color,
   type Texture,
 } from "three";
+import { seededRandom } from "../plan/random";
 import type { ScenePalette } from "./colours";
 
 /**
@@ -22,6 +24,17 @@ import type { ScenePalette } from "./colours";
 /** Width of one facade bay (a window and its wall), in metres; the facade picture is one bay by one floor. */
 export const BAY_WIDTH = 3.6;
 
+/**
+ * The evening's lit windows: a glow picture of GLOW_TILE bays by GLOW_TILE floors, some windows lit and some dark,
+ * laid over a tower's facade (the facade picture repeats every bay, the glow picture every GLOW_TILE bays), so the lit
+ * windows do not line up in a grid.
+ */
+export const GLOW_TILE = 8;
+/** About this share of a tower's windows is lit in the evening. */
+export const LIT_SHARE = 0.45;
+/** How strongly lit windows glow. */
+const GLOW_STRENGTH = 1.5;
+
 export type Kitbag = {
   palette: ScenePalette;
   box: BufferGeometry;
@@ -29,12 +42,27 @@ export type Kitbag = {
   roundCrown: BufferGeometry;
   coneCrown: BufferGeometry;
   hipRoof: BufferGeometry;
+  /** A flat round disc of radius 1 lying on the ground, facing up (a street light's pool of light). */
+  disc: BufferGeometry;
   material: (name: string, make: () => MeshStandardMaterial) => MeshStandardMaterial;
   plain: (
     colour: Color,
     options?: { roughness?: number; metalness?: number; opacity?: number },
   ) => MeshStandardMaterial;
-  facade: (kind: FacadeKind, wall: number, glass: number) => MeshStandardMaterial;
+  /**
+   * The facade material of a builder's walls and glass. In the evening its windows glow (lit: false gives the day
+   * material, for faces that have no windows, such as a tower's roof).
+   */
+  facade: (
+    kind: FacadeKind,
+    wall: number,
+    glass: number,
+    options?: { lit?: boolean },
+  ) => MeshStandardMaterial;
+  /** The scene is drawn in the evening (strong devices only): windows glow and street lights are drawn. */
+  evening: boolean;
+  /** A soft round spot, white in the middle fading to black at the edge (made once; null without a canvas). */
+  glowSpot: () => Texture | null;
   dispose: () => void;
 };
 
@@ -120,7 +148,86 @@ function drawFacade(
   return canvas;
 }
 
-export function makeKitbag(palette: ScenePalette): Kitbag {
+/**
+ * Which windows of a glow picture are lit: GLOW_TILE x GLOW_TILE cells (row 0 at the top), the same for the same seed.
+ * The bottom-left cell is always lit: a building whose faces show only one cell (a clubhouse) shows that one.
+ */
+export function litWindows(seed: string, share = LIT_SHARE): boolean[][] {
+  const random = seededRandom(seed);
+  return Array.from({ length: GLOW_TILE }, (_, row) =>
+    Array.from(
+      { length: GLOW_TILE },
+      (_, column) => (row === GLOW_TILE - 1 && column === 0) || random() < share,
+    ),
+  );
+}
+
+/**
+ * Draws the evening glow of a facade on a canvas: black where nothing glows, warm light where a window is lit. Flats
+ * and glass get GLOW_TILE x GLOW_TILE bays with some windows lit (glass offices in a cooler white); the lobby and a
+ * villa are one picture each, lit as a whole.
+ */
+function drawGlow(kind: FacadeKind, seed: string, palette: ScenePalette): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  const tiled = kind === "flats" || kind === "glass";
+  const cell = tiled ? 64 : 128;
+  const size = tiled ? cell * GLOW_TILE : cell;
+  canvas.width = size;
+  canvas.height = size;
+  const paint = canvas.getContext("2d");
+  if (!paint) return null;
+  paint.fillStyle = "#000000";
+  paint.fillRect(0, 0, size, size);
+  const warm = palette.css(palette["window-lit"]);
+  const soft = palette.css(palette["window-lit-3"]);
+  const white = palette.css(palette["window-lit-2"]);
+  // Sizes below are in 128ths of a bay, as the facade pictures are drawn.
+  const rect = (left: number, top: number, width: number, height: number, unit: number) =>
+    paint.fillRect(left * unit, top * unit, width * unit, height * unit);
+  if (kind === "lobby") {
+    paint.fillStyle = soft;
+    rect(10, 14, 108, 114, 1);
+    paint.fillStyle = "#000000";
+    rect(62, 14, 4, 114, 1);
+    return canvas;
+  }
+  if (kind === "villa") {
+    paint.fillStyle = warm;
+    rect(21, 75, 38, 34, 1);
+    paint.fillStyle = soft;
+    rect(79, 13, 28, 34, 1);
+    return canvas;
+  }
+  const random = seededRandom(`${seed}-shade`);
+  const unit = cell / 128;
+  litWindows(seed).forEach((row, rowIndex) =>
+    row.forEach((lit, column) => {
+      if (!lit) return;
+      paint.save();
+      paint.translate(column * cell, rowIndex * cell);
+      paint.globalAlpha = 0.65 + random() * 0.35;
+      if (kind === "glass") {
+        paint.fillStyle = white;
+        rect(5, 0, 120, 116, unit);
+      } else {
+        paint.fillStyle = random() < 0.7 ? warm : soft;
+        // Now and then only one half of the window is lit (a curtain drawn over the other).
+        const half = random() < 0.2;
+        rect(20, 22, half ? 44 : 88, 74, unit);
+        paint.globalAlpha = 1;
+        paint.fillStyle = "#000000";
+        rect(62, 22, 4, 74, unit);
+        rect(20, 56, 88, 3, unit);
+      }
+      paint.restore();
+    }),
+  );
+  return canvas;
+}
+
+export function makeKitbag(palette: ScenePalette, options: { evening?: boolean } = {}): Kitbag {
+  const evening = options.evening ?? false;
   const materials = new Map<string, MeshStandardMaterial>();
   const textures: Texture[] = [];
   const box = new BoxGeometry(1, 1, 1);
@@ -134,6 +241,28 @@ export function makeKitbag(palette: ScenePalette): Kitbag {
   const hipRoof = new ConeGeometry(Math.SQRT1_2, 1, 4, 1);
   hipRoof.rotateY(Math.PI / 4);
   hipRoof.translate(0, 0.5, 0);
+  const disc = new CircleGeometry(1, 24);
+  disc.rotateX(-Math.PI / 2);
+  let spot: Texture | null | undefined;
+  const glowSpot = () => {
+    if (spot !== undefined) return spot;
+    spot = null;
+    if (typeof document === "undefined") return spot;
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const paint = canvas.getContext("2d");
+    if (!paint) return spot;
+    const gradient = paint.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.45, "#8c8c8c");
+    gradient.addColorStop(1, "#000000");
+    paint.fillStyle = gradient;
+    paint.fillRect(0, 0, 64, 64);
+    spot = new CanvasTexture(canvas);
+    textures.push(spot);
+    return spot;
+  };
 
   const material = (name: string, make: () => MeshStandardMaterial) => {
     let found = materials.get(name);
@@ -158,7 +287,7 @@ export function makeKitbag(palette: ScenePalette): Kitbag {
         }),
     );
 
-  const facade: Kitbag["facade"] = (kind, wall, glass) =>
+  const dayFacade = (kind: FacadeKind, wall: number, glass: number) =>
     material(`facade-${kind}-${wall}-${glass}`, () => {
       const wallColour = palette.walls[wall % palette.walls.length] ?? palette.site;
       const glassColour = palette.glass[glass % palette.glass.length] ?? palette.water;
@@ -184,6 +313,29 @@ export function makeKitbag(palette: ScenePalette): Kitbag {
       });
     });
 
+  /** The day material with lit windows on top: the same picture, plus a glow picture as its emissive map. */
+  const litFacade = (kind: FacadeKind, wall: number, glass: number) =>
+    material(`facade-lit-${kind}-${wall}-${glass}`, () => {
+      const day = dayFacade(kind, wall, glass);
+      const canvas = drawGlow(kind, `glow-${kind}-${wall}-${glass}`, palette);
+      if (!canvas) return day;
+      const glow = new CanvasTexture(canvas);
+      glow.colorSpace = SRGBColorSpace;
+      glow.wrapS = RepeatWrapping;
+      glow.wrapT = RepeatWrapping;
+      glow.anisotropy = 4;
+      if (kind === "flats" || kind === "glass") glow.repeat.set(1 / GLOW_TILE, 1 / GLOW_TILE);
+      textures.push(glow);
+      const lit = day.clone();
+      lit.emissive.setRGB(1, 1, 1);
+      lit.emissiveMap = glow;
+      lit.emissiveIntensity = GLOW_STRENGTH;
+      return lit;
+    });
+
+  const facade: Kitbag["facade"] = (kind, wall, glass, choice = {}) =>
+    evening && choice.lit !== false ? litFacade(kind, wall, glass) : dayFacade(kind, wall, glass);
+
   return {
     palette,
     box,
@@ -191,9 +343,12 @@ export function makeKitbag(palette: ScenePalette): Kitbag {
     roundCrown,
     coneCrown,
     hipRoof,
+    disc,
     material,
     plain,
     facade,
+    evening,
+    glowSpot,
     dispose: () => {
       for (const one of materials.values()) one.dispose();
       for (const texture of textures) texture.dispose();
@@ -202,6 +357,7 @@ export function makeKitbag(palette: ScenePalette): Kitbag {
       roundCrown.dispose();
       coneCrown.dispose();
       hipRoof.dispose();
+      disc.dispose();
       materials.clear();
     },
   };
@@ -209,13 +365,16 @@ export function makeKitbag(palette: ScenePalette): Kitbag {
 
 /**
  * A box whose texture repeats once per bay across and once per floor up, for a tower's body. Each tower gets its own
- * geometry (its size sets the repeats); the material is shared by every tower of the same builder.
+ * geometry (its size sets the repeats); the material is shared by every tower of the same builder. `shift` moves
+ * each face's picture by whole bays and floors: the day picture (one bay by one floor) looks the same, but the
+ * evening's lit windows fall differently on every face and every tower.
  */
 export function facadeBox(
   width: number,
   height: number,
   depth: number,
   floors: number,
+  shift = 0,
 ): BufferGeometry {
   const geometry = new BoxGeometry(width, height, depth);
   geometry.translate(0, height / 2, 0);
@@ -229,7 +388,14 @@ export function facadeBox(
       // Top and bottom: a plain patch of wall (the corner of the picture).
       uv.setXY(index, 0.02, 0.5);
     } else {
-      uv.setXY(index, uv.getX(index) * Math.max(1, Math.round(across)), uv.getY(index) * floors);
+      // A box has four corners per face, the faces in the order +x, -x, +y, -y, +z, -z.
+      const face = Math.floor(index / 4);
+      const moved = Math.abs(Math.round(shift)) + face * 3;
+      uv.setXY(
+        index,
+        uv.getX(index) * Math.max(1, Math.round(across)) + (moved % GLOW_TILE),
+        uv.getY(index) * floors + ((moved * 5) % GLOW_TILE),
+      );
     }
   }
   uv.needsUpdate = true;

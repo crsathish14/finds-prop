@@ -85,6 +85,20 @@
   --explore-track: #b65d44;
   --explore-play-pad: #e7b45a;
   --explore-play-frame: #d0473b;
+
+  /* Evening (plan step 7, strong devices only): a dusk sky, moonlight, lit windows (warm homes, a cooler office white,
+     a soft lamp yellow) and street lights with the pool of light they throw on the road */
+  --explore-night-sky: #24324f;
+  --explore-night-fog: #2e3b57;
+  --explore-moon: #b8c6e3;
+  --explore-night-hemi-sky: #6f82b0;
+  --explore-night-hemi-ground: #3a3630;
+  --explore-window-lit: #ffc978;
+  --explore-window-lit-2: #f4ead2;
+  --explore-window-lit-3: #ffdf9e;
+  --explore-lamp: #ffe2a3;
+  --explore-lamp-glow: #ffcc7a;
+  --explore-lamp-post: #4a4f55;
 }
 
 /* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden
