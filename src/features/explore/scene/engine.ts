@@ -61,6 +61,8 @@ const FIELD_OF_VIEW = 45;
 const SINK_MS = 700;
 /** How long opened floors take to move apart, in milliseconds. */
 const FLOORS_MS = 650;
+/** How fast a crane's top turns, in radians a second (a full turn in about two minutes). */
+const CRANE_TURN = 0.05;
 /** How far the other builders' buildings sink when one is picked. */
 export const STUB_HEIGHT = 0.18;
 
@@ -381,6 +383,13 @@ export class ExploreEngine {
         group.scale.setY(step.from + (step.to - step.from) * eased);
         if (share >= 1) this.sink.delete(id);
         else moving = true;
+      }
+    }
+
+    // Cranes turn slowly, but only on frames drawn anyway: they never keep a still scene drawing.
+    if (this.world && !this.options.reducedMotion) {
+      for (const spinner of this.world.spinners) {
+        spinner.rotation.set(0, Number(spinner.userData.turn ?? 0) + (time / 1000) * CRANE_TURN, 0);
       }
     }
 
