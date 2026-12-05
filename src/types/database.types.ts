@@ -733,14 +733,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "address": string | null,"advantages": (string)[],"amenities": (string)[],"area_max_sqft": number | null,"area_min_sqft": number | null,"bhk_options": (number)[],"brochure_path": string | null,"builder_id": string,"city": string,"contact_phone": string | null,"created_at": string,"description": string | null,"elevations": (string)[],"extra_fields": NonNullable<Json>,"featured": boolean,"featured_from": string | null,"featured_until": string | null,"floor_count": number | null,"floor_plans": (string)[],"form_id": string | null,"id": string,"images": (string)[],"land_area_acres": number | null,"latitude": number | null,"locality": string,"location": unknown,"longitude": number | null,"maintenance_per_month": number | null,"moderated_at": string | null,"moderated_by": string | null,"moderation": string,"name": string,"nearby": (string)[],"offer_type": string | null,"plot_images": (string)[],"plot_status": string | null,"possession_date": string | null,"price": number | null,"price_type": string | null,"project_status": string | null,"project_type": string | null,"property_type": string | null,"published": boolean,"rejection_reason": string | null,"rera_applicable": boolean,"rera_not_applicable_reason": string | null,"rera_number": string | null,"security_deposit": number | null,"seo_description": string | null,"seo_title": string | null,"slug": string,"specifications": string | null,"total_units": number | null,"tower_count": number | null,"updated_at": string,"videos": (string)[],"villa_type": string | null
+                    "address": string | null,"advantages": (string)[],"amenities": (string)[],"area_max_sqft": number | null,"area_min_sqft": number | null,"bhk_options": (number)[],"brochure_path": string | null,"builder_id": string,"city": string,"contact_phone": string | null,"created_at": string,"description": string | null,"elevation": Json | null,"elevation_previous": Json | null,"elevations": (string)[],"extra_fields": NonNullable<Json>,"featured": boolean,"featured_from": string | null,"featured_until": string | null,"floor_count": number | null,"floor_plans": (string)[],"form_id": string | null,"id": string,"images": (string)[],"land_area_acres": number | null,"latitude": number | null,"locality": string,"location": unknown,"longitude": number | null,"maintenance_per_month": number | null,"moderated_at": string | null,"moderated_by": string | null,"moderation": string,"name": string,"nearby": (string)[],"offer_type": string | null,"plot_images": (string)[],"plot_status": string | null,"possession_date": string | null,"price": number | null,"price_type": string | null,"project_status": string | null,"project_type": string | null,"property_type": string | null,"published": boolean,"rejection_reason": string | null,"rera_applicable": boolean,"rera_not_applicable_reason": string | null,"rera_number": string | null,"security_deposit": number | null,"seo_description": string | null,"seo_title": string | null,"slug": string,"specifications": string | null,"total_units": number | null,"tower_count": number | null,"updated_at": string,"videos": (string)[],"villa_type": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality": string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name": string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
+                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevation"?: Json | null,"elevation_previous"?: Json | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality": string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name": string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality"?: string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name"?: string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
+                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevation"?: Json | null,"elevation_previous"?: Json | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality"?: string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name"?: string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
                   }
                   Relationships: [
                     {
@@ -998,6 +998,9 @@ isOneToOne: false
 "admin_places_usage":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
+"admin_project_elevation":
+{ Args: { "p_project": string }; Returns: Json
+                           },
 "admin_project_overview":
 { Args: Record<PropertyKey, never>; Returns: {
               "builder_id": string,"builder_name": string,"cover": string,"created_at": string,"featured": boolean,"featured_from": string,"featured_until": string,"id": string,"leads": number,"locality": string,"moderation": string,"name": string,"price": number,"price_type": string,"published": boolean,"slug": string
@@ -1017,6 +1020,8 @@ isOneToOne: false
 "contact_phone": string | null,
 "created_at": string,
 "description": string | null,
+"elevation": Json | null,
+"elevation_previous": Json | null,
 "elevations": (string)[],
 "extra_fields": NonNullable<Json>,
 "featured": boolean,
@@ -1122,6 +1127,9 @@ isOneToOne: false
 "admin_set_feedback_reviewed":
 { Args: { "p_id": string,"p_reviewed": boolean }; Returns: boolean
                            },
+"admin_set_project_elevation":
+{ Args: { "p_description": Json,"p_project": string }; Returns: Json
+                           },
 "admin_share_interest":
 { Args: { "p_key": string,"p_kind": string,"p_note"?: string,"p_user_id": string }; Returns: string
                            },
@@ -1129,6 +1137,9 @@ isOneToOne: false
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "clicks": number,"slot": string,"sponsor_key": string,"views": number
             }[]
+                           },
+"admin_undo_project_elevation":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "adopt_verified_email_as_contact":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -1286,6 +1297,9 @@ isOneToOne: false
 "is_super_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"json_compact_bytes":
+{ Args: { "p_value": Json }; Returns: number
+                           },
 "lead_inbox_check_fields":
 { Args: { "p_campaign": string,"p_email": string,"p_kind": string,"p_message": string,"p_name": string,"p_phone": string,"p_visit_date": string }; Returns: undefined
                            },
@@ -1379,6 +1393,8 @@ isOneToOne: false
 "contact_phone": string | null,
 "created_at": string,
 "description": string | null,
+"elevation": Json | null,
+"elevation_previous": Json | null,
 "elevations": (string)[],
 "extra_fields": NonNullable<Json>,
 "featured": boolean,
