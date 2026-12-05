@@ -10,8 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/patterns/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
-import { CITY_COOKIE, CITY_COOKIE_MAX_AGE } from "./constants";
 import type { CityOption } from "./list";
+import { rememberCity } from "./remember";
 
 type CityPickerProps = {
   cities: CityOption[];
@@ -32,8 +32,7 @@ export function CityPicker({ cities, selectedKey, labels }: CityPickerProps) {
 
   function choose(key: string) {
     if (key === selectedKey) return;
-    // eslint-disable-next-line react-hooks/immutability -- the cookie is the one place the choice is kept
-    document.cookie = `${CITY_COOKIE}=${encodeURIComponent(key)}; path=/; max-age=${CITY_COOKIE_MAX_AGE}; samesite=lax`;
+    rememberCity(key);
     router.refresh();
   }
 

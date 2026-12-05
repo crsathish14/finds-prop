@@ -1,6 +1,6 @@
 import { InlinePhoneSignIn } from "@/features/auth";
 import { builderPath } from "@/features/builder-page";
-import { getSelectedCity } from "@/features/cities";
+import { FollowShownCity, getSelectedCity } from "@/features/cities";
 import { isSignedOut, LoginWallScreen } from "@/features/login-wall";
 import { projectPath, PROJECTS_PATH } from "@/features/projects";
 import { getTranslate } from "@/features/site";
@@ -105,25 +105,30 @@ export async function ExploreScreen({ searchParams }: ExploreScreenProps) {
   const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   return (
-    <ExploreStage
-      mode={mode}
-      projects={projects}
-      cityKey={cityKeyOf(city)}
-      city={city}
-      cityName={cityName}
-      initialFloors={initialFloors}
-      panel={panel}
-      loadFloors={loadExploreFloors}
-      projectBase={PROJECTS_PATH}
-      signIn={mode === "guest-city" ? <InlinePhoneSignIn siteKey={siteKey} /> : null}
-      fallback={
-        mode === "guest-city" ? (
-          <LoginWallScreen kind="projects" siteKey={siteKey} />
-        ) : (
-          list(translate("explore3d.list.noWebgl"))
-        )
-      }
-      accessibleList={mode === "guest-city" ? null : list()}
-    />
+    <>
+      <ExploreStage
+        mode={mode}
+        projects={projects}
+        cityKey={cityKeyOf(city)}
+        city={city}
+        cityName={cityName}
+        headerCity={chosen.key}
+        initialFloors={initialFloors}
+        panel={panel}
+        loadFloors={loadExploreFloors}
+        projectBase={PROJECTS_PATH}
+        signIn={mode === "guest-city" ? <InlinePhoneSignIn siteKey={siteKey} /> : null}
+        fallback={
+          mode === "guest-city" ? (
+            <LoginWallScreen kind="projects" siteKey={siteKey} />
+          ) : (
+            list(translate("explore3d.list.noWebgl"))
+          )
+        }
+        accessibleList={mode === "guest-city" ? null : list()}
+      />
+      {/* The header's city follows a move to another city here (not in a guest's one-builder world). */}
+      {mode === "builder" ? null : <FollowShownCity cityKey={city} />}
+    </>
   );
 }

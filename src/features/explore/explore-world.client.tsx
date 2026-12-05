@@ -94,6 +94,15 @@ const CLOUD_LINKS = 0.55;
 /** Set when the visitor goes down into another city through the clouds: its world then starts above the clouds. */
 let arriving = false;
 
+/**
+ * The next step goes to another city through the clouds: the world rises into them while that city is read, and the
+ * city's world starts above them and comes down. The clouds links call it, and so does the page when the header's
+ * city changes (only for a city with a hand-drawn ground).
+ */
+export function arriveFromClouds(): void {
+  arriving = true;
+}
+
 type TagAnchor =
   | { kind: "project"; projectId: string }
   | { kind: "ground"; east: number; south: number }
@@ -488,6 +497,11 @@ export function ExploreWorld({
       const key = `${hrefOf(target)}|${targetLevel === "floors" && floorsRef.current ? "floors" : ""}`;
       if (animate && key === appliedRef.current) return;
       appliedRef.current = key;
+      if (animate && arriving && target.city !== null && target.city !== cityKey) {
+        // Off to another city: rise into the clouds while its world is read (its new engine then comes down).
+        engine.view({ ...engine.current, radius: engine.maxRadius }, true);
+        return;
+      }
       const previous = levelRef.current;
       levelRef.current = targetLevel;
       engine.setPicked(target.builder ?? target.pick);
@@ -640,7 +654,7 @@ export function ExploreWorld({
   const otherCities = Object.values(CITY_GROUNDS).filter((ground) => ground.key !== cityKey);
   const goDown = (key: string) => (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    arriving = true;
+    arriveFromClouds();
     onStep({ city: key, pick: null, builder: null, project: null, floors: false }, "push");
   };
 
