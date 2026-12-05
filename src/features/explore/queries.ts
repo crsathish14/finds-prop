@@ -4,6 +4,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import { logger } from "@/server/logger";
 import { createPublicSupabase } from "@/server/supabase/public";
 import { createServerSupabase } from "@/server/supabase/server";
+import { checkElevation, type ElevationDescription } from "./elevation/schema";
 import { exploreFloorRowSchema, exploreProjectRowSchema, type ExploreProjectRow } from "./schemas";
 import type { ExploreFloor, ExploreProject } from "./types";
 
@@ -13,6 +14,17 @@ import type { ExploreFloor, ExploreProject } from "./types";
  * floors are open to guests and cached for minutes, like the builder page. A failed read is logged by its code only
  * and gives nothing, so the page falls back to an empty scene instead of an error.
  */
+
+/**
+ * A stored building description (ADR-237), read with the same rules the admin's save used. A missing one is none; one
+ * that fails the rules (a row written by hand, or rules changed since) is dropped, so the project only falls back to
+ * its guessed tower. The floors are not checked here: the plan draws what fits the project's G + N today.
+ */
+export function elevationOf(value: unknown): ElevationDescription | null {
+  if (value === null || value === undefined) return null;
+  const check = checkElevation(value);
+  return check.ok ? check.description : null;
+}
 
 /** The scene's shape of one project row. */
 export function toExploreProject(row: ExploreProjectRow): ExploreProject {
@@ -37,6 +49,7 @@ export function toExploreProject(row: ExploreProjectRow): ExploreProject {
     featured: row.featured,
     sponsored: row.sponsored,
     amenities: row.amenities,
+    elevation: elevationOf(row.elevation),
   };
 }
 
@@ -44,12 +57,21 @@ export function toExploreProject(row: ExploreProjectRow): ExploreProject {
 export function parseExploreProjects(data: unknown, section: string): ExploreProject[] {
   const projects: ExploreProject[] = [];
   let skipped = 0;
+  let dropped = 0;
   for (const row of Array.isArray(data) ? data : []) {
     const parsed = exploreProjectRowSchema.safeParse(row);
-    if (parsed.success) projects.push(toExploreProject(parsed.data));
-    else skipped += 1;
+    if (!parsed.success) {
+      skipped += 1;
+      continue;
+    }
+    const project = toExploreProject(parsed.data);
+    const stored = parsed.data.elevation;
+    if (project.elevation === null && stored !== null && stored !== undefined) dropped += 1;
+    projects.push(project);
   }
   if (skipped > 0) logger.warn("explore projects skipped, wrong shape", { section, skipped });
+  if (dropped > 0)
+    logger.warn("explore building descriptions dropped, wrong shape", { section, dropped });
   return projects;
 }
 

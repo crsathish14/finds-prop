@@ -19,3 +19,12 @@ export {
 } from "./elevation/schema";
 export { EXPLORE_PATH, hrefOf as exploreHref, type ExploreStep } from "./state";
 export type { ExploreCityKey, ExploreFloor, ExploreProject } from "./types";
+// The admin's "3D building" box (ADR-237 part 2): its read and its three actions.
+export { removeProjectElevation, saveProjectElevation, undoProjectElevation } from "./actions";
+export { getProjectElevation } from "./elevation/service";
+export {
+  ELEVATION_KINDS,
+  type ElevationOutcome,
+  type ElevationRefusal,
+  type ProjectElevationState,
+} from "./elevation/admin";
