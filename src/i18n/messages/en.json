@@ -5319,5 +5319,41 @@
       "turnOn": "Turn on",
       "turnOff": "Turn off"
     }
+  },
+  "explore3d": {
+    "pageTitle": "Explore in 3D",
+    "pageDescription": "Builders and their projects in a 3D city.",
+    "canvasLabel": "A 3D city of the projects in {city}",
+    "canvasLabelBuilder": "The projects of {builder} in 3D",
+    "hint": "Drag to look around. Tap a building to pick its builder.",
+    "hintGuest": "Drag to look around. Tap anywhere to sign in and see the builders.",
+    "empty": "No projects to show here yet.",
+    "tag": {
+      "projects": "{count, plural, one {# project} other {# projects}}",
+      "seeProjects": "Tap again to see their projects",
+      "seeFloors": "Tap the tower to see its floors",
+      "floorsHint": "Floors with free flats glow. Tap a floor.",
+      "enquire": "Enquire",
+      "floor": "{floor, plural, =0 {Ground floor} other {Floor #}}",
+      "free": "{free} of {total} free",
+      "noFlats": "No flats listed on this floor",
+      "bhk": "{list} BHK",
+      "area": "{min, number} to {max, number} sq ft",
+      "areaOne": "{size, number} sq ft",
+      "facing": "Facing {list}"
+    },
+    "signIn": {
+      "title": "Sign in to see the builders",
+      "body": "The 3D city shows every builder and project in {city}. Sign in with your phone to see them.",
+      "close": "Close",
+      "open": "Sign in to see the builders"
+    },
+    "list": {
+      "cityHeading": "Builders and projects in {city}",
+      "builderHeading": "Projects by {builder}",
+      "noWebgl": "This device cannot draw the 3D view, so here is the list instead.",
+      "builderPage": "About {builder}",
+      "projectMeta": "{locality} · {status}"
+    }
   }
 }

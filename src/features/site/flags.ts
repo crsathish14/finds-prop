@@ -8,6 +8,8 @@ export interface FeatureFlags {
   pgListings: boolean;
   /** Buyer interest (ADR-226): points, the contact setting, the call-back notice and the admin page. */
   buyerInterest: boolean;
+  /** Explore in 3D (ADR-235): the /explore page and its "See in 3D" links. */
+  explore3d: boolean;
 }
 
 export function getFeatureFlags(): FeatureFlags {
@@ -16,5 +18,6 @@ export function getFeatureFlags(): FeatureFlags {
     mapView: env.FLAG_MAP_VIEW,
     pgListings: env.FLAG_PG_LISTINGS,
     buyerInterest: env.FLAG_BUYER_INTEREST,
+    explore3d: env.FLAG_EXPLORE_3D,
   };
 }

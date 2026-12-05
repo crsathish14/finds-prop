@@ -76,3 +76,41 @@
   --explore-hold: #f0b74a;
   --explore-sold: #a7a39a;
 }
+
+/* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden
+   from 768px). Measurements of the layout, not design tokens. */
+:root {
+  --explore-stage-h: calc(100dvh - var(--header-h) - var(--bottombar-h));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --explore-stage-h: calc(100dvh - var(--header-h));
+  }
+}
+
+/* The first-visit hint line fades away by itself after a few seconds. */
+@keyframes explore-hint-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.explore-hint {
+  animation: explore-hint-fade 7s ease-out forwards;
+  text-shadow: 0 1px 2px var(--explore-hint-glow);
+}
+
+/* Area names lie on the ground: a soft light edge keeps them readable over land and roads. */
+.explore-area-tag {
+  text-shadow: 0 1px 2px var(--explore-hint-glow);
+}
+
+:root {
+  --explore-hint-glow: #ffffffcc;
+}

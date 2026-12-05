@@ -24,6 +24,7 @@ vi.mock("../flags", () => ({
     mapView: false,
     pgListings: false,
     buyerInterest: false,
+    explore3d: false,
   }),
 }));
 vi.mock("../current-year", () => ({ getCurrentYear: async () => 2026 }));

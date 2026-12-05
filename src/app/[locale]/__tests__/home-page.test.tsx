@@ -42,6 +42,7 @@ vi.mock("@/features/site", async () => ({
     mapView: false,
     pgListings: false,
     buyerInterest: false,
+    explore3d: false,
   }),
   buildHero: (_settings: unknown, _translate: unknown, cityName?: string) => ({
     title: cityName ? `Headline in ${cityName}` : "Headline",

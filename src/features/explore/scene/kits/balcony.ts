@@ -26,7 +26,7 @@ export const balconyKit: Kit<TowerPlan> = {
         bag.box,
         slab,
         placeMatrix(east, up, south + tower.depth / 2 + 0.7, 0, frontWidth, 0.18, 1.4),
-        { pick: context.pick },
+        { pick: { ...context.pick, part: "tower" } },
       );
       batches.add(
         "balcony-rail",
@@ -48,7 +48,7 @@ export const balconyKit: Kit<TowerPlan> = {
           0.18,
           sideDepth,
         ),
-        { pick: context.pick },
+        { pick: { ...context.pick, part: "tower" } },
       );
       batches.add(
         "balcony-rail",

@@ -79,6 +79,7 @@ const EXPECTED: Record<string, Level> = {
   "agents/revealAgentContact": "verified-phone",
   "builder-page/revealBuilderContact": "verified-phone",
   "enquiries/sendEnquiry": "verified-phone",
+  "explore/loadExploreFloors": "none",
   "enquiries/setEnquiryStatus": "verified-phone",
   "form-builder/createForm": "super_admin",
   "form-builder/updateForm": "super_admin",
@@ -188,6 +189,8 @@ const OPEN_BY_DESIGN: Record<string, string> = {
   "auth/sendPhoneCode": "the visitor is not signed in yet; rate limited by phone and address",
   "auth/verifyPhoneCode": "this is the step that signs the visitor in; rate limited",
   "auth/signOut": "ends the caller's own session and does nothing when there is none",
+  "explore/loadExploreFloors":
+    "a live project's free, held and sold flats per floor, open to guests like the project page; the cached public read, no prices",
   "forms/submitForm": "the public contact and lead forms; Turnstile, rate limit and idempotency",
   "projects/trackProjectEvent": "a counter for public project pages; stores no personal data",
   "sponsored/trackSponsorEvent":
@@ -205,17 +208,17 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     expect(Object.keys(table).length).toBe(declared);
   });
 
-  it("holds the counts by level: 79 super_admin, 12 builder, 25 verified-phone, 9 none, 5 user", () => {
+  it("holds the counts by level: 79 super_admin, 12 builder, 25 verified-phone, 10 none, 5 user", () => {
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
       super_admin: 79,
       builder: 12,
       "verified-phone": 25,
-      none: 9,
+      none: 10,
       user: 5,
     });
-    expect(Object.keys(table)).toHaveLength(130);
+    expect(Object.keys(table)).toHaveLength(131);
   });
 
   it("matches the written list: a new action or a changed level must be changed here on purpose", () => {
