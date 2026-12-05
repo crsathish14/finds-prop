@@ -62,6 +62,13 @@ type ExploreWorldProps = {
   className?: string;
 };
 
+/** The order tags are placed in: a tag placed earlier wins a place a later one would cover. */
+const TAG_RANK: Record<string, number> = { strong: 0, normal: 1, muted: 2, area: 3 };
+
+function rankOf(tone: string | undefined): number {
+  return TAG_RANK[tone ?? ""] ?? 3;
+}
+
 type TagAnchor =
   | { kind: "project"; projectId: string }
   | { kind: "ground"; east: number; south: number }
@@ -334,18 +341,41 @@ export function ExploreWorld({
     if (!engine || !canvas) return;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    for (const { node, anchor } of tagNodes.current.values()) {
+    // Tags are placed strongest first; one that would cover a placed tag is hidden, so tags never sit on each other
+    // (their links stay whole tap targets). Area names lie on the ground and never hide a tag.
+    const placed: { left: number; top: number; right: number; bottom: number }[] = [];
+    const entries = [...tagNodes.current.values()].sort(
+      (one, other) => rankOf(one.node.dataset.tone) - rankOf(other.node.dataset.tone),
+    );
+    for (const { node, anchor } of entries) {
       let point: ScreenPoint | null;
       if (anchor.kind === "project") point = engine.screenOfProject(anchor.projectId);
       else if (anchor.kind === "floor") point = engine.screenOfFloor(anchor.floor);
       else point = engine.screenOfGround(anchor.east, anchor.south);
-      const shown =
+      let shown =
         point !== null &&
         point.visible &&
         point.east > -40 &&
         point.east < width + 40 &&
         point.up > 0 &&
         point.up < height + 40;
+      if (shown && point && node.dataset.tone !== "area") {
+        const box = {
+          left: point.east - node.offsetWidth / 2,
+          top: point.up - node.offsetHeight,
+          right: point.east + node.offsetWidth / 2,
+          bottom: point.up,
+        };
+        const covers = placed.some(
+          (other) =>
+            box.left < other.right &&
+            box.right > other.left &&
+            box.top < other.bottom &&
+            box.bottom > other.top,
+        );
+        if (covers) shown = false;
+        else placed.push(box);
+      }
       node.style.visibility = shown ? "visible" : "hidden";
       if (shown && point) {
         node.style.transform = `translate3d(${Math.round(point.east)}px, ${Math.round(point.up)}px, 0) translate(-50%, -100%)`;
@@ -542,10 +572,10 @@ export function ExploreWorld({
                   <Link
                     href={hrefOf(tag.next)}
                     variant="nav"
-                    className="truncate font-semibold"
+                    className="flex min-h-6 min-w-0 items-center font-semibold"
                     onClick={follow(tag)}
                   >
-                    {tag.title}
+                    <span className="truncate">{tag.title}</span>
                   </Link>
                 ) : (
                   <span className="truncate font-semibold text-ink">{tag.title}</span>
@@ -556,7 +586,10 @@ export function ExploreWorld({
                   </span>
                 ))}
                 {tag.enquireHref ? (
-                  <Link href={tag.enquireHref} className="text-caption">
+                  <Link
+                    href={tag.enquireHref}
+                    className="inline-flex min-h-6 items-center text-caption"
+                  >
                     {translate("tag.enquire")}
                   </Link>
                 ) : null}
