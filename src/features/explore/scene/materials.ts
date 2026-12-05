@@ -7,6 +7,8 @@ import {
   CylinderGeometry,
   IcosahedronGeometry,
   LinearFilter,
+  LinearMipmapLinearFilter,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RepeatWrapping,
@@ -19,6 +21,7 @@ import {
 import { seededRandom } from "../plan/random";
 import type { ScenePalette } from "./colours";
 import { drawSign, signName } from "./sign";
+import { ENVIRONMENT_SIZE, skyBands, skyTexture } from "./sky";
 
 /**
  * Shared shapes, materials and facade pictures for the drawing kits (ADR-234). One copy of each, made the first time
@@ -77,12 +80,234 @@ export type Kitbag = {
    * the kitbag. In the evening its letters glow. Null for an empty name (a guest's made-up city) or without a canvas.
    */
   sign: (name: string) => MeshStandardMaterial | null;
+  /**
+   * The real-looking finish is drawn (strong devices only): facades with smooth glass and matt walls that reflect
+   * the sky, grain on the ground, and soft shadows where buildings meet the ground.
+   */
+  realistic: boolean;
+  /** What glass and water reflect: the sky with the ground below the horizon (made once; null without the finish). */
+  environment: () => Texture | null;
+  /**
+   * A fine, soft grain (light amounts, no colour) that varies the ground's colour a little, repeated `repeat` times
+   * across a surface's picture (one copy per repeat, made once).
+   */
+  grain: (repeat: number) => Texture;
+  /** The soft shadow laid round a building's foot (made once). */
+  shade: () => MeshBasicMaterial;
+  /** A soft shadow's strip along a wall: flat, from the wall (x = 0) out to x = 1, z from -0.5 to 0.5. */
+  shadeEdge: BufferGeometry;
+  /** A soft shadow's piece round an outer corner: flat, x and z from 0 (the corner) to 1. */
+  shadeCorner: BufferGeometry;
   dispose: () => void;
 };
 
+/** How a part of a facade picture takes light: how rough it is and how much it shines like metal (0 to 1). */
+type Surface = { roughness: number; metalness: number };
+
+/** The surfaces of the real-looking facades: matt walls, smooth glass that mirrors the sky, satin frames. */
+export const SURFACES = {
+  wall: { roughness: 0.9, metalness: 0 },
+  band: { roughness: 0.8, metalness: 0 },
+  frame: { roughness: 0.45, metalness: 0.5 },
+  glass: { roughness: 0.08, metalness: 0.7 },
+  door: { roughness: 0.6, metalness: 0 },
+} as const satisfies Record<string, Surface>;
+
+/** How strongly facades show the sky they reflect: glass buildings fully, walls with windows less. */
+const GLASS_REFLECTION = 1;
+const WALL_REFLECTION = 0.6;
+/** How strongly smooth plain parts (water, cars, panels, railings) reflect the sky. */
+const SHINY_REFLECTION = 0.8;
+/** Plain parts at most this rough reflect the sky with the finish. */
+const SHINY_ROUGHNESS = 0.5;
+
+/** A rectangle of a facade picture, in 128ths of a bay from its top-left corner, and its surface. */
+type Patch = [left: number, top: number, width: number, height: number, surface: Surface];
+
+/** Where each kind of facade picture has glass, frames and bands (the same layout `drawFacade` paints). */
+function patchesOf(kind: FacadeKind): { base: Surface; patches: Patch[] } {
+  const { wall, band, frame, glass, door } = SURFACES;
+  if (kind === "glass") {
+    return {
+      base: glass,
+      patches: [
+        [0, 0, 4, 128, frame],
+        [63, 0, 2, 128, frame],
+        [0, 118, 128, 10, frame],
+      ],
+    };
+  }
+  if (kind === "lobby") {
+    return {
+      base: wall,
+      patches: [
+        [10, 14, 108, 114, glass],
+        [62, 14, 4, 114, frame],
+      ],
+    };
+  }
+  if (kind === "villa") {
+    return {
+      base: wall,
+      patches: [
+        [18, 10, 44, 40, frame],
+        [18, 72, 44, 40, frame],
+        [76, 10, 34, 40, frame],
+        [21, 13, 38, 34, glass],
+        [21, 75, 38, 34, glass],
+        [79, 13, 28, 34, glass],
+        [80, 66, 28, 62, door],
+        [0, 58, 128, 6, band],
+      ],
+    };
+  }
+  return {
+    base: wall,
+    patches: [
+      [0, 114, 128, 14, band],
+      [16, 18, 96, 82, frame],
+      [20, 22, 88, 74, glass],
+      [62, 22, 4, 74, frame],
+      [20, 56, 88, 3, frame],
+      [12, 100, 104, 5, band],
+    ],
+  };
+}
+
+/** The side of a facade's shine picture, in pixels (one bay by one floor, like the facade picture). */
+const SHINE_SIZE = 128;
+
+/**
+ * How shiny each point of a facade picture is, as numbers three.js reads from a picture: green = roughness and
+ * blue = metalness (0 to 255), red and alpha full. The first row is the picture's bottom (a canvas picture is turned
+ * up the other way), so the glass lines up with the windows painted by `drawFacade`.
+ */
+export function shineValues(kind: FacadeKind, size = SHINE_SIZE): Uint8Array {
+  const values = new Uint8Array(size * size * 4);
+  const { base, patches } = patchesOf(kind);
+  const unit = size / 128;
+  const paint = (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    surface: Surface,
+  ): void => {
+    const fromColumn = Math.round(left * unit);
+    const toColumn = Math.round((left + width) * unit);
+    const fromRow = Math.round(top * unit);
+    const toRow = Math.round((top + height) * unit);
+    for (let row = fromRow; row < toRow; row += 1) {
+      // Row 0 of the canvas is the top of the picture; row 0 of these values is its bottom.
+      const flipped = size - 1 - row;
+      for (let column = fromColumn; column < toColumn; column += 1) {
+        const at = (flipped * size + column) * 4;
+        values[at] = 255;
+        values[at + 1] = Math.round(surface.roughness * 255);
+        values[at + 2] = Math.round(surface.metalness * 255);
+        values[at + 3] = 255;
+      }
+    }
+  };
+  paint(0, 0, 128, 128, base);
+  for (const [left, top, width, height, surface] of patches)
+    paint(left, top, width, height, surface);
+  return values;
+}
+
+/** The side of the ground's grain picture, in pixels; it repeats without a seam. */
+const GRAIN_SIZE = 64;
+/** The darkest the grain makes the ground (a share of its colour). */
+export const GRAIN_LOW = 0.86;
+
+/**
+ * A soft grain as light amounts (no colours): smooth blotches of a few sizes, wrapped so the picture repeats without
+ * a seam, between GRAIN_LOW and full. Used as the ground's picture, it varies the ground's own colour a little.
+ */
+export function grainValues(size = GRAIN_SIZE, seed = "ground-grain"): Uint8Array {
+  const random = seededRandom(seed);
+  const layers = [4, 8, 16].map((cells) => ({
+    cells,
+    points: Array.from({ length: cells * cells }, () => random()),
+  }));
+  const ease = (share: number) => share * share * (3 - 2 * share);
+  const values = new Uint8Array(size * size * 4);
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      let total = 0;
+      let weights = 0;
+      layers.forEach(({ cells, points }, index) => {
+        const across = (column / size) * cells;
+        const down = (row / size) * cells;
+        const left = Math.floor(across);
+        const top = Math.floor(down);
+        const point = (east: number, south: number) =>
+          points[((south + cells) % cells) * cells + ((east + cells) % cells)] ?? 0;
+        const shareAcross = ease(across - left);
+        const shareDown = ease(down - top);
+        const upper = point(left, top) * (1 - shareAcross) + point(left + 1, top) * shareAcross;
+        const lower =
+          point(left, top + 1) * (1 - shareAcross) + point(left + 1, top + 1) * shareAcross;
+        const weight = 1 / (index + 1);
+        total += (upper * (1 - shareDown) + lower * shareDown) * weight;
+        weights += weight;
+      });
+      const amount = GRAIN_LOW + (1 - GRAIN_LOW) * (total / weights);
+      const at = (row * size + column) * 4;
+      values.fill(Math.round(amount * 255), at, at + 3);
+      values[at + 3] = 255;
+    }
+  }
+  return values;
+}
+
+/** The side of the soft shadow's picture, in pixels. */
+const SHADE_SIZE = 32;
+/** How dark the soft shadow is right at a wall's foot (its opacity there). */
+export const SHADE_STRENGTH = 0.42;
+
+/**
+ * The soft shadow round a building's foot as light amounts (no colours): column and row are the distance out from a
+ * wall along two sides, as shares of the shadow's reach; full at the corner (0, 0), fading to nothing a reach away.
+ * A strip along a wall reads only the first row; a corner piece reads the whole picture.
+ */
+export function shadeValues(size = SHADE_SIZE): Uint8Array {
+  const values = new Uint8Array(size * size * 4);
+  for (let row = 0; row < size; row += 1) {
+    for (let column = 0; column < size; column += 1) {
+      const reach = Math.min(Math.hypot(column / (size - 1), row / (size - 1)), 1);
+      const amount = Math.round(255 * Math.pow(1 - reach, 2));
+      const at = (row * size + column) * 4;
+      values.fill(amount, at, at + 3);
+      values[at + 3] = 255;
+    }
+  }
+  return values;
+}
+
+/** A flat square lying on the ground, facing up, from x = 0 to 1 and z from `fromZ` to `fromZ + 1`. */
+function flatSquare(fromZ: number, alongWall: boolean): BufferGeometry {
+  const geometry = new PlaneGeometry(1, 1);
+  geometry.rotateX(-Math.PI / 2);
+  geometry.translate(0.5, 0, fromZ + 0.5);
+  const position = geometry.getAttribute("position");
+  const uv = geometry.getAttribute("uv");
+  for (let index = 0; index < uv.count; index += 1) {
+    // The picture's column is the distance out from the wall (x); its row is the distance past the corner (z), or
+    // none at all for a strip along a wall.
+    uv.setXY(index, position.getX(index), alongWall ? 0 : position.getZ(index));
+  }
+  uv.needsUpdate = true;
+  return geometry;
+}
+
 export type FacadeKind = "flats" | "glass" | "villa" | "lobby";
 
-/** Draws one bay of a facade on a canvas. */
+/**
+ * Draws one bay of a facade on a canvas. With the real-looking finish (`finish`), soft shade is added where light
+ * would not reach: under each window's head and down one side of its reveal, under the sill, and under the slab of
+ * the floor above.
+ */
 function drawFacade(
   kind: FacadeKind,
   wall: string,
@@ -90,6 +315,7 @@ function drawFacade(
   frame: string,
   band: string,
   door: string,
+  finish = false,
 ): HTMLCanvasElement | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -126,10 +352,21 @@ function drawFacade(
   }
   paint.fillStyle = wall;
   paint.fillRect(0, 0, size, size);
+  /** Soft shade in the frame's colour: [left, top, width, height, how dark (0 to 1)] per rectangle. */
+  const shade = (rects: readonly (readonly [number, number, number, number, number])[]) => {
+    if (!finish) return;
+    paint.fillStyle = frame;
+    for (const [left, top, width, height, amount] of rects) {
+      paint.globalAlpha = amount;
+      paint.fillRect(left, top, width, height);
+    }
+    paint.globalAlpha = 1;
+  };
   if (kind === "lobby") {
     sky(glass, frame, 10, 14, size - 20, size - 14);
     paint.fillStyle = frame;
     paint.fillRect(size / 2 - 2, 14, 4, size - 14);
+    shade([[10, 14, 108, 6, 0.3]]);
     return canvas;
   }
   if (kind === "villa") {
@@ -146,6 +383,13 @@ function drawFacade(
     paint.fillStyle = band;
     paint.fillRect(0, 58, size, 6);
     sky(glass, frame, 79, 13, 28, 34);
+    shade([
+      [21, 13, 38, 4, 0.3],
+      [21, 75, 38, 4, 0.3],
+      [79, 13, 28, 4, 0.3],
+      [0, 64, size, 3, 0.18],
+      [0, 0, size, 3, 0.14],
+    ]);
     return canvas;
   }
   // Flats: a framed window with a sill, the floor band, and the line of the balcony slab.
@@ -159,6 +403,12 @@ function drawFacade(
   paint.fillRect(20, 56, size - 40, 3);
   paint.fillStyle = band;
   paint.fillRect(12, 100, size - 24, 5);
+  shade([
+    [20, 22, size - 40, 5, 0.28],
+    [20, 22, 3, 74, 0.22],
+    [12, 105, size - 24, 4, 0.16],
+    [0, 0, size, 4, 0.14],
+  ]);
   return canvas;
 }
 
@@ -269,8 +519,12 @@ function makeSpot(): Texture {
   return texture;
 }
 
-export function makeKitbag(palette: ScenePalette, options: { evening?: boolean } = {}): Kitbag {
+export function makeKitbag(
+  palette: ScenePalette,
+  options: { evening?: boolean; realistic?: boolean } = {},
+): Kitbag {
   const evening = options.evening ?? false;
+  const realistic = options.realistic ?? false;
   const materials = new Map<string, MeshStandardMaterial>();
   const textures: Texture[] = [];
   const box = new BoxGeometry(1, 1, 1);
@@ -288,8 +542,78 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
   disc.rotateX(-Math.PI / 2);
   const plane = new PlaneGeometry(1, 1);
   plane.translate(0, 0.5, 0);
+  const shadeEdge = flatSquare(-0.5, true);
+  const shadeCorner = flatSquare(0, false);
   const signs = new Map<string, MeshStandardMaterial | null>();
   let spot: Texture | null = null;
+  let sky: Texture | null = null;
+  const environment = () => {
+    if (!realistic) return null;
+    if (!sky) {
+      sky = skyTexture(skyBands(palette, evening ? "evening" : "day"), ENVIRONMENT_SIZE, 1);
+      textures.push(sky);
+    }
+    return sky;
+  };
+  const grains = new Map<number, Texture>();
+  let grainPicture: Uint8Array | null = null;
+  const grain = (repeat: number) => {
+    let found = grains.get(repeat);
+    if (!found) {
+      grainPicture ??= grainValues();
+      found = new DataTexture(grainPicture, GRAIN_SIZE, GRAIN_SIZE, RGBAFormat);
+      found.wrapS = RepeatWrapping;
+      found.wrapT = RepeatWrapping;
+      found.repeat.set(repeat, repeat);
+      found.magFilter = LinearFilter;
+      found.minFilter = LinearMipmapLinearFilter;
+      found.generateMipmaps = true;
+      found.needsUpdate = true;
+      grains.set(repeat, found);
+      textures.push(found);
+    }
+    return found;
+  };
+  let shadeMaterial: MeshBasicMaterial | null = null;
+  const shade = () => {
+    if (!shadeMaterial) {
+      const mask = new DataTexture(shadeValues(), SHADE_SIZE, SHADE_SIZE, RGBAFormat);
+      mask.magFilter = LinearFilter;
+      mask.minFilter = LinearFilter;
+      mask.needsUpdate = true;
+      textures.push(mask);
+      shadeMaterial = new MeshBasicMaterial({
+        color: palette["contact-shade"],
+        alphaMap: mask,
+        transparent: true,
+        opacity: SHADE_STRENGTH,
+        depthWrite: false,
+        // Pulled further towards the camera than any of the site's flat layers, so it lies on top of them even when
+        // a builder's buildings sink to stubs (scene/site-layers.ts).
+        polygonOffset: true,
+        polygonOffsetFactor: -6,
+        polygonOffsetUnits: -6,
+      });
+    }
+    return shadeMaterial;
+  };
+  const shines = new Map<FacadeKind, Texture>();
+  const shine = (kind: FacadeKind) => {
+    let found = shines.get(kind);
+    if (!found) {
+      found = new DataTexture(shineValues(kind), SHINE_SIZE, SHINE_SIZE, RGBAFormat);
+      found.wrapS = RepeatWrapping;
+      found.wrapT = RepeatWrapping;
+      found.magFilter = LinearFilter;
+      found.minFilter = LinearMipmapLinearFilter;
+      found.generateMipmaps = true;
+      found.anisotropy = 8;
+      found.needsUpdate = true;
+      shines.set(kind, found);
+      textures.push(found);
+    }
+    return found;
+  };
   const glowSpot = () => {
     if (!spot) {
       spot = makeSpot();
@@ -310,15 +634,24 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
   const plain: Kitbag["plain"] = (colour, options = {}) =>
     material(
       `plain-${colour.getHexString()}-${options.roughness ?? 0.85}-${options.metalness ?? 0}-${options.opacity ?? 1}`,
-      () =>
-        new MeshStandardMaterial({
+      () => {
+        const roughness = options.roughness ?? 0.85;
+        const made = new MeshStandardMaterial({
           color: colour,
-          roughness: options.roughness ?? 0.85,
+          roughness,
           metalness: options.metalness ?? 0,
           transparent: (options.opacity ?? 1) < 1,
           opacity: options.opacity ?? 1,
           depthWrite: (options.opacity ?? 1) >= 1,
-        }),
+        });
+        // With the finish, smooth parts (water, glass railings, cars, solar panels) reflect the sky.
+        const reflected = roughness <= SHINY_ROUGHNESS ? environment() : null;
+        if (reflected) {
+          made.envMap = reflected;
+          made.envMapIntensity = SHINY_REFLECTION;
+        }
+        return made;
+      },
     );
 
   const dayFacade = (kind: FacadeKind, wall: number, glass: number) =>
@@ -332,14 +665,30 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
         palette.css(palette.frame),
         palette.css(palette.band),
         palette.css(palette.door),
+        realistic,
       );
       if (!canvas) return new MeshStandardMaterial({ color: wallColour, roughness: 0.8 });
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       texture.wrapS = RepeatWrapping;
       texture.wrapT = RepeatWrapping;
-      texture.anisotropy = 4;
+      texture.anisotropy = realistic ? 8 : 4;
       textures.push(texture);
+      const reflected = environment();
+      if (reflected) {
+        // The finish: how rough and how metal-like each point is comes from the shine picture (the numbers here are
+        // multipliers), so the glass is smooth and mirrors the sky while the walls stay matt.
+        return new MeshStandardMaterial({
+          map: texture,
+          roughnessMap: shine(kind),
+          metalnessMap: shine(kind),
+          roughness: 1,
+          metalness: 1,
+          envMap: reflected,
+          envMapIntensity:
+            kind === "glass" || kind === "lobby" ? GLASS_REFLECTION : WALL_REFLECTION,
+        });
+      }
       return new MeshStandardMaterial({
         map: texture,
         roughness: kind === "glass" ? 0.25 : 0.8,
@@ -413,10 +762,19 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
     evening,
     glowSpot,
     sign,
+    realistic,
+    environment,
+    grain,
+    shade,
+    shadeEdge,
+    shadeCorner,
     dispose: () => {
       for (const one of materials.values()) one.dispose();
       for (const one of signs.values()) one?.dispose();
       for (const texture of textures) texture.dispose();
+      shadeMaterial?.dispose();
+      shadeEdge.dispose();
+      shadeCorner.dispose();
       box.dispose();
       cylinder.dispose();
       roundCrown.dispose();
@@ -426,6 +784,8 @@ export function makeKitbag(palette: ScenePalette, options: { evening?: boolean }
       plane.dispose();
       materials.clear();
       signs.clear();
+      grains.clear();
+      shines.clear();
     },
   };
 }

@@ -63,7 +63,25 @@ export function flatMatrix(
   return placeMatrix(east, 0, south, turn, width, flatTop(part), depth);
 }
 
-/** A flat part's material: its colour with its layer's polygon offset (one shared copy per colour and layer). */
+/**
+ * The flat parts that get a fine grain with the real-looking finish (paving, plots and lawns), and how many times the
+ * grain repeats across one copy of the part (its box picture spans the whole part).
+ */
+export const GRAINY_PARTS: Partial<Record<FlatPart, number>> = {
+  "site-ground": 3,
+  "land-patch": 2,
+  "plot-patch": 1,
+  "villa-lawn": 1,
+  "track-lawn": 1,
+};
+
+/** Flat parts at most this rough (water) reflect the sky with the real-looking finish. */
+const SHINY_ROUGHNESS = 0.5;
+
+/**
+ * A flat part's material: its colour with its layer's polygon offset (one shared copy per colour, layer and grain).
+ * With the real-looking finish, paving, plots and lawns get a fine grain and the pool's water reflects the sky.
+ */
 export function flatMaterial(
   bag: Kitbag,
   part: FlatPart,
@@ -74,16 +92,22 @@ export function flatMaterial(
   const roughness = options.roughness ?? 0.85;
   const metalness = options.metalness ?? 0;
   const offset = flatOffset(part);
+  const grain = bag.realistic ? GRAINY_PARTS[part] : undefined;
   return bag.material(
-    `site-layer-${layer}-${colour.getHexString()}-${roughness}-${metalness}`,
-    () =>
-      new MeshStandardMaterial({
+    `site-layer-${layer}-${colour.getHexString()}-${roughness}-${metalness}-${grain ?? 0}`,
+    () => {
+      const made = new MeshStandardMaterial({
         color: colour,
         roughness,
         metalness,
         polygonOffset: true,
         polygonOffsetFactor: offset.factor,
         polygonOffsetUnits: offset.units,
-      }),
+      });
+      if (grain) made.map = bag.grain(grain);
+      const reflected = bag.realistic && roughness <= SHINY_ROUGHNESS ? bag.environment() : null;
+      if (reflected) made.envMap = reflected;
+      return made;
+    },
   );
 }

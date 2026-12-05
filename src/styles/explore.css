@@ -106,6 +106,12 @@
   --explore-sign-text: #1f2a37;
   --explore-sign-lit: #fff1cf;
   --explore-sign-font: var(--font-ui);
+
+  /* The real-looking finish (plan step 7, strong devices only): the sky deepens overhead (its horizon is the fog colour,
+     so the city edge melts into a haze), and a soft shadow lies round each building where it meets the ground */
+  --explore-sky-top: #7aa9d6;
+  --explore-night-sky-top: #141c33;
+  --explore-contact-shade: #2a2c2e;
 }
 
 /* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden

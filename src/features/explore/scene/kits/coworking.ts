@@ -2,6 +2,7 @@ import { FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT, type LowBlockPlan } from "../../plan
 import { placeMatrix } from "../batches";
 import { ALL_LEVELS, type Kit } from "./kit";
 import { roofKit } from "./roof";
+import { shadeFootprint } from "./shade";
 
 /** A co-working block: a low glass building of a ground floor and two floors, with a parapet. */
 export const coworkingKit: Kit<LowBlockPlan> = {
@@ -19,6 +20,13 @@ export const coworkingKit: Kit<LowBlockPlan> = {
       placeMatrix(east, 0, south, 0, block.width, height, block.depth),
       { pick: context.pick },
     );
+    shadeFootprint(context, {
+      east: block.east,
+      south: block.south,
+      width: block.width,
+      depth: block.depth,
+      height,
+    });
     roofKit.draw(context, {
       east: block.east,
       south: block.south,
