@@ -168,3 +168,85 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     floorCount: null,
   },
 ];
+
+/** One row of the city below: area, type, latitude, longitude, units, acres. */
+type CityRow = readonly [
+  string,
+  NonNullable<ExploreProject["propertyType"]>,
+  number,
+  number,
+  number | null,
+  number | null,
+];
+
+/**
+ * Fictional projects laid out like the real Chennai city of the dev data (5 Dec 2026): the same areas, map points,
+ * types and sizes, with made-up names and builders. Several stand a few kilometres from the shore (Mylapore, Adyar,
+ * Perungudi, Sholinganallur, Navalur, Kelambakkam), which the squeeze brings within a few scene metres of the coast:
+ * the tests and the Design Lab use it to show the shore makes room for them.
+ */
+const CHENNAI_ROWS: readonly CityRow[] = [
+  ["Mylapore", "apartment", 13.0368, 80.2676, 260, 3.6],
+  ["Adyar", "apartment", 13.0097, 80.2603, 290, 4.2],
+  ["Adyar", "apartment", 13.0037, 80.2573, 110, 1.8],
+  ["Perungudi", "apartment", 12.962, 80.2461, 290, 3.6],
+  ["Kilpauk", "apartment", 13.0765, 80.245, 200, 2.4],
+  ["Perungudi", "apartment", 12.962, 80.2431, 260, 4.8],
+  ["Thoraipakkam", "apartment", 12.9416, 80.2392, 80, 4.2],
+  ["Thoraipakkam", "apartment", 12.9476, 80.2362, 200, 3.6],
+  ["T Nagar", "apartment", 13.0478, 80.2341, 140, 5.4],
+  ["T Nagar", "apartment", 13.0478, 80.2341, 170, 1.8],
+  ["Navalur", "villa", 12.8458, 80.2295, 50, 6],
+  ["Kodambakkam", "office", 13.0491, 80.2285, 70, 6],
+  ["Sholinganallur", "apartment", 12.907, 80.2249, 80, 4.8],
+  ["Sholinganallur", "apartment", 12.904, 80.2249, 170, 3],
+  ["Sholinganallur", "apartment", 12.904, 80.2249, 110, 4.8],
+  ["Guindy", "apartment", 13.0097, 80.2236, 80, 6],
+  ["Kelambakkam", "plot", 12.779, 80.223, 190, 13.5],
+  ["Kodambakkam", "apartment", 13.0521, 80.2225, 170, 1.2],
+  ["Velachery", "apartment", 12.9875, 80.221, 230, 2.4],
+  ["Kelambakkam", "villa", 12.779, 80.22, 30, 4],
+  ["Guindy", "co_working", 13.0037, 80.2176, 250, 3],
+  ["Velachery", "apartment", 12.9875, 80.215, 110, 1.2],
+  ["Pallikaranai", "apartment", 12.9289, 80.2137, 140, 1.8],
+  ["Pallikaranai", "villa", 12.9319, 80.2137, 40, 5],
+  ["Ashok Nagar", "apartment", 13.03561, 80.21121, null, null],
+  ["Anna Nagar", "office", 13.085, 80.2101, 85, 5.4],
+  ["Anna Nagar", "apartment", 13.088, 80.2101, 200, 1.8],
+  ["Vadapalani", "apartment", 13.044, 80.2091, 290, 4.8],
+  ["Medavakkam", "apartment", 12.9201, 80.1923, 230, 3.6],
+  ["Porur", "villa", 13.0442, 80.1595, 70, 8],
+  ["Ambattur", "apartment", 13.1143, 80.1578, 110, 6],
+  ["Porur", "apartment", 13.0412, 80.1535, 140, 1.2],
+  ["Chromepet", "apartment", 12.9516, 80.1432, 200, 3],
+  ["Pammal", "apartment", 12.9751, 80.1325, null, 1200],
+  ["Tambaram", "plot", 12.9219, 80.103, 190, 7.5],
+  ["Tambaram", "plot", 12.9189, 80.097, 90, 6],
+];
+
+export const SAMPLE_CHENNAI: ExploreProject[] = CHENNAI_ROWS.map(
+  ([locality, propertyType, latitude, longitude, totalUnits, landAreaAcres], index) => {
+    const number = String(index + 1).padStart(2, "0");
+    // Seven builders, so the city counts as one of many builders (the tags thin out far away, step 6).
+    const builderNumber = (index % 7) + 1;
+    return {
+      ...base,
+      id: `00000000-0000-4000-a100-0000000000${number}`,
+      slug: `sample-chennai-${number}`,
+      name: `Sample Home ${number}`,
+      builderId: `00000000-0000-4000-a200-00000000000${builderNumber}`,
+      builderName: `Sample Builder ${builderNumber}`,
+      propertyType,
+      status: "ready_to_move",
+      locality,
+      latitude,
+      longitude,
+      totalUnits,
+      landAreaAcres,
+      towerCount: null,
+      floorCount: null,
+      sponsored: index === 0,
+      featured: index === 1,
+    };
+  },
+);

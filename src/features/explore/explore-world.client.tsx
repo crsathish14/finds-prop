@@ -117,6 +117,8 @@ const PROJECT_TURN = 0.05;
 const HINT_KEY = "fp_explore_hint";
 /** The most area names on the city ground. */
 const AREA_TAGS = 8;
+/** How far below its point an area name moves when a tag covers its usual place, in pixels. */
+const AREA_DROP = 4;
 
 let drawCheck: boolean | null = null;
 let hintSeen: boolean | null = null;
@@ -399,7 +401,8 @@ export function ExploreWorld({
       if (links && links.style.visibility !== offered) links.style.visibility = offered;
     }
     // Tags are placed strongest first; one that would cover a placed tag is hidden, so tags never sit on each other
-    // (their links stay whole tap targets). Area names lie on the ground and never hide a tag. Sizes are measured
+    // (their links stay whole tap targets). Area names come last, so they never hide a tag, and a tag never sits on
+    // an area name (it moves below its point, or hides). Sizes are measured
     // once per set of tags and moves are written only when they change, to keep each frame cheap on phones.
     const placed: { left: number; top: number; right: number; bottom: number }[] = [];
     const entries = [...tagNodes.current.values()].sort(
@@ -420,32 +423,41 @@ export function ExploreWorld({
           point.up > 0 &&
           point.up < height + 40;
       }
-      if (shown && point && node.dataset.tone !== "area") {
+      // An area name sits above its point, or just below it when a tag is there; it hides only when both are taken.
+      let below = false;
+      if (shown && point) {
         let size = tagSizes.current.get(node);
         if (!size) {
           size = { width: node.offsetWidth, height: node.offsetHeight };
           tagSizes.current.set(node, size);
         }
-        const box = {
+        const boxAt = (top: number) => ({
           left: point.east - size.width / 2,
-          top: point.up - size.height,
+          top,
           right: point.east + size.width / 2,
-          bottom: point.up,
-        };
-        const covers = placed.some(
-          (other) =>
-            box.left < other.right &&
-            box.right > other.left &&
-            box.top < other.bottom &&
-            box.bottom > other.top,
-        );
-        if (covers) shown = false;
-        else placed.push(box);
+          bottom: top + size.height,
+        });
+        const covers = (box: ReturnType<typeof boxAt>) =>
+          placed.some(
+            (other) =>
+              box.left < other.right &&
+              box.right > other.left &&
+              box.top < other.bottom &&
+              box.bottom > other.top,
+          );
+        const above = boxAt(point.up - size.height);
+        const under = boxAt(point.up + AREA_DROP);
+        if (!covers(above)) placed.push(above);
+        else if (node.dataset.tone === "area" && !covers(under)) {
+          below = true;
+          placed.push(under);
+        } else shown = false;
       }
       const visibility = shown ? "visible" : "hidden";
       if (node.style.visibility !== visibility) node.style.visibility = visibility;
       if (shown && point) {
-        const move = `translate3d(${Math.round(point.east)}px, ${Math.round(point.up)}px, 0) translate(-50%, -100%)`;
+        const lift = below ? `${AREA_DROP}px` : "-100%";
+        const move = `translate3d(${Math.round(point.east)}px, ${Math.round(point.up)}px, 0) translate(-50%, ${lift})`;
         if (node.style.transform !== move) node.style.transform = move;
       }
     }

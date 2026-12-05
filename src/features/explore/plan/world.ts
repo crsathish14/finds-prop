@@ -58,6 +58,8 @@ export type CityPlan = {
   lines: SceneLine[];
   /** The sea, as a closed outline, when the city has a coast. */
   sea: ScenePoint[] | null;
+  /** The land beside the sea as a closed outline (the ground plane with the sea cut out); null: the whole plane. */
+  land: ScenePoint[] | null;
   areas: AreaLabel[];
   builders: BuilderMark[];
   trees: GroundTree[];
@@ -119,19 +121,125 @@ export function distanceToLine(point: ScenePoint, line: readonly ScenePoint[]): 
   return best;
 }
 
-/** Is the point on the sea side of the coast (east of it at the same z)? */
-function inSea(point: ScenePoint, coast: readonly ScenePoint[]): boolean {
+/** Is the point inside a closed outline (the sea)? Even-odd rule, so it holds beyond the ends of the coast too. */
+export function inOutline(point: ScenePoint, outline: readonly ScenePoint[]): boolean {
+  let inside = false;
+  for (let index = 0; index < outline.length; index += 1) {
+    const from = outline[index === 0 ? outline.length - 1 : index - 1];
+    const to = outline[index];
+    if (!from || !to) continue;
+    const fromBelow = from.south > point.south;
+    const toBelow = to.south > point.south;
+    if (fromBelow === toBelow) continue;
+    const crossing =
+      from.east + ((point.south - from.south) / (to.south - from.south)) * (to.east - from.east);
+    if (point.east < crossing) inside = !inside;
+  }
+  return inside;
+}
+
+/** How wide the sand along the coast is drawn (scene metres); half of it lies on the land side. */
+export const SAND_WIDTH = 28;
+/** Beach kept between a site's edge and the sand. */
+const BEACH = 8;
+/** How gently a bent coast returns to its drawn line: metres back west for every metre along it. */
+const BEND_SLOPE = 0.6;
+/** The longest piece of a bent coast, so it bends round a site smoothly. */
+const BEND_STEP = 4;
+/** How far inland a river still follows the coast's bend (so its mouth reaches the moved shore). */
+const MOUTH_REACH = 60;
+
+type Circle = { east: number; south: number; radius: number };
+
+/** Points every `step` metres or closer along a line. */
+function resample(line: readonly ScenePoint[], step: number): ScenePoint[] {
+  const result: ScenePoint[] = [];
+  for (let index = 0; index < line.length - 1; index += 1) {
+    const from = line[index];
+    const to = line[index + 1];
+    if (!from || !to) continue;
+    const pieces = Math.max(
+      1,
+      Math.ceil(Math.hypot(to.east - from.east, to.south - from.south) / step),
+    );
+    for (let piece = 0; piece < pieces; piece += 1) {
+      const share = piece / pieces;
+      result.push({
+        east: from.east + (to.east - from.east) * share,
+        south: from.south + (to.south - from.south) * share,
+      });
+    }
+  }
+  const last = line.at(-1);
+  if (last) result.push({ ...last });
+  return result;
+}
+
+/**
+ * Bends a coast with the sea to its east seaward, so it clears every site by `clearance` metres (the squeeze shrinks
+ * a few kilometres of real shore to a few scene metres, and nudging pushes edge sites further out; the sites stay
+ * where they are and the shore makes room). The coast runs north to south (its `south` grows); it is first stretched
+ * straight north and south to cover every site, and each point is moved east only, so it stays a simple line. The
+ * bend fades back to the drawn line at `BEND_SLOPE`. Returns the bent coast and how far each point moved east.
+ */
+export function bendCoast(
+  coast: readonly ScenePoint[],
+  sites: readonly Circle[],
+  clearance: number,
+): { coast: ScenePoint[]; moved: number[] } {
+  const first = coast[0];
+  const last = coast.at(-1);
+  if (!first || !last) return { coast: [...coast], moved: coast.map(() => 0) };
+  let north = first.south;
+  let south = last.south;
+  for (const site of sites) {
+    north = Math.min(north, site.south - site.radius - clearance - 1);
+    south = Math.max(south, site.south + site.radius + clearance + 1);
+  }
+  const stretched = [
+    ...(north < first.south ? [{ east: first.east, south: north }] : []),
+    ...coast,
+    ...(south > last.south ? [{ east: last.east, south }] : []),
+  ];
+  const drawn = resample(stretched, BEND_STEP);
+  // The least east each point must reach to stay out of every site's circle (with the clearance).
+  const needed = drawn.map((point) => {
+    let east = point.east;
+    for (const site of sites) {
+      // Half a metre more, for the straight pieces between the points (they cut a circle's edge by a few cm).
+      const reach = site.radius + clearance + 0.5;
+      const across = point.south - site.south;
+      if (Math.abs(across) >= reach) continue;
+      east = Math.max(east, site.east + Math.sqrt(reach * reach - across * across));
+    }
+    return east;
+  });
+  const pushed = drawn
+    .map((point, index) => ({ south: point.south, east: needed[index] ?? point.east }))
+    .filter((point, index) => point.east > (drawn[index]?.east ?? point.east));
+  const bent = drawn.map((point, index) => {
+    let east = needed[index] ?? point.east;
+    for (const push of pushed) {
+      east = Math.max(east, push.east - BEND_SLOPE * Math.abs(push.south - point.south));
+    }
+    return { east, south: point.south };
+  });
+  return {
+    coast: bent,
+    moved: bent.map((point, index) => point.east - (drawn[index]?.east ?? point.east)),
+  };
+}
+
+/** How far the coast moved east at a given `south` (between its points; nothing beyond its ends). */
+function movedAt(coast: readonly ScenePoint[], moved: readonly number[], south: number): number {
   for (let index = 0; index < coast.length - 1; index += 1) {
     const from = coast[index];
     const to = coast[index + 1];
-    if (!from || !to) continue;
-    const low = Math.min(from.south, to.south);
-    const high = Math.max(from.south, to.south);
-    if (point.south < low || point.south > high || high === low) continue;
-    const share = (point.south - from.south) / (to.south - from.south);
-    return point.east > from.east + (to.east - from.east) * share;
+    if (!from || !to || south < from.south || south > to.south) continue;
+    const share = to.south === from.south ? 0 : (south - from.south) / (to.south - from.south);
+    return (moved[index] ?? 0) + ((moved[index + 1] ?? 0) - (moved[index] ?? 0)) * share;
   }
-  return false;
+  return 0;
 }
 
 /** Plans a city from its live projects. `city` picks the hand-drawn ground; null draws a plain ground. */
@@ -171,22 +279,56 @@ export function planCity(
   const groundRadius = span * 1.5 + 600;
 
   // The hand-drawn lines, squeezed like the projects.
-  const lines: SceneLine[] = (ground?.lines ?? []).map((line) => ({
+  const squeezed: SceneLine[] = (ground?.lines ?? []).map((line) => ({
     kind: line.kind,
     points: densify(line.points).map((point) => placeOf(middle, point, CITY_SQUEEZE)),
   }));
-  const coast = lines.find((line) => line.kind === "coast")?.points ?? null;
+  const drawnCoast = squeezed.find((line) => line.kind === "coast")?.points ?? null;
+  let lines = squeezed;
+  let coast: ScenePoint[] | null = null;
   let sea: ScenePoint[] | null = null;
-  if (coast && coast.length > 1 && ground?.sea === "east") {
-    const first = coast[0] as ScenePoint;
-    const last = coast.at(-1) as ScenePoint;
+  let land: ScenePoint[] | null = null;
+  if (drawnCoast && drawnCoast.length > 1 && ground?.sea === "east") {
+    // The shore makes room for the sites (they never stand in the water), and river mouths follow it.
+    const bent = bendCoast(
+      drawnCoast,
+      nudged.map((site) => ({ east: site.east, south: site.south, radius: site.radius })),
+      SAND_WIDTH / 2 + BEACH,
+    );
+    const bentCoast = bent.coast;
+    coast = bentCoast;
+    lines = squeezed.map((line) => {
+      if (line.kind === "coast") return { kind: line.kind, points: bentCoast };
+      if (line.kind !== "river") return line;
+      return {
+        kind: line.kind,
+        points: line.points.map((point) => {
+          const fade = 1 - distanceToLine(point, drawnCoast) / MOUTH_REACH;
+          if (fade <= 0) return point;
+          return {
+            east: point.east + movedAt(bentCoast, bent.moved, point.south) * fade,
+            south: point.south,
+          };
+        }),
+      };
+    });
+    const first = bentCoast[0] as ScenePoint;
+    const last = bentCoast.at(-1) as ScenePoint;
+    // The same reach as the land plane drawn for a city without a sea; land and sea meet at the coast, never overlap.
     const far = groundRadius * 2;
     sea = [
-      { east: first.east, south: Math.min(first.south, -far) },
-      ...coast,
-      { east: last.east, south: Math.max(last.south, far) },
+      { east: first.east, south: -far },
+      ...bentCoast,
+      { east: last.east, south: far },
       { east: far, south: far },
       { east: far, south: -far },
+    ];
+    land = [
+      { east: -far, south: -far },
+      { east: first.east, south: -far },
+      ...bentCoast,
+      { east: last.east, south: far },
+      { east: -far, south: far },
     ];
   }
 
@@ -270,7 +412,8 @@ export function planCity(
       continue;
     if (lines.some((line) => line.kind !== "coast" && distanceToLine(point, line.points) < 12))
       continue;
-    if (coast && (inSea(point, coast) || distanceToLine(point, coast) < 20)) continue;
+    if (sea && inOutline(point, sea)) continue;
+    if (coast && distanceToLine(point, coast) < SAND_WIDTH / 2 + 6) continue;
     trees.push({
       ...point,
       kind: random() < 0.7 ? "round" : "cone",
@@ -285,6 +428,7 @@ export function planCity(
     unplaced,
     lines,
     sea,
+    land,
     areas,
     builders,
     trees,
