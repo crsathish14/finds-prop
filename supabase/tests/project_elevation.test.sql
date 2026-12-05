@@ -219,7 +219,7 @@ select lives_ok(
   'the builder''s ordinary edit still works'
 );
 select lives_ok(
-  $$update public.projects set property_type = 'villa', tower_count = null, floor_count = null
+  $$update public.projects set property_type = 'villa', villa_type = 'individual', tower_count = null, floor_count = null
     where id = '00000000-0000-4000-c000-000000000004'$$,
   'DB-TRG-project-elevation-kind: a builder can still turn an apartment with a description into a villa'
 );
