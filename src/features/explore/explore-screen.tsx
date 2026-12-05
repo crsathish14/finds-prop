@@ -7,11 +7,12 @@ import { getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 import { loadExploreFloors } from "./actions";
 import { ExploreList } from "./explore-list";
+import { getExplorePanel } from "./explore-project-panel";
 import { ExploreStage } from "./explore-stage.client";
 import { madeUpCity } from "./made-up";
 import { cityKeyOf } from "./plan/cities";
 import { getExploreBuilder, getExploreCity, getExploreFloors } from "./queries";
-import { stepFromSearch } from "./state";
+import { hrefOf, resolveStep, stepFromSearch } from "./state";
 import type { ExploreFloor, ExploreProject } from "./types";
 
 type ExploreScreenProps = {
@@ -64,11 +65,20 @@ export async function ExploreScreen({ searchParams }: ExploreScreenProps) {
     projects = madeUpCity(cityKeyOf(city));
   }
 
+  // The project in focus: its strip and sheet, and its floors (read ahead, so its tower opens at once).
   let initialFloors: { projectId: string; floors: ExploreFloor[] } | null = null;
-  const focus = step.project ? projects.find((one) => one.slug === step.project) : undefined;
-  if (focus && step.floors && mode !== "guest-city") {
-    initialFloors = { projectId: focus.id, floors: await getExploreFloors(focus.id) };
-  }
+  const resolved = mode === "guest-city" ? step : resolveStep(step, projects);
+  const focus = resolved.project
+    ? projects.find((one) => one.slug === resolved.project)
+    : undefined;
+  const towers =
+    focus !== undefined &&
+    !["villa", "plot", "vacant_land", "co_working"].includes(focus.propertyType ?? "");
+  const [floors, panel] = await Promise.all([
+    focus && towers ? getExploreFloors(focus.id) : Promise.resolve(null),
+    focus ? getExplorePanel(focus.slug, hrefOf({ ...resolved, city })) : Promise.resolve(null),
+  ]);
+  if (focus && floors) initialFloors = { projectId: focus.id, floors };
 
   const cityName =
     projects.find((project) => cityKeyOf(project.city) === cityKeyOf(city))?.city ||
@@ -98,6 +108,7 @@ export async function ExploreScreen({ searchParams }: ExploreScreenProps) {
       city={city}
       cityName={cityName}
       initialFloors={initialFloors}
+      panel={panel}
       loadFloors={loadExploreFloors}
       projectBase={PROJECTS_PATH}
       signIn={mode === "guest-city" ? <InlinePhoneSignIn siteKey={siteKey} /> : null}

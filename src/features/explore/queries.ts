@@ -112,3 +112,12 @@ export async function getExploreFloors(projectId: string): Promise<ExploreFloor[
   }
   return parseExploreFloors(data);
 }
+
+/** One live project of a builder, in the scene's shape, for the project page's turntable; null when it is not live. */
+export async function getExploreProject(
+  builderId: string,
+  slug: string,
+): Promise<ExploreProject | null> {
+  const projects = await getExploreBuilder(builderId);
+  return projects.find((project) => project.slug === slug) ?? null;
+}

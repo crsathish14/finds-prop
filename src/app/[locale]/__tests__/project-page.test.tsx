@@ -11,6 +11,10 @@ const state = vi.hoisted(() => ({
 
 class Signal extends Error {}
 vi.mock("@/features/ai-chat", () => ({ AskAboutButton: () => null }));
+vi.mock("@/features/explore", () => ({
+  exploreHref: () => "/explore",
+  ProjectTurntableSlot: () => null,
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Signal("NOT_FOUND");
@@ -32,6 +36,7 @@ vi.mock("@/features/site", () => ({
     mapView: false,
     pgListings: false,
     buyerInterest: interest.on,
+    explore3d: false,
   }),
   getTranslate: async () => (key: string) => key,
   getSiteSettings: async () => ({ project_fields: { fields: [] } }),

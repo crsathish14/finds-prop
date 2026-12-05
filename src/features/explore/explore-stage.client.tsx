@@ -2,25 +2,53 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Sheet, SheetContent } from "@/components/patterns/sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { trackAnalyticsEvent } from "@/features/analytics";
 import type { ActionResult } from "@/types/action";
+import { ExploreProjectSheet } from "./explore-project-sheet.client";
 import { ExploreWorld } from "./explore-world.client";
-import { hrefOf, levelOf, parseStep, resolveStep, type ExploreStep } from "./state";
+import {
+  hrefOf,
+  levelOf,
+  parseStep,
+  resolveStep,
+  type ExploreLevel,
+  type ExploreStep,
+} from "./state";
 import type { ExploreCityKey, ExploreFloor, ExploreProject } from "./types";
 
 /**
- * ExploreStage: /explore's island (ADR-235). It keeps the 3D world and the address together: every step is pushed
- * as its own address without a page load (so back goes back one step and a step can be shared), the browser's back
- * and forward move the world, and tapping empty ground goes back through the same history when it can. It asks for a
- * project's floors when the project comes into focus. A guest's city ("guest-city") has no names; the first tap opens
- * the inline phone sign-in (ADR-171), after which the page refreshes in place with the real city. A guest's builder
- * world ("builder") going back up to the city loads the guest city as a page.
+ * ExploreStage: /explore's island (ADR-235). It keeps the 3D world and the address together: every step is its own
+ * address (back goes back one step, a step can be shared). A tap moves the world at once (an optimistic step) while
+ * the address changes and the server sends the step's extras: the focused project's strip and sheet, and its floors.
+ * Tapping empty ground goes back through the same history when it can. A guest's city ("guest-city") has no names;
+ * the first tap opens the inline phone sign-in (ADR-171), after which the page refreshes in place with the real city.
+ * GA4 events (after consent): explore opened, builder picked, builder opened, project opened, floors opened, and
+ * an enquiry started from the scene.
  */
 
 type ExploreMode = "city" | "builder" | "guest-city";
+
+/** The project strip and sheet of the project in the address, drawn by the server. */
+type ExploreStagePanel = {
+  slug: string;
+  name: string;
+  locality: string;
+  facts: string;
+  details: ReactNode;
+};
 
 type ExploreStageProps = {
   mode: ExploreMode;
@@ -29,17 +57,25 @@ type ExploreStageProps = {
   /** The city's key as the address holds it ("chennai"), also for cities without a hand-drawn ground. */
   city: string;
   cityName: string;
-  /** Floors already read for the project in the address (a link straight to the floors). */
+  /** Floors already read for the project in the address. */
   initialFloors: { projectId: string; floors: ExploreFloor[] } | null;
   loadFloors: (input: { projectId: string }) => Promise<ActionResult<{ floors: ExploreFloor[] }>>;
   /** The page of a project, without the slug ("/projects"). */
   projectBase: string;
+  panel: ExploreStagePanel | null;
   /** The inline phone sign-in, drawn by the server (only for a guest's city). */
   signIn: ReactNode;
   /** Shown instead of the scene when the device cannot draw it. */
   fallback: ReactNode;
   /** The same builders and projects as links, hidden from sight, for screen readers and the keyboard. */
   accessibleList: ReactNode;
+};
+
+const LEVEL_EVENTS: Partial<Record<ExploreLevel, string>> = {
+  picked: "explore_builder_pick",
+  builder: "explore_builder_open",
+  project: "explore_project_open",
+  floors: "explore_floors_open",
 };
 
 export function ExploreStage({
@@ -51,6 +87,7 @@ export function ExploreStage({
   initialFloors,
   loadFloors,
   projectBase,
+  panel,
   signIn,
   fallback,
   accessibleList,
@@ -60,37 +97,36 @@ export function ExploreStage({
   const searchParams = useSearchParams();
   const cameFrom = useRef<string[]>([]);
   const [signInOpen, setSignInOpen] = useState(false);
-  const [floorsByProject, setFloorsByProject] = useState<Record<string, ExploreFloor[]>>(() =>
-    initialFloors ? { [initialFloors.projectId]: initialFloors.floors } : {},
-  );
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [loaded, setLoaded] = useState<Record<string, ExploreFloor[]>>({});
 
   const step = useMemo<ExploreStep>(() => {
     const parsed = parseStep((name) => searchParams.get(name));
-    const resolved = mode === "guest-city" ? parsed : resolveStep(parsed, projects);
-    const base = { ...resolved, city: resolved.city ?? city };
-    if (mode === "guest-city")
-      return { ...base, pick: null, builder: null, project: null, floors: false };
-    return base;
+    if (mode === "guest-city") {
+      return { city: parsed.city ?? city, pick: null, builder: null, project: null, floors: false };
+    }
+    const resolved = resolveStep(parsed, projects);
+    return { ...resolved, city: resolved.city ?? city };
   }, [searchParams, projects, mode, city]);
+  const [shown, setShown] = useOptimistic(step);
+  const shownLevel = levelOf(shown);
 
-  const focus = step.project ? projects.find((one) => one.slug === step.project) : undefined;
-  const floors = focus ? (floorsByProject[focus.id] ?? null) : null;
+  const focus = shown.project ? projects.find((one) => one.slug === shown.project) : undefined;
+  const sentFloors = initialFloors?.projectId === focus?.id ? initialFloors?.floors : undefined;
+  const floors = focus ? (loaded[focus.id] ?? sentFloors ?? null) : null;
 
-  // The floors are asked for as soon as a project is in focus, so they open at once when its tower is tapped.
+  // The floors are asked for as soon as a project is in focus (unless the page sent them), so they open at once.
   useEffect(() => {
-    if (!focus || floorsByProject[focus.id]) return;
+    if (!focus || loaded[focus.id] || sentFloors) return;
     let current = true;
     void loadFloors({ projectId: focus.id }).then((result) => {
       if (!current) return;
-      setFloorsByProject((known) => ({
-        ...known,
-        [focus.id]: result.ok ? result.data.floors : [],
-      }));
+      setLoaded((known) => ({ ...known, [focus.id]: result.ok ? result.data.floors : [] }));
     });
     return () => {
       current = false;
     };
-  }, [focus, floorsByProject, loadFloors]);
+  }, [focus, loaded, sentFloors, loadFloors]);
 
   // The browser's own back and forward: what we remember of the way down no longer holds.
   useEffect(() => {
@@ -103,33 +139,60 @@ export function ExploreStage({
     return () => window.removeEventListener("popstate", forget);
   }, []);
 
+  // Analytics (after consent): the page opened once, then each step down.
+  const level = levelOf(step);
+  useEffect(() => {
+    trackAnalyticsEvent("explore_open", { mode });
+  }, [mode]);
+  useEffect(() => {
+    const name = LEVEL_EVENTS[level];
+    if (name) trackAnalyticsEvent(name, { level });
+  }, [level]);
+
   const onStep = useCallback(
     (next: ExploreStep, how: "push" | "back") => {
       const target = hrefOf(next);
-      const level = levelOf(next);
-      if (mode === "builder" && (level === "city" || level === "picked")) {
+      const nextLevel = levelOf(next);
+      setSheetOpen(false);
+      if (mode === "builder" && (nextLevel === "city" || nextLevel === "picked")) {
         // A guest's builder world has only that builder's projects: the city is another page.
-        router.push(hrefOf({ ...next, pick: null }));
+        router.push(hrefOf({ ...next, pick: null, builder: null, project: null, floors: false }));
         return;
       }
       const here = `${window.location.pathname}${window.location.search}`;
       if (how === "back" && cameFrom.current.at(-1) === target) {
         cameFrom.current.pop();
-        window.history.back();
+        router.back();
         return;
       }
       cameFrom.current.push(here);
-      window.history.pushState(null, "", target);
+      startTransition(() => {
+        setShown(next);
+        router.push(target, { scroll: false });
+      });
     },
-    [mode, router],
+    [mode, router, setShown],
   );
+
+  const showSheet = useCallback((atEnquiry: boolean) => {
+    setSheetOpen(true);
+    if (!atEnquiry) return;
+    trackAnalyticsEvent("explore_enquiry_start", {});
+    window.setTimeout(() => {
+      document.getElementById("enquiry")?.scrollIntoView({ block: "start" });
+    }, 150);
+  }, []);
 
   const label =
     mode === "builder" && projects[0]
       ? translate("canvasLabelBuilder", { builder: projects[0].builderName })
       : translate("canvasLabel", { city: cityName });
   const guest = mode === "guest-city";
-  const hint = levelOf(step) === "city" ? translate(guest ? "hintGuest" : "hint") : null;
+  const hint = shownLevel === "city" ? translate(guest ? "hintGuest" : "hint") : null;
+  const panelShown =
+    panel !== null &&
+    panel.slug === shown.project &&
+    (shownLevel === "project" || shownLevel === "floors");
 
   return (
     <div data-slot="explore-stage" className="relative w-full">
@@ -137,16 +200,30 @@ export function ExploreStage({
         key={mode}
         projects={projects}
         cityKey={cityKey}
-        step={step}
+        step={shown}
         onStep={onStep}
         showTags={!guest}
         onGuestTap={() => setSignInOpen(true)}
         floors={floors}
         projectBase={projectBase}
+        {...(panelShown ? { onEnquire: () => showSheet(true) } : {})}
         label={label}
         hint={hint}
         fallback={fallback}
         className="h-(--explore-stage-h)"
+        overlay={
+          panelShown && panel ? (
+            <ExploreProjectSheet
+              name={panel.name}
+              locality={panel.locality}
+              facts={panel.facts}
+              details={panel.details}
+              open={sheetOpen}
+              onOpenChange={setSheetOpen}
+              onShow={showSheet}
+            />
+          ) : null
+        }
       />
       <div
         data-slot="explore-accessible-list"

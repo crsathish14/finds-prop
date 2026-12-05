@@ -11,8 +11,9 @@ import {
   revealBuilderContact,
   RevealBuilderContact,
 } from "@/features/builder-page";
+import { exploreHref } from "@/features/explore";
 import { pageMetadata } from "@/features/seo";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -63,6 +64,17 @@ export default async function BuilderPage({ params }: PageProps) {
         }
         translate={translate}
         projectsHref={PROJECTS_PATH}
+        exploreHref={
+          getFeatureFlags().explore3d
+            ? exploreHref({
+                city: null,
+                pick: null,
+                builder: builder.id,
+                project: null,
+                floors: false,
+              })
+            : null
+        }
       />
       {/* Behind its own Suspense boundary: the save and compare buttons read the visitor's cookies. */}
       <Suspense fallback={null}>

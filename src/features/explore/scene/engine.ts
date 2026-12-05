@@ -41,6 +41,8 @@ export type EngineOptions = {
   autoTurn?: number;
   /** False for a picture that cannot be moved (fixed Design Lab views). */
   interactive?: boolean;
+  /** False leaves the mouse wheel to the page (the project page's small view scrolls with the page). */
+  wheel?: boolean;
   /** A tap: what was under it, or null for empty ground. */
   onTap?: (pick: PickInfo | null) => void;
   /** After each drawn frame (tags follow the buildings). */
@@ -402,6 +404,7 @@ export class ExploreEngine {
       if (action?.type === "tap") this.options.onTap?.(this.pickAt(action.east, action.up));
     });
     on("pointercancel", (event) => this.gestures.cancel(event.pointerId));
+    if (this.options.wheel === false) return;
     on(
       "wheel",
       (event) => {

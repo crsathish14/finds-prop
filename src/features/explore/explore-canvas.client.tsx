@@ -26,6 +26,8 @@ type ExploreCanvasProps = {
   quality?: QualityLevel;
   interactive?: boolean;
   autoTurn?: number;
+  /** False leaves the mouse wheel to the page. */
+  wheel?: boolean;
   fallback?: ReactNode;
   className?: string;
 };
@@ -54,7 +56,8 @@ export function canDraw3d(): boolean {
   }
 }
 
-function deviceLevel(): QualityLevel {
+/** The quality level the device can take, from what the browser tells us. */
+export function deviceLevel(): QualityLevel {
   const navigatorInfo = navigator as Navigator & {
     deviceMemory?: number;
     connection?: { saveData?: boolean };
@@ -75,6 +78,7 @@ function ExploreCanvas({
   quality,
   interactive = true,
   autoTurn = 0,
+  wheel = true,
   fallback = null,
   className,
 }: ExploreCanvasProps) {
@@ -102,6 +106,7 @@ function ExploreCanvas({
         reducedMotion,
         interactive,
         autoTurn,
+        wheel,
       });
       engine.setPlan(plan);
       if (view !== "all") {
@@ -119,7 +124,7 @@ function ExploreCanvas({
       window.removeEventListener("resize", resize);
       engine?.dispose();
     };
-  }, [supported, plan, view, quality, interactive, autoTurn]);
+  }, [supported, plan, view, quality, interactive, autoTurn, wheel]);
 
   if (supported === false) return <>{fallback}</>;
   return (
