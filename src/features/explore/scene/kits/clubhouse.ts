@@ -2,6 +2,7 @@ import type { AmenityPlan } from "../../plan/amenities";
 import { FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT } from "../../plan/shape";
 import { drawsAt } from "../../quality";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix } from "../site-layers";
 import { ALL_LEVELS, DETAIL_LEVELS, type Kit } from "./kit";
 
 /** The clubhouse's height: a tall ground floor (the gym's hall) and one floor. */
@@ -40,8 +41,8 @@ export const clubhouseKit: Kit<AmenityPlan> = {
     batches.add(
       "clubhouse-apron",
       bag.box,
-      bag.plain(bag.palette.kerb),
-      placeMatrix(east, 0, south, 0, club.width, 0.09, club.depth),
+      flatMaterial(bag, "clubhouse-apron", bag.palette.kerb),
+      flatMatrix("clubhouse-apron", east, south, club.width, club.depth),
       { castShadow: false, pick },
     );
   },

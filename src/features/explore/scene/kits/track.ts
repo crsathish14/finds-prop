@@ -1,5 +1,6 @@
 import type { AmenityPlan } from "../../plan/amenities";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatTop, type FlatPart } from "../site-layers";
 import { DETAIL_LEVELS, type Kit } from "./kit";
 
 /** The width of the running lane, in metres. */
@@ -21,15 +22,11 @@ export const trackKit: Kit<AmenityPlan> = {
     const along = track.width >= track.depth;
     const long = along ? track.width : track.depth;
     const short = along ? track.depth : track.width;
-    const stadium = (
-      name: string,
-      colour: typeof bag.palette.track,
-      inset: number,
-      top: number,
-    ) => {
+    const stadium = (name: FlatPart, colour: typeof bag.palette.track, inset: number) => {
       const across = short - inset * 2;
       const straight = long - short;
-      const material = bag.plain(colour);
+      const top = flatTop(name);
+      const material = flatMaterial(bag, name, colour);
       batches.add(
         `${name}-middle`,
         bag.box,
@@ -49,8 +46,8 @@ export const trackKit: Kit<AmenityPlan> = {
         );
       }
     };
-    // Both stand on the ground and rise above the site's paving (0.06 m): the lane to 0.1 m, the lawn to 0.13 m.
-    stadium("track-lane", bag.palette.track, 0, 0.1);
-    stadium("track-lawn", bag.palette.lawn, LANE, 0.13);
+    // Both stand on the ground and rise above the site's floor: the lane on layer 1, the lawn inside it on layer 2.
+    stadium("track-lane", bag.palette.track, 0);
+    stadium("track-lawn", bag.palette.lawn, LANE);
   },
 };

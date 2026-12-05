@@ -1,5 +1,6 @@
 import type { SitePlan } from "../../plan/shape";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix } from "../site-layers";
 import { ALL_LEVELS, type Kit } from "./kit";
 
 /**
@@ -24,8 +25,12 @@ export const wallKit: Kit<SitePlan> = {
     batches.add(
       "site-ground",
       bag.box,
-      bag.plain(plan.kind === "vacant_land" ? bag.palette["land-dark"] : bag.palette.site),
-      placeMatrix(east, 0, south, 0, plan.width, 0.06, plan.depth),
+      flatMaterial(
+        bag,
+        "site-ground",
+        plan.kind === "vacant_land" ? bag.palette["land-dark"] : bag.palette.site,
+      ),
+      flatMatrix("site-ground", east, south, plan.width, plan.depth),
       { castShadow: false, pick: context.pick },
     );
     batches.add(

@@ -1,5 +1,6 @@
 import type { AmenityPlan } from "../../plan/amenities";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix } from "../site-layers";
 import { DETAIL_LEVELS, type Kit } from "./kit";
 
 /**
@@ -24,8 +25,8 @@ export const playKit: Kit<AmenityPlan> = {
     batches.add(
       "play-pad",
       bag.box,
-      bag.plain(bag.palette["play-pad"]),
-      placeMatrix(east, 0, south, 0, play.width - 0.6, 0.08, play.depth - 0.6),
+      flatMaterial(bag, "play-pad", bag.palette["play-pad"]),
+      flatMatrix("play-pad", east, south, play.width - 0.6, play.depth - 0.6),
       { castShadow: false, pick },
     );
     // The slide tower at one end: four posts, a deck, a roof, and a slide stepping down beside it.

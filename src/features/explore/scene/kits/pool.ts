@@ -1,5 +1,6 @@
 import type { AmenityPlan } from "../../plan/amenities";
 import { placeMatrix } from "../batches";
+import { flatMaterial, flatMatrix, flatTop } from "../site-layers";
 import { DETAIL_LEVELS, type Kit } from "./kit";
 
 /** The deck around the water, in metres. */
@@ -17,15 +18,15 @@ export const poolKit: Kit<AmenityPlan> = {
     batches.add(
       "pool-deck",
       bag.box,
-      bag.plain(bag.palette.deck),
-      placeMatrix(east, 0, south, 0, pool.width, 0.12, pool.depth),
+      flatMaterial(bag, "pool-deck", bag.palette.deck),
+      flatMatrix("pool-deck", east, south, pool.width, pool.depth),
       { castShadow: false, pick },
     );
     batches.add(
       "pool-water",
       bag.box,
-      bag.plain(bag.palette.pool, { roughness: 0.1, metalness: 0.1 }),
-      placeMatrix(east, 0, south, 0, pool.width - DECK * 2, 0.16, pool.depth - DECK * 2),
+      flatMaterial(bag, "pool-water", bag.palette.pool, { roughness: 0.1, metalness: 0.1 }),
+      flatMatrix("pool-water", east, south, pool.width - DECK * 2, pool.depth - DECK * 2),
       { castShadow: false, pick },
     );
     // Two loungers on the deck, along the long side nearer the camera.
@@ -37,7 +38,15 @@ export const poolKit: Kit<AmenityPlan> = {
         "pool-lounger",
         bag.box,
         bag.plain(bag.palette.board),
-        placeMatrix(loungerEast, 0.12, loungerSouth, along ? 0 : Math.PI / 2, 0.7, 0.3, 1.6),
+        placeMatrix(
+          loungerEast,
+          flatTop("pool-deck"),
+          loungerSouth,
+          along ? 0 : Math.PI / 2,
+          0.7,
+          0.3,
+          1.6,
+        ),
         { pick },
       );
     }
