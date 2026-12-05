@@ -1,4 +1,4 @@
-import type { Group, Mesh } from "three";
+import type { Group, Mesh, Object3D } from "three";
 import type { QualityLevel } from "../../quality";
 import type { SitePlan } from "../../plan/shape";
 import type { Batches, PickInfo } from "../batches";
@@ -26,6 +26,8 @@ export type KitContext = {
   plan: SitePlan;
   /** Meshes of this project that the scene changes later (a tower's body hides while its floors are open). */
   towerMeshes: Mesh[];
+  /** Parts that turn slowly while the scene draws (a crane's jib); their start angle is in `userData.turn`. */
+  spinners?: Object3D[];
 };
 
 export type Kit<Part> = {

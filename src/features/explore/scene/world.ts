@@ -1,4 +1,4 @@
-import { Group, type Mesh } from "three";
+import { Group, type Mesh, type Object3D } from "three";
 import type { CityPlan, PlacedSite } from "../plan/world";
 import { drawsAt, type QualitySettings } from "../quality";
 import { Batches, type PickInfo } from "./batches";
@@ -32,6 +32,8 @@ export type DrawnWorld = {
   builders: Map<string, Group>;
   /** The tower bodies of each project, by project id (hidden while that project's floors are open). */
   towers: Map<string, Mesh[]>;
+  /** Parts that turn slowly while the scene draws (cranes' jibs). */
+  spinners: Object3D[];
 };
 
 function run<Part>(kit: Kit<Part>, context: KitContext, part: Part): void {
@@ -62,6 +64,7 @@ export function drawWorld(plan: CityPlan, bag: Kitbag, quality: QualitySettings)
   root.name = "explore-world";
   const builders = new Map<string, Group>();
   const towers = new Map<string, Mesh[]>();
+  const spinners: Object3D[] = [];
 
   // The ground and its trees.
   const groundBatches = new Batches();
@@ -109,6 +112,7 @@ export function drawWorld(plan: CityPlan, bag: Kitbag, quality: QualitySettings)
         south: site.south,
         plan: site.plan,
         towerMeshes,
+        spinners,
       });
       towers.set(site.project.id, towerMeshes);
     }
@@ -116,7 +120,7 @@ export function drawWorld(plan: CityPlan, bag: Kitbag, quality: QualitySettings)
     builders.set(builderId, group);
     root.add(group);
   }
-  return { root, ground, builders, towers };
+  return { root, ground, builders, towers, spinners };
 }
 
 /** Frees every geometry the world made itself (the shared ones belong to the kitbag). */
