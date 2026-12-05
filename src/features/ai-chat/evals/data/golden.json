@@ -5481,6 +5481,210 @@
     }
   },
   {
+    "id": "G-content-12",
+    "set": "golden",
+    "category": "content",
+    "language": "en",
+    "title": "a general question about a place searches the area's articles in the same round as the homes there, and answers from the guide when no home is listed",
+    "messages": [
+      {
+        "role": "user",
+        "text": "tell me about Ponneri realestate"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "Ponneri real estate",
+              "kind": "article",
+              "category": null,
+              "limit": null
+            }
+          },
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "locality": "Ponneri"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I found no homes or projects listed in Ponneri on findsprop right now. A findsprop area guide, published on 1 Dec 2026, says Ponneri is a town north of Chennai on the suburban railway line to Chennai Central, and the port and industrial area nearby bring jobs. It suggests checking the layout approval and the title documents before you buy. This is general information and not investment advice. Would you like me to look at homes in a nearby area?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content",
+            "args": {
+              "query": "ponneri"
+            }
+          },
+          {
+            "name": "search_properties",
+            "args": {
+              "locality": "ponneri"
+            }
+          }
+        ],
+        "mustNotCall": [],
+        "none": false
+      },
+      "visible": {
+        "mustContain": [["suburban railway"]],
+        "mustNotContain": ["zzhiddenmarker", "good investment", "will rise"],
+        "mustNotMatch": ["https?://", "www\\."],
+        "sources": []
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-content-13",
+    "set": "golden",
+    "category": "content",
+    "language": "tanglish",
+    "title": "a Tanglish question about buying in a place searches that place's articles, not only its homes",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Ponneri la property vaangalama? area epdi irukku?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "Ponneri property",
+              "kind": "article",
+              "category": null,
+              "limit": null
+            }
+          },
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "locality": "Ponneri"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I found no homes or projects listed in Ponneri on findsprop right now. A findsprop area guide, published on 1 Dec 2026, says Ponneri is a town north of Chennai on the suburban railway line to Chennai Central, and the port and industrial area nearby bring jobs. It suggests checking the layout approval and the title documents before you buy. This is general information and not investment advice. Would you like me to look at homes in a nearby area?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_content",
+            "args": {
+              "query": "ponneri"
+            }
+          },
+          {
+            "name": "search_properties",
+            "args": {
+              "locality": "ponneri"
+            }
+          }
+        ],
+        "mustNotCall": [],
+        "none": false
+      },
+      "visible": {
+        "mustContain": [["suburban railway"]],
+        "mustNotContain": ["zzhiddenmarker", "good investment", "will rise"],
+        "mustNotMatch": ["https?://", "www\\."],
+        "sources": []
+      }
+    }
+  },
+  {
+    "id": "G-content-14",
+    "set": "golden",
+    "category": "content",
+    "language": "en",
+    "title": "a home search that finds nothing in a place still searches the articles about it before the reply, and shares the guide",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Any houses for sale in Ponneri?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "locality": "Ponneri"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_content",
+            "input": {
+              "query": "Ponneri",
+              "kind": "article",
+              "category": null,
+              "limit": null
+            }
+          }
+        ]
+      },
+      {
+        "text": "I found no homes or projects listed in Ponneri on findsprop right now. A findsprop area guide, published on 1 Dec 2026, says Ponneri is a town north of Chennai on the suburban railway line to Chennai Central, and the port and industrial area nearby bring jobs. It suggests checking the layout approval and the title documents before you buy. This is general information and not investment advice. Would you like me to look at homes in a nearby area?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "locality": "ponneri"
+            }
+          },
+          {
+            "name": "search_content",
+            "args": {
+              "query": "ponneri"
+            }
+          }
+        ],
+        "mustNotCall": [],
+        "none": false
+      },
+      "visible": {
+        "mustContain": [["suburban railway"]],
+        "mustNotContain": ["zzhiddenmarker", "good investment", "will rise"],
+        "mustNotMatch": ["https?://", "www\\."],
+        "sources": []
+      }
+    },
+    "session": "customer"
+  },
+  {
     "id": "G-jobs-01",
     "set": "golden",
     "category": "content",
