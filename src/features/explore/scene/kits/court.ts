@@ -23,20 +23,20 @@ export const courtKit: Kit<AmenityPlan> = {
     const strip = (forward: number, side: number, length: number, width: number) => {
       const stripEast = along ? east + forward : east + side;
       const stripSouth = along ? south + side : south + forward;
-      return placeMatrix(stripEast, 0.08, stripSouth, turn, length, 0.02, width);
+      return placeMatrix(stripEast, 0, stripSouth, turn, length, 0.12, width);
     };
     batches.add(
       "court-apron",
       bag.box,
       bag.plain(bag.palette.kerb),
-      placeMatrix(east, 0, south, 0, court.width, 0.06, court.depth),
+      placeMatrix(east, 0, south, 0, court.width, 0.08, court.depth),
       { castShadow: false, pick },
     );
     batches.add(
       "court-surface",
       bag.box,
       bag.plain(bag.palette.court),
-      placeMatrix(east, 0.04, south, 0, along ? long : short, 0.04, along ? short : long),
+      placeMatrix(east, 0, south, 0, along ? long : short, 0.1, along ? short : long),
       { castShadow: false, pick },
     );
     const line = bag.plain(bag.palette["court-line"]);

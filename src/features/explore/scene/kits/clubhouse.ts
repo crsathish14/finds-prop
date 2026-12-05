@@ -41,7 +41,7 @@ export const clubhouseKit: Kit<AmenityPlan> = {
       "clubhouse-apron",
       bag.box,
       bag.plain(bag.palette.kerb),
-      placeMatrix(east, 0, south, 0, club.width, 0.05, club.depth),
+      placeMatrix(east, 0, south, 0, club.width, 0.09, club.depth),
       { castShadow: false, pick },
     );
   },

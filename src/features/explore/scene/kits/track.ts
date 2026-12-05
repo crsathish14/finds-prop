@@ -21,7 +21,12 @@ export const trackKit: Kit<AmenityPlan> = {
     const along = track.width >= track.depth;
     const long = along ? track.width : track.depth;
     const short = along ? track.depth : track.width;
-    const stadium = (name: string, colour: typeof bag.palette.track, inset: number, up: number) => {
+    const stadium = (
+      name: string,
+      colour: typeof bag.palette.track,
+      inset: number,
+      top: number,
+    ) => {
       const across = short - inset * 2;
       const straight = long - short;
       const material = bag.plain(colour);
@@ -29,7 +34,7 @@ export const trackKit: Kit<AmenityPlan> = {
         `${name}-middle`,
         bag.box,
         material,
-        placeMatrix(east, up, south, 0, along ? straight : across, 0.03, along ? across : straight),
+        placeMatrix(east, 0, south, 0, along ? straight : across, top, along ? across : straight),
         { castShadow: false, pick },
       );
       for (const end of [-1, 1]) {
@@ -39,12 +44,13 @@ export const trackKit: Kit<AmenityPlan> = {
           `${name}-end`,
           bag.cylinder,
           material,
-          placeMatrix(endEast, up, endSouth, 0, across, 0.03, across),
+          placeMatrix(endEast, 0, endSouth, 0, across, top, across),
           { castShadow: false, pick },
         );
       }
     };
-    stadium("track-lane", bag.palette.track, 0, 0.02);
-    stadium("track-lawn", bag.palette.lawn, LANE, 0.05);
+    // Both stand on the ground and rise above the site's paving (0.06 m): the lane to 0.1 m, the lawn to 0.13 m.
+    stadium("track-lane", bag.palette.track, 0, 0.1);
+    stadium("track-lawn", bag.palette.lawn, LANE, 0.13);
   },
 };
