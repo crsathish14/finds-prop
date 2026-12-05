@@ -3,15 +3,19 @@ import { Gestures } from "../camera/gestures";
 import {
   cameraPosition,
   clampOrbit,
+  cloudShare,
+  DEFAULT_LIMITS,
   dragOrbit,
   flightAt,
   flightDone,
   frameBox,
+  limitsFor,
   planFlight,
   wheelFactor,
   zoomOrbit,
   type Flight,
   type Orbit,
+  type OrbitLimits,
 } from "../camera/orbit";
 import { FLOOR_SPREAD, type FloorMark } from "../plan/floors";
 import { FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT } from "../plan/shape";
@@ -27,7 +31,8 @@ import { disposeWorld, drawWorld, type DrawnWorld } from "./world";
 /**
  * The 3D view's engine (ADR-234): one renderer, scene and camera on a canvas; the camera orbits a focus and flies
  * between views; drag turns, pinch and wheel zoom, a tap picks what is under it. It draws only while something
- * moves, so a still scene costs nothing. The page (step 4) and the Design Lab drive it; it holds no page state.
+ * moves, so a still scene costs nothing, and its slow turn stops while the canvas is off screen (a phone's battery;
+ * browsers already stop drawing in hidden tabs). The page and the Design Lab drive it; it holds no page state.
  */
 
 export type EngineOptions = {
@@ -75,6 +80,12 @@ export class ExploreEngine {
   private readonly sink = new Map<string, { from: number; to: number; started: number }>();
   private floors: { open: OpenFloors; started: number } | null = null;
   private autoTurn: number;
+  /** The limits for the drawn city: how far out the camera may go (into the clouds). */
+  private limits: OrbitLimits = DEFAULT_LIMITS;
+  /** How far away the camera stands to see the whole city. */
+  private cityRadius = DEFAULT_LIMITS.maxRadius / 2;
+  /** The canvas is off screen: the slow turn waits until it is seen again. */
+  private offScreen = false;
   private frameRequest = 0;
   private lastTime = 0;
   private disposed = false;
@@ -88,6 +99,7 @@ export class ExploreEngine {
     this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 20000);
     this.autoTurn = options.autoTurn ?? 0;
     if (options.interactive !== false) this.listen();
+    this.watchVisibility();
     this.resize();
   }
 
@@ -102,6 +114,15 @@ export class ExploreEngine {
     this.world = drawWorld(plan, this.bag, this.options.quality);
     this.scene.add(this.world.root);
     this.sink.clear();
+    const whole = frameBox(
+      { ...plan.bounds, height: 0 },
+      FIELD_OF_VIEW,
+      this.aspect(),
+      { azimuth: this.orbit.azimuth, polar: 0.95 },
+      { ...DEFAULT_LIMITS, maxRadius: Number.POSITIVE_INFINITY },
+    );
+    this.cityRadius = whole.radius;
+    this.limits = limitsFor(whole.radius);
     this.orbit = this.frameOf(plan.bounds, 0);
     this.invalidate();
   }
@@ -112,10 +133,13 @@ export class ExploreEngine {
     height: number,
     view: { azimuth?: number; polar?: number } = {},
   ): Orbit {
-    return frameBox({ ...box, height }, FIELD_OF_VIEW, this.aspect(), {
-      azimuth: view.azimuth ?? this.orbit.azimuth,
-      polar: view.polar ?? 0.95,
-    });
+    return frameBox(
+      { ...box, height },
+      FIELD_OF_VIEW,
+      this.aspect(),
+      { azimuth: view.azimuth ?? this.orbit.azimuth, polar: view.polar ?? 0.95 },
+      this.limits,
+    );
   }
 
   /** The box of some projects' sites, and their tallest height. */
@@ -139,7 +163,7 @@ export class ExploreEngine {
 
   /** Moves the camera to an orbit: a flight, or a cut when motion is reduced or `animate` is false. */
   view(target: Orbit, animate = true): void {
-    const clamped = clampOrbit(target);
+    const clamped = clampOrbit(target, this.limits);
     if (!animate || this.options.reducedMotion) {
       this.flight = null;
       this.orbit = clamped;
@@ -147,6 +171,21 @@ export class ExploreEngine {
       this.flight = { path: planFlight(this.orbit, clamped), started: performance.now() };
     }
     this.invalidate();
+  }
+
+  /** How deep the camera is in the clouds, 0 to 1 (the page fades its clouds in by it). */
+  get clouds(): number {
+    return cloudShare(this.orbit.radius, this.cityRadius, this.limits.maxRadius);
+  }
+
+  /** The camera's distance as a share of the whole city's view: below 1 is closer, above 1 farther out. */
+  get distanceShare(): number {
+    return this.orbit.radius / this.cityRadius;
+  }
+
+  /** The farthest the camera may go for this city. */
+  get maxRadius(): number {
+    return this.limits.maxRadius;
   }
 
   /** The current orbit (for tests and the page). */
@@ -313,7 +352,12 @@ export class ExploreEngine {
         this.orbit = this.flight.path.to;
         this.flight = null;
       } else moving = true;
-    } else if (this.autoTurn && this.gestures.active === 0 && !this.options.reducedMotion) {
+    } else if (
+      this.autoTurn &&
+      !this.offScreen &&
+      this.gestures.active === 0 &&
+      !this.options.reducedMotion
+    ) {
       this.orbit = {
         ...this.orbit,
         azimuth: this.orbit.azimuth + (this.autoTurn * elapsed) / 1000,
@@ -372,6 +416,20 @@ export class ExploreEngine {
     return null;
   }
 
+  /** Pauses the slow turn while the canvas is off screen, and starts it again once it is seen. */
+  private watchVisibility(): void {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
+      if (!entry) return;
+      this.offScreen = !entry.isIntersecting;
+      this.lastTime = 0;
+      if (!this.offScreen) this.invalidate();
+    });
+    observer.observe(this.options.canvas);
+    this.removeListeners.push(() => observer.disconnect());
+  }
+
   private listen(): void {
     const canvas = this.options.canvas;
     const on = <Name extends keyof HTMLElementEventMap>(
@@ -390,8 +448,10 @@ export class ExploreEngine {
       const action = this.gestures.move(event.pointerId, event.clientX, event.clientY);
       if (!action) return;
       this.flight = null;
-      if (action.type === "drag") this.orbit = dragOrbit(this.orbit, action.dx, action.dy);
-      if (action.type === "pinch") this.orbit = zoomOrbit(this.orbit, action.factor);
+      if (action.type === "drag") {
+        this.orbit = dragOrbit(this.orbit, action.dx, action.dy, this.limits);
+      }
+      if (action.type === "pinch") this.orbit = zoomOrbit(this.orbit, action.factor, this.limits);
       this.invalidate();
     });
     on("pointerup", (event) => {
@@ -410,7 +470,7 @@ export class ExploreEngine {
       (event) => {
         event.preventDefault();
         this.flight = null;
-        this.orbit = zoomOrbit(this.orbit, wheelFactor(event.deltaY));
+        this.orbit = zoomOrbit(this.orbit, wheelFactor(event.deltaY), this.limits);
         this.invalidate();
       },
       false,

@@ -4,6 +4,7 @@ import {
   planCity,
   SAMPLE_PROJECTS,
   type ExploreFloor,
+  type ExploreProject,
   type ExploreStep,
 } from "@/features/explore";
 import type { ReactNode } from "react";
@@ -121,31 +122,60 @@ const FLOORS: ExploreFloor[] = Array.from({ length: 18 }, (_, index) => {
   };
 }).filter((floor) => floor.floor !== 7);
 
+/**
+ * A busier city for the "many builders" views (step 6): the sample three times over, each copy moved a little north
+ * and given its own builders. Still fictional.
+ */
+const MANY_BUILDERS: ExploreProject[] = [0, 1, 2].flatMap((copy) =>
+  SAMPLE_PROJECTS.map((project) =>
+    copy === 0
+      ? project
+      : {
+          ...project,
+          id: project.id.replace("-c000-", `-c00${copy}-`),
+          slug: `${project.slug}-${copy}`,
+          builderId: project.builderId.replace("-b000-", `-b00${copy}-`),
+          builderName: `${project.builderName} ${copy + 1}`,
+          latitude: project.latitude === null ? null : project.latitude + copy * 0.05,
+          featured: false,
+          sponsored: false,
+        },
+  ),
+);
+
 /** One view of the page's world, starting at `start`. */
 function StepView({
   label,
   start,
   guest = false,
+  projects = SAMPLE_PROJECTS,
+  distance = 1,
+  quality = "strong",
 }: {
   label: string;
   start: ExploreStep;
   guest?: boolean;
+  projects?: ExploreProject[];
+  distance?: number;
+  /** The step 6 views show tags and clouds, not detail: they draw at the weak level, which keeps CI's picture quick. */
+  quality?: "strong" | "weak";
 }) {
   return (
     <Specimen label={label} className="w-full">
       <div className="aspect-video w-full overflow-hidden rounded-lg border border-line">
         <ExploreWorld
-          projects={SAMPLE_PROJECTS}
+          projects={projects}
           cityKey="chennai"
           step={start}
           showTags={!guest}
           floors={FLOORS}
           projectBase="/projects"
-          quality="strong"
+          quality={quality}
           label={ALT}
           hint={null}
           fallback={NO_3D}
           still
+          distance={distance}
         />
       </div>
     </Specimen>
@@ -174,6 +204,18 @@ export function ExplorePageDemo() {
         start={{ ...CITY_STEP, builder: BUILDER_A, project: TOWERS, floors: true }}
       />
       <StepView label="Guest's city: no names (sign-in on the first tap)" start={CITY_STEP} guest />
+      <StepView
+        label="Many builders, far out: area names, sponsored and featured builders only (closer, every builder's tag)"
+        start={CITY_STEP}
+        projects={MANY_BUILDERS}
+        quality="weak"
+      />
+      <StepView
+        label="Zoomed far out: in the clouds, the other city offered"
+        start={CITY_STEP}
+        distance={10}
+        quality="weak"
+      />
     </div>
   );
 }

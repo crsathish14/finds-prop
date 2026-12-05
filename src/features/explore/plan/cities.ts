@@ -19,6 +19,8 @@ export type GroundLine = {
 
 export type CityGround = {
   key: ExploreCityKey;
+  /** The city's name as it is written everywhere (a proper name, the same in every language). */
+  name: string;
   /** Used when the city has no projects with a map point yet. */
   middle: LatLng;
   /** Where the sea is, seen from the coastline: the side the water is drawn on. */
@@ -30,6 +32,7 @@ const at = (latitude: number, longitude: number): LatLng => ({ latitude, longitu
 
 export const CHENNAI: CityGround = {
   key: "chennai",
+  name: "Chennai",
   middle: at(12.95, 80.2),
   sea: "east",
   lines: [
@@ -116,6 +119,7 @@ export const CHENNAI: CityGround = {
 
 export const MADURAI: CityGround = {
   key: "madurai",
+  name: "Madurai",
   middle: at(9.925, 78.12),
   sea: null,
   lines: [

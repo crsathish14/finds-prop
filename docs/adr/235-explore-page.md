@@ -25,7 +25,7 @@ Steps 1 to 3 of the plan gave the two project fields, the readers (`explore_city
 - New visitor words (`explore3d.*` in `en.json`) await the owner's approval (D8).
 - The Design Lab's Discovery board has "Explore in 3D: the page" with six views (city, picked, builder, project, floors, guest's city) that can be tapped; CI draws them in software, so the pictures are looked at, not compared.
 - No end-to-end test opens `/explore`: the flag is off in CI, and the scene is drawn in software there. The pure modules and the page's flag behaviour are unit tested.
-- Next: step 6 (two cities, tags by zoom), step 7 (detail kits).
+- Next: step 7 (detail kits).
 
 ## Step 5: the project strip and sheet, links in, the turntable, analytics (5 Dec 2026)
 
@@ -34,3 +34,9 @@ Steps 1 to 3 of the plan gave the two project fields, the readers (`explore_city
 11. **Links in, only while the flag is on:** "See in 3D" on the builder page (the builder's world), on the project page (the project) and next to the home page's new launches (the city).
 12. **The project page's turntable:** a small live view of just that project above the photos, turning slowly; a sideways drag turns it, the page still scrolls, the wheel stays with the page. "See in 3D" opens `/explore` at the project; "N photos" goes to the gallery. It starts only once on screen and the page is idle; no WebGL, a weak device or reduced motion get the first photo instead. A project without a map point keeps the page as before.
 13. **Analytics (GA4, after consent only):** `explore_open`, `explore_builder_pick`, `explore_builder_open`, `explore_project_open`, `explore_floors_open`, `explore_enquiry_start`, sent through a small `trackAnalyticsEvent` that does nothing without consent or without the tag.
+
+## Step 6: two cities, many builders, phone speed (5 Dec 2026)
+
+14. **Two cities through the clouds.** Each city sets how far out the camera may go: twice its whole view (never less than before). Past 1.3 times the whole view the clouds fade in (a soft layer over the scene, its colours in `explore.css`); deep in them the other city is offered ("Go down into Madurai", a real link to `?city=madurai`). Following it loads that city, which starts above the clouds and comes down to its whole view (a cut with reduced motion). A guest goes down into the other made-up city.
+15. **Tags by distance.** Area names carry their builder count ("OMR · 12 builders"). In a city of more than six builders, far out (beyond three quarters of the whole view's distance, and always in the clouds), only area names, the picked builder and sponsored or featured builders keep their tags; closer, every builder's tag shows. Sponsored and featured builders' tags are placed right after the one in focus, so they win a crowded spot (something that can be sold, plan section 1).
+16. **Speed on phones.** Tags are measured once per set and moved only when their place changes, so a moving frame writes little to the page. A slow turn (the project page's turntable, a project in focus) stops while its canvas is off screen and starts again when seen; browsers already stop drawing in hidden tabs, and a still scene draws nothing. The Design Lab's page views stand still (no slow turn), so the board's picture can be taken.

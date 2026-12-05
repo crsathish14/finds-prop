@@ -114,3 +114,36 @@
 :root {
   --explore-hint-glow: #ffffffcc;
 }
+
+/* Between two cities (ADR-235, step 6): zooming far out rises into the clouds. Soft white banks over a pale sky; the
+   page sets the layer's opacity from how deep the camera is in them. */
+:root {
+  --explore-cloud: #ffffffee;
+  --explore-cloud-soft: #ffffff00;
+  --explore-cloud-sky: #e8f0f5;
+}
+
+.explore-clouds {
+  background:
+    radial-gradient(
+      ellipse 45% 30% at 20% 30%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 75% 25%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    radial-gradient(
+      ellipse 55% 35% at 40% 70%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    radial-gradient(
+      ellipse 45% 30% at 85% 75%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    var(--explore-cloud-sky);
+}
