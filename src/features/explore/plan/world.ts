@@ -138,8 +138,13 @@ export function inOutline(point: ScenePoint, outline: readonly ScenePoint[]): bo
   return inside;
 }
 
-/** How wide the sand along the coast is drawn (scene metres); half of it lies on the land side. */
-export const SAND_WIDTH = 28;
+/** How wide each flat line of the ground is drawn (scene metres); a road's kerb is its widest part. */
+export const LINE_WIDTH = { coast: 28, river: 22, road: 16 } as const satisfies Record<
+  GroundLineKind,
+  number
+>;
+/** How wide the sand along the coast is drawn; half of it lies on the land side. */
+export const SAND_WIDTH = LINE_WIDTH.coast;
 /** Beach kept between a site's edge and the sand. */
 const BEACH = 8;
 /** How gently a bent coast returns to its drawn line: metres back west for every metre along it. */
@@ -228,6 +233,34 @@ export function bendCoast(
     coast: bent,
     moved: bent.map((point, index) => point.east - (drawn[index]?.east ?? point.east)),
   };
+}
+
+/** Room kept between a site's edge and a road or river that passes it (metres). */
+const SITE_KERB = 3;
+
+/**
+ * Splits a road or river into the runs that stay clear of every site: the typed lines are rough, so a line may pass
+ * where a site stands; it stops at the site's edge and goes on beyond it instead of running through the buildings.
+ * Runs shorter than two points are dropped.
+ */
+export function clearOfSites(
+  line: readonly ScenePoint[],
+  sites: readonly Circle[],
+  room: number,
+): ScenePoint[][] {
+  const runs: ScenePoint[][] = [];
+  let run: ScenePoint[] = [];
+  for (const point of resample(line, BEND_STEP)) {
+    const blocked = sites.some(
+      (site) => Math.hypot(point.east - site.east, point.south - site.south) < site.radius + room,
+    );
+    if (blocked) {
+      if (run.length > 1) runs.push(run);
+      run = [];
+    } else run.push(point);
+  }
+  if (run.length > 1) runs.push(run);
+  return runs;
 }
 
 /** How far the coast moved east at a given `south` (between its points; nothing beyond its ends). */
@@ -331,6 +364,21 @@ export function planCity(
       { east: -far, south: far },
     ];
   }
+
+  // Roads and rivers stop at a site's edge instead of running through it.
+  const circles = nudged.map((site) => ({
+    east: site.east,
+    south: site.south,
+    radius: site.radius,
+  }));
+  lines = lines.flatMap((line) =>
+    line.kind === "coast"
+      ? [line]
+      : clearOfSites(line.points, circles, LINE_WIDTH[line.kind] / 2 + SITE_KERB).map((points) => ({
+          kind: line.kind,
+          points,
+        })),
+  );
 
   // Area names at the middle of each area's projects.
   const byArea = new Map<

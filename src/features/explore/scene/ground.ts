@@ -12,7 +12,7 @@ import {
   type Material,
 } from "three";
 import type { ScenePoint } from "../plan/place";
-import { SAND_WIDTH, type CityPlan } from "../plan/world";
+import { LINE_WIDTH, type CityPlan } from "../plan/world";
 import type { QualitySettings } from "../quality";
 import type { Batches } from "./batches";
 import { treeKit } from "./kits/tree";
@@ -158,11 +158,11 @@ export function drawGround(
   const road = layerMaterial(bag, "road", palette.road, 0.9);
   for (const line of plan.lines) {
     if (line.kind === "coast") {
-      group.add(layer(line.points, SAND_WIDTH, sand, "sand", false));
+      group.add(layer(line.points, LINE_WIDTH.coast, sand, "sand", false));
     } else if (line.kind === "river") {
-      group.add(layer(line.points, 22, water, "river", false));
+      group.add(layer(line.points, LINE_WIDTH.river, water, "river", false));
     } else {
-      group.add(layer(line.points, 16, kerb, "kerb", quality.shadows));
+      group.add(layer(line.points, LINE_WIDTH.road, kerb, "kerb", quality.shadows));
       group.add(layer(line.points, 13, road, "road", quality.shadows));
     }
   }

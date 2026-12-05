@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { cityKeyOf } from "../plan/cities";
 import { madeUpCity } from "../made-up";
-import { bendCoast, densify, distanceToLine, inOutline, planCity, SAND_WIDTH } from "../plan/world";
+import {
+  bendCoast,
+  clearOfSites,
+  densify,
+  distanceToLine,
+  inOutline,
+  LINE_WIDTH,
+  planCity,
+  SAND_WIDTH,
+} from "../plan/world";
 import { SAMPLE_CHENNAI, SAMPLE_PROJECTS } from "../sample";
 
 describe("UT-explore-world: the plan of a whole city (ADR-234)", () => {
@@ -115,6 +124,32 @@ describe("UT-explore-world: the plan of a whole city (ADR-234)", () => {
         if (first && tree.south < first.south) expect(tree.east).toBeLessThan(first.east);
         if (last && tree.south > last.south) expect(tree.east).toBeLessThan(last.east);
       }
+    });
+
+    it.each(cities)("keeps roads and rivers from running through a site in %s", (_, city) => {
+      const lines = city.lines.filter((line) => line.kind !== "coast");
+      expect(lines.some((line) => line.kind === "road")).toBe(true);
+      expect(lines.some((line) => line.kind === "river")).toBe(true);
+      for (const line of lines) {
+        expect(line.points.length).toBeGreaterThan(1);
+        for (const site of city.sites) {
+          expect(distanceToLine(site, line.points)).toBeGreaterThan(
+            site.plan.radius + LINE_WIDTH[line.kind] / 2,
+          );
+        }
+      }
+    });
+
+    it("splits a line round a site and drops pieces too short to draw", () => {
+      const line = [
+        { east: -100, south: 0 },
+        { east: 100, south: 0 },
+      ];
+      const runs = clearOfSites(line, [{ east: 0, south: 0, radius: 20 }], 5);
+      expect(runs).toHaveLength(2);
+      expect(runs[0]?.at(-1)?.east).toBeLessThanOrEqual(-25);
+      expect(runs[1]?.[0]?.east).toBeGreaterThanOrEqual(25);
+      expect(clearOfSites(line, [{ east: 0, south: 0, radius: 200 }], 5)).toEqual([]);
     });
 
     it("cuts the sea out of the land: they share the coast and never overlap", () => {
