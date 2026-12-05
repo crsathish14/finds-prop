@@ -883,6 +883,7 @@ export const ARTICLE_IDS = {
   draftOutlook: "a1000000-0000-4000-8000-000000000004",
   trashedGuide: "a1000000-0000-4000-8000-000000000005",
   archivedOffers: "a1000000-0000-4000-8000-000000000006",
+  ponneriGuide: "a1000000-0000-4000-8000-000000000007",
 } as const;
 
 export const QUESTION_IDS = {
@@ -1005,6 +1006,34 @@ const ARTICLES: readonly ArticleSpec[] = [
     trashed: false,
     publishedAt: "2026-01-10T08:00:00.000Z",
     body: [{ type: "paragraph", text: `Festival registration offers. ${HIDDEN_CONTENT_MARKER}` }],
+  },
+  {
+    // An area guide for a place with no homes or projects in the made-up world: the place question must still reach it.
+    id: ARTICLE_IDS.ponneriGuide,
+    slug: "is-ponneri-a-good-place-to-buy-property",
+    title: "Is Ponneri a good place to buy property? An area guide",
+    excerpt:
+      "What Ponneri real estate is like: the town, its transport and what to check before you buy.",
+    category: BUYING_GUIDE,
+    status: "published",
+    trashed: false,
+    publishedAt: "2026-12-01T08:00:00.000Z",
+    body: [
+      {
+        type: "paragraph",
+        text: "Ponneri is a town north of Chennai. This made-up guide describes the area for buyers looking at real estate there.",
+      },
+      { type: "heading", level: 2, text: "Connectivity" },
+      {
+        type: "paragraph",
+        text: "Ponneri is on the suburban railway line to Chennai Central, and the port and industrial area nearby bring jobs to the town.",
+      },
+      { type: "heading", level: 2, text: "What to check" },
+      {
+        type: "paragraph",
+        text: "Check the approval of the layout, the title documents and how far the plot is from the station before you buy.",
+      },
+    ],
   },
 ];
 
@@ -1425,6 +1454,7 @@ export const CONTENT_HREFS = {
   stampDuty: `/blog/${ARTICLES[0]?.slug ?? ""}`,
   loanChecklist: `/blog/${ARTICLES[1]?.slug ?? ""}`,
   rentalTips: `/blog/${ARTICLES[2]?.slug ?? ""}`,
+  ponneriGuide: `/blog/${ARTICLES[6]?.slug ?? ""}`,
   postProperty: `/faq#faq-${QUESTION_IDS.postProperty}`,
   contactOwner: `/faq#faq-${QUESTION_IDS.contactOwner}`,
   siteEngineer: "/careers/site-engineer",

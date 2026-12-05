@@ -487,6 +487,16 @@ describe("UT-ai-system-prompt: the articles, questions and open jobs (ADR-143 se
     expect(LOWER_SECTION).toContain("say so plainly when nothing matches");
   });
 
+  it("sends a question about a place to its articles too, beside the homes there and when no home is found", () => {
+    expect(LOWER_SECTION).toContain("a place and its property market");
+    expect(LOWER_SECTION).toContain(
+      "search the articles about that place in the same round as the homes and projects there",
+    );
+    expect(LOWER_SECTION).toContain(
+      "when a search finds no homes or projects in a place, still search the articles about it",
+    );
+  });
+
   it("answers a real-estate question from general knowledge when nothing matches, but never a figure without a lookup (ADR-213)", () => {
     expect(LOWER_SECTION).toContain("answer it yourself from general knowledge");
     expect(LOWER_SECTION).toContain("keep it general");
