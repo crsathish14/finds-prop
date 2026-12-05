@@ -46,8 +46,10 @@ export function ribbon(points: readonly ScenePoint[], width: number, lift: numbe
       point.south - dx * half,
     );
     if (index > 0) {
+      // Wound to face up (counter-clockwise seen from above): only front faces are drawn, so a ribbon wound the
+      // other way was never seen from the camera above it.
       const base = (index - 1) * 2;
-      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
     }
   });
   const geometry = new BufferGeometry();
