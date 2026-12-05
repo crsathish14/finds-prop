@@ -20,8 +20,8 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: vi.fn(),
 }));
 vi.mock("@/features/auth", async () => {
-  const { SignInDialog } = await import("@/features/auth/sign-in-dialog.client");
-  return { SignInDialog };
+  const { InlinePhoneSignIn } = await import("@/features/auth/inline-phone-sign-in.client");
+  return { InlinePhoneSignIn };
 });
 vi.mock("@/features/auth/actions", () => ({
   sendPhoneCode: vi.fn(),

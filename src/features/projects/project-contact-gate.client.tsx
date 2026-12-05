@@ -3,7 +3,7 @@
 import { Download, MessageCircle, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
-import { SignInDialog } from "@/features/auth";
+import { Sheet, SheetContent } from "@/components/patterns/sheet";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
@@ -16,23 +16,33 @@ type GateProps = {
   hasCall: boolean;
   hasWhatsapp: boolean;
   hasBrochure: boolean;
-  /** The site key of the human check the number step uses (read by the page from the public environment). */
-  siteKey: string | undefined;
+  /**
+   * The phone sign-in the modal holds (`InlinePhoneSignIn`), drawn by the server side: this file is a client island and
+   * must not import the auth feature, whose index reaches server-only code.
+   */
+  children: ReactNode;
 };
 
-function useGate(siteKey: string | undefined) {
+function useGate(signIn: ReactNode) {
   const translate = useTranslations("projects.page.contactGate");
+  const common = useTranslations("common");
   const [wanted, setWanted] = useState<Wanted | null>(null);
   const dialog = (
-    <SignInDialog
+    <Sheet
       open={wanted !== null}
       onOpenChange={(open) => {
         if (!open) setWanted(null);
       }}
-      siteKey={siteKey}
-      title={translate("title")}
-      body={translate(wanted === "brochure" ? "brochureBody" : "contactBody")}
-    />
+    >
+      <SheetContent
+        side="center"
+        title={translate("title")}
+        description={translate(wanted === "brochure" ? "brochureBody" : "contactBody")}
+        closeLabel={common("close")}
+      >
+        {signIn}
+      </SheetContent>
+    </Sheet>
   );
   return { ask: setWanted, dialog };
 }
@@ -42,9 +52,9 @@ function useGate(siteKey: string | undefined) {
  * phone sign-in in a modal, and nothing here holds the number or the brochure address (they are not in the page).
  * Once the code is right the page refreshes in place and the slot gives the real links.
  */
-export function ProjectContactGate({ hasCall, hasWhatsapp, hasBrochure, siteKey }: GateProps) {
+export function ProjectContactGate({ hasCall, hasWhatsapp, hasBrochure, children }: GateProps) {
   const translate = useTranslations("projects.page");
-  const { ask, dialog } = useGate(siteKey);
+  const { ask, dialog } = useGate(children);
   if (!hasCall && !hasBrochure) return null;
   return (
     <div className="flex flex-wrap gap-3" data-slot="project-contact-gate">
@@ -87,16 +97,18 @@ export function ProjectContactGate({ hasCall, hasWhatsapp, hasBrochure, siteKey 
 export function ProjectMobileBarGate({
   hasCall,
   hasWhatsapp,
-  siteKey,
+  signIn,
   children,
   className,
-}: Pick<GateProps, "hasCall" | "hasWhatsapp" | "siteKey"> & {
+}: Pick<GateProps, "hasCall" | "hasWhatsapp"> & {
+  /** The phone sign-in the modal holds (see `GateProps.children`). */
+  signIn: ReactNode;
   /** The copper "Enquire" button, drawn by the page. */
   children: ReactNode;
   className?: string;
 }) {
   const translate = useTranslations("projects.page");
-  const { ask, dialog } = useGate(siteKey);
+  const { ask, dialog } = useGate(signIn);
   return (
     <div
       data-slot="project-mobile-bar"

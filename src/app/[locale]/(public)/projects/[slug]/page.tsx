@@ -10,11 +10,10 @@ import {
   extraRows,
   getProject,
   parseProjectSlug,
-  ProjectContactGate,
+  ProjectContactFallback,
   ProjectContactSlot,
   ProjectEnquirySlot,
-  ProjectMobileBarGate,
-  ProjectMobileEnquire,
+  ProjectMobileBarFallback,
   ProjectMobileBarSlot,
   projectMetaDescription,
   projectPath,
@@ -121,10 +120,9 @@ export default async function ProjectPage({ params }: PageProps) {
         contactActions={
           <Suspense
             fallback={
-              <ProjectContactGate
-                hasCall={contact.call !== null}
-                hasWhatsapp={contact.whatsapp !== null}
-                hasBrochure={brochureSource !== null}
+              <ProjectContactFallback
+                contact={contact}
+                brochureSource={brochureSource}
                 siteKey={siteKey}
               />
             }
@@ -152,17 +150,7 @@ export default async function ProjectPage({ params }: PageProps) {
           project.extraFields,
         )}
         mobileEnquiry={
-          <Suspense
-            fallback={
-              <ProjectMobileBarGate
-                hasCall={contact.call !== null}
-                hasWhatsapp={contact.whatsapp !== null}
-                siteKey={siteKey}
-              >
-                <ProjectMobileEnquire />
-              </ProjectMobileBarGate>
-            }
-          >
+          <Suspense fallback={<ProjectMobileBarFallback contact={contact} siteKey={siteKey} />}>
             <ProjectMobileBarSlot contact={contact} siteKey={siteKey} />
           </Suspense>
         }

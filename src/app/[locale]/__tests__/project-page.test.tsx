@@ -92,8 +92,7 @@ vi.mock("@/features/projects", async () => {
         data-whatsapp={props.contact.whatsapp ?? ""}
       />
     ),
-    ProjectMobileBarGate: () => <div data-testid="bar-gate" />,
-    ProjectMobileEnquire: () => null,
+    ProjectMobileBarFallback: () => <div data-testid="bar-gate" />,
     ProjectContactSlot: (props: {
       contact: { call: string | null; whatsapp: string | null };
       brochureSource: string | null;
@@ -104,7 +103,7 @@ vi.mock("@/features/projects", async () => {
         data-brochure={props.brochureSource ?? ""}
       />
     ),
-    ProjectContactGate: () => <div data-testid="contact-gate" />,
+    ProjectContactFallback: () => <div data-testid="contact-gate" />,
     getProject: async (slug: string) => {
       state.asked.push(slug);
       return state.result;
