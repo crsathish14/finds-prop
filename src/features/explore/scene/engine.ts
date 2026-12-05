@@ -106,7 +106,10 @@ export class ExploreEngine {
     this.renderer = makeRenderer(options.canvas, options.quality);
     const palette = readPalette(options.tokens);
     this.evening = Boolean(options.evening) && options.quality.evening;
-    this.bag = makeKitbag(palette, { evening: this.evening });
+    this.bag = makeKitbag(palette, {
+      evening: this.evening,
+      realistic: options.quality.realistic,
+    });
     this.lights = addLights(this.scene, palette, options.quality, this.evening ? "evening" : "day");
     const planes = clipPlanes(this.orbit.radius);
     this.camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, planes.near, planes.far);
@@ -344,6 +347,7 @@ export class ExploreEngine {
     for (const remove of this.removeListeners) remove();
     if (this.world) disposeWorld(this.world, this.bag);
     this.bag.dispose();
+    this.lights.dispose();
     this.renderer.dispose();
   }
 
@@ -414,7 +418,7 @@ export class ExploreEngine {
     this.camera.far = planes.far;
     this.camera.updateProjectionMatrix();
     this.lights.follow(this.orbit.focusX, this.orbit.focusZ, Math.max(this.orbit.radius, 200));
-    fitFog(this.scene, this.orbit.radius);
+    fitFog(this.scene, this.orbit.radius, this.options.quality.realistic);
     this.renderer.render(this.scene, this.camera);
     this.options.onFrame?.();
     if (moving) this.invalidate();

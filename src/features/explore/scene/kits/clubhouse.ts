@@ -4,6 +4,7 @@ import { drawsAt } from "../../quality";
 import { placeMatrix } from "../batches";
 import { flatMaterial, flatMatrix } from "../site-layers";
 import { ALL_LEVELS, DETAIL_LEVELS, type Kit } from "./kit";
+import { shadeFootprint } from "./shade";
 
 /** The clubhouse's height: a tall ground floor (the gym's hall) and one floor. */
 export const CLUBHOUSE_HEIGHT = GROUND_FLOOR_HEIGHT + FLOOR_HEIGHT;
@@ -30,6 +31,13 @@ export const clubhouseKit: Kit<AmenityPlan> = {
       placeMatrix(east, 0, south, 0, width, CLUBHOUSE_HEIGHT, depth),
       { pick },
     );
+    shadeFootprint(context, {
+      east: club.east,
+      south: club.south,
+      width,
+      depth,
+      height: CLUBHOUSE_HEIGHT,
+    });
     if (!drawsAt(DETAIL_LEVELS, context.quality)) return;
     batches.add(
       "clubhouse-roof",

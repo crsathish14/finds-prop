@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import messages from "@/i18n/messages/en.json";
 import { ExploreWorld } from "../explore-world.client";
+import type { QualitySettings } from "../quality";
 import { SAMPLE_PROJECTS } from "../sample";
 import type { ExploreStep } from "../state";
 import type { ExploreProject } from "../types";
@@ -13,6 +14,7 @@ const made = vi.hoisted(() => {
   const engines: {
     view: Mock;
     dispose: Mock;
+    options: { quality: QualitySettings };
   }[] = [];
   return { engines };
 });
@@ -29,7 +31,7 @@ vi.mock("../scene/engine", () => {
     distanceShare = 1;
     maxRadius = 1000;
     current = orbit;
-    constructor() {
+    constructor(readonly options: { quality: QualitySettings }) {
       made.engines.push(this);
     }
     setPlan() {}
@@ -77,7 +79,11 @@ function resent(): ExploreProject[] {
   return structuredClone(SAMPLE_PROJECTS);
 }
 
-function world(projects: readonly ExploreProject[], step: ExploreStep) {
+function world(
+  projects: readonly ExploreProject[],
+  step: ExploreStep,
+  extra: { quality?: "strong" | "weak"; still?: boolean } = {},
+) {
   return (
     <NextIntlClientProvider locale="en" messages={messages}>
       <ExploreWorld
@@ -91,6 +97,7 @@ function world(projects: readonly ExploreProject[], step: ExploreStep) {
         label="Explore"
         hint={null}
         fallback={null}
+        {...extra}
       />
     </NextIntlClientProvider>
   );
@@ -157,5 +164,24 @@ describe("UT-explore-world-flight: a tap flies all the way (fix: flight cut shor
     view.rerender(world(resent().slice(0, 3), CITY));
     await vi.waitFor(() => expect(made.engines).toHaveLength(2));
     expect(made.engines[0]?.dispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("UT-explore-world-finish: the real-looking finish (plan step 7)", () => {
+  beforeEach(() => {
+    made.engines.length = 0;
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("draws strong devices with the finish, and a still picture (the Design Lab's) without it", async () => {
+    render(world(resent(), CITY, { quality: "strong" }));
+    await vi.waitFor(() => expect(made.engines).toHaveLength(1));
+    expect(made.engines[0]?.options.quality.realistic).toBe(true);
+    render(world(resent(), CITY, { quality: "strong", still: true }));
+    await vi.waitFor(() => expect(made.engines).toHaveLength(2));
+    expect(made.engines[1]?.options.quality.realistic).toBe(false);
+    expect(made.engines[1]?.options.quality.shadows).toBe(true);
   });
 });

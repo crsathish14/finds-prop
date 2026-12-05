@@ -7,6 +7,7 @@ import { balconyKit } from "./balcony";
 import { facadeKit } from "./facade";
 import { ALL_LEVELS, type Kit } from "./kit";
 import { roofKit } from "./roof";
+import { shadeFootprint } from "./shade";
 import { signKit } from "./sign";
 import { terraceKit } from "./terrace";
 
@@ -15,6 +16,7 @@ import { terraceKit } from "./terrace";
  * windows, floor bands) or a glass curtain for an office, then its balconies, facade depth (sunshades, fins, the
  * lobby canopy), roof parts, roof top (solar panels or a terrace garden) and the builder's name on the roof's front
  * edge from their own kits. In the evening (strong devices only) some of its windows, its lobby and the name glow.
+ * With the real-looking finish (strong devices only) a soft shadow lies round the lobby's foot.
  */
 export const towerKit: Kit<TowerPlan> = {
   name: "tower",
@@ -46,6 +48,13 @@ export const towerKit: Kit<TowerPlan> = {
       placeMatrix(east, 0, south, 0, tower.width - 0.6, GROUND_FLOOR_HEIGHT, tower.depth - 0.6),
       { pick: { ...context.pick, part: "tower" } },
     );
+    shadeFootprint(context, {
+      east: tower.east,
+      south: tower.south,
+      width: tower.width - 0.6,
+      depth: tower.depth - 0.6,
+      height: GROUND_FLOOR_HEIGHT + height,
+    });
     if (drawsAt(balconyKit.levels, context.quality)) balconyKit.draw(context, tower);
     if (drawsAt(facadeKit.levels, context.quality)) facadeKit.draw(context, tower);
     if (drawsAt(roofKit.levels, context.quality)) roofKit.draw(context, tower);

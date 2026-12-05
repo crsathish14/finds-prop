@@ -24,8 +24,12 @@ import type { Kitbag } from "./materials";
 /**
  * The stylised ground (plan section 2.4): a plain land colour, the sea beyond the coastline, the river and the main
  * roads as flat ribbons drawn from the hand-typed points, trees on the open ground, and in the evening street lights
- * along the roads. No map data.
+ * along the roads. No map data. With the real-looking finish (strong devices only) the land has a fine grain and the
+ * sea and the river reflect the sky.
  */
+
+/** With the finish, the land's grain repeats every this many metres. */
+export const LAND_GRAIN_METRES = 60;
 
 /** A flat ribbon along a line, `width` metres wide, `lift` metres above the ground. */
 export function ribbon(points: readonly ScenePoint[], width: number, lift: number): BufferGeometry {
@@ -108,8 +112,34 @@ function layerMaterial(
         polygonOffset: true,
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
+        envMap: bag.realistic && name === "river" ? bag.environment() : null,
       }),
   );
+}
+
+/** The land's own material: plain, or with the finish a fine grain laid in metres (one repeat per LAND_GRAIN_METRES). */
+function landMaterial(bag: Kitbag): MeshStandardMaterial {
+  if (!bag.realistic) return bag.plain(bag.palette.land, { roughness: 1 });
+  return bag.material(
+    "ground-land-grain",
+    () =>
+      new MeshStandardMaterial({
+        color: bag.palette.land,
+        roughness: 1,
+        map: bag.grain(1 / LAND_GRAIN_METRES),
+      }),
+  );
+}
+
+/** Sets a flat geometry's picture coordinates to its place in metres (x east, y north), as the land's outline has. */
+export function metreUVs(geometry: BufferGeometry): BufferGeometry {
+  const position = geometry.getAttribute("position");
+  const uv = geometry.getAttribute("uv");
+  if (!uv) return geometry;
+  for (let index = 0; index < uv.count; index += 1)
+    uv.setXY(index, position.getX(index), -position.getZ(index));
+  uv.needsUpdate = true;
+  return geometry;
 }
 
 function layer(
@@ -144,7 +174,8 @@ export function drawGround(
     land = new PlaneGeometry(size * 2, size * 2);
     land.rotateX(-Math.PI / 2);
   }
-  group.add(flat(land, bag.plain(palette.land, { roughness: 1 }), quality.shadows));
+  if (bag.realistic) metreUVs(land);
+  group.add(flat(land, landMaterial(bag), quality.shadows));
   if (plan.sea) {
     group.add(
       flat(

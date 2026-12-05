@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { Orbit } from "./camera/orbit";
 import type { CityPlan } from "./plan/world";
-import { QUALITY, qualityFor, type QualityLevel } from "./quality";
+import { qualityFor, settingsFor, type QualityLevel } from "./quality";
 import type { ExploreEngine } from "./scene/engine";
 
 /**
@@ -14,7 +14,8 @@ import type { ExploreEngine } from "./scene/engine";
  * Props: plan (what to draw), view (where the camera looks: "all" frames the whole plan, a list of project ids frames
  *   those, an orbit is used as it is), label (what the picture shows, for screen readers), quality (forced level;
  *   left out, worked out from the device), interactive (drag, pinch and wheel; false for a still picture), autoTurn
- *   (radians a second), evening (lit windows and street lights; drawn only at the strong level), fallback (shown
+ *   (radians a second), evening (lit windows and street lights; drawn only at the strong level), finish (the real-looking finish where the
+ *   level has it; false keeps the plain look), fallback (shown
  *   without WebGL), className.
  */
 
@@ -29,6 +30,11 @@ type ExploreCanvasProps = {
   autoTurn?: number;
   /** Draw the evening (strong level only; other levels stay in the day). */
   evening?: boolean;
+  /**
+   * The real-looking finish where the level has it (strong). False keeps the plain look: Design Lab views that do not
+   * need it, so the board's picture stays quick.
+   */
+  finish?: boolean;
   /** False leaves the mouse wheel to the page. */
   wheel?: boolean;
   fallback?: ReactNode;
@@ -82,6 +88,7 @@ function ExploreCanvas({
   interactive = true,
   autoTurn = 0,
   evening = false,
+  finish = true,
   wheel = true,
   fallback = null,
   className,
@@ -105,7 +112,7 @@ function ExploreCanvas({
       if (stopped) return;
       engine = new Engine({
         canvas,
-        quality: QUALITY[quality ?? deviceLevel()],
+        quality: settingsFor(quality ?? deviceLevel(), finish),
         tokens: document.documentElement,
         reducedMotion,
         interactive,
@@ -129,7 +136,7 @@ function ExploreCanvas({
       window.removeEventListener("resize", resize);
       engine?.dispose();
     };
-  }, [supported, plan, view, quality, interactive, autoTurn, evening, wheel]);
+  }, [supported, plan, view, quality, interactive, autoTurn, evening, wheel, finish]);
 
   if (supported === false) return <>{fallback}</>;
   return (

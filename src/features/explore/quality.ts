@@ -23,6 +23,12 @@ export type QualitySettings = {
    * normal and weak devices always get the day view, whatever the page asks for.
    */
   evening: boolean;
+  /**
+   * A real-looking finish (plan step 7): a sky with haze at the horizon, facades whose glass is smooth and reflects the
+   * sky while the walls stay matt, a fine grain on the ground, water that reflects the sky, and soft shadows where the
+   * buildings meet the ground. A heavy item, so strong devices only: normal and weak devices keep the plain look.
+   */
+  realistic: boolean;
 };
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
@@ -35,6 +41,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     detail: true,
     groundTrees: 1,
     evening: true,
+    realistic: true,
   },
   normal: {
     level: "normal",
@@ -45,6 +52,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     detail: true,
     groundTrees: 0.6,
     evening: false,
+    realistic: false,
   },
   weak: {
     level: "weak",
@@ -55,8 +63,25 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     detail: false,
     groundTrees: 0.25,
     evening: false,
+    realistic: false,
   },
 };
+
+/**
+ * The same levels without the real-looking finish. Fixed Design Lab pictures use them (the page views that stand
+ * still, and engine views that opt out): every finished view builds its own sky reflections and heavier shaders, and
+ * the discovery board must be photographed within its time limit. Visitors always get QUALITY.
+ */
+export const PLAIN_QUALITY: Record<QualityLevel, QualitySettings> = {
+  strong: { ...QUALITY.strong, realistic: false },
+  normal: QUALITY.normal,
+  weak: QUALITY.weak,
+};
+
+/** The settings of a level, with or without the real-looking finish (where the level has it). */
+export function settingsFor(level: QualityLevel, finish = true): QualitySettings {
+  return finish ? QUALITY[level] : PLAIN_QUALITY[level];
+}
 
 export type DeviceHints = {
   /** navigator.hardwareConcurrency */

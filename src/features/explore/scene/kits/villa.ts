@@ -2,6 +2,7 @@ import type { VillaPlan } from "../../plan/shape";
 import { placeMatrix } from "../batches";
 import { flatMaterial, flatMatrix } from "../site-layers";
 import { carKit } from "./car";
+import { shadeFootprint } from "./shade";
 import { ALL_LEVELS, DETAIL_LEVELS, type Kit } from "./kit";
 
 /**
@@ -39,6 +40,14 @@ export const villaKit: Kit<VillaPlan & { index: number }> = {
       ),
       pick,
     );
+    shadeFootprint(context, {
+      east: villa.east,
+      south: villa.south,
+      width: villa.width,
+      depth: villa.depth,
+      turn: villa.rotation,
+      height: wallHeight + 2.6,
+    });
     if (!DETAIL_LEVELS.includes(context.quality)) return;
     // The porch sits beside the house, on the road side.
     const facing = Math.cos(villa.rotation) >= 0 ? 1 : -1;

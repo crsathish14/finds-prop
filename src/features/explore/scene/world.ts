@@ -134,6 +134,8 @@ export function disposeWorld(world: DrawnWorld, bag: Kitbag): void {
     bag.hipRoof,
     bag.disc,
     bag.plane,
+    bag.shadeEdge,
+    bag.shadeCorner,
   ]);
   world.root.traverse((object) => {
     const mesh = object as Mesh;

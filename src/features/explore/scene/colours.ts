@@ -70,6 +70,9 @@ const NAMES = [
   "sign",
   "sign-text",
   "sign-lit",
+  "sky-top",
+  "night-sky-top",
+  "contact-shade",
 ] as const;
 
 export type ColourName = (typeof NAMES)[number];
