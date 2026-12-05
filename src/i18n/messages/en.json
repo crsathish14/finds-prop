@@ -5345,7 +5345,12 @@
       "bhk": "{list} BHK",
       "area": "{min, number} to {max, number} sq ft",
       "areaOne": "{size, number} sq ft",
-      "facing": "Facing {list}"
+      "facing": "Facing {list}",
+      "areaBuilders": "{area} · {count, plural, one {# builder} other {# builders}}"
+    },
+    "clouds": {
+      "goTo": "Go down into {city}",
+      "hint": "Above the clouds. Zoom back in, or pick another city."
     },
     "signIn": {
       "title": "Sign in to see the builders",

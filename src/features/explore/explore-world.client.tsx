@@ -15,6 +15,7 @@ import { Link } from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { canDraw3d } from "./explore-canvas.client";
 import { floorMarks, floorTower } from "./plan/floors";
+import { CITY_GROUNDS } from "./plan/cities";
 import { planCity } from "./plan/world";
 import { QUALITY, qualityFor, type QualityLevel } from "./quality";
 import type { PickInfo } from "./scene/batches";
@@ -59,6 +60,8 @@ type ExploreWorldProps = {
   interactive?: boolean;
   /** No slow turn around a project in focus (fixed pictures, such as the Design Lab's, which must come to rest). */
   still?: boolean;
+  /** Starts this many times farther out than the step's own view (Design Lab pictures of the far city and clouds). */
+  distance?: number;
   label: string;
   hint: string | null;
   fallback: ReactNode;
@@ -66,12 +69,27 @@ type ExploreWorldProps = {
   className?: string;
 };
 
-/** The order tags are placed in: a tag placed earlier wins a place a later one would cover. */
-const TAG_RANK: Record<string, number> = { strong: 0, normal: 1, muted: 2, area: 3 };
+/**
+ * The order tags are placed in: a tag placed earlier wins a place a later one would cover. Sponsored and featured
+ * builders' tags ("keep") come right after the tag in focus.
+ */
+const TAG_RANK: Record<string, number> = { strong: 0, keep: 1, normal: 2, muted: 3, area: 4 };
 
-function rankOf(tone: string | undefined): number {
-  return TAG_RANK[tone ?? ""] ?? 3;
+function rankOf(node: HTMLElement): number {
+  const tone = node.dataset.tone ?? "";
+  if (tone !== "strong" && node.dataset.keep === "1") return TAG_RANK.keep ?? 1;
+  return TAG_RANK[tone] ?? 4;
 }
+
+/** With more builders than this, the city shows their tags only when the camera comes closer (step 6). */
+const FEW_BUILDERS = 6;
+/** Builder tags show once the camera is within this share of the whole city's distance. */
+const THIN_SHARE = 0.75;
+/** From this cloud depth the other cities are offered. */
+const CLOUD_LINKS = 0.55;
+
+/** Set when the visitor goes down into another city through the clouds: its world then starts above the clouds. */
+let arriving = false;
 
 type TagAnchor =
   | { kind: "project"; projectId: string }
@@ -87,13 +105,17 @@ type Tag = {
   next: ExploreStep | null;
   tone: "strong" | "normal" | "muted" | "area";
   enquireHref?: string;
+  /** Shown at every distance (a sponsored or featured builder's tag, or the one in focus). */
+  keep?: boolean;
+  /** Hidden while the camera is far out over a city of many builders. */
+  thin?: boolean;
 };
 
 /** The camera turns slowly around a project in focus, in radians a second. */
 const PROJECT_TURN = 0.05;
 /** How long the first-visit hint stays before it fades (explore.css), and the browser key that remembers it. */
 const HINT_KEY = "fp_explore_hint";
-/** The most area names on the city ground (thinning by zoom comes with step 6). */
+/** The most area names on the city ground. */
 const AREA_TAGS = 8;
 
 let drawCheck: boolean | null = null;
@@ -178,6 +200,7 @@ export function ExploreWorld({
   quality,
   interactive = true,
   still = false,
+  distance = 1,
   label,
   hint,
   fallback,
@@ -192,6 +215,10 @@ export function ExploreWorld({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<ExploreEngine | null>(null);
   const tagNodes = useRef(new Map<string, { node: HTMLElement; anchor: TagAnchor }>());
+  const tagSizes = useRef(new WeakMap<HTMLElement, { width: number; height: number }>());
+  const manyBuilders = useRef(false);
+  const cloudsRef = useRef<HTMLDivElement>(null);
+  const cityLinksRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef<(pick: PickInfo | null) => void>(() => {});
   const stepRef = useRef(step);
   const floorsRef = useRef(floors);
@@ -245,7 +272,7 @@ export function ExploreWorld({
         list.push({
           key: `area-${area.name}`,
           anchor: { kind: "ground", east: area.east, south: area.south },
-          title: area.name,
+          title: translate("tag.areaBuilders", { area: area.name, count: area.builders }),
           lines: [],
           next: null,
           tone: "area",
@@ -270,6 +297,8 @@ export function ExploreWorld({
                 floors: false,
               },
           tone: picked ? "strong" : level === "picked" ? "muted" : "normal",
+          keep: mark.sponsored || mark.featured,
+          thin: !picked && !mark.sponsored && !mark.featured,
         });
       }
       return list;
@@ -355,29 +384,52 @@ export function ExploreWorld({
     if (!engine || !canvas) return;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
+    const clouds = engine.clouds;
+    // Far out over a city of many builders only the area names, the sponsored and featured builders and the one in
+    // focus keep their tags; coming closer shows the rest (plan section 1, "many builders"). In the clouds, all thin.
+    const thinOut = clouds > 0 || (manyBuilders.current && engine.distanceShare > THIN_SHARE);
+    const cloudLayer = cloudsRef.current;
+    if (cloudLayer) {
+      const opacity = clouds.toFixed(2);
+      if (cloudLayer.style.opacity !== opacity) cloudLayer.style.opacity = opacity;
+      const layer = clouds > 0 ? "visible" : "hidden";
+      if (cloudLayer.style.visibility !== layer) cloudLayer.style.visibility = layer;
+      const offered = clouds >= CLOUD_LINKS ? "visible" : "hidden";
+      const links = cityLinksRef.current;
+      if (links && links.style.visibility !== offered) links.style.visibility = offered;
+    }
     // Tags are placed strongest first; one that would cover a placed tag is hidden, so tags never sit on each other
-    // (their links stay whole tap targets). Area names lie on the ground and never hide a tag.
+    // (their links stay whole tap targets). Area names lie on the ground and never hide a tag. Sizes are measured
+    // once per set of tags and moves are written only when they change, to keep each frame cheap on phones.
     const placed: { left: number; top: number; right: number; bottom: number }[] = [];
     const entries = [...tagNodes.current.values()].sort(
-      (one, other) => rankOf(one.node.dataset.tone) - rankOf(other.node.dataset.tone),
+      (one, other) => rankOf(one.node) - rankOf(other.node),
     );
     for (const { node, anchor } of entries) {
-      let point: ScreenPoint | null;
-      if (anchor.kind === "project") point = engine.screenOfProject(anchor.projectId);
-      else if (anchor.kind === "floor") point = engine.screenOfFloor(anchor.floor);
-      else point = engine.screenOfGround(anchor.east, anchor.south);
-      let shown =
-        point !== null &&
-        point.visible &&
-        point.east > -40 &&
-        point.east < width + 40 &&
-        point.up > 0 &&
-        point.up < height + 40;
+      let point: ScreenPoint | null = null;
+      let shown = !(thinOut && node.dataset.thin === "1");
+      if (shown) {
+        if (anchor.kind === "project") point = engine.screenOfProject(anchor.projectId);
+        else if (anchor.kind === "floor") point = engine.screenOfFloor(anchor.floor);
+        else point = engine.screenOfGround(anchor.east, anchor.south);
+        shown =
+          point !== null &&
+          point.visible &&
+          point.east > -40 &&
+          point.east < width + 40 &&
+          point.up > 0 &&
+          point.up < height + 40;
+      }
       if (shown && point && node.dataset.tone !== "area") {
+        let size = tagSizes.current.get(node);
+        if (!size) {
+          size = { width: node.offsetWidth, height: node.offsetHeight };
+          tagSizes.current.set(node, size);
+        }
         const box = {
-          left: point.east - node.offsetWidth / 2,
-          top: point.up - node.offsetHeight,
-          right: point.east + node.offsetWidth / 2,
+          left: point.east - size.width / 2,
+          top: point.up - size.height,
+          right: point.east + size.width / 2,
           bottom: point.up,
         };
         const covers = placed.some(
@@ -390,9 +442,11 @@ export function ExploreWorld({
         if (covers) shown = false;
         else placed.push(box);
       }
-      node.style.visibility = shown ? "visible" : "hidden";
+      const visibility = shown ? "visible" : "hidden";
+      if (node.style.visibility !== visibility) node.style.visibility = visibility;
       if (shown && point) {
-        node.style.transform = `translate3d(${Math.round(point.east)}px, ${Math.round(point.up)}px, 0) translate(-50%, -100%)`;
+        const move = `translate3d(${Math.round(point.east)}px, ${Math.round(point.up)}px, 0) translate(-50%, -100%)`;
+        if (node.style.transform !== move) node.style.transform = move;
       }
     }
   }, []);
@@ -503,6 +557,15 @@ export function ExploreWorld({
       levelRef.current = null;
       appliedRef.current = "";
       apply(engine, stepRef.current, false);
+      if (arriving) {
+        // Down into a city through the clouds: start above them and come down to the city's view.
+        arriving = false;
+        const target = engine.current;
+        engine.view({ ...target, radius: engine.maxRadius }, false);
+        engine.view(target, true);
+      } else if (distance !== 1) {
+        engine.view({ ...engine.current, radius: engine.current.radius * distance }, false);
+      }
       window.addEventListener("resize", resize);
     });
     return () => {
@@ -511,7 +574,7 @@ export function ExploreWorld({
       engine?.dispose();
       engineRef.current = null;
     };
-  }, [supported, plan, quality, interactive, placeTags, apply]);
+  }, [supported, plan, quality, interactive, placeTags, apply, distance]);
 
   // A new step (or the floors arriving) moves the world there.
   useEffect(() => {
@@ -525,10 +588,16 @@ export function ExploreWorld({
     engineRef.current?.pickFloor(pickedFloor);
   }, [pickedFloor]);
 
-  // New tags are placed at once, not on the next moving frame.
+  // New tags are measured again and placed at once, not on the next moving frame.
   useEffect(() => {
+    tagSizes.current = new WeakMap();
     engineRef.current?.invalidate();
   }, [tags]);
+
+  useEffect(() => {
+    manyBuilders.current = plan.builders.length > FEW_BUILDERS;
+    engineRef.current?.invalidate();
+  }, [plan]);
 
   // The hint is remembered once shown.
   useEffect(() => {
@@ -541,6 +610,13 @@ export function ExploreWorld({
   }, [hint, seenBefore]);
 
   if (supported === false) return <>{fallback}</>;
+
+  const otherCities = Object.values(CITY_GROUNDS).filter((ground) => ground.key !== cityKey);
+  const goDown = (key: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    arriving = true;
+    onStep({ city: key, pick: null, builder: null, project: null, floors: false }, "push");
+  };
 
   const follow = (tag: Tag) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (!tag.next) return;
@@ -568,6 +644,8 @@ export function ExploreWorld({
             ref={registerTag(tag.key, tag.anchor)}
             data-slot="explore-tag"
             data-tone={tag.tone}
+            data-keep={tag.keep ? "1" : undefined}
+            data-thin={tag.thin ? "1" : undefined}
             className="invisible absolute top-0 left-0 will-change-transform"
           >
             {tag.tone === "area" ? (
@@ -619,6 +697,38 @@ export function ExploreWorld({
             )}
           </div>
         ))}
+      </div>
+      <div
+        ref={cloudsRef}
+        data-slot="explore-clouds"
+        aria-hidden={otherCities.length === 0}
+        className="explore-clouds pointer-events-none invisible absolute inset-0 opacity-0"
+      >
+        {otherCities.length > 0 ? (
+          <div
+            ref={cityLinksRef}
+            className="invisible absolute inset-x-4 top-1/3 flex flex-col items-center gap-3 text-center"
+          >
+            <p className="text-small font-semibold text-ink">{translate("clouds.hint")}</p>
+            {otherCities.map((ground) => (
+              <Link
+                key={ground.key}
+                href={hrefOf({
+                  city: ground.key,
+                  pick: null,
+                  builder: null,
+                  project: null,
+                  floors: false,
+                })}
+                variant="nav"
+                onClick={goDown(ground.key)}
+                className="pointer-events-auto inline-flex min-h-10 items-center rounded-md bg-surface px-4 py-2 font-semibold shadow-card"
+              >
+                {translate("clouds.goTo", { city: ground.name })}
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </div>
       {focus === undefined && plan.sites.length === 0 && supported ? (
         <p className="absolute inset-x-4 top-1/2 text-center text-body text-muted">

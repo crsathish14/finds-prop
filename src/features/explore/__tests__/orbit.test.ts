@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cameraPosition,
+  cloudShare,
   clampOrbit,
   DEFAULT_LIMITS,
   dragOrbit,
@@ -8,6 +9,7 @@ import {
   flightAt,
   flightDone,
   frameBox,
+  limitsFor,
   MIN_CAMERA_HEIGHT,
   planFlight,
   shortestTurn,
@@ -77,5 +79,35 @@ describe("UT-explore-orbit: the camera circles a focus within limits (ADR-234)",
     const narrow = frameBox(box, 45, 9 / 16);
     expect(wide.focusX).toBe(0);
     expect(narrow.radius).toBeGreaterThan(wide.radius);
+  });
+});
+
+describe("UT-explore-clouds: the camera rises into the clouds between cities (ADR-235, step 6)", () => {
+  it("lets the camera go twice the city's distance out, and never less than the default", () => {
+    expect(limitsFor(500).maxRadius).toBe(DEFAULT_LIMITS.maxRadius);
+    expect(limitsFor(2000).maxRadius).toBe(4000);
+    expect(limitsFor(2000).minRadius).toBe(DEFAULT_LIMITS.minRadius);
+  });
+
+  it("has no clouds up to 1.3 times the city's distance and full clouds at the farthest", () => {
+    expect(cloudShare(1000, 1000, 2600)).toBe(0);
+    expect(cloudShare(1300, 1000, 2600)).toBe(0);
+    expect(cloudShare(2600, 1000, 2600)).toBe(1);
+    expect(cloudShare(1950, 1000, 2600)).toBeCloseTo(0.5);
+  });
+
+  it("starts the clouds a little short of the farthest point when the city fills the whole range", () => {
+    expect(cloudShare(2340, 2600, 2600)).toBe(0);
+    expect(cloudShare(2600, 2600, 2600)).toBe(1);
+  });
+
+  it("keeps a framed city inside the city's own limits, not the default ones", () => {
+    const box = { minX: -3000, maxX: 3000, minZ: -3000, maxZ: 3000 };
+    const unbounded = frameBox(box, 45, 1, {}, { ...DEFAULT_LIMITS, maxRadius: Infinity });
+    expect(unbounded.radius).toBeGreaterThan(DEFAULT_LIMITS.maxRadius);
+    expect(frameBox(box, 45, 1).radius).toBe(DEFAULT_LIMITS.maxRadius);
+    expect(frameBox(box, 45, 1, {}, limitsFor(unbounded.radius)).radius).toBeCloseTo(
+      unbounded.radius,
+    );
   });
 });

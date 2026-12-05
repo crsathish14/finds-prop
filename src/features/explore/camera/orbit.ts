@@ -29,6 +29,24 @@ export const DEFAULT_LIMITS: OrbitLimits = {
   maxPolar: 1.45,
 };
 
+/**
+ * How far out the camera may go for a city whose whole view is `cityRadius` away (ADR-235, step 6): twice that, and
+ * never less than the default, so there is always room to rise into the clouds.
+ */
+export function limitsFor(cityRadius: number): OrbitLimits {
+  return { ...DEFAULT_LIMITS, maxRadius: Math.max(DEFAULT_LIMITS.maxRadius, cityRadius * 2) };
+}
+
+/**
+ * How deep the camera is in the clouds, 0 to 1: nothing up to 1.3 times the city's whole view, full at the farthest
+ * the camera may go. The page fades the clouds in by it and offers the other city when it is deep enough.
+ */
+export function cloudShare(radius: number, cityRadius: number, maxRadius: number): number {
+  const start = Math.min(cityRadius * 1.3, maxRadius * 0.9);
+  if (maxRadius <= start) return 0;
+  return clamp((radius - start) / (maxRadius - start), 0, 1);
+}
+
 /** The lowest the camera may go, in metres above the ground. */
 export const MIN_CAMERA_HEIGHT = 4;
 
@@ -146,6 +164,7 @@ export function frameBox(
   fieldOfView: number,
   aspect: number,
   view: { azimuth?: number; polar?: number } = {},
+  limits: OrbitLimits = DEFAULT_LIMITS,
 ): Orbit {
   const width = Math.max(box.maxX - box.minX, 20);
   const depth = Math.max(box.maxZ - box.minZ, 20);
@@ -154,12 +173,15 @@ export function frameBox(
   const vertical = (fieldOfView * Math.PI) / 180 / 2;
   const horizontal = Math.atan(Math.tan(vertical) * Math.max(aspect, 0.3));
   const fit = Math.min(vertical, horizontal);
-  return clampOrbit({
-    focusX: (box.minX + box.maxX) / 2,
-    focusY: Math.min(height * 0.25, 40),
-    focusZ: (box.minZ + box.maxZ) / 2,
-    radius: (span / 2 / Math.tan(fit)) * 1.15,
-    azimuth: view.azimuth ?? 0,
-    polar: view.polar ?? 0.95,
-  });
+  return clampOrbit(
+    {
+      focusX: (box.minX + box.maxX) / 2,
+      focusY: Math.min(height * 0.25, 40),
+      focusZ: (box.minZ + box.maxZ) / 2,
+      radius: (span / 2 / Math.tan(fit)) * 1.15,
+      azimuth: view.azimuth ?? 0,
+      polar: view.polar ?? 0.95,
+    },
+    limits,
+  );
 }
