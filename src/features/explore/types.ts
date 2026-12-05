@@ -43,8 +43,8 @@ export type ExploreProject = {
   amenities: string[];
   /**
    * The project's building description (ADR-237), checked by elevation/schema.ts: its real building drawn from the
-   * shared parts. Only apartments, flats and offices use it; without one the tower is guessed as before. Filled only by
-   * the sample data until the database carries it (plan PR 2).
+   * shared parts. Only apartments, flats and offices use it; without one the tower is guessed as before. The readers
+   * carry `projects.elevation` (admin-only writes, ADR-237 part 2); a stored one that fails the rules arrives as null.
    */
   elevation?: ElevationDescription | null;
 };
