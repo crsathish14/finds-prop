@@ -98,6 +98,11 @@ export type Kitbag = {
   shadeEdge: BufferGeometry;
   /** A soft shadow's piece round an outer corner: flat, x and z from 0 (the corner) to 1. */
   shadeCorner: BufferGeometry;
+  /**
+   * A picture made once by `make` and kept by name (the building descriptions' boards and screen patterns), disposed
+   * with the kitbag.
+   */
+  texture: (name: string, make: () => Texture) => Texture;
   dispose: () => void;
 };
 
@@ -622,6 +627,17 @@ export function makeKitbag(
     return spot;
   };
 
+  const named = new Map<string, Texture>();
+  const texture = (name: string, make: () => Texture) => {
+    let found = named.get(name);
+    if (!found) {
+      found = make();
+      named.set(name, found);
+      textures.push(found);
+    }
+    return found;
+  };
+
   const material = (name: string, make: () => MeshStandardMaterial) => {
     let found = materials.get(name);
     if (!found) {
@@ -768,6 +784,7 @@ export function makeKitbag(
     shade,
     shadeEdge,
     shadeCorner,
+    texture,
     dispose: () => {
       for (const one of materials.values()) one.dispose();
       for (const one of signs.values()) one?.dispose();
@@ -786,6 +803,7 @@ export function makeKitbag(
       signs.clear();
       grains.clear();
       shines.clear();
+      named.clear();
     },
   };
 }

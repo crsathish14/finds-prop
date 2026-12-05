@@ -7,6 +7,8 @@ import {
   type AmenityPlan,
 } from "./amenities";
 import { guessCount, guessTowers } from "./guess";
+import { planElevation, type ElevationPlan } from "./elevation";
+import { CAR_COLOURS, FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT } from "./measures";
 import { between, hashText, pick, seededRandom, type RandomSource } from "./random";
 
 /**
@@ -16,10 +18,7 @@ import { between, hashText, pick, seededRandom, type RandomSource } from "./rand
  * of the city view), y is up.
  */
 
-/** Height of one floor, in metres. */
-export const FLOOR_HEIGHT = 3.2;
-/** The ground floor (G) is drawn a little taller, as a lobby. */
-export const GROUND_FLOOR_HEIGHT = 4;
+export { CAR_COLOURS, FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT } from "./measures";
 
 export type SiteKind = "apartment" | "villa" | "plot" | "office" | "co_working" | "vacant_land";
 
@@ -33,6 +32,8 @@ export type TowerPlan = {
   flatsPerFloor: number;
   /** Glass offices have no balconies. */
   glass: boolean;
+  /** The project's described building (ADR-237), drawn instead of the guessed tower; absent without a description. */
+  elevation?: ElevationPlan;
 };
 
 export type VillaPlan = {
@@ -93,7 +94,6 @@ export type SitePlan = {
 /** How many wall and glass colours the scene offers (tokens in src/styles/explore.css). */
 export const WALL_COLOURS = 6;
 export const GLASS_COLOURS = 4;
-export const CAR_COLOURS = 5;
 /** How far a tower site's front pool keeps from the middle line (the drive from the gate is 6 m wide). */
 const POOL_DRIVE_CLEAR = 4.5;
 
@@ -149,8 +149,14 @@ function towerSite(project: ExploreProject, office: boolean, kinds: AmenityKind[
     floorCount: project.floorCount,
     office,
   });
-  const width = office ? 26 : 10 + guess.flatsPerFloor * 2.4;
-  const depth = office ? 20 : 14;
+  // A described building (ADR-237) takes its size from its outline; its height still comes from the floors.
+  const description = project.elevation ?? null;
+  const described = description
+    ? (index: number) => planElevation(description, guess.floors, `${project.id}-${index}`)
+    : null;
+  const first = described ? described(0) : null;
+  const width = first ? first.width : office ? 26 : 10 + guess.flatsPerFloor * 2.4;
+  const depth = first ? first.depth : office ? 20 : 14;
   const columns = Math.ceil(Math.sqrt(guess.towers));
   const rows = Math.ceil(guess.towers / columns);
   const stepX = width + 14;
@@ -168,6 +174,7 @@ function towerSite(project: ExploreProject, office: boolean, kinds: AmenityKind[
       floors: guess.floors,
       flatsPerFloor: guess.flatsPerFloor,
       glass: office,
+      ...(described ? { elevation: index === 0 && first ? first : described(index) } : {}),
     });
   }
   const builtWidth = columns * stepX;

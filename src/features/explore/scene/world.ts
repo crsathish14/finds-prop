@@ -8,6 +8,8 @@ import { boardKit } from "./kits/board";
 import { carKit } from "./kits/car";
 import { coworkingKit } from "./kits/coworking";
 import { craneKit } from "./kits/crane";
+import { elevationKit } from "./kits/elevation/building";
+import { elevationCompoundKit } from "./kits/elevation/compound";
 import { entranceKit } from "./kits/entrance";
 import type { Kit, KitContext } from "./kits/kit";
 import { landKit } from "./kits/land";
@@ -44,8 +46,14 @@ function drawSite(site: PlacedSite, context: KitContext): void {
   const { plan } = site;
   run(wallKit, context, plan);
   run(entranceKit, context, plan);
+  // A tower with a building description (ADR-237) is drawn from it; the others are guessed as before.
   for (const tower of plan.towers)
-    run(plan.kind === "office" ? officeKit : towerKit, context, tower);
+    run(
+      tower.elevation ? elevationKit : plan.kind === "office" ? officeKit : towerKit,
+      context,
+      tower,
+    );
+  if (plan.towers[0]?.elevation) run(elevationCompoundKit, context, plan);
   plan.villas.forEach((villa, index) => run(villaKit, context, { ...villa, index }));
   if (plan.plots.length > 0 || plan.kind === "plot")
     run(plotKit, context, { plots: plan.plots, roads: plan.roads });

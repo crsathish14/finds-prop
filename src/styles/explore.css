@@ -112,6 +112,25 @@
   --explore-sky-top: #7aa9d6;
   --explore-night-sky-top: #141c33;
   --explore-contact-shade: #2a2c2e;
+
+  /* Building descriptions (ADR-237): the only colours a project's described building may use, by name. Walls, trims,
+     frames, wood-look boards and screens all pick from this list, so every building fits the site's look. */
+  --explore-elevation-white: #f4f3ef;
+  --explore-elevation-off-white: #ebe7dd;
+  --explore-elevation-cream: #eee2c8;
+  --explore-elevation-beige: #d8c8ab;
+  --explore-elevation-sand: #ccb68f;
+  --explore-elevation-warm-grey: #8f8479;
+  --explore-elevation-grey: #8b8e91;
+  --explore-elevation-light-grey: #c3c5c6;
+  --explore-elevation-blue-grey: #6e7e8b;
+  --explore-elevation-charcoal: #4a4d52;
+  --explore-elevation-black: #26282b;
+  --explore-elevation-terracotta: #b5654a;
+  --explore-elevation-brick: #9a4a36;
+  --explore-elevation-teak: #9a5a32;
+  --explore-elevation-walnut: #5e3b26;
+  --explore-elevation-oak: #b58a5a;
 }
 
 /* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden

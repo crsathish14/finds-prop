@@ -1,3 +1,4 @@
+import { SAMPLE_ELEVATION } from "./elevation/sample";
 import type { ExploreProject } from "./types";
 
 /**
@@ -184,6 +185,30 @@ export const SAMPLE_PROJECTS: ExploreProject[] = [
     amenities: [],
   },
 ];
+
+/**
+ * A fictional G + 3 apartment on stilts with a building description (ADR-237): the plan's sample elevation picture
+ * written out with the shared parts. Kept apart from SAMPLE_PROJECTS so the city samples (and their tests) stay as
+ * they are; the Design Lab draws it alone.
+ */
+export const SAMPLE_ELEVATION_PROJECT: ExploreProject = {
+  ...base,
+  id: project(10),
+  slug: "sample-stilt-homes",
+  name: "Stilt Homes",
+  builderId: builder(5),
+  builderName: "Sample Builder E",
+  propertyType: "apartment",
+  status: "ready_to_move",
+  locality: "Pallikaranai",
+  latitude: 12.93,
+  longitude: 80.214,
+  totalUnits: 8,
+  towerCount: 1,
+  floorCount: 3,
+  amenities: [],
+  elevation: SAMPLE_ELEVATION,
+};
 
 /** Fictional amenities lists for the city below, taken in turn: known kinds, unknown words and none. */
 const CHENNAI_AMENITIES: readonly (readonly string[])[] = [
