@@ -8,6 +8,7 @@
 @import "./ai-cards.css";
 @import "./hero-lab.css";
 @import "./sponsor-ads.css";
+@import "./explore.css";
 
 @layer base {
   html {

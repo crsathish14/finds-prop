@@ -1,0 +1,82 @@
+/**
+ * Quality levels of the 3D view (ADR-234, a day-one foundation): strong, normal and weak. Every drawing kit says on
+ * which levels it draws; the light and the renderer read the level's settings. A device too weak for 3D, or one
+ * without WebGL, gets the plain list instead (decided by the page, not here).
+ */
+
+export type QualityLevel = "strong" | "normal" | "weak";
+
+export type QualitySettings = {
+  level: QualityLevel;
+  /** Highest device pixel ratio the canvas is drawn at (screen sharpness). */
+  maxPixelRatio: number;
+  /** Soft shadows from the sun. */
+  shadows: boolean;
+  shadowMapSize: number;
+  antialias: boolean;
+  /** Draw the full detail (balconies, railings, roof parts, cars) when the camera is near. */
+  detail: boolean;
+  /** Trees on the open ground, as a share of what the plan offers. */
+  groundTrees: number;
+};
+
+export const QUALITY: Record<QualityLevel, QualitySettings> = {
+  strong: {
+    level: "strong",
+    maxPixelRatio: 2,
+    shadows: true,
+    shadowMapSize: 2048,
+    antialias: true,
+    detail: true,
+    groundTrees: 1,
+  },
+  normal: {
+    level: "normal",
+    maxPixelRatio: 1.5,
+    shadows: false,
+    shadowMapSize: 0,
+    antialias: true,
+    detail: true,
+    groundTrees: 0.6,
+  },
+  weak: {
+    level: "weak",
+    maxPixelRatio: 1,
+    shadows: false,
+    shadowMapSize: 0,
+    antialias: false,
+    detail: false,
+    groundTrees: 0.25,
+  },
+};
+
+export type DeviceHints = {
+  /** navigator.hardwareConcurrency */
+  cores?: number | undefined;
+  /** navigator.deviceMemory, in GB (Chrome only) */
+  memory?: number | undefined;
+  /** A phone or tablet (coarse pointer). */
+  touch?: boolean | undefined;
+  /** The screen's width in CSS pixels. */
+  screenWidth?: number | undefined;
+  /** The largest texture the GPU takes (gl.MAX_TEXTURE_SIZE). */
+  maxTextureSize?: number | undefined;
+  /** The user asked to save data. */
+  saveData?: boolean | undefined;
+};
+
+/** The level for a device, from what the browser tells us. Unknown values count as a middling device. */
+export function qualityFor(hints: DeviceHints): QualityLevel {
+  const cores = hints.cores ?? 4;
+  const memory = hints.memory ?? 4;
+  if (hints.saveData) return "weak";
+  if ((hints.maxTextureSize ?? 4096) < 4096) return "weak";
+  if (cores <= 2 || memory <= 2) return "weak";
+  if (hints.touch) return cores >= 8 && memory >= 6 ? "normal" : cores >= 4 ? "normal" : "weak";
+  return cores >= 8 && memory >= 8 ? "strong" : "normal";
+}
+
+/** True when a part that declares `levels` is drawn at `level`. */
+export function drawsAt(levels: readonly QualityLevel[], level: QualityLevel): boolean {
+  return levels.includes(level);
+}
