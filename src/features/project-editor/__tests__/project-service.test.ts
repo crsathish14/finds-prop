@@ -236,6 +236,24 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
     ).toMatchObject({ fieldErrors: { floorCount: [{ key: "validation.invalid" }] } });
   });
 
+  it("puts G + N below a unit's floor on the floors box, with that floor (6 Dec 2026)", () => {
+    expect(
+      mapProjectError({
+        code: "23514",
+        message: "projects.floor_count_below_units",
+        details: "9",
+      }),
+    ).toMatchObject({
+      code: "VALIDATION",
+      fieldErrors: {
+        floorCount: [{ key: "validation.floorCountBelowUnits", values: { highest: 9 } }],
+      },
+    });
+    expect(
+      mapProjectError({ code: "23514", message: "projects.floor_count_below_units" }),
+    ).toMatchObject({ fieldErrors: { floorCount: [{ key: "validation.invalid" }] } });
+  });
+
   it("writes a commercial project for rent with its offer type, area range and no bedrooms", () => {
     const row = projectRowFrom(
       createMyProjectSchema.parse({

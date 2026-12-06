@@ -1,3 +1,4 @@
+import { detailNumber } from "@/lib/error-detail";
 import { ActionError } from "@/server/actions/normalise-error";
 import { FACING_WORDS, type UnitStatus } from "./constants";
 import type { AddUnitInput, UpdateUnitInput } from "./schemas";
@@ -44,11 +45,12 @@ export interface UnitStore {
 export interface UnitFailure {
   code?: string | undefined;
   message?: string | undefined;
+  details?: string | undefined;
 }
 
 /**
  * Turns what the database raises into the closed set of action errors. A unit number that is already used in the
- * project is a problem with that box; a project that is not there is not found; anything else is ours.
+ * project is a problem with that box, and so is a floor above the project's G + N; a project that is not there is not found; anything else is ours.
  */
 export function mapUnitError(failure: UnitFailure): ActionError {
   const { code, message } = failure;
@@ -60,6 +62,19 @@ export function mapUnitError(failure: UnitFailure): ActionError {
   if (code === "23503") return new ActionError("NOT_FOUND", "That project was not found");
   if (code === "42501")
     return new ActionError("FORBIDDEN", "You don't have permission to do that.");
+  if (message === "project_units.floor_above_top") {
+    // The project's G + N wins over the floors its units name (6 Dec 2026, ADR-233); DETAIL holds its N.
+    const top = detailNumber(failure.details);
+    return new ActionError("VALIDATION", "The floor is above the project's G + N", {
+      fieldErrors: {
+        floor: [
+          top === null
+            ? { key: "validation.invalid" }
+            : { key: "validation.unitFloorAboveTop", values: { top } },
+        ],
+      },
+    });
+  }
   if (message === "project_units.project_immutable") {
     return new ActionError("VALIDATION", "A unit cannot move to another project");
   }
