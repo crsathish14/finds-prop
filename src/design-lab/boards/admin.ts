@@ -11,6 +11,7 @@ import {
   SubmissionsTableDemo,
 } from "./admin-submissions-demos";
 import { InsightsPanelDemo } from "./admin-insights-demos";
+import { ElevationBoxDemo } from "./admin-elevation-box-demos";
 import {
   ProjectFormDemo,
   ProjectSectionNavDemo,
@@ -234,6 +235,14 @@ export const ADMIN: LabEntry[] = [
       "patterns/form-section.tsx",
     ],
     Demo: ProjectFormDemo,
+  },
+  {
+    id: "elevation-box",
+    name: "3D building box",
+    description:
+      "The admin's “3D building” box under a project's form (ADR-237, plan PR 3), only for an apartment, a flat or an office while the 3D view is on: the building description in a text box, Check (the rules' own sentences, or Looks good), a 3D preview opened on request (a still picture here: the Lab draws no extra 3D view), Save, Undo when there is an earlier description and Remove with a question first, and a note that visitors see the change on their next load. Shown checked and good with the preview open, with problems, with no description and no G + N (Save off and the warning to fill in the floors), after a save and while saving. Every word is unapproved.",
+    sources: ["domain/elevation-box.tsx"],
+    Demo: ElevationBoxDemo,
   },
   {
     id: "project-section-nav",
