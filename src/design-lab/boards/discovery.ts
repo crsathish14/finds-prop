@@ -3,7 +3,7 @@ import { DashboardPageDemo } from "./dashboard-demos";
 import { MyListingsDemo, ReceivedEnquiriesDemo } from "./dashboard-owner-demos";
 import { CompareBarDemo, ComparePageDemo } from "./discovery-demos";
 import { ContactPageDemo } from "./contact-demos";
-import { ExploreEngineDemo, ExplorePageDemo } from "./explore-demos";
+import { ExploreEngineDemo } from "./explore-demos";
 import { FaqAccordionDemo, FaqFilterBarDemo } from "./discovery-demos-faq";
 import { LegalPagesDemo } from "./legal-demos";
 import { ProjectPageDemo } from "./project-demos";
@@ -164,13 +164,5 @@ export const DISCOVERY: LabEntry[] = [
       "The 3D world of live projects drawn by the app from each project's own data (ADR-233, ADR-234), shown here with fictional projects and no page yet. The city with every kind of site on a stylised ground (sea, river, main roads, typed by hand), one builder's sites, and close views of a tower project with cars, the amenities its own list names (a pool, a clubhouse, a jogging track, a tennis court and a play area; names the scene does not know draw nothing), villas under construction with a crane and their amenities (a full site grows a strip at the back to make room), and a building drawn from its own description (ADR-237: a window with a sunshade, a two-floor balcony frame with a tree screen, wood-look boards, an overhanging roof, a compound wall and gate); then the same city at the weak quality level (no shadows, fewer parts). Drag to turn, pinch or the wheel to zoom. three.js loads only when a view is drawn; without WebGL each view shows a plain line instead. The pictures in CI come from software drawing, so they are looked at, not compared.",
     sources: [],
     Demo: ExploreEngineDemo,
-  },
-  {
-    id: "explore-page",
-    name: "Explore in 3D: the page",
-    description:
-      "The /explore page's world (ADR-235) with fictional projects, each view starting at one step: the city with one tag per builder and the area names on the ground; a builder picked, the other builders sunk to stubs; the builder's world with one tag per project; one project in focus with its area, status and Enquire; its floors opened, the floors with free flats glowing; and a guest's city with no names at all (on the page the first tap opens the phone sign-in). Tapping moves each view on as on the page: a building picks, flies in or opens floors, empty ground goes back one step. The tags are real links. On the page every step is its own address, so the browser's back button goes back one step. The pictures in CI come from software drawing, so they are looked at, not compared.",
-    sources: [],
-    Demo: ExplorePageDemo,
   },
 ];

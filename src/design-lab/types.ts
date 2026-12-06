@@ -13,6 +13,7 @@ export type LabBoardId =
   | "ads"
   | "domain"
   | "discovery"
+  | "explore"
   | "seller"
   | "admin"
   | "site-content"

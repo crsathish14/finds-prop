@@ -16,6 +16,7 @@ export const BOARDS = [
   "ads",
   "domain",
   "discovery",
+  "explore",
   "seller",
   "admin",
   "site-content",
