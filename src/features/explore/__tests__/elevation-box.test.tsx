@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactElement } from "react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { describe, expect, it, vi } from "vitest";
 import messages from "@/i18n/messages/en.json";
 import { renderWithMessages } from "../../../../tests/render-intl";
@@ -51,6 +54,15 @@ function setUp(initial: ProjectElevationState, answer?: Answer) {
   const actions = { save: vi.fn(reply), undo: vi.fn(reply), remove: vi.fn(reply) };
   renderWithMessages(<ProjectElevationBox initial={initial} actions={actions} />);
   return actions;
+}
+
+/** The box inside the app providers, so a re-render with new props keeps it mounted, as a page render does. */
+function withProviders(ui: ReactElement) {
+  return (
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <TooltipProvider>{ui}</TooltipProvider>
+    </NextIntlClientProvider>
+  );
 }
 
 function textBox() {
@@ -190,6 +202,51 @@ describe("ProjectElevationBox (ADR-237, plan PR 3)", () => {
     ).toBeInTheDocument();
     await press(WORDS.preview.hide);
     expect(screen.queryByText(/A 3D preview of the building/)).toBeNull();
+  });
+
+  it("follows a new G + N from the page (the project form saved), keeping the pasted text", async () => {
+    const before = stateOf({ floorCount: null });
+    const actions = { save: vi.fn(), undo: vi.fn(), remove: vi.fn() };
+    const { rerender } = render(
+      withProviders(<ProjectElevationBox initial={before} actions={actions} />),
+    );
+    fireEvent.change(textBox(), { target: { value: SAMPLE_TEXT } });
+    await press(WORDS.check);
+    expect(screen.getByText(WORDS.floorsMissing)).toBeInTheDocument();
+    await press(WORDS.preview.show);
+    expect(
+      await screen.findByText("A 3D preview of the building of Stilt Homes at G + null"),
+    ).toBeInTheDocument();
+
+    rerender(
+      withProviders(<ProjectElevationBox initial={stateOf({ floorCount: 3 })} actions={actions} />),
+    );
+    expect(screen.queryByText(WORDS.floorsMissing)).toBeNull();
+    expect(textBox()).toHaveValue(SAMPLE_TEXT);
+    expect(screen.getByRole("button", { name: WORDS.save })).toBeEnabled();
+    expect(
+      await screen.findByText("A 3D preview of the building of Stilt Homes at G + 3"),
+    ).toBeInTheDocument();
+    await press(WORDS.check);
+    expect(screen.getByText(WORDS.looksGood)).toBeInTheDocument();
+  });
+
+  it("takes a new saved description from the page when the box has no unsaved text", () => {
+    const actions = { save: vi.fn(), undo: vi.fn(), remove: vi.fn() };
+    const { rerender } = render(
+      withProviders(<ProjectElevationBox initial={stateOf()} actions={actions} />),
+    );
+    expect(textBox()).toHaveValue("");
+    rerender(
+      withProviders(
+        <ProjectElevationBox
+          initial={stateOf({ elevation: SAMPLE_ELEVATION })}
+          actions={actions}
+        />,
+      ),
+    );
+    expect(textBox()).toHaveValue(SAMPLE_TEXT);
+    expect(screen.getByText(WORDS.status.own)).toBeInTheDocument();
   });
 
   it("asks for a checked description before it can draw a preview", async () => {

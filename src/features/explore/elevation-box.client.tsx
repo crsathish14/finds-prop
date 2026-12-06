@@ -56,6 +56,17 @@ function drawnOf(value: unknown, floors: number | null): ElevationDescription | 
   return check.ok ? check.description : null;
 }
 
+/** What of the server's copy the box follows: when it changes (the project form saved a new G + N), the box takes it. */
+function serverKeyOf(value: ProjectElevationState): string {
+  return JSON.stringify([
+    value.floorCount,
+    value.propertyType,
+    value.name,
+    value.elevation ?? null,
+    value.previous ?? null,
+  ]);
+}
+
 /**
  * The admin's "3D building" box on a project (ADR-237, plan PR 3): only an apartment, a flat or an office, only while
  * FLAG_EXPLORE_3D is on, only on the admin's page (the page decides). Check runs the description rules in the browser
@@ -73,6 +84,25 @@ export function ProjectElevationBox({ initial, actions = ACTIONS }: ProjectEleva
   const [busy, setBusy] = useState<Busy>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [drawn, setDrawn] = useState(() => drawnOf(initial.elevation, initial.floorCount));
+  const [serverKey, setServerKey] = useState(() => serverKeyOf(initial));
+
+  // The page sends a new `initial` when it renders again, such as after the project form's Save changed G + N. The box
+  // then takes the server's copy (adjusting state during render, not in an effect). Text the admin changed and has
+  // not saved stays in the box; the last Check is cleared, as it was made against the old floors, and what the
+  // preview draws is checked again at the new floors.
+  const incomingKey = serverKeyOf(initial);
+  if (incomingKey !== serverKey) {
+    const unedited = text === textOf(state.elevation);
+    setServerKey(incomingKey);
+    setState(initial);
+    setCheck(null);
+    if (unedited) {
+      setText(textOf(initial.elevation));
+      setDrawn(drawnOf(initial.elevation, initial.floorCount));
+    } else {
+      setDrawn(drawnOf(drawn, initial.floorCount));
+    }
+  }
 
   const hasCurrent = state.elevation !== null && state.elevation !== undefined;
   const hasPrevious = state.previous !== null && state.previous !== undefined;
