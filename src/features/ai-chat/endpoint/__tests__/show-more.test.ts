@@ -104,7 +104,7 @@ describe("UT-ai-endpoint-show-more: the state and the next page", () => {
   it("adds the See all link when the customer asks for the link to all the results", async () => {
     const { events } = await firstAnswer("2 BHK homes, send me the link to see all of them");
     expect(events.find((event) => event.type === "see_all")).toMatchObject({
-      href: "/properties?bhk=2",
+      href: "/resale-and-rent?bhk=2",
       text: "See all 15 matching homes",
     });
   });

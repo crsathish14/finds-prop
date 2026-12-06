@@ -23,8 +23,8 @@ beforeEach(() => {
 const header: HeaderModel = {
   brandName: "Find Prop",
   links: [
-    { label: "Buy", href: "/properties" },
-    { label: "Rent", href: "/properties" },
+    { label: "Buy", href: "/resale-and-rent" },
+    { label: "Rent", href: "/resale-and-rent" },
     { label: "Projects", href: "/projects" },
     { label: "AI Search", href: "/ai-search", accent: true },
     { label: "Contact", href: "/contact" },
@@ -92,7 +92,7 @@ describe("HeaderFrame: the current page is marked from the path", () => {
   });
 
   it("marks only Buy where Buy and Rent share the search page", () => {
-    page.pathname = "/properties";
+    page.pathname = "/resale-and-rent";
     render(<HeaderFrame {...view} />);
     const current = mainNav().querySelectorAll("[aria-current=page]");
     expect(current).toHaveLength(1);

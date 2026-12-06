@@ -94,13 +94,13 @@ describe("BlogBlocks: the body of an article (ADR-144)", () => {
       <BlogBlocks
         imageUrl={imageUrl}
         blocks={[
-          { type: "list", ordered: false, items: ["See [all homes](/properties)"] },
+          { type: "list", ordered: false, items: ["See [all homes](/resale-and-rent)"] },
           { type: "quote", text: "Start at [the blog](/blog)." },
         ]}
       />,
     );
     for (const [name, href] of [
-      ["all homes", "/properties"],
+      ["all homes", "/resale-and-rent"],
       ["the blog", "/blog"],
     ] as const) {
       const anchor = screen.getByRole("link", { name });

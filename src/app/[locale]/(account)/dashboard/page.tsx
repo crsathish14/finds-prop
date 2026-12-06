@@ -111,21 +111,29 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       >
         {tab === "saved" ? (
           <SavedTab
-            fallback={<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />}
+            fallback={
+              <TabEmpty tab={tab} browseHref="/resale-and-rent" postHref="/post-property" />
+            }
           />
         ) : tab === "listings" ? (
           <MyListingsTab
-            fallback={<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />}
+            fallback={
+              <TabEmpty tab={tab} browseHref="/resale-and-rent" postHref="/post-property" />
+            }
           />
         ) : tab === "received" ? (
           <ReceivedEnquiriesTab
-            fallback={<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />}
+            fallback={
+              <TabEmpty tab={tab} browseHref="/resale-and-rent" postHref="/post-property" />
+            }
           />
         ) : tab === "settings" ? (
           <SettingsTab />
         ) : (
           <MyEnquiriesTab
-            fallback={<TabEmpty tab={tab} browseHref="/properties" postHref="/post-property" />}
+            fallback={
+              <TabEmpty tab={tab} browseHref="/resale-and-rent" postHref="/post-property" />
+            }
           />
         )}
       </DashboardScreen>

@@ -7,6 +7,18 @@ import { Link } from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import type { ContactLinks } from "./view";
 
+/** The copper button of the phone's bar: it leads to the enquiry card (`#enquiry`) lower on the page. */
+export function ProjectMobileEnquire() {
+  const translate = useTranslations("projects.page");
+  return (
+    <Button asChild variant="accent" className="min-w-0 flex-1">
+      <Link href="#enquiry" className="text-on-cta no-underline hover:text-on-cta">
+        {translate("bar.enquire")}
+      </Link>
+    </Button>
+  );
+}
+
 /**
  * What a phone has under a project's details (below 1024 px, UX: the bar with Call, WhatsApp and
  * "Enquire about this project"): Call and WhatsApp as round icon buttons (each only when the project
@@ -54,11 +66,7 @@ export function ProjectMobileBar({
             </Link>
           </IconButton>
         )}
-        <Button asChild variant="accent" className="min-w-0 flex-1">
-          <Link href="#enquiry" className="text-on-cta no-underline hover:text-on-cta">
-            {translate("bar.enquire")}
-          </Link>
-        </Button>
+        <ProjectMobileEnquire />
       </div>
       {/* The phone's home bar, so the button is never under it. */}
       <div aria-hidden="true" className="h-[env(safe-area-inset-bottom)]" />

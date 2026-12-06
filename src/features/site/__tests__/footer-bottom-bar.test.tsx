@@ -24,6 +24,7 @@ vi.mock("../flags", () => ({
     mapView: false,
     pgListings: false,
     buyerInterest: false,
+    explore3d: false,
   }),
 }));
 vi.mock("../current-year", () => ({ getCurrentYear: async () => 2026 }));
@@ -163,7 +164,7 @@ describe("BottomBarNav: the phone bottom bar", () => {
   });
 
   it.each([
-    "/properties/two-bhk-ab12cd",
+    "/resale-and-rent/two-bhk-ab12cd",
     "/projects/green-acres",
     "/post-property",
     "/auth",
@@ -175,7 +176,7 @@ describe("BottomBarNav: the phone bottom bar", () => {
   });
 
   it("shows on a page where it is normally hidden while an error page there has asked for it", () => {
-    state.pathname = "/properties/two-bhk-ab12cd";
+    state.pathname = "/resale-and-rent/two-bhk-ab12cd";
     function MissingPage() {
       useRequestBottomBar();
       return null;

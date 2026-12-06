@@ -22,7 +22,7 @@ $$;
 
 select is(
   pg_temp.who_runs('anon'),
-  'agent_listings, blog_body_text, builder_listings, city_key, home_developers, home_projects, home_properties, listed_cities, listing_is_public, listing_label, project_is_live, '
+  'agent_listings, blog_body_text, builder_listings, city_key, explore_builder, explore_floors, home_developers, home_projects, home_properties, listed_cities, listing_is_public, listing_label, project_is_live, '
   || 'public_agents, public_builders, public_project, public_project_form, public_property, search_blog_posts, '
   || 'search_faqs, search_job_postings, sitemap_entries',
   'visitors can run only the public read helpers and the searches'
@@ -32,12 +32,12 @@ select is(
   pg_temp.who_runs('authenticated'),
   'admin_ai_assistant_overview, admin_ai_chat_measures, admin_builder_overview, admin_builders, admin_buyer_interest, admin_close_interest, admin_crm_integrations, admin_discard_inbox_lead, admin_feedback_counts, '
   || 'admin_feedback_list, admin_forms, admin_inbox_duplicates, admin_listing_counts, '
-  || 'admin_listing_localities, admin_listing_queue, admin_overview, admin_places_usage, admin_project_overview, '
+  || 'admin_listing_localities, admin_listing_queue, admin_overview, admin_places_usage, admin_project_elevation, admin_project_overview, '
   || 'admin_projects, '
-  || 'admin_properties, admin_save_inbox_lead, admin_send_inbox_lead, admin_set_feedback_reviewed, admin_share_interest, admin_sponsor_report, adopt_verified_email_as_contact, agent_contact, agent_listings, answer_interest_notice, assert_open_listing_room, blog_block_is_valid, blog_body_is_valid, blog_body_text, '
+  || 'admin_properties, admin_save_inbox_lead, admin_send_inbox_lead, admin_set_feedback_reviewed, admin_set_project_elevation, admin_share_interest, admin_sponsor_report, admin_undo_project_elevation, adopt_verified_email_as_contact, agent_contact, agent_listings, answer_interest_notice, assert_open_listing_room, blog_block_is_valid, blog_body_is_valid, blog_body_text, '
   || 'blog_read_minutes, blog_search_text, blog_tags_are_valid, builder_contact, builder_insights, builder_listings, city_key, close_listing, current_builder_id, '
-  || 'has_role, '
-  || 'has_verified_email, has_verified_phone, home_developers, home_projects, home_properties, is_reserved_admin_email, is_super_admin, listed_cities, '
+  || 'explore_builder, explore_city, explore_floors, has_role, '
+  || 'has_verified_email, has_verified_phone, home_developers, home_projects, home_properties, is_reserved_admin_email, is_super_admin, json_compact_bytes, listed_cities, '
   || 'listing_is_editable, listing_is_public, '
   || 'listing_label, live_builder_projects, live_locality_names, live_project_list, moderate_listing, moderate_project, my_builder, my_builder_feedback, my_interest_shares, my_project_leads, my_projects, my_properties, '
   || 'next_interest_notice, owns_property, '

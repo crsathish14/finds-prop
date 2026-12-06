@@ -30,7 +30,7 @@ const FACTS: EnquiryMailFacts = {
   enquirerName: "Priya Raman",
   enquirerEmail: "priya@example.test",
   title: "2 BHK apartment in Adyar",
-  pagePath: "/properties/two-bhk-adyar-k3x9a2bd",
+  pagePath: "/resale-and-rent/two-bhk-adyar-k3x9a2bd",
   dashboardPath: "/dashboard?tab=received",
 };
 

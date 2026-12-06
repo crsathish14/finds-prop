@@ -19,7 +19,7 @@ describe("UT-home-explore-tiles: the tiles of Explore by locality (DEC-13)", () 
   it("makes a tile for each curated locality, in order, leading to the homes around it", () => {
     const tiles = buildExploreTiles(CURATED);
     expect(tiles.map((tile) => tile.name)).toEqual(CURATED.map((place) => place.label));
-    expect(tiles[0]?.href).toBe("/properties?lat=13.0012&lng=80.2565&place=Adyar&r=3");
+    expect(tiles[0]?.href).toBe("/resale-and-rent?lat=13.0012&lng=80.2565&place=Adyar&r=3");
   });
 
   it("goes round the five tints of the UX", () => {
@@ -40,10 +40,10 @@ describe("UT-home-browse-cards: the cards of Browse by what matters (BR-92)", ()
   it("leads Featured, Prime and Budget to the homes with that label, and By locality to the results", () => {
     const cards = buildBrowseCards(translate);
     expect(cards.map((card) => [card.key, card.href])).toEqual([
-      ["featured", "/properties?label=featured"],
-      ["prime", "/properties?label=prime"],
-      ["budget", "/properties?label=budget"],
-      ["locality", "/properties"],
+      ["featured", "/resale-and-rent?label=featured"],
+      ["prime", "/resale-and-rent?label=prime"],
+      ["budget", "/resale-and-rent?label=budget"],
+      ["locality", "/resale-and-rent"],
     ]);
   });
 

@@ -92,7 +92,7 @@ function format(field: SearchField, value: unknown): string {
 }
 
 /**
- * The address of a search: `/properties` and the parameters that are not their default, in
+ * The address of a search: `/resale-and-rent` and the parameters that are not their default, in
  * alphabetical order, so one search has one address. The values go through the same rules as
  * `parseSearchParams`, so a value that does not fit is left out rather than written.
  */

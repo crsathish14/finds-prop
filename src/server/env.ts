@@ -71,6 +71,8 @@ const serverEnvSchema = z.object({
   FLAG_AI_WEB_SEARCH: flag,
   /** Buyer interest (ADR-226): quiet points, the opt-in, the notice and the admin page. Off until the privacy text is approved. */
   FLAG_BUYER_INTEREST: flag,
+  /** Explore in 3D (ADR-235): the /explore page and its "See in 3D" links. Off: no page, no link, the site as before. */
+  FLAG_EXPLORE_3D: flag,
   DESIGN_LAB: flag,
 });
 

@@ -122,8 +122,8 @@ describe("SiteHeader", () => {
         logo={<Logo name="Find Prop" />}
         navLabel="Main"
         nav={[
-          { label: "Buy", href: "/properties" },
-          { label: "Rent", href: "/properties" },
+          { label: "Buy", href: "/resale-and-rent" },
+          { label: "Rent", href: "/resale-and-rent" },
         ]}
       />,
     );

@@ -19,6 +19,8 @@ type BuilderProfileProps = {
   translate: Translate;
   /** Where "Browse projects" leads. */
   projectsHref: string;
+  /** "See in 3D" (ADR-235): the builder's world at /explore, only while FLAG_EXPLORE_3D is on. */
+  exploreHref?: string | null | undefined;
 };
 
 /**
@@ -33,6 +35,7 @@ export function BuilderProfile({
   contact,
   translate,
   projectsHref,
+  exploreHref = null,
 }: BuilderProfileProps) {
   const logo = builderLogo(builder, supabaseUrl);
   const website = builderWebsite(builder);
@@ -130,6 +133,11 @@ export function BuilderProfile({
           <Link href={projectsHref} variant="arrow">
             {translate("builderPage.browse")}
           </Link>
+          {exploreHref ? (
+            <Link href={exploreHref} variant="arrow">
+              {translate("explore3d.seeIn3d")}
+            </Link>
+          ) : null}
         </aside>
       </div>
     </Container>

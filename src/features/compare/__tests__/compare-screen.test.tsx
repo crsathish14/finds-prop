@@ -12,7 +12,7 @@ const words = en.compare;
 
 const column = (overrides: Partial<CompareColumn> = {}): CompareColumn => ({
   shortId: "k3x9a2bd",
-  href: "/properties/3-bhk-velachery-k3x9a2bd",
+  href: "/resale-and-rent/3-bhk-velachery-k3x9a2bd",
   title: "3 BHK apartment with clubhouse",
   listingType: "sale",
   price: 12_500_000,
@@ -31,7 +31,7 @@ const column = (overrides: Partial<CompareColumn> = {}): CompareColumn => ({
 
 const SECOND = column({
   shortId: "m4y8b3ce",
-  href: "/properties/2-bhk-adyar-m4y8b3ce",
+  href: "/resale-and-rent/2-bhk-adyar-m4y8b3ce",
   title: "2 BHK flat near the river",
   listingType: "rent",
   price: 48_000,
@@ -77,7 +77,7 @@ describe("CompareScreen: the table (S4-T02)", () => {
     const view = within(table());
     expect(view.getByRole("link", { name: "3 BHK apartment with clubhouse" })).toHaveAttribute(
       "href",
-      "/properties/3-bhk-velachery-k3x9a2bd",
+      "/resale-and-rent/3-bhk-velachery-k3x9a2bd",
     );
     expect(view.getByText(en.domain.propertyCard.label.featured)).toBeVisible();
     expect(view.getAllByRole("link", { name: words.table.viewHome })).toHaveLength(2);
@@ -163,7 +163,7 @@ describe("CompareScreen: fewer than two homes (S4-T02)", () => {
     expect(screen.getByText(words.empty.bodyOne)).toBeVisible();
     expect(screen.getByRole("link", { name: words.empty.browse })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });

@@ -6,11 +6,11 @@ import {
   propertySegment,
 } from "../address";
 
-describe("UT-property-address: /properties/{slug}-{shortId} (ADR-025)", () => {
+describe("UT-property-address: /resale-and-rent/{slug}-{shortId} (ADR-025)", () => {
   it("builds the address of a home", () => {
     expect(propertySegment("3-bhk-velachery", "k3x9a2bd")).toBe("3-bhk-velachery-k3x9a2bd");
     expect(propertyPath("3-bhk-velachery", "k3x9a2bd")).toBe(
-      "/properties/3-bhk-velachery-k3x9a2bd",
+      "/resale-and-rent/3-bhk-velachery-k3x9a2bd",
     );
   });
 
@@ -67,18 +67,18 @@ describe("UT-property-address: the canonical address", () => {
 
   it("sends an old or edited slug to the stored one", () => {
     expect(canonicalPropertyPath("old-title-k3x9a2bd", stored)).toBe(
-      "/properties/3-bhk-velachery-k3x9a2bd",
+      "/resale-and-rent/3-bhk-velachery-k3x9a2bd",
     );
   });
 
   it("sends capitals to the lower-case address", () => {
     expect(canonicalPropertyPath("3-BHK-Velachery-K3X9A2BD", stored)).toBe(
-      "/properties/3-bhk-velachery-k3x9a2bd",
+      "/resale-and-rent/3-bhk-velachery-k3x9a2bd",
     );
   });
 
   it("is a fixed point: the canonical address is its own canonical form", () => {
     const path = canonicalPropertyPath("old-k3x9a2bd", stored) ?? "";
-    expect(canonicalPropertyPath(path.replace("/properties/", ""), stored)).toBeNull();
+    expect(canonicalPropertyPath(path.replace("/resale-and-rent/", ""), stored)).toBeNull();
   });
 });

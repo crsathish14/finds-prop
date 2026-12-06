@@ -115,7 +115,14 @@ export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
  * picked by the site, each with approved, published projects, on the darker band. It has no switch of its own:
  * it appears when there is a developer to show (BR-42, BR-94).
  */
-export async function NewLaunchesSection({ cityKey }: { cityKey?: string } = {}) {
+export async function NewLaunchesSection({
+  cityKey,
+  exploreHref,
+}: {
+  cityKey?: string;
+  /** "See in 3D" (ADR-235): /explore, only while FLAG_EXPLORE_3D is on. */
+  exploreHref?: string | undefined;
+} = {}) {
   const [settings, translate] = await Promise.all([getSiteSettings(), getTranslate()]);
   const developers = await getNewLaunchDevelopers(settings.top_developers.builderIds, cityKey);
   if (developers.length === 0) return null;
@@ -126,9 +133,20 @@ export async function NewLaunchesSection({ cityKey }: { cityKey?: string } = {})
         title={translate("home.newLaunches.title")}
         description={translate("home.newLaunches.description")}
         action={
-          <Link href={PROJECTS_PATH} variant="arrow">
-            {translate("home.newLaunches.seeAll")}
-          </Link>
+          exploreHref ? (
+            <div className="flex flex-wrap gap-x-6">
+              <Link href={exploreHref} variant="arrow">
+                {translate("explore3d.seeIn3d")}
+              </Link>
+              <Link href={PROJECTS_PATH} variant="arrow">
+                {translate("home.newLaunches.seeAll")}
+              </Link>
+            </div>
+          ) : (
+            <Link href={PROJECTS_PATH} variant="arrow">
+              {translate("home.newLaunches.seeAll")}
+            </Link>
+          )
         }
       />
       <SectionGrid variant="cards">

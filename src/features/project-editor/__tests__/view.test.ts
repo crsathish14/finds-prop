@@ -80,6 +80,11 @@ describe("UT-project-view: the project as the form opens it (S7-T02)", () => {
       [],
     );
     expect(view).toMatchObject({ landAreaAcres: null, latitude: null, longitude: null });
+    expect(view).toMatchObject({ towerCount: null, floorCount: null });
+    expect(toProjectEditView(row({ tower_count: 3, floor_count: 12 }), [])).toMatchObject({
+      towerCount: 3,
+      floorCount: 12,
+    });
   });
 
   it("carries the area range as numbers, the sale or rent choice and the reason RERA does not apply", () => {

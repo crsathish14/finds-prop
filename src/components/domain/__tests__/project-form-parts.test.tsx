@@ -195,6 +195,10 @@ const FIELD_WORDS: ProjectFieldsWords = {
   areaMax: "Maximum area",
   bhk: "BHK options",
   landArea: "Land area",
+  towerCount: "Number of towers or blocks",
+  towerCountHint: "A whole number, such as 3.",
+  floorCount: "Floors (G + N)",
+  floorCountHint: "Floors above the ground floor: G + 12 means 12.",
   possession: "Possession",
   contactPhone: "Contact phone",
   city: "City",
@@ -247,6 +251,8 @@ const VALUES: ProjectFieldValues = {
   areaMaxSqft: "",
   bhkOptions: [3],
   landAreaAcres: "",
+  towerCount: "",
+  floorCount: "",
   possessionDate: "",
   contactPhone: "",
   city: "Chennai",
@@ -364,6 +370,18 @@ describe("UT-project-fields: the sections of the project form (S7-T02)", () => {
     expect(screen.getByLabelText(/This project is for/)).toBeRequired();
     expect(screen.getByLabelText(/Minimum area/)).toBeRequired();
     expect(screen.getByLabelText(/Maximum area/)).toBeRequired();
+  });
+
+  it("shows the towers and floors boxes, optional and with their hints, only when they apply (ADR-233)", () => {
+    const { rerender } = render(<Live />);
+    expect(screen.queryByLabelText(/Number of towers/)).toBeNull();
+    expect(screen.queryByLabelText(/Floors \(G \+ N\)/)).toBeNull();
+    rerender(<Live applies={{ ...APPLIES, towersAndFloors: true }} />);
+    const towers = screen.getByLabelText(/Number of towers/);
+    const floors = screen.getByLabelText(/Floors \(G \+ N\)/);
+    expect(towers).not.toBeRequired();
+    expect(floors).not.toBeRequired();
+    expect(floors).toHaveAccessibleDescription("Floors above the ground floor: G + 12 means 12.");
   });
 
   it("asks for the possession as a month", () => {

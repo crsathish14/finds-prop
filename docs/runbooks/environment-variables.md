@@ -93,6 +93,7 @@ The app limits emails itself: 5 per user per hour and 20 per address per day (th
 | `FLAG_CUSTOMER_EMAIL`                                 | Leave `0` until an email provider is set up (see "Email verification")         |
 | `FLAG_AI_WEB_SEARCH`                                  | Leave `0` until the trusted-site list is in (see "AI chat" below)              |
 | `FLAG_BUYER_INTEREST`                                 | Leave `0` until the owner and a lawyer approve the privacy paragraph (ADR-226) |
+| `FLAG_EXPLORE_3D`                                     | Leave `0` until the owner turns Explore in 3D on, dev first (ADR-235)          |
 | `DESIGN_LAB`                                          | `1` only for review on local or dev; ignored in production                     |
 
 ## Place search (ADR-131)
@@ -151,6 +152,7 @@ The first three are server-only (read in `src/server/env.ts`, never `NEXT_PUBLIC
 | `AI_REASONING_EFFORT` | **Optional.** `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; sent as `reasoning.effort` to OpenAI only. Blank or unset sends no reasoning field at all (the model's own default). Any other value fails the environment check                                                                                                                                                                              | You choose. To compare speed: set it in Vercel dev, redeploy, compare `duration_ms` before and after (`ai-chat.md` section 4). Usage rows do not record it: note the time of the change |
 | `FLAG_AI_WEB_SEARCH`  | `1` lets the chat search the trusted websites of `src/config/web-search.ts` when findsprop has no answer (ADR-218), for signed-in customers, with `AI_PROVIDER=openai` only. Each search costs about 1 US cent. `0` or unset: off. Read when the server starts, so a change takes a redeploy                                                                                                                              |
 | `FLAG_BUYER_INTEREST` | `1` records buyer interest points for signed-in customers (chat tools and website), shows the "Let builders and agents contact me" setting and the call-back notice, and opens the admin page Buyer interest (ADR-226). `0` or unset: nothing is recorded, shown or sent. Keep `0` until `docs/legal/buyer-interest-policy-draft.md` is approved and published. Read when the server starts, so a change takes a redeploy |
+| `FLAG_EXPLORE_3D`     | `1` opens Explore in 3D (ADR-235): the `/explore` page (city, builder, project and floors in one 3D scene) and, from the next step, its "See in 3D" links. `0` or unset: `/explore` is "not found", no link points to it, and every page is exactly as before. Read when the server starts, so a change takes a redeploy                                                                                                  |
 
 ## Not variables, but needed on the deployed address
 

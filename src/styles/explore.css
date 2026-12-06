@@ -1,0 +1,215 @@
+/* Explore in 3D (ADR-234): the colours of the 3D scene. The scene reads these custom properties once when it starts
+   (src/features/explore/scene/colours.ts) and turns them into three.js colours, so every colour value lives here,
+   under src/styles, like the rest of the design tokens. Hex only: three.js reads hex, rgb() and hsl(), not oklch().
+
+   Tune here. The wall and glass lists are picked per builder (the same colours for all of a builder's projects). */
+
+:root {
+  /* Sky, fog and light */
+  --explore-sky: #a9cbe6;
+  --explore-sky-low: #dfe9ee;
+  --explore-fog: #c9dbe6;
+  --explore-sun: #fff2dc;
+  --explore-hemi-sky: #dbe9f6;
+  --explore-hemi-ground: #8a8466;
+
+  /* Ground */
+  --explore-land: #c9c3a6;
+  --explore-land-dark: #b7b190;
+  --explore-site: #d9d4c0;
+  --explore-lawn: #8fb36a;
+  --explore-road: #5d6166;
+  --explore-road-line: #e9e4d2;
+  --explore-kerb: #cfccc4;
+  --explore-water: #5f9fc4;
+  --explore-sea: #4f8fb8;
+  --explore-sand: #e5d7ad;
+
+  /* Buildings: wall colours (6) and glass tints (4), picked per builder */
+  --explore-wall-1: #efe9df;
+  --explore-wall-2: #e6ddd0;
+  --explore-wall-3: #dfe4e6;
+  --explore-wall-4: #f1e6d4;
+  --explore-wall-5: #e2dad6;
+  --explore-wall-6: #e9eee8;
+  --explore-glass-1: #5f7f96;
+  --explore-glass-2: #4f6f74;
+  --explore-glass-3: #6b7f9c;
+  --explore-glass-4: #557067;
+  --explore-frame: #3e464d;
+  --explore-band: #c6bfb3;
+  --explore-slab: #d8d3cb;
+  --explore-railing: #b9d3dd;
+  --explore-roof: #b9b2a6;
+  --explore-tank: #e8e8e4;
+  --explore-tile: #b4583a;
+  --explore-door: #7a5236;
+  --explore-wall-boundary: #d6cfc2;
+  --explore-pillar: #b8afa2;
+  --explore-pool: #4fb3d9;
+  --explore-deck: #d9c7a4;
+  --explore-plot: #c9b98a;
+  --explore-plot-line: #f3eddc;
+  --explore-fence: #8d8a80;
+
+  /* Trees */
+  --explore-tree: #5f8f4a;
+  --explore-tree-dark: #4b7a3f;
+  --explore-trunk: #7a5a3c;
+
+  /* Cars (5) */
+  --explore-car-1: #e9e9e7;
+  --explore-car-2: #3c4148;
+  --explore-car-3: #a8302e;
+  --explore-car-4: #2f5f8f;
+  --explore-car-5: #b7b9bc;
+
+  /* Site details */
+  --explore-crane: #e3a72f;
+  --explore-board: #f4f1e8;
+  --explore-board-post: #555a5f;
+
+  /* Picking and floors */
+  --explore-pick: #ffd27a;
+  --explore-stub: #b9b5a8;
+  --explore-free: #63c27c;
+  --explore-hold: #f0b74a;
+  --explore-sold: #a7a39a;
+
+  /* Detail kits (plan step 7) */
+  --explore-solar: #2b3f5c;
+
+  /* Amenities (plan step 7): courts, the jogging track and the play area */
+  --explore-court: #4f8a6b;
+  --explore-court-line: #f4f3ee;
+  --explore-track: #b65d44;
+  --explore-play-pad: #e7b45a;
+  --explore-play-frame: #d0473b;
+
+  /* Evening (plan step 7, strong devices only): a dusk sky, moonlight, lit windows (warm homes, a cooler office white,
+     a soft lamp yellow) and street lights with the pool of light they throw on the road */
+  --explore-night-sky: #24324f;
+  --explore-night-fog: #2e3b57;
+  --explore-moon: #b8c6e3;
+  --explore-night-hemi-sky: #6f82b0;
+  --explore-night-hemi-ground: #3a3630;
+  --explore-window-lit: #ffc978;
+  --explore-window-lit-2: #f4ead2;
+  --explore-window-lit-3: #ffdf9e;
+  --explore-lamp: #ffe2a3;
+  --explore-lamp-glow: #ffcc7a;
+  --explore-lamp-post: #4a4f55;
+
+  /* The builder's name on towers (plan step 7): a light board with dark letters by day; in the evening (strong
+     devices only) the letters glow. The typeface is the site's own UI font. */
+  --explore-sign: #f7f5ef;
+  --explore-sign-text: #1f2a37;
+  --explore-sign-lit: #fff1cf;
+  --explore-sign-font: var(--font-ui);
+
+  /* The real-looking finish (plan step 7, strong devices only): the sky deepens overhead (its horizon is the fog colour,
+     so the city edge melts into a haze), and a soft shadow lies round each building where it meets the ground */
+  --explore-sky-top: #7aa9d6;
+  --explore-night-sky-top: #141c33;
+  --explore-contact-shade: #2a2c2e;
+
+  /* Building descriptions (ADR-237): the only colours a project's described building may use, by name. Walls, trims,
+     frames, wood-look boards and screens all pick from this list, so every building fits the site's look. */
+  --explore-elevation-white: #f4f3ef;
+  --explore-elevation-off-white: #ebe7dd;
+  --explore-elevation-cream: #eee2c8;
+  --explore-elevation-beige: #d8c8ab;
+  --explore-elevation-sand: #ccb68f;
+  --explore-elevation-warm-grey: #8f8479;
+  --explore-elevation-grey: #8b8e91;
+  --explore-elevation-light-grey: #c3c5c6;
+  --explore-elevation-blue-grey: #6e7e8b;
+  --explore-elevation-charcoal: #4a4d52;
+  --explore-elevation-black: #26282b;
+  --explore-elevation-terracotta: #b5654a;
+  --explore-elevation-brick: #9a4a36;
+  --explore-elevation-teak: #9a5a32;
+  --explore-elevation-walnut: #5e3b26;
+  --explore-elevation-oak: #b58a5a;
+}
+
+/* The /explore page (ADR-235): the scene fills the screen between the header and the phone bar (the bar is hidden
+   from 768px). Measurements of the layout, not design tokens. */
+:root {
+  --explore-stage-h: calc(100dvh - var(--header-h) - var(--bottombar-h));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --explore-stage-h: calc(100dvh - var(--header-h));
+  }
+}
+
+/* The first-visit hint line fades away by itself after a few seconds. */
+@keyframes explore-hint-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.explore-hint {
+  animation: explore-hint-fade 7s ease-out forwards;
+  text-shadow: 0 1px 2px var(--explore-hint-glow);
+}
+
+/* Area names lie on the ground: a soft light edge keeps them readable over land and roads. */
+.explore-area-tag {
+  text-shadow: 0 1px 2px var(--explore-hint-glow);
+}
+
+:root {
+  --explore-hint-glow: #ffffffcc;
+  --explore-night-text: #e8edf7;
+  --explore-night-glow: #0b1222cc;
+}
+
+/* In the evening (`evening=1`, drawn on strong devices only) the ground is dark: area names and the first-visit hint
+   turn light, with a dark edge. */
+[data-evening] .explore-area-tag,
+[data-evening] .explore-hint {
+  color: var(--explore-night-text);
+  text-shadow: 0 1px 2px var(--explore-night-glow);
+}
+
+/* Between two cities (ADR-235, step 6): zooming far out rises into the clouds. Soft white banks over a pale sky; the
+   page sets the layer's opacity from how deep the camera is in them. */
+:root {
+  --explore-cloud: #ffffffee;
+  --explore-cloud-soft: #ffffff00;
+  --explore-cloud-sky: #e8f0f5;
+}
+
+.explore-clouds {
+  background:
+    radial-gradient(
+      ellipse 45% 30% at 20% 30%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 75% 25%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    radial-gradient(
+      ellipse 55% 35% at 40% 70%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    radial-gradient(
+      ellipse 45% 30% at 85% 75%,
+      var(--explore-cloud),
+      var(--explore-cloud-soft) 70%
+    ),
+    var(--explore-cloud-sky);
+}

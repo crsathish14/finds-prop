@@ -32,7 +32,7 @@ const FILTERED = parseSearchParams({
 function card(name: string) {
   return (
     <article key={name}>
-      <a href={`/properties/${name}`}>{name}</a>
+      <a href={`/resale-and-rent/${name}`}>{name}</a>
     </article>
   );
 }
@@ -82,10 +82,10 @@ describe("ResultsScreen: heading, count and breadcrumb (S4-T04)", () => {
     expect(screen.getByText("Tamil Nadu only for now.")).toBeInTheDocument();
   });
 
-  it("says Homes for sale and rent, with no place, when nothing is filtered", () => {
+  it("says Homes for resale and rent, with no place, when nothing is filtered", () => {
     renderScreen({ params: parseSearchParams({}) });
     expect(
-      screen.getByRole("heading", { level: 1, name: "Homes for sale and rent" }),
+      screen.getByRole("heading", { level: 1, name: "Homes for resale and rent" }),
     ).toBeVisible();
     expect(screen.getByText("48 homes")).toBeVisible();
     expect(screen.getByText("found")).toBeVisible();
@@ -103,9 +103,9 @@ describe("ResultsScreen: heading, count and breadcrumb (S4-T04)", () => {
   it("draws the trail Home, Properties, then the place", () => {
     renderScreen();
     const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(trail).getByRole("link", { name: "Properties" })).toHaveAttribute(
+    expect(within(trail).getByRole("link", { name: "Resale and rent" })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
     expect(within(trail).getByText("Velachery")).toHaveAttribute("aria-current", "page");
   });
@@ -125,7 +125,7 @@ describe("ResultsScreen: every choice writes the address (S4-T04)", () => {
     expect(replace).toHaveBeenCalledOnce();
     const [href, options] = replace.mock.calls[0] ?? [];
     expect(href).toBe(
-      "/properties?lat=12.9815&listingType=sale&lng=80.2209&place=Velachery&propertyType=apartment",
+      "/resale-and-rent?lat=12.9815&listingType=sale&lng=80.2209&place=Velachery&propertyType=apartment",
     );
     expect(options).toEqual({ scroll: false });
   });
@@ -134,7 +134,7 @@ describe("ResultsScreen: every choice writes the address (S4-T04)", () => {
     renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Remove filter: Velachery" }));
     expect(replace.mock.calls[0]?.[0]).toBe(
-      "/properties?bhk=3&listingType=sale&propertyType=apartment",
+      "/resale-and-rent?bhk=3&listingType=sale&propertyType=apartment",
     );
   });
 
@@ -147,30 +147,30 @@ describe("ResultsScreen: every choice writes the address (S4-T04)", () => {
       }),
     });
     await userEvent.click(within(chips()).getByRole("button", { name: "Clear all" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?sort=price_asc&view=list");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?sort=price_asc&view=list");
   });
 
   it("changes the sort order and starts again from the first page", async () => {
     renderScreen({ params: parseSearchParams({ show: "36", bhk: "2" }) });
     await changeField(screen.getByRole("combobox", { name: "Sort by" }), "price_desc");
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?bhk=2&sort=price_desc");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?bhk=2&sort=price_desc");
   });
 
   it("switches to the list view", async () => {
     renderScreen({ params: parseSearchParams({}) });
     await userEvent.click(screen.getByRole("radio", { name: "List view" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?view=list");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?view=list");
   });
 
   it("sets and clears the quick label", async () => {
     const { unmount } = renderScreen({ params: parseSearchParams({}) });
     await userEvent.click(screen.getByRole("button", { name: "Prime" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?label=prime");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?label=prime");
     unmount();
     renderScreen({ params: parseSearchParams({ label: "prime" }) });
     expect(screen.getByRole("button", { name: "Prime" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "All" }));
-    expect(replace.mock.calls[1]?.[0]).toBe("/properties");
+    expect(replace.mock.calls[1]?.[0]).toBe("/resale-and-rent");
   });
 
   it("changes a filter in the rail, turns a curated locality into its place, drops the budget for All", async () => {
@@ -178,10 +178,10 @@ describe("ResultsScreen: every choice writes the address (S4-T04)", () => {
     const rail = screen.getByRole("complementary", { name: "Filters" });
     await userEvent.type(within(rail).getByRole("combobox", { name: "Locality" }), "adyar{Enter}");
     expect(replace.mock.calls[0]?.[0]).toBe(
-      "/properties?lat=13.0012&listingType=sale&lng=80.2565&maxPrice=7500000&place=Adyar&r=3",
+      "/resale-and-rent?lat=13.0012&listingType=sale&lng=80.2565&maxPrice=7500000&place=Adyar&r=3",
     );
     await userEvent.click(within(rail).getByRole("radio", { name: "All" }));
-    expect(replace.mock.calls[1]?.[0]).toBe("/properties");
+    expect(replace.mock.calls[1]?.[0]).toBe("/resale-and-rent");
   });
 
   it("leaves the budget out of the rail while Looking to is All", () => {
@@ -193,7 +193,7 @@ describe("ResultsScreen: every choice writes the address (S4-T04)", () => {
     renderScreen({ params: parseSearchParams({ listingType: "rent", label: "prime", bhk: "2" }) });
     const rail = screen.getByRole("complementary", { name: "Filters" });
     await userEvent.click(within(rail).getByRole("button", { name: "Clear all" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent");
   });
 
   it("applies the phone sheet once, with a push", async () => {
@@ -204,7 +204,7 @@ describe("ResultsScreen: every choice writes the address (S4-T04)", () => {
     expect(replace).not.toHaveBeenCalled();
     await userEvent.click(within(sheet).getByRole("button", { name: /^Show/ }));
     expect(push).toHaveBeenCalledOnce();
-    expect(push.mock.calls[0]?.[0]).toBe("/properties?listingType=rent");
+    expect(push.mock.calls[0]?.[0]).toBe("/resale-and-rent?listingType=rent");
   });
 
   it("shows the count on the sheet's button only while the choices are the applied ones", async () => {
@@ -222,13 +222,13 @@ describe("ResultsScreen: the list and its states (S4-T04)", () => {
     renderScreen({ params: parseSearchParams({ show: "12" }), total: 48, shown: 12 });
     expect(screen.getAllByText("Showing 12 of 48 homes").length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole("button", { name: "Show more homes" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?show=24");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?show=24");
   });
 
   it("moves focus to the first new card after Show more, counting cards, not children, when a banner sits among them", async () => {
     const homeCard = (name: string) => (
       <article key={name} data-slot="property-card">
-        <a href={`/properties/${name}`}>{name}</a>
+        <a href={`/resale-and-rent/${name}`}>{name}</a>
       </article>
     );
     const banner = (
@@ -276,7 +276,7 @@ describe("ResultsScreen: the list and its states (S4-T04)", () => {
     expect(screen.getByRole("heading", { name: "No homes match your filters" })).toBeVisible();
     expect(screen.queryByRole("link", { name: /Describe it in words/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent");
     unmount();
     renderScreen({ total: 0, shown: 0, cards: [], describeHref: "/ai-search" });
     expect(screen.getByRole("link", { name: /Describe it in words/ })).toHaveAttribute(
@@ -320,7 +320,7 @@ describe("ResultsScreen: the nearby choices of a place search (ADR-137)", () => 
     await userEvent.click(within(group).getByRole("button", { name: "Within 10 km" }));
     expect(replace).toHaveBeenCalledOnce();
     expect(replace.mock.calls[0]?.[0]).toBe(
-      "/properties?bhk=3&lat=12.9815&listingType=sale&lng=80.2209&place=Velachery&propertyType=apartment&r=10",
+      "/resale-and-rent?bhk=3&lat=12.9815&listingType=sale&lng=80.2209&place=Velachery&propertyType=apartment&r=10",
     );
   });
 
@@ -339,7 +339,9 @@ describe("ResultsScreen: the nearby choices of a place search (ADR-137)", () => 
       "true",
     );
     await userEvent.click(within(group).getByRole("button", { name: "Within 5 km" }));
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?lat=12.9815&lng=80.2209&place=Velachery");
+    expect(replace.mock.calls[0]?.[0]).toBe(
+      "/resale-and-rent?lat=12.9815&lng=80.2209&place=Velachery",
+    );
   });
 
   it("draws no distance chips without a place, with a text locality, or in the Design Lab", () => {

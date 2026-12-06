@@ -14,7 +14,7 @@
  * 3. Competitor portals: the same list as the input rule. Blocks.
  * 4. Contact allow-list: a phone number, email or web address must be one a tool result gave this turn as a contact
  *    (a project's `contactPhone`, a builder's `website`). Anything else blocks.
- * 5. Card and id validation: a reference to a home or project (`[[home:ID]]`, `[[project:SLUG]]`, or a `/properties/…`
+ * 5. Card and id validation: a reference to a home or project (`[[home:ID]]`, `[[project:SLUG]]`, or a `/resale-and-rent/…`
  *    or `/projects/…` path) must name a record a tool returned this turn. A known one becomes a `card` event and is
  *    taken out of the text; an unknown one is dropped, the text stays, and it is counted (`unknown_reference`).
  *    Cards are also automatic: at the end of an answer, every home or project a tool returned this turn that no marker
@@ -188,9 +188,12 @@ function checkableText(cleaned: string): string {
 // ---------------------------------------------------------------- references
 
 const CARD_MARKER = /\[\[\s*(home|project|article|faq)\s*:\s*([^\]\s]{1,80})\s*\]\]/giu;
-/** An internal path such as `/properties/velachery-flat-k3m9p2xw`; one after a host is a web address and is not this. */
+/**
+ * An internal path such as `/resale-and-rent/velachery-flat-k3m9p2xw`; one after a host is a web address and is not
+ * this. A home's old address, `/properties/…` (ADR-236), is read the same way, as a model may still write it.
+ */
 const INTERNAL_PATH =
-  /(?<![\p{L}\p{N}_/.:-])\/(properties|projects|blog|careers)\/([\p{L}\p{N}-]+)/giu;
+  /(?<![\p{L}\p{N}_/.:-])\/(resale-and-rent|properties|projects|blog|careers)\/([\p{L}\p{N}-]+)/giu;
 /** The address of a question of the FAQ, `/faq#faq-<id>`. A bare `/faq` is only a word in a sentence and is left alone. */
 const FAQ_PATH = /(?<![\p{L}\p{N}_/.:-])\/faq#faq-([\p{L}\p{N}-]{1,80})/giu;
 /** A home's public id: 8 characters, as the database allows them. */
@@ -276,7 +279,7 @@ function resolveReferences(
     INTERNAL_PATH,
     (_match, kind: string, slug: string) => {
       const word = kind.toLowerCase();
-      if (word === "properties") {
+      if (word === "resale-and-rent" || word === "properties") {
         const shortId = HOME_ID.exec(slug.toLowerCase())?.[0];
         if (shortId === undefined) unknown += 1;
         else lookUp("home", shortId);
@@ -374,7 +377,7 @@ function checkSegment(
   // The assistant sends nothing itself: a sentence that says it did is false.
   if (matchesAny(AI_SEND_CLAIM_PATTERNS, checkable)) return block("send_claim");
 
-  // References first: a path such as /properties/… is a reference to check, and not a web address.
+  // References first: a path such as /resale-and-rent/… is a reference to check, and not a web address.
   const resolved = resolveReferences(cleaned, evidence, references);
   if (!contactsAllowed(checkableText(resolved.text), evidence)) return block("contact_blocked");
 

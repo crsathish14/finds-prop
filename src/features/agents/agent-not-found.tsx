@@ -13,7 +13,10 @@ export function AgentNotFound() {
     <Container className="py-10 md:py-14">
       <EmptyState title={translate("title")} description={translate("body")} as="h1">
         <Button asChild variant="primary">
-          <Link href="/properties" className="text-on-primary no-underline hover:text-on-primary">
+          <Link
+            href="/resale-and-rent"
+            className="text-on-primary no-underline hover:text-on-primary"
+          >
             {translate("all")}
             <Icon icon={ArrowRight} size="sm" />
           </Link>

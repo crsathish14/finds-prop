@@ -248,7 +248,7 @@ if (flagOn) {
               key: "home:ab12cd34",
               shortId: "ab12cd34",
               card: {
-                href: "/properties/ab12cd34",
+                href: "/resale-and-rent/ab12cd34",
                 title: "3 BHK apartment",
                 locality: "Velachery",
                 city: "Chennai",

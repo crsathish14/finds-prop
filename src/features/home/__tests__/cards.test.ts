@@ -45,7 +45,7 @@ describe("UT-home-storage-url: the address of a picture in a public bucket", () 
 describe("UT-home-property-card: a home as the property card takes it", () => {
   it("fills the card from the row", () => {
     expect(toPropertyCard(HOME, context)).toEqual({
-      href: "/properties/3-bhk-apartment-velachery-k3x9a2bd",
+      href: "/resale-and-rent/3-bhk-apartment-velachery-k3x9a2bd",
       title: "3 BHK apartment with clubhouse",
       locality: "Velachery",
       city: "Chennai",

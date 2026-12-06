@@ -92,7 +92,7 @@ export const DEFAULT_MAIL_TEMPLATES: Readonly<Record<MailTemplateKind, MailTempl
 export const MAIL_SAMPLE_VALUES: Readonly<Required<MailTemplateValues>> = {
   enquirerName: "Sample Name",
   propertyTitle: "2 BHK apartment in Sample Nagar",
-  propertyLink: "https://findsprop.com/properties/sample-home",
+  propertyLink: "https://findsprop.com/resale-and-rent/sample-home",
   dashboardLink: "https://findsprop.com/dashboard/enquiries",
   siteName: "findsprop",
 };

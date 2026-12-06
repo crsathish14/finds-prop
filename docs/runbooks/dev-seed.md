@@ -17,7 +17,7 @@ The hosted `findsprop-dev` project has no homes, projects or forms of its own (A
    - If it says "The fictional seed is already loaded", it is. To load it again, remove it first (below).
 3. Photos (optional, from your own terminal; the key never goes in a chat or a file): set `SEED_SUPABASE_URL` to the dev project's address, `SEED_SERVICE_ROLE_KEY` to its service key, and `SEED_ALLOW_URL` to the same address, then run `node scripts/seed-dev.mjs --hosted`. It adds the photo files, their database rows and test accounts. It refuses to run unless the address is named twice.
 
-Check: `/properties` lists homes, `/projects` lists projects, `/contact` shows the form.
+Check: `/resale-and-rent` lists homes, `/projects` lists projects, `/contact` shows the form.
 
 ## Signing in as a seeded customer, without an SMS
 

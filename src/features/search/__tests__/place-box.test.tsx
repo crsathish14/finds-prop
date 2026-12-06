@@ -89,7 +89,7 @@ describe("The Locality field of the results filters is a place search box (ADR-1
     await userEvent.clear(railBox());
     // Emptying the box takes the place off at once.
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?bhk=2&listingType=sale");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?bhk=2&listingType=sale");
     replace.mockClear();
 
     await userEvent.type(railBox(), "kk n");
@@ -99,7 +99,7 @@ describe("The Locality field of the results filters is a place search box (ADR-1
     expect(replace).toHaveBeenCalledTimes(1);
     // The box had been emptied, so the page's own address (which still held r=10) is what is kept.
     expect(replace.mock.calls[0]?.[0]).toBe(
-      "/properties?bhk=2&lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar&r=10",
+      "/resale-and-rent?bhk=2&lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar&r=10",
     );
   });
 
@@ -113,7 +113,7 @@ describe("The Locality field of the results filters is a place search box (ADR-1
     });
     await changeField(within(rail()).getByRole("combobox", { name: "Property type" }), "villa");
     expect(replace.mock.calls[0]?.[0]).toBe(
-      "/properties?lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar&propertyType=villa&r=8",
+      "/resale-and-rent?lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar&propertyType=villa&r=8",
     );
   });
 
@@ -127,14 +127,16 @@ describe("The Locality field of the results filters is a place search box (ADR-1
     });
     await userEvent.click(within(rail()).getByRole("button", { name: places.clear }));
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?listingType=sale");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?listingType=sale");
   });
 
   it("searches typed text that was not picked as a locality, with Enter", async () => {
     renderScreen();
     await userEvent.type(railBox(), "Thiruvanmiyur{Enter}");
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?listingType=sale&locality=Thiruvanmiyur");
+    expect(replace.mock.calls[0]?.[0]).toBe(
+      "/resale-and-rent?listingType=sale&locality=Thiruvanmiyur",
+    );
   });
 
   it("does not reload the results while the visitor is only typing", async () => {
@@ -147,7 +149,7 @@ describe("The Locality field of the results filters is a place search box (ADR-1
     renderScreen();
     await userEvent.type(railBox(), "velachery{Enter}");
     expect(replace.mock.calls[0]?.[0]).toBe(
-      "/properties?lat=12.9815&listingType=sale&lng=80.2209&place=Velachery&r=4",
+      "/resale-and-rent?lat=12.9815&listingType=sale&lng=80.2209&place=Velachery&r=4",
     );
   });
 
@@ -169,7 +171,7 @@ describe("The Locality field of the results filters is a place search box (ADR-1
     expect(await screen.findAllByText(places.unavailable.title)).not.toHaveLength(0);
     await userEvent.click(screen.getByRole("option", { name: /Search for “velach” as a keyword/ }));
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace.mock.calls[0]?.[0]).toBe("/properties?listingType=sale&locality=velach");
+    expect(replace.mock.calls[0]?.[0]).toBe("/resale-and-rent?listingType=sale&locality=velach");
   });
 
   it("shows a place chosen from elsewhere (a chip removed) in the box", async () => {
@@ -208,7 +210,7 @@ describe("The Locality field of the phone's filter sheet is the same box", () =>
     expect(push).toHaveBeenCalledTimes(1);
     // No place was in the address, so there is no radius to keep (the radius needs a place).
     expect(push.mock.calls[0]?.[0]).toBe(
-      "/properties?lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar",
+      "/resale-and-rent?lat=13.0418&listingType=sale&lng=80.2341&place=KK+Nagar",
     );
   });
 
@@ -220,7 +222,7 @@ describe("The Locality field of the phone's filter sheet is the same box", () =>
       "Adyar Gate{Escape}",
     );
     await userEvent.click(within(sheet).getByRole("button", { name: /^Show/ }));
-    expect(push.mock.calls[0]?.[0]).toBe("/properties?listingType=sale&locality=Adyar+Gate");
+    expect(push.mock.calls[0]?.[0]).toBe("/resale-and-rent?listingType=sale&locality=Adyar+Gate");
   });
 
   it("empties the box with Clear all", async () => {

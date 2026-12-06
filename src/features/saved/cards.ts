@@ -20,7 +20,7 @@ export type SavedCardContext = {
 export function toSavedCard(home: PropertyData, context: SavedCardContext): PropertyCardData {
   const cover = home.photos[0];
   return {
-    href: `/properties/${home.slug}-${home.shortId}`,
+    href: `/resale-and-rent/${home.slug}-${home.shortId}`,
     title: home.title,
     locality: home.locality ?? "",
     city: home.city ?? "",

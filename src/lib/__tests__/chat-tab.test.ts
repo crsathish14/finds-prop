@@ -15,7 +15,7 @@ describe("forgetChatTab", () => {
     window.sessionStorage.setItem(`${CHAT_TAB_PREFIX}v1`, "{}");
     window.sessionStorage.setItem(`${CHAT_TAB_PREFIX}home-question:v1`, "{}");
     saveDraft(CHAT_CONFIRM_DRAFT_NAME, "/ai-search", { message: "my message" });
-    saveDraft(CHAT_CONFIRM_DRAFT_NAME, "/properties", { message: "another" });
+    saveDraft(CHAT_CONFIRM_DRAFT_NAME, "/resale-and-rent", { message: "another" });
     window.sessionStorage.setItem("findsprop.aiCta.clicked.hero", "1");
     saveDraft("enquiry", "/p/k3x9a2bd", { message: "an enquiry" });
 

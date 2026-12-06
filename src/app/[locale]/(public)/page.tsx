@@ -13,6 +13,7 @@ import {
   WhySection,
 } from "@/features/home";
 import { HomeAgentsSection } from "@/features/agents";
+import { EXPLORE_PATH } from "@/features/explore";
 import { SponsorSlot } from "@/components/layout/sponsor-slot";
 import { SponsorStyledFrame } from "@/components/layout/sponsor-styled-frame";
 import { HomeAiSearch } from "@/features/ai-chat";
@@ -130,7 +131,7 @@ export default async function HomePage() {
     // Recommended agents sit with the developers (no section switch of their own; they show when an agent has something live).
     newLaunches: (
       <>
-        <CityNewLaunchesSection />
+        <CityNewLaunchesSection exploreHref={flags.explore3d ? EXPLORE_PATH : undefined} />
         <HomeAgentsSection />
       </>
     ),

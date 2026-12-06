@@ -8,6 +8,8 @@ import {
   BHK_MAX,
   BHK_MIN,
   DESCRIPTION_MAX,
+  FLOOR_COUNT_MAX,
+  FLOOR_COUNT_MIN,
   LOCALITY_MAX,
   LOCALITY_MIN,
   MEDIA_MAX,
@@ -31,6 +33,8 @@ import {
   SLUG_MIN,
   SPECIFICATIONS_MAX,
   TAG_MAX,
+  TOWER_COUNT_MAX,
+  TOWER_COUNT_MIN,
   TREND_MONTHS_MAX,
   TREND_PRICE_MAX,
   TREND_PRICE_MIN,
@@ -95,6 +99,19 @@ const requiredWholeNumber = (min: number, max: number) =>
       .refine(Number.isInteger, { error: "validation.numberInvalid" })
       .min(min, { error: "validation.invalid" })
       .max(max, { error: "validation.invalid" }),
+  );
+
+/** A whole number that may be left empty (the towers and the floors, ADR-233). */
+const optionalWholeNumber = (min: number, max: number) =>
+  clearable(
+    z.preprocess(
+      toNumber,
+      z
+        .number({ error: "validation.numberInvalid" })
+        .refine(Number.isInteger, { error: "validation.numberInvalid" })
+        .min(min, { error: "validation.invalid" })
+        .max(max, { error: "validation.invalid" }),
+    ),
   );
 
 /** A number with at most `places` decimals. */
@@ -295,6 +312,9 @@ const fieldShape = {
   areaMaxSqft: decimal(0.01, AREA_SQFT_MAX, 2),
   bhkOptions,
   landAreaAcres: decimal(0, ACRES_MAX, 2),
+  /** Towers or blocks, and floors above the ground floor (G + N): optional, ADR-233. */
+  towerCount: optionalWholeNumber(TOWER_COUNT_MIN, TOWER_COUNT_MAX),
+  floorCount: optionalWholeNumber(FLOOR_COUNT_MIN, FLOOR_COUNT_MAX),
   possessionDate: calendarMonth,
   contactPhone,
   city,

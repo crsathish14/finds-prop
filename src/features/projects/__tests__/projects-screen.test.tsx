@@ -19,7 +19,12 @@ const cards = [
 describe("ProjectsScreen: the projects page (S4-T09)", () => {
   it("has the breadcrumb, the New launches line, the heading with the region and the line under it", () => {
     renderWithMessages(
-      <ProjectsScreen status="ok" cards={cards} regionName="Chennai" browseHref="/properties" />,
+      <ProjectsScreen
+        status="ok"
+        cards={cards}
+        regionName="Chennai"
+        browseHref="/resale-and-rent"
+      />,
     );
     const crumbs = screen.getByRole("navigation", { name: words.crumb.nav });
     // Home appears twice: the back link of a narrow screen and the first step of the trail.
@@ -35,38 +40,38 @@ describe("ProjectsScreen: the projects page (S4-T09)", () => {
   });
 
   it("does not name a city the site content did not give", () => {
-    renderWithMessages(<ProjectsScreen status="ok" cards={cards} browseHref="/properties" />);
+    renderWithMessages(<ProjectsScreen status="ok" cards={cards} browseHref="/resale-and-rent" />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(words.title);
     expect(screen.queryByText(/Chennai/)).toBeNull();
   });
 
   it("treats a blank region name as none", () => {
     renderWithMessages(
-      <ProjectsScreen status="ok" cards={cards} regionName="   " browseHref="/properties" />,
+      <ProjectsScreen status="ok" cards={cards} regionName="   " browseHref="/resale-and-rent" />,
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(words.title);
   });
 
   it("draws every card in a labelled section", () => {
-    renderWithMessages(<ProjectsScreen status="ok" cards={cards} browseHref="/properties" />);
+    renderWithMessages(<ProjectsScreen status="ok" cards={cards} browseHref="/resale-and-rent" />);
     const section = screen.getByRole("region", { name: words.listLabel });
     expect(within(section).getAllByRole("article")).toHaveLength(3);
   });
 
   it("says new projects are coming soon, with one way on, when there are none", () => {
-    renderWithMessages(<ProjectsScreen status="ok" cards={[]} browseHref="/properties" />);
+    renderWithMessages(<ProjectsScreen status="ok" cards={[]} browseHref="/resale-and-rent" />);
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: words.empty.title })).toBeInTheDocument();
     expect(screen.getByText(words.empty.body)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: words.empty.browse })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
     expect(screen.queryByRole("region", { name: words.listLabel })).toBeNull();
   });
 
   it("says the projects could not be loaded, with Try again, when the read failed", () => {
-    renderWithMessages(<ProjectsScreen status="failed" cards={[]} browseHref="/properties" />);
+    renderWithMessages(<ProjectsScreen status="failed" cards={[]} browseHref="/resale-and-rent" />);
     const alert = screen.getByRole("alert");
     expect(within(alert).getByText(words.error.title)).toBeInTheDocument();
     expect(within(alert).getByText(words.error.body)).toBeInTheDocument();
@@ -80,7 +85,7 @@ describe("ProjectsScreen: the projects page (S4-T09)", () => {
       <ProjectsScreen
         status="ok"
         cards={cards}
-        browseHref="/properties"
+        browseHref="/resale-and-rent"
         titleAs="h2"
         titleId="lab-title"
       />,

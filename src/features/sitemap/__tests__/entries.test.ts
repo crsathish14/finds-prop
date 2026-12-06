@@ -35,7 +35,7 @@ describe("UT-sitemap: the entries", () => {
         lastModified: new Date("2026-11-03T08:00:00+00:00"),
       },
       {
-        url: "https://findsprop.test/properties/3-bhk-apartment-k3x9a2bd",
+        url: "https://findsprop.test/resale-and-rent/3-bhk-apartment-k3x9a2bd",
         lastModified: new Date("2026-11-02T10:30:00+00:00"),
       },
     ]);
@@ -103,7 +103,7 @@ describe("UT-sitemap: the entries", () => {
     expect(entries.map((entry) => entry.url)).toEqual([
       "https://findsprop.test/",
       "https://findsprop.test/blog",
-      "https://findsprop.test/properties/flat-ab12cd34",
+      "https://findsprop.test/resale-and-rent/flat-ab12cd34",
       "https://findsprop.test/blog/stamp-duty-explained",
       "https://findsprop.test/blog/renting-in-chennai",
     ]);
@@ -133,7 +133,7 @@ describe("UT-sitemap: the entries", () => {
     expect(entries.map((entry) => entry.url)).toEqual([
       "https://findsprop.test/",
       "https://findsprop.test/careers",
-      "https://findsprop.test/properties/flat-ab12cd34",
+      "https://findsprop.test/resale-and-rent/flat-ab12cd34",
       "https://findsprop.test/careers/site-engineer",
       "https://findsprop.test/careers/sales-lead",
     ]);

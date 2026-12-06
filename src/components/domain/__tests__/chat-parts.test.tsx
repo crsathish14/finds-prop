@@ -247,9 +247,9 @@ describe("ChatNotice and Alert's urgent option", () => {
     renderWithMessages(
       <>
         <ChatNotice kind="error" onRetry={vi.fn()} />
-        <ChatNotice kind="too_many_messages" seconds={45} filtersHref="/properties" />
+        <ChatNotice kind="too_many_messages" seconds={45} filtersHref="/resale-and-rent" />
         <ChatNotice kind="daily_limit" />
-        <ChatNotice kind="unavailable" filtersHref="/properties" />
+        <ChatNotice kind="unavailable" filtersHref="/resale-and-rent" />
       </>,
     );
     const alerts = screen.getAllByRole("alert");
@@ -266,12 +266,12 @@ describe("ChatNotice and Alert's urgent option", () => {
 
   it("says how long to wait and links to the filters", () => {
     renderWithMessages(
-      <ChatNotice kind="too_many_messages" seconds={45} filtersHref="/properties" />,
+      <ChatNotice kind="too_many_messages" seconds={45} filtersHref="/resale-and-rent" />,
     );
     expect(screen.getByText(/45 seconds/)).toBeVisible();
     expect(screen.getByRole("link", { name: words.notice.useFilters })).toHaveAttribute(
       "href",
-      "/properties",
+      "/resale-and-rent",
     );
   });
 

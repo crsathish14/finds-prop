@@ -5,13 +5,10 @@ import {
   CalendarDays,
   Check,
   CircleCheck,
-  Download,
   House,
   Layers,
   MapPin,
   Maximize2,
-  MessageCircle,
-  Phone,
   Ruler,
   Tag,
   Video,
@@ -26,7 +23,6 @@ import { Breadcrumb } from "@/components/patterns/breadcrumb";
 import { SpecTile } from "@/components/patterns/spec-tile";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
@@ -35,6 +31,7 @@ import { builderPath } from "@/lib/builder-path";
 import { formatAcres, formatMonth, formatPrice, type Translate } from "@/lib/format";
 import { textParagraphs, uniqueTexts } from "@/lib/text";
 import { PROJECTS_PATH } from "./address";
+import { ProjectContactRow } from "./contact-row";
 import { PriceTrend } from "./price-trend";
 import type {
   PriceType,
@@ -139,6 +136,11 @@ type ProjectScreenProps = {
   brochureSource?: string | null | undefined;
   /** The enquiry card in the column beside the details (the page puts it behind its own Suspense). */
   enquiry?: ReactNode;
+  /**
+   * Call, WhatsApp and Brochure under the photos, when the page decides who sees them (it reads who is looking, so
+   * a guest gets buttons that open the sign-in and no number). Left out, the real links are drawn.
+   */
+  contactActions?: ReactNode;
   /** Buttons under the title (the page gives them, so this feature needs no other). */
   actions?: ReactNode;
   /** The bar and sheet of a phone. */
@@ -147,8 +149,12 @@ type ProjectScreenProps = {
   extras?: readonly { id: string; label: string; value: string }[];
   /** Prime under the admin's current amounts (ADR-208): the page works it out from the site settings. */
   prime?: boolean;
-  /** Design Lab only: several screens on one board need a lower heading level. */
+  /** A lower heading level: the Design Lab's boards, and the project sheet of Explore in 3D (ADR-235). */
   titleAs?: "h1" | "h2";
+  /** False leaves out the breadcrumb (the project sheet of Explore in 3D, which is not a page). */
+  crumbs?: boolean;
+  /** Drawn above the photos: the small 3D view of the project (ADR-235, only while FLAG_EXPLORE_3D is on). */
+  hero?: ReactNode;
 };
 
 /**
@@ -164,11 +170,14 @@ export function ProjectScreen({
   floorPlanSources,
   brochureSource,
   enquiry,
+  contactActions,
   actions,
   mobileEnquiry,
   extras = [],
   prime = false,
   titleAs = "h1",
+  crumbs = true,
+  hero = null,
 }: ProjectScreenProps) {
   const ids = useId();
   const sectionId = (name: string) => `${ids}-${name}`;
@@ -306,16 +315,18 @@ export function ProjectScreen({
 
   return (
     <Container className="py-6 md:py-8">
-      <Breadcrumb
-        navLabel={translate("projects.page.crumb.nav")}
-        backLabel={translate("projects.page.crumb.back")}
-        items={[
-          { label: translate("projects.page.crumb.home"), href: "/" },
-          { label: translate("projects.page.crumb.projects"), href: PROJECTS_PATH },
-          { label: project.name },
-        ]}
-        className="mb-4"
-      />
+      {crumbs ? (
+        <Breadcrumb
+          navLabel={translate("projects.page.crumb.nav")}
+          backLabel={translate("projects.page.crumb.back")}
+          items={[
+            { label: translate("projects.page.crumb.home"), href: "/" },
+            { label: translate("projects.page.crumb.projects"), href: PROJECTS_PATH },
+            { label: project.name },
+          ]}
+          className="mb-4"
+        />
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--w-detail-aside)] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
           <header className="flex flex-col gap-3">
@@ -356,48 +367,19 @@ export function ProjectScreen({
             {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
           </header>
 
-          {gallery}
+          {hero === null ? (
+            gallery
+          ) : (
+            <>
+              {hero}
+              {gallery === null ? null : <div id="photos">{gallery}</div>}
+            </>
+          )}
 
-          {contact.call === null && brochureSource == null ? null : (
-            <div className="flex flex-wrap gap-3">
-              {contact.call === null ? null : (
-                <Button asChild variant="primary">
-                  <Link
-                    href={contact.call}
-                    className="text-on-primary no-underline hover:text-on-primary"
-                  >
-                    <Icon icon={Phone} size="sm" />
-                    {translate("projects.page.actions.call")}
-                  </Link>
-                </Button>
-              )}
-              {contact.whatsapp === null ? null : (
-                <Button asChild variant="secondary">
-                  <Link
-                    href={contact.whatsapp}
-                    external
-                    newTabLabel={newTab}
-                    className="text-primary no-underline hover:text-primary"
-                  >
-                    <Icon icon={MessageCircle} size="sm" />
-                    {translate("projects.page.actions.whatsapp")}
-                  </Link>
-                </Button>
-              )}
-              {brochureSource == null ? null : (
-                <Button asChild variant="secondary">
-                  <Link
-                    href={brochureSource}
-                    external
-                    newTabLabel={newTab}
-                    className="text-primary no-underline hover:text-primary"
-                  >
-                    <Icon icon={Download} size="sm" />
-                    {translate("projects.page.actions.brochure")}
-                  </Link>
-                </Button>
-              )}
-            </div>
+          {contactActions !== undefined ? (
+            contactActions
+          ) : (
+            <ProjectContactRow contact={contact} brochureSource={brochureSource} />
           )}
 
           {specs.length === 0 ? null : (

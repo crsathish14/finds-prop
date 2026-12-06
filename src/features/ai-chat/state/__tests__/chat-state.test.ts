@@ -184,7 +184,7 @@ describe("UT-ai-chat-state: the Current search section of the prompt", () => {
 describe("UT-ai-chat-see-all: the link to the results page", () => {
   it("carries the filters of the search, not the preferences, and names the count", () => {
     expect(seeAllLink(STATE.search, translate)).toEqual({
-      href: "/properties?bhk=3&listingType=sale&locality=Velachery&maxPrice=8000000&propertyType=apartment",
+      href: "/resale-and-rent?bhk=3&listingType=sale&locality=Velachery&maxPrice=8000000&propertyType=apartment",
       text: "See all 45 matching homes",
     });
   });

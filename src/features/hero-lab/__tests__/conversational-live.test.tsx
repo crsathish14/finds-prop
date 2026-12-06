@@ -6,7 +6,7 @@ vi.mock("@/features/site", () => ({
   getTranslate: async () => (key: string, values?: { place?: string }) =>
     values?.place ? `${key}:${values.place}` : key,
 }));
-vi.mock("@/features/search", () => ({ SEARCH_PATH: "/properties" }));
+vi.mock("@/features/search", () => ({ SEARCH_PATH: "/resale-and-rent" }));
 vi.mock("@/features/ai-chat", () => ({
   HomeAiSearch: (props: { examples?: string[]; suggestions?: string[]; appearance?: string }) => (
     <div
@@ -81,7 +81,7 @@ describe("UT-conversational-live: the hero as the live page and the hero lab ren
     expect(section).toHaveAttribute("data-layout", "conversational");
     const search = within(section).getByTestId("search");
     expect(search).toHaveAttribute("data-mode", "keyword");
-    expect(search).toHaveAttribute("data-action", "/properties");
+    expect(search).toHaveAttribute("data-action", "/resale-and-rent");
     expect(search).toHaveAttribute("data-appearance", "joined");
     expect(search).toHaveAttribute("data-suggestions", "3");
     expect(within(section).getByText("heroLab.conversational.prompt")).toBeInTheDocument();

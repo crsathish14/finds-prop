@@ -25,7 +25,7 @@ const enquiry = (id: string, extra: Partial<ReceivedEnquiry> = {}): ReceivedEnqu
   phone: "9841055512",
   email: "sender@example.test",
   message: "Is it still available?",
-  home: { title: "Flat in Adyar", href: "/properties/flat-in-adyar-abcd2345" },
+  home: { title: "Flat in Adyar", href: "/resale-and-rent/flat-in-adyar-abcd2345" },
   referral: null,
   ...extra,
 });
@@ -74,7 +74,7 @@ describe("ReceivedBoard: what the owner sees (S6-T03)", () => {
     );
     expect(within(row).getByRole("link", { name: "Flat in Adyar" })).toHaveAttribute(
       "href",
-      "/properties/flat-in-adyar-abcd2345",
+      "/resale-and-rent/flat-in-adyar-abcd2345",
     );
     expect(within(row).getByText(/2 hours ago/)).toBeVisible();
     expect(within(row).getByText(en.status.enquiry.new)).toBeVisible();

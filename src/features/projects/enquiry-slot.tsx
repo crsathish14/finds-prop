@@ -14,7 +14,7 @@ import { verifiedPhoneDigits } from "./service";
  * The account's verified phone, or null when the visitor is not signed in with a phone (or the token
  * cannot be read: the gate is the safe answer). Only the token is read, not the user's roles.
  */
-async function accountPhone(): Promise<string | null> {
+export async function accountPhone(): Promise<string | null> {
   try {
     return await verifiedPhoneDigits();
   } catch (error) {

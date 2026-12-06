@@ -63,7 +63,7 @@ export default async function ProjectsPage() {
       <ProjectsScreen
         status={list.status}
         regionName={settings.region.name}
-        browseHref="/properties"
+        browseHref="/resale-and-rent"
         cards={
           featured
             ? [

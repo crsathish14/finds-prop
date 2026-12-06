@@ -34,7 +34,7 @@ const home = (overrides: Partial<PropertyData> = {}): PropertyData => ({
 });
 
 const input = {
-  url: "https://findsprop.test/properties/3-bhk-apartment-in-velachery-k3x9a2bd",
+  url: "https://findsprop.test/resale-and-rent/3-bhk-apartment-in-velachery-k3x9a2bd",
   images: ["https://example.supabase.co/listing-media/a/1.webp"],
 };
 

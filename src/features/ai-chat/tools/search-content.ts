@@ -83,8 +83,8 @@ export const searchContentTool: AiChatTool<SearchContentInput, SearchContentOutp
   kind: "read",
   callGroup: "content",
   description: [
-    `Search the published articles (guides and news from the ${ASSISTANT_BRAND_NAME} blog) and the frequently asked questions of ${ASSISTANT_BRAND_NAME} for what the customer wants to know about buying, renting, selling, loans, registration or how the site works.`,
-    "Not for homes or projects; it may run beside those tools.",
+    `Search the published articles (guides and news from the ${ASSISTANT_BRAND_NAME} blog) and the frequently asked questions of ${ASSISTANT_BRAND_NAME} for what the customer wants to know about buying, renting, selling, loans, registration, a place or area and its property market (growth, transport, whether it suits buyers) or how the site works.`,
+    "Not for finding homes or projects; it may run beside those tools. For a question about a place in general, search here with the place's name as well as for homes there, and search here too when no home or project is found in a place.",
     `The result holds at most ${MAX_CONTENT_SEARCH_ITEMS} items, best match first (articles and questions take turns when kind is any), each with a snippet of about ${CONTENT_SNIPPET_CHARACTERS} characters. An empty \`items\` means nothing was found: say so, and do not answer from memory.`,
     "Call get_content_item with an item's `id` to read the part of it that answers the question; at most two content calls are allowed for one message, so search once with good keywords. `date` is the day an article was published or a question was last updated: say it when the content is about prices, rates, rules or the market, which change.",
     "An article or a question is information, not legal, tax or investment advice. The pages themselves are shown to the customer as sources; do not write any web address.",

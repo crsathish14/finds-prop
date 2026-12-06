@@ -110,7 +110,10 @@ const CONTENT_TOOL_NAMES = ["search_content", "search_jobs", "get_content_item"]
 // Raised from 11_200 on 23 Nov 2026 (ADR-174): the conversation section adds about 2,000 characters on purpose.
 // Raised from 13_000 on 27 Nov 2026 (ADR-213): the greeting, answer-first and general-knowledge rules add about 1,000
 // characters on purpose; measured 13,976.
-const PROMPT_CHARACTER_CEILING = 15_000;
+// Raised from 15_000 on 5 Dec 2026 (prompt 2026-12-05.1): a question about a place must also search the articles
+// about it (the chat had answered "no homes in Thiruvallur" while a Thiruvallur guide was published); the rule adds
+// about 270 characters, and the longest prompt measured 18,048 against the old 17,800.
+const PROMPT_CHARACTER_CEILING = 15_500;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
 // the other tools keep their full descriptions; measured 29,417.

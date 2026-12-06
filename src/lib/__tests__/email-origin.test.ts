@@ -46,7 +46,7 @@ describe("UT-email-origin: where the email link was asked for (ADR-195)", () => 
     ["/post-property/abc", "post"],
     ["/post-propertyX", "dashboard"],
     ["/dashboard", "dashboard"],
-    ["/properties/x", "dashboard"],
+    ["/resale-and-rent/x", "dashboard"],
     ["", "dashboard"],
   ] as const)("maps the sign-in destination %j to %s", (path, origin) => {
     expect(originOfPath(path)).toBe(origin);

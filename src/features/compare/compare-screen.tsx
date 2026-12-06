@@ -106,7 +106,7 @@ export function CompareScreen({
         backLabel={translate("compare.crumb.back")}
         items={[
           { label: translate("compare.crumb.home"), href: "/" },
-          { label: translate("compare.crumb.properties"), href: "/properties" },
+          { label: translate("compare.crumb.properties"), href: "/resale-and-rent" },
           { label: translate("compare.crumb.current") },
         ]}
         className="mb-4"
@@ -265,7 +265,10 @@ export function CompareScreen({
           )}
         >
           <Button asChild>
-            <Link href="/properties" className="text-on-primary no-underline hover:text-on-primary">
+            <Link
+              href="/resale-and-rent"
+              className="text-on-primary no-underline hover:text-on-primary"
+            >
               {translate("compare.empty.browse")}
             </Link>
           </Button>

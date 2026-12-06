@@ -58,6 +58,12 @@ export { ProjectsRetry } from "./projects-retry.client";
 export { ProjectsScreen } from "./projects-screen";
 export { ProjectsSkeleton } from "./projects-skeleton";
 export { ProjectEnquirySlot } from "./enquiry-slot";
+export {
+  ProjectContactFallback,
+  ProjectContactSlot,
+  ProjectMobileBarFallback,
+  ProjectMobileBarSlot,
+} from "./contact-slot";
 export { ProjectLeadCard } from "./project-lead-card.client";
 export { ProjectViewTracker } from "./project-view-tracker.client";
 export { ProjectMobileBar } from "./project-mobile-bar";

@@ -8,6 +8,7 @@ import { CHARTS } from "./boards/charts";
 import { CRM } from "./boards/crm";
 import { DISCOVERY } from "./boards/discovery";
 import { DOMAIN } from "./boards/domain";
+import { EXPLORE } from "./boards/explore";
 import { FEEDBACK } from "./boards/feedback";
 import { FORMS } from "./boards/forms";
 import { FOUNDATIONS } from "./boards/foundations";
@@ -76,6 +77,14 @@ export const LAB_BOARDS: LabBoard[] = [
     summary:
       "What spans the screens when choosing homes and projects: the compare bar and the comparison, the projects page and the project page. It mirrors the compare, projects and project screens.",
     entries: DISCOVERY,
+  },
+  {
+    id: "explore",
+    title: "Explore",
+    uxBoard: "projects",
+    summary:
+      "The /explore page's 3D world with fictional projects, one view per step: the city, a builder picked, the builder's world, one project in focus, its floors, and a guest's city. The approved UX has no screen for it, so it follows the projects screen. The engine's own views stay on the Discovery board.",
+    entries: EXPLORE,
   },
   {
     id: "seller",

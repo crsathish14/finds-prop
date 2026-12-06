@@ -14,7 +14,7 @@ export const AGENT_MESSAGE_KEYS = {
   searching: "ai.searching",
   /** Shown after an answer that a limit cut short ("I couldn't check everything. Here is what I found."). */
   capNote: "ai.capNote",
-  /** Shown instead of an answer when none could be made; the endpoint adds the link to `/properties`. */
+  /** Shown instead of an answer when none could be made; the endpoint adds the link to `/resale-and-rent`. */
   fallback: "ai.fallback",
 } as const;
 

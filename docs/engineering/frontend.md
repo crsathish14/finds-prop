@@ -118,7 +118,7 @@ Practices:
 
 ## URL-driven search, filters, sorting and pagination
 
-### 6.1 Search parameter contract (`/properties`)
+### 6.1 Search parameter contract (`/resale-and-rent`, ADR-236)
 
 Names follow Phase 1 (BR-91) so tests and links from the analysis stay recognisable.
 

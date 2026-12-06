@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createDefineAction,
   type ActionDeps,
@@ -172,6 +172,14 @@ const proposalFor = (
 beforeEach(() => {
   vi.clearAllMocks();
   settings.env.RATE_LIMIT_HMAC_SECRET = SECRET;
+  // The project lead's own rules check the visit day against the clock: hold the clock at the tests' day, so the
+  // signed visit day stays in range whenever the tests run.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("UT-ai-confirm-proposal: a click that sends", () => {

@@ -37,7 +37,7 @@ describe("UT-compare-columns: a home as a column", () => {
   it("takes what the table shows, with the page's address and the cover it is given", () => {
     expect(toCompareColumn(PROPERTY, "https://x.supabase.co/a.webp")).toEqual({
       shortId: "k3x9a2bd",
-      href: "/properties/3-bhk-velachery-k3x9a2bd",
+      href: "/resale-and-rent/3-bhk-velachery-k3x9a2bd",
       title: "3 BHK apartment",
       listingType: "sale",
       price: 12_500_000,

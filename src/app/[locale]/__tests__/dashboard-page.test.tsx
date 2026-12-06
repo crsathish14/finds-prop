@@ -11,6 +11,7 @@ const visitor = vi.hoisted(() => ({
   contact: null as string | null,
   contactReads: 0,
   buyerInterest: false,
+  explore3d: false,
 }));
 
 vi.mock("@/features/buyer-interest", () => ({
@@ -135,7 +136,7 @@ describe("the dashboard page (S5-T04)", () => {
   it("shows the Saved tab when the address names none", async () => {
     await open();
     expect(screen.getByTestId("screen")).toHaveAttribute("data-active", "saved");
-    expect(screen.getByTestId("empty")).toHaveTextContent("saved /properties /post-property");
+    expect(screen.getByTestId("empty")).toHaveTextContent("saved /resale-and-rent /post-property");
   });
 
   it("shows the tab the address names, with that tab's empty state", async () => {
@@ -247,7 +248,9 @@ describe("the My listings and Enquiries received tabs (S6-T03)", () => {
 
   it("gives each tab its empty state as the fallback", async () => {
     await open({ tab: "listings" });
-    expect(screen.getByTestId("empty")).toHaveTextContent("listings /properties /post-property");
+    expect(screen.getByTestId("empty")).toHaveTextContent(
+      "listings /resale-and-rent /post-property",
+    );
   });
 });
 

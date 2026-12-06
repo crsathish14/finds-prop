@@ -124,13 +124,13 @@ describe("CategoryCard: a tinted card that leads to one way of browsing (S4-T06)
         icon={MapPin}
         title="By locality"
         description="Browse homes area by area across Chennai"
-        href="/properties"
+        href="/resale-and-rent"
       />,
     );
     const link = screen.getByRole("link", {
       name: "By locality Browse homes area by area across Chennai",
     });
-    expect(link).toHaveAttribute("href", "/properties");
+    expect(link).toHaveAttribute("href", "/resale-and-rent");
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 

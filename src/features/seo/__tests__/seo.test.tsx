@@ -19,7 +19,9 @@ describe("UT-seo: the site address", () => {
   });
 
   it("makes a path whole", () => {
-    expect(absoluteUrl("/properties?bhk=3")).toBe("https://www.findsprop.test/properties?bhk=3");
+    expect(absoluteUrl("/resale-and-rent?bhk=3")).toBe(
+      "https://www.findsprop.test/resale-and-rent?bhk=3",
+    );
     expect(absoluteUrl("/")).toBe("https://www.findsprop.test/");
   });
 });
@@ -28,7 +30,7 @@ describe("UT-seo: a page's metadata", () => {
   const input = {
     title: "Apartments for sale in Velachery",
     description: "Photos, prices and details.",
-    path: "/properties?locality=Velachery",
+    path: "/resale-and-rent?locality=Velachery",
     siteName: "Find Prop",
   };
 
@@ -36,12 +38,12 @@ describe("UT-seo: a page's metadata", () => {
     const metadata = pageMetadata(input);
     expect(metadata.title).toBe("Apartments for sale in Velachery");
     expect(metadata.description).toBe("Photos, prices and details.");
-    expect(metadata.alternates?.canonical).toBe("/properties?locality=Velachery");
+    expect(metadata.alternates?.canonical).toBe("/resale-and-rent?locality=Velachery");
     expect(metadata.openGraph).toMatchObject({
       type: "website",
       title: "Apartments for sale in Velachery",
       description: "Photos, prices and details.",
-      url: "/properties?locality=Velachery",
+      url: "/resale-and-rent?locality=Velachery",
       siteName: "Find Prop",
     });
     expect(metadata.twitter).toMatchObject({
@@ -147,14 +149,19 @@ describe("UT-seo: structured data", () => {
     expect(
       breadcrumbList([
         { name: "Home", url: "https://x.test/" },
-        { name: "Properties", url: "https://x.test/properties" },
+        { name: "Properties", url: "https://x.test/resale-and-rent" },
       ]),
     ).toEqual({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: "https://x.test/" },
-        { "@type": "ListItem", position: 2, name: "Properties", item: "https://x.test/properties" },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Properties",
+          item: "https://x.test/resale-and-rent",
+        },
       ],
     });
   });

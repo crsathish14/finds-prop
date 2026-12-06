@@ -493,7 +493,7 @@
       "crumb": {
         "nav": "Breadcrumb",
         "home": "Home",
-        "properties": "Properties",
+        "properties": "Resale and rent",
         "back": "Back to results"
       },
       "metaFallback": "{title}. See the photos, price and details on findsprop.",
@@ -626,7 +626,7 @@
     }
   },
   "results": {
-    "metaTitle": "Properties",
+    "metaTitle": "Resale and rent",
     "meta": {
       "titleFiltered": "{heading}, {filters}",
       "description": "{title}. Photos, prices and details of homes on findsprop."
@@ -635,7 +635,7 @@
     "title": {
       "sale": "{kind} for sale",
       "rent": "{kind} for rent",
-      "any": "{kind} for sale and rent",
+      "any": "{kind} for resale and rent",
       "inPlace": "{base} in {place}",
       "label": "Results"
     },
@@ -657,9 +657,9 @@
     "crumb": {
       "nav": "Breadcrumb",
       "home": "Home",
-      "properties": "Properties",
+      "properties": "Resale and rent",
       "backHome": "Home",
-      "backProperties": "Back to Properties"
+      "backProperties": "Back to resale and rent"
     },
     "rentProjects": {
       "title": "Projects for rent",
@@ -712,6 +712,11 @@
         "call": "Call",
         "whatsapp": "WhatsApp",
         "brochure": "Brochure"
+      },
+      "contactGate": {
+        "title": "Sign in to continue",
+        "contactBody": "Enter your phone number to see how to reach the developer. It takes a minute.",
+        "brochureBody": "Enter your phone number to download the brochure. It takes a minute."
       },
       "overview": {
         "heading": "Project overview",
@@ -1225,7 +1230,7 @@
     "crumb": {
       "nav": "Breadcrumb",
       "home": "Home",
-      "properties": "Properties",
+      "properties": "Resale and rent",
       "current": "Compare",
       "back": "Back to results"
     },
@@ -2650,6 +2655,10 @@
         "areaMax": "Maximum area (sq ft)",
         "bhk": "BHK options",
         "landArea": "Land area (acres)",
+        "towerCount": "Number of towers or blocks",
+        "towerCountHint": "A whole number, such as 3.",
+        "floorCount": "Floors (G + N)",
+        "floorCountHint": "Floors above the ground floor: G + 12 means 12.",
         "possession": "Possession (month and year)",
         "contactPhone": "Contact phone",
         "city": "City",
@@ -2806,6 +2815,8 @@
         "rentAmount": "Enter the amount in whole rupees, such as 2500.",
         "area": "Enter the minimum and maximum area.",
         "areaRange": "The maximum area must be the same as or more than the minimum.",
+        "towers": "Enter the number of towers or blocks as a whole number from 1 to 50.",
+        "floors": "Enter the floors above the ground floor as a whole number from 1 to 120.",
         "city": "Enter the city.",
         "locality": "Enter the locality.",
         "reraNumber": "Enter the RERA number.",
@@ -4075,7 +4086,7 @@
           "label": "Words to show",
           "labelHint": "What readers see and click, such as the name of the page.",
           "address": "Address",
-          "addressHint": "Start with https:// for another website, or with / for a page of this site, such as /properties.",
+          "addressHint": "Start with https:// for another website, or with / for a page of this site, such as /resale-and-rent.",
           "insert": "Insert link",
           "cancel": "Cancel"
         }
@@ -4665,6 +4676,52 @@
         "closed": "Moved to Closed.",
         "restored": "Brought back."
       }
+    },
+    "projectElevation": {
+      "title": "3D building",
+      "description": "How this project's building looks in the 3D view. Paste the building description a Claude chat wrote from the elevation picture.",
+      "label": "Building description",
+      "hint": "JSON text, at most 16 KB. Press Check before you save.",
+      "status": {
+        "own": "The 3D view draws this project's own building from the saved description.",
+        "guessed": "No description is saved, so the 3D view draws a guessed tower."
+      },
+      "check": "Check",
+      "looksGood": "Looks good",
+      "looksGoodText": "The description follows every rule. Save it to show it in the 3D view.",
+      "problemsTitle": "{count, plural, one {# problem to fix} other {# problems to fix}}",
+      "empty": "Paste a building description first.",
+      "floorsMissing": "Fill in Floors (G + N) in Details and save the project first. The building's height comes from it.",
+      "refused": {
+        "wrongKind": "Only an apartment, a flat or an office can have a 3D building.",
+        "nothingToUndo": "There is no earlier description to go back to."
+      },
+      "preview": {
+        "show": "Show 3D preview",
+        "hide": "Hide 3D preview",
+        "label": "A 3D preview of the building of {name}",
+        "loading": "Loading the 3D preview",
+        "empty": "Press Check on a description to see it here.",
+        "no3d": "This device cannot draw the 3D preview."
+      },
+      "save": "Save",
+      "saving": "Saving",
+      "undo": "Undo",
+      "undoing": "Undoing",
+      "remove": "Remove",
+      "removing": "Removing",
+      "removeDialog": {
+        "title": "Remove this building?",
+        "text": "The 3D view goes back to a guessed tower. Undo brings this description back.",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      },
+      "done": {
+        "saved": "Saved.",
+        "undone": "The earlier description is back.",
+        "removed": "Removed. The 3D view draws a guessed tower again."
+      },
+      "note": "Visitors see the change the next time they load the page. This box saves on its own: the project's Save button does not save it."
     }
   },
   "builderPortal": {
@@ -5312,6 +5369,56 @@
       "off": "Off. Nothing is sent to Google Analytics.",
       "turnOn": "Turn on",
       "turnOff": "Turn off"
+    }
+  },
+  "explore3d": {
+    "pageTitle": "Explore in 3D",
+    "pageDescription": "Builders and their projects in a 3D city.",
+    "canvasLabel": "A 3D city of the projects in {city}",
+    "canvasLabelBuilder": "The projects of {builder} in 3D",
+    "hint": "Drag to look around. Tap a building to pick its builder.",
+    "hintGuest": "Drag to look around. Tap anywhere to sign in and see the builders.",
+    "empty": "No projects to show here yet.",
+    "tag": {
+      "projects": "{count, plural, one {# project} other {# projects}}",
+      "seeProjects": "Tap again to see their projects",
+      "seeFloors": "Tap the tower to see its floors",
+      "floorsHint": "Floors with free flats glow. Tap a floor.",
+      "enquire": "Enquire",
+      "floor": "{floor, plural, =0 {Ground floor} other {Floor #}}",
+      "free": "{free} of {total} free",
+      "noFlats": "No flats listed on this floor",
+      "bhk": "{list} BHK",
+      "area": "{min, number} to {max, number} sq ft",
+      "areaOne": "{size, number} sq ft",
+      "facing": "Facing {list}",
+      "areaBuilders": "{area} · {count, plural, one {# builder} other {# builders}}"
+    },
+    "clouds": {
+      "goTo": "Go down into {city}",
+      "hint": "Above the clouds. Zoom back in, or pick another city."
+    },
+    "signIn": {
+      "title": "Sign in to see the builders",
+      "body": "The 3D city shows every builder and project in {city}. Sign in with your phone to see them.",
+      "close": "Close",
+      "open": "Sign in to see the builders"
+    },
+    "list": {
+      "cityHeading": "Builders and projects in {city}",
+      "builderHeading": "Projects by {builder}",
+      "noWebgl": "This device cannot draw the 3D view, so here is the list instead.",
+      "builderPage": "About {builder}",
+      "projectMeta": "{locality} · {status}"
+    },
+    "seeIn3d": "See in 3D",
+    "strip": {
+      "from": "From {price}",
+      "details": "See all details of {name}"
+    },
+    "turntable": {
+      "label": "{name} in 3D",
+      "photos": "{count, plural, one {# photo} other {# photos}}"
     }
   }
 }
