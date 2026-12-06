@@ -118,6 +118,21 @@ describe("UT-unit-service: what the database says when it refuses", () => {
     });
   });
 
+  it("puts a floor above the project's G + N on the floor's box, with the top floor (6 Dec 2026)", () => {
+    const error = mapUnitError({
+      code: "23514",
+      message: "project_units.floor_above_top",
+      details: "3",
+    });
+    expect(error).toMatchObject({
+      code: "VALIDATION",
+      fieldErrors: { floor: [{ key: "validation.unitFloorAboveTop", values: { top: 3 } }] },
+    });
+    expect(mapUnitError({ code: "23514", message: "project_units.floor_above_top" })).toMatchObject(
+      { fieldErrors: { floor: [{ key: "validation.invalid" }] } },
+    );
+  });
+
   it.each([
     [{ code: "23503" }, "NOT_FOUND"],
     [{ code: "42501" }, "FORBIDDEN"],

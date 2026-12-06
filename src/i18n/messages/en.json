@@ -338,6 +338,8 @@
     "photoRequired": "Add at least one photo before you submit.",
     "openListingLimit": "You already have {maximum} listings waiting. Finish or delete one first.",
     "unitNumberTaken": "This unit number is already used in this project.",
+    "unitFloorAboveTop": "This project is G + {top}, so its top floor is {top}. Raise G + N on the project first to add a higher floor.",
+    "floorCountBelowUnits": "Flats are listed up to floor {highest}. Move them first, or keep G + N at {highest} or more.",
     "numberInvalid": "Enter a number.",
     "linkInvalid": "Enter a full address, starting with https://",
     "slugInvalid": "Use lower case letters, numbers and single hyphens, from 2 to 80 characters.",

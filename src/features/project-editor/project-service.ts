@@ -1,3 +1,4 @@
+import { detailNumber } from "@/lib/error-detail";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
   areaApplies,
@@ -174,6 +175,19 @@ export function mapProjectError(failure: ProjectFailure): ActionError {
   }
   if (says(failure, "projects_tower_count") || says(failure, "projects_tower_floor_for_type")) {
     return onBox("towerCount", "validation.invalid", "The number of towers is not valid");
+  }
+  if (says(failure, "projects.floor_count_below_units")) {
+    // G + N may not go below a floor the project's units name (6 Dec 2026, ADR-233); DETAIL holds that floor.
+    const highest = detailNumber(failure.details);
+    return new ActionError("VALIDATION", "G + N is below a floor the project's units name", {
+      fieldErrors: {
+        floorCount: [
+          highest === null
+            ? { key: "validation.invalid" }
+            : { key: "validation.floorCountBelowUnits", values: { highest } },
+        ],
+      },
+    });
   }
   if (says(failure, "projects_floor_count")) {
     return onBox("floorCount", "validation.invalid", "The number of floors is not valid");

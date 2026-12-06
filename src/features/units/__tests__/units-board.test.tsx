@@ -193,6 +193,26 @@ describe("UnitsBoard: the admin's Units page (S7-T07)", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it("puts the G + N message on the floor's box when the floor is above it, and stays open", async () => {
+    const actions = open({
+      actions: {
+        add: vi.fn(async () => ({
+          ok: false as const,
+          code: "VALIDATION" as const,
+          fieldErrors: { floor: [{ key: "validation.unitFloorAboveTop", values: { top: 3 } }] },
+        })),
+      },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: words.actions.add })[0] as HTMLElement);
+    const drawer = await screen.findByRole("dialog", { name: words.add.title });
+    fireEvent.click(within(drawer).getByRole("button", { name: words.add.submit }));
+    await waitFor(() => expect(actions.add).toHaveBeenCalled());
+    expect(
+      await within(drawer).findByText(en.validation.unitFloorAboveTop.replaceAll("{top}", "3")),
+    ).toBeVisible();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
   it("edits: opens with what is on record, saves the unit by its id and says so", async () => {
     const actions = open();
     fireEvent.click(

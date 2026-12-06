@@ -380,6 +380,23 @@ describe("ProjectForm: a new project (S7-T02, part C)", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("puts the server's message on G + N when flats are listed above it", async () => {
+    const save = vi.fn(async () => ({
+      ok: false as const,
+      code: "VALIDATION" as const,
+      fieldErrors: {
+        floorCount: [{ key: "validation.floorCountBelowUnits", values: { highest: 9 } }],
+      },
+    }));
+    open({ save });
+    await fillRequired({ admin: true });
+    await userEvent.click(saveButton());
+    expect(
+      await screen.findByText(en.validation.floorCountBelowUnits.replaceAll("{highest}", "9")),
+    ).toBeVisible();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it("says a failure with no box in a toast and reads the page again", async () => {
     const save = vi.fn(async () => ({
       ok: false as const,
