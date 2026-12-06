@@ -28,3 +28,4 @@ export {
   type ElevationRefusal,
   type ProjectElevationState,
 } from "./elevation/admin";
+export { ProjectElevationBox } from "./elevation-box.client";

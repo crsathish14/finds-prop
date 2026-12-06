@@ -4676,6 +4676,52 @@
         "closed": "Moved to Closed.",
         "restored": "Brought back."
       }
+    },
+    "projectElevation": {
+      "title": "3D building",
+      "description": "How this project's building looks in the 3D view. Paste the building description a Claude chat wrote from the elevation picture.",
+      "label": "Building description",
+      "hint": "JSON text, at most 16 KB. Press Check before you save.",
+      "status": {
+        "own": "The 3D view draws this project's own building from the saved description.",
+        "guessed": "No description is saved, so the 3D view draws a guessed tower."
+      },
+      "check": "Check",
+      "looksGood": "Looks good",
+      "looksGoodText": "The description follows every rule. Save it to show it in the 3D view.",
+      "problemsTitle": "{count, plural, one {# problem to fix} other {# problems to fix}}",
+      "empty": "Paste a building description first.",
+      "floorsMissing": "Fill in Floors (G + N) in Details and save the project first. The building's height comes from it.",
+      "refused": {
+        "wrongKind": "Only an apartment, a flat or an office can have a 3D building.",
+        "nothingToUndo": "There is no earlier description to go back to."
+      },
+      "preview": {
+        "show": "Show 3D preview",
+        "hide": "Hide 3D preview",
+        "label": "A 3D preview of the building of {name}",
+        "loading": "Loading the 3D preview",
+        "empty": "Press Check on a description to see it here.",
+        "no3d": "This device cannot draw the 3D preview."
+      },
+      "save": "Save",
+      "saving": "Saving",
+      "undo": "Undo",
+      "undoing": "Undoing",
+      "remove": "Remove",
+      "removing": "Removing",
+      "removeDialog": {
+        "title": "Remove this building?",
+        "text": "The 3D view goes back to a guessed tower. Undo brings this description back.",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      },
+      "done": {
+        "saved": "Saved.",
+        "undone": "The earlier description is back.",
+        "removed": "Removed. The 3D view draws a guessed tower again."
+      },
+      "note": "Visitors see the change the next time they load the page. This box saves on its own: the project's Save button does not save it."
     }
   },
   "builderPortal": {
