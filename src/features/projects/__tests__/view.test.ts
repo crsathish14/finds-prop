@@ -54,6 +54,7 @@ const project = (overrides: Partial<ProjectData> = {}): ProjectData => ({
   amenities: [],
   images: [],
   floorPlans: [],
+  plotImages: [],
   videos: [],
   brochurePath: null,
   seoTitle: null,

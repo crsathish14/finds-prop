@@ -143,6 +143,7 @@ export default async function ProjectPage({ params }: PageProps) {
         }
         imageSources={imageSources}
         floorPlanSources={project.floorPlans.map(source)}
+        plotPhotoSources={project.plotImages.map(source)}
         // Call, WhatsApp and Brochure are for a visitor signed in with a phone: a guest's page holds no number and no
         // brochure address, only buttons that open the sign-in. While the check runs, the guest's buttons stand in, so
         // nothing moves when the real links arrive.

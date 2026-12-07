@@ -101,6 +101,8 @@ export type ProjectData = {
   /** Paths in the public project bucket, the cover first. */
   images: string[];
   floorPlans: string[];
+  /** The builder's plot photos, paths in the public project bucket (ADR-238). */
+  plotImages: string[];
   /** Web links as stored; the page draws only the safe ones (`videoLinks`). */
   videos: string[];
   brochurePath: string | null;

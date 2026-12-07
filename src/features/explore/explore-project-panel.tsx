@@ -92,6 +92,7 @@ export async function getExplorePanel(
         project={project}
         imageSources={project.images.map(source)}
         floorPlanSources={project.floorPlans.map(source)}
+        plotPhotoSources={project.plotImages.map(source)}
         brochureSource={brochureSource}
         contactActions={
           <Suspense

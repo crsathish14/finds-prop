@@ -132,6 +132,8 @@ type ProjectScreenProps = {
   imageSources: readonly string[];
   /** The address of each floor plan, in the order of `project.floorPlans`. */
   floorPlanSources: readonly string[];
+  /** The address of each plot photo, in the order of `project.plotImages` (ADR-238). Left out, none. */
+  plotPhotoSources?: readonly string[] | undefined;
   /** The address of the brochure, when the project has one. */
   brochureSource?: string | null | undefined;
   /** The enquiry card in the column beside the details (the page puts it behind its own Suspense). */
@@ -168,6 +170,7 @@ export function ProjectScreen({
   project,
   imageSources,
   floorPlanSources,
+  plotPhotoSources = [],
   brochureSource,
   enquiry,
   contactActions,
@@ -491,6 +494,34 @@ export function ProjectScreen({
               <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
                 {floorPlanSources.map((source, index) => {
                   const name = translate("projects.page.floorPlans.item", { number: index + 1 });
+                  return (
+                    <li key={source}>
+                      <Link
+                        href={source}
+                        external
+                        newTabLabel={newTab}
+                        className="flex flex-col gap-2 text-small font-semibold text-primary no-underline hover:text-primary"
+                      >
+                        <span className="relative block aspect-4/3 overflow-hidden rounded-lg border border-line bg-canvas-sunken">
+                          <CardCover src={source} alt="" sizes="(min-width: 768px) 30vw, 50vw" />
+                        </span>
+                        <span>{name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {plotPhotoSources.length === 0 ? null : (
+            <section aria-labelledby={sectionId("plotPhotos")} className="flex flex-col gap-4">
+              <Heading as="h2" size="3" id={sectionId("plotPhotos")}>
+                {translate("projects.page.plotPhotos.heading")}
+              </Heading>
+              <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                {plotPhotoSources.map((source, index) => {
+                  const name = translate("projects.page.plotPhotos.item", { number: index + 1 });
                   return (
                     <li key={source}>
                       <Link

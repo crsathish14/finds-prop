@@ -150,6 +150,7 @@ export function projectData(overrides: Partial<ProjectData> = {}): ProjectData {
     amenities: ["Gym", "Pool", "gym"],
     images: ["kadal/1.webp"],
     floorPlans: [],
+    plotImages: [],
     videos: [],
     brochurePath: null,
     seoTitle: null,
