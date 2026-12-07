@@ -1,5 +1,5 @@
 import type { LabEntry } from "../types";
-import { LegalDocumentFieldsDemo } from "./admin-legal-demos";
+import { LegalMarkdownFieldsDemo } from "./admin-legal-demos";
 import { MailTemplateFieldsDemo } from "./admin-mail-template-demos";
 import {
   LinkListFieldDemo,
@@ -69,16 +69,16 @@ export const SITE_CONTENT: LabEntry[] = [
     Demo: SiteHeroDemo,
   },
   {
-    id: "legal-document-fields",
-    name: "Legal document fields",
+    id: "legal-markdown-fields",
+    name: "Legal Markdown fields",
     description:
-      "The boxes of the admin's legal editor for the Privacy Policy and the Terms of Use (ADR-151): the summary, and the sections in order, each with a heading and its paragraphs, lists (one item a line) and tables (a caption, column headings and rows of cells, with Add and Remove for rows and columns). Sections move by dragging or with the arrows; blocks move with the arrows; Add section is off at the limit and a section says when it is full. Shown filled, with no sections, with problems on the summary, a heading, a paragraph and a table, at the limits and off while saving. The anchor of a section is made from its heading by the page and is never typed. Under the boxes, the editor's save bar has Discard, Save draft (the form's submit, so Enter saves a draft and never publishes) and Publish; while one is working the other is off, so a repeated Publish cannot raise the version twice. Every word is unapproved.",
+      "The paste box of the admin's legal editor for the Privacy Policy, the Terms of Use and the Refund policy (ADR-240): the whole page as Markdown in one box, a short list of what the page understands, a button that copies a prompt for an AI tool so it writes Markdown the box accepts, a list of what reading the text changed (bold made plain, a link written out with its address, a quote or numbered list made plain) and a list of what stops a save (no summary, a heading with nothing under it, a limit passed), and the preview beside it with the summary and the numbered sections. Under the boxes, the editor's save bar has Discard, Save draft (the form's submit, so Enter saves a draft and never publishes) and Publish; while one is working the other is off, so a repeated Publish cannot raise the version twice, and both are off while the text has a problem. Shown filled, new, with changes, with problems, with a refused save and off while saving. Every word is unapproved.",
     sources: [
-      "domain/legal-document-fields.tsx",
-      "domain/legal-table-editor.tsx",
+      "domain/legal-markdown-fields.tsx",
+      "domain/legal-markdown-preview.tsx",
       "domain/legal-save-bar.tsx",
     ],
-    Demo: LegalDocumentFieldsDemo,
+    Demo: LegalMarkdownFieldsDemo,
   },
   {
     id: "mail-template-fields",
