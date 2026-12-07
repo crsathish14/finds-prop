@@ -68,6 +68,15 @@ export const MEDIA_GROUPS: readonly ProjectMediaGroupName[] = [
   "brochure",
 ];
 
+/**
+ * The media groups a project's form does not ask for (ADR-239). A plot has no floor plans or elevations, so it is asked
+ * for its photos only, and they go in the project images (the gallery and the cover). The old "Plot images" group is
+ * never asked for. Hidden groups are left out of the form, not emptied: their files stay stored and are sent back as they were.
+ */
+export function hiddenMediaGroups(propertyType: string): ProjectMediaGroupName[] {
+  return propertyType === "plot" ? ["floorPlans", "elevations", "plotImages"] : ["plotImages"];
+}
+
 /** The boxes a new project's form opens with: nothing typed, RERA not claimed. */
 export const EMPTY_PROJECT_VALUES: ProjectFieldValues = {
   name: "",
