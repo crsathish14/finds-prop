@@ -756,10 +756,6 @@
         "heading": "Floor plans",
         "item": "Floor plan {number}"
       },
-      "plotPhotos": {
-        "heading": "Plot photos",
-        "item": "Plot photo {number}"
-      },
       "trend": {
         "title": "Price per sq.ft, last {count} months",
         "sub": "As entered by the developer (₹ per sq.ft)",
@@ -2782,6 +2778,10 @@
           },
           "plotImages": {
             "label": "Plot images"
+          },
+          "plotPhotos": {
+            "label": "Plot photos",
+            "hint": "The first photo is the cover."
           },
           "brochure": {
             "label": "Brochure (PDF)"

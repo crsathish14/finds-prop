@@ -456,6 +456,35 @@ describe("ProjectForm: a saved project, for the admin (S7-T02, part C)", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("asks a building for project images, floor plans, elevations and the brochure, never for plot images (ADR-239)", () => {
+    open({ project: saved });
+    for (const name of ["Project images", "Floor plans", "Elevations", "Brochure (PDF)"]) {
+      expect(screen.getByRole("group", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("group", { name: "Plot images" })).toBeNull();
+    expect(screen.queryByRole("group", { name: words.media.groups.plotPhotos.label })).toBeNull();
+  });
+
+  it("asks a plot for its photos and the brochure only, and keeps them as the project's images (ADR-239)", async () => {
+    const { storage } = open({ project: saved });
+    await changeField(select(words.fields.propertyType), "plot");
+    expect(
+      screen.getByRole("group", { name: words.media.groups.plotPhotos.label }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Brochure (PDF)" })).toBeInTheDocument();
+    for (const name of ["Project images", "Floor plans", "Elevations", "Plot images"]) {
+      expect(screen.queryByRole("group", { name })).toBeNull();
+    }
+    // The photos already there stay on the tiles, and a new one goes to the project's folder like any image.
+    expect(screen.getByText("front-view.jpg")).toBeVisible();
+    fireEvent.change(fileInput(words.media.groups.plotPhotos.label), {
+      target: { files: [png("plot-a.png")] },
+    });
+    await waitFor(() => expect(storage.upload).toHaveBeenCalledTimes(1));
+    const [path] = (storage.upload as Mock).mock.calls[0] as [string, File];
+    expect(path).toMatch(new RegExp(`^${PROJECT_ID}/[0-9a-f]{8}-plot-a\\.png$`));
+  });
+
   it("uploads a chosen file into the project's folder and sends its path on the next save", async () => {
     const { save, storage } = open({ project: saved });
     fireEvent.change(fileInput("Floor plans"), { target: { files: [png("Two BHK plan.png")] } });
@@ -474,7 +503,7 @@ describe("ProjectForm: a saved project, for the admin (S7-T02, part C)", () => {
     const pdf = new File(["x"], "plan.pdf", { type: "application/pdf" });
     fireEvent.change(fileInput("Elevations"), { target: { files: [pdf] } });
     // A file that says it is a PNG but is not one is refused too: only its own bytes count.
-    fireEvent.change(fileInput("Plot images"), {
+    fireEvent.change(fileInput("Project images"), {
       target: { files: [new File(["<svg/>"], "plan.png", { type: "image/png" })] },
     });
     await waitFor(() => expect(screen.getAllByText(words.media.errors.type)).toHaveLength(2));
@@ -483,7 +512,7 @@ describe("ProjectForm: a saved project, for the admin (S7-T02, part C)", () => {
     await waitFor(() => expect(save).toHaveBeenCalled());
     const sent = save.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(sent.elevations).toEqual([]);
-    expect(sent.plotImages).toEqual([]);
+    expect(sent.images).toEqual([`${PROJECT_ID}/3f2a9c1b-front-view.jpg`]);
   });
 
   it("refuses a brochure over 10 MB, as before", async () => {
@@ -513,7 +542,7 @@ describe("ProjectForm: a saved project, for the admin (S7-T02, part C)", () => {
 
   it("offers to lower the quality of a picture over 10 MB, and sends nothing yet", async () => {
     const { storage } = open({ project: saved });
-    fireEvent.change(fileInput("Plot images"), {
+    fireEvent.change(fileInput("Project images"), {
       target: { files: [png("huge.png", 11 * 1024 * 1024)] },
     });
     expect(await screen.findByText(en.imageReduce.offer.title)).toBeVisible();
@@ -523,7 +552,7 @@ describe("ProjectForm: a saved project, for the admin (S7-T02, part C)", () => {
 
   it("lowers the quality when asked, and sends the lowered picture once it is used", async () => {
     const { save, storage } = open({ project: saved });
-    fireEvent.change(fileInput("Plot images"), {
+    fireEvent.change(fileInput("Project images"), {
       target: { files: [png("huge.png", 11 * 1024 * 1024)] },
     });
     await userEvent.click(await screen.findByRole("button", { name: en.imageReduce.reduce }));
@@ -536,12 +565,15 @@ describe("ProjectForm: a saved project, for the admin (S7-T02, part C)", () => {
     expect(sent.type).toBe("image/webp");
     await userEvent.click(saveButton());
     await waitFor(() => expect(save).toHaveBeenCalled());
-    expect((save.mock.calls[0]?.[0] as Record<string, unknown>).plotImages).toEqual([path]);
+    expect((save.mock.calls[0]?.[0] as Record<string, unknown>).images).toEqual([
+      `${PROJECT_ID}/3f2a9c1b-front-view.jpg`,
+      path,
+    ]);
   });
 
   it("leaves a heavy picture out when the admin chooses another, and goes on with the rest", async () => {
     const { storage } = open({ project: saved });
-    fireEvent.change(fileInput("Plot images"), {
+    fireEvent.change(fileInput("Project images"), {
       target: { files: [png("huge.png", 11 * 1024 * 1024), png("small.png")] },
     });
     await userEvent.click(

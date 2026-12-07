@@ -175,6 +175,16 @@ describe("UT-project-media: the Media section's contents (S7-T02)", () => {
     expect(screen.getByRole("textbox", { name: "Videos" })).toBeTruthy();
   });
 
+  it("leaves out the groups the form does not ask for, and keeps the others", () => {
+    setup({ hide: ["floorPlans", "elevations", "plotImages"] });
+    for (const name of ["Floor plans", "Elevations", "Plot images"]) {
+      expect(screen.queryByRole("group", { name })).toBeNull();
+    }
+    expect(screen.getByRole("group", { name: "Project images" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Brochure (PDF)" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Videos" })).toBeTruthy();
+  });
+
   it("offers pictures to the image groups and PDF to the brochure, the brochure one file only", () => {
     setup();
     const input = (name: string) =>

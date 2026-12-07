@@ -6,6 +6,7 @@ import {
   displayNameOf,
   errorFieldOf,
   fileProblem,
+  hiddenMediaGroups,
   itemOfPath,
   mediaOf,
   payloadOf,
@@ -255,6 +256,13 @@ describe("UT-project-media-paths: files in the bucket (S7-T02)", () => {
     expect(media.floorPlans).toEqual([]);
     expect(media.brochure.map((item) => item.name)).toEqual(["brochure.pdf"]);
     expect(mediaOf(BASE, null).brochure).toEqual([]);
+  });
+
+  it("asks a plot for its photos only, and nobody for the old plot images (ADR-239)", () => {
+    expect(hiddenMediaGroups("plot")).toEqual(["floorPlans", "elevations", "plotImages"]);
+    for (const type of ["apartment", "villa", "vacant_land", "office", ""]) {
+      expect(hiddenMediaGroups(type)).toEqual(["plotImages"]);
+    }
   });
 
   it("offers pictures to the image groups and PDF to the brochure, up to 10 MB", () => {

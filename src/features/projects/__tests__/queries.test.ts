@@ -64,7 +64,6 @@ const projectRow = (overrides: Record<string, unknown> = {}) => ({
   amenities: ["Gym"],
   images: ["kadal/1.webp"],
   floor_plans: ["kadal/plan.webp"],
-  plot_images: ["kadal/plot-1.webp", "kadal/plot-2.webp"],
   videos: ["https://youtu.be/abc"],
   brochure_path: "kadal/brochure.pdf",
   seo_title: null,
@@ -258,22 +257,12 @@ describe("UT-project-queries: one project by its slug", () => {
       priceType: "basic",
       areaMinSqft: null,
       areaMaxSqft: null,
-      plotImages: ["kadal/plot-1.webp", "kadal/plot-2.webp"],
     });
     // The rows are put in the order of the table, and the trend oldest month first.
     expect(result.project.units.map((unit) => unit.number)).toEqual(["A-2", "A-10"]);
     expect(result.project.trend.map((point) => point.month)).toEqual(["2026-09-01", "2026-10-01"]);
     // The time is taken inside the cached read, so it is the time of the last refill (AI-P3-T01).
     expect(result.readAt).toBe(NOW.toISOString());
-  });
-
-  it("has no plot photos when the database does not give them yet (the code can be live before the migration)", async () => {
-    // JSON has no undefined: a key that is not there reads as undefined, which is what the database gives today.
-    arrange({ project: { ...projectRow(), plot_images: undefined } });
-    const result = await getProject("kadal-vista");
-    expect(result.status).toBe("found");
-    if (result.status !== "found") return;
-    expect(result.project.plotImages).toEqual([]);
   });
 
   it("is missing when no approved, published project has this slug", async () => {

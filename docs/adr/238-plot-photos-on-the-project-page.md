@@ -1,6 +1,6 @@
 # ADR-238 · The project page shows the builder's plot photos
 
-- Status: Accepted. Owner in chat, 7 Dec 2026: found that a plot project with only plot photos had no picture on its page ("Shree Balajee Garden"), asked to show plot images on the project page, and approved the plan: a separate section (not the gallery) and the words "Plot photos" and "Plot photo 1".
+- Status: Superseded by ADR-239 (the same day: a plot's photos became its project images, and this section was removed). Accepted at first. Owner in chat, 7 Dec 2026: found that a plot project with only plot photos had no picture on its page ("Shree Balajee Garden"), asked to show plot images on the project page, and approved the plan: a separate section (not the gallery) and the words "Plot photos" and "Plot photo 1".
 - Date: 2026-12-07
 - Related: ADR-046 (projects), ADR-086 and ADR-088 (the project form and its media groups), ADR-232 (projects in the home rows)
 - Class: C2 (a migration: one database function read again; a section the approved design did not have)

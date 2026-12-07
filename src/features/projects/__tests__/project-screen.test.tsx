@@ -43,7 +43,6 @@ const project = (overrides: Partial<ProjectData> = {}): ProjectData => ({
   amenities: ["Clubhouse", "Gym", "gym"],
   images: ["a/1.webp", "a/2.webp"],
   floorPlans: ["a/plan-1.webp", "a/plan-2.webp"],
-  plotImages: [],
   videos: ["https://youtu.be/abc", "javascript:alert(1)"],
   brochurePath: "a/brochure.pdf",
   seoTitle: null,
@@ -101,7 +100,6 @@ const sparse = (): ProjectData =>
     amenities: [],
     images: [],
     floorPlans: [],
-    plotImages: [],
     videos: [],
     brochurePath: null,
     featured: false,
@@ -234,30 +232,6 @@ describe("ProjectScreen: the project page (S4-T09)", () => {
     expect(within(plans).getByText("Floor plan 1")).toBeInTheDocument();
   });
 
-  it("shows the plot photos in their own section, each opening in a new tab (ADR-238)", () => {
-    const value = project({
-      images: [],
-      plotImages: ["a/plot-1.webp", "a/plot-2.webp", "a/plot-3.webp"],
-    });
-    const { container } = renderScreen(value, {
-      plotPhotoSources: value.plotImages.map((path) => `https://files.example/${path}`),
-    });
-    const photos = screen.getByRole("region", { name: words.plotPhotos.heading });
-    const links = within(photos).getAllByRole("link");
-    expect(links).toHaveLength(3);
-    expect(links[0]).toHaveAttribute("href", "https://files.example/a/plot-1.webp");
-    expect(links[0]).toHaveAttribute("target", "_blank");
-    expect(within(photos).getByText("Plot photo 1")).toBeInTheDocument();
-    expect(within(photos).getByText("Plot photo 3")).toBeInTheDocument();
-    // The gallery is still made of the project images only: with none, the plot photos do not make one.
-    expect(container.querySelector("[data-slot=property-gallery]")).toBeNull();
-  });
-
-  it("leaves the plot photos section out when the project has none", () => {
-    renderScreen(project());
-    expect(screen.queryByRole("heading", { name: words.plotPhotos.heading })).toBeNull();
-  });
-
   it("draws the trend with its table, and the location and the safe videos", () => {
     renderScreen(project());
     expect(
@@ -299,7 +273,6 @@ describe("ProjectScreen: the project page (S4-T09)", () => {
       words.specifications,
       words.units.heading,
       words.floorPlans.heading,
-      words.plotPhotos.heading,
       words.location.heading,
       words.videos.heading,
     ]) {

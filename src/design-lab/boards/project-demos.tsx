@@ -118,7 +118,6 @@ const FULL: ProjectData = {
   ],
   images: ["a", "b", "c", "a", "b", "c"],
   floorPlans: ["plan-1", "plan-2", "plan-3"],
-  plotImages: ["plot-1", "plot-2", "plot-3"],
   videos: ["https://example.com/walkthrough", "https://example.com/amenities"],
   brochurePath: "brochure.pdf",
   seoTitle: null,
@@ -163,7 +162,6 @@ const SPARSE: ProjectData = {
   amenities: [],
   images: [],
   floorPlans: [],
-  plotImages: [],
   videos: [],
   brochurePath: null,
   featured: false,
@@ -249,7 +247,6 @@ function Screen({
         titleAs="h2"
         imageSources={project.images.map(pictureOf)}
         floorPlanSources={project.floorPlans.map(() => `${PICTURES}/home-a.svg`)}
-        plotPhotoSources={project.plotImages.map(() => `${PICTURES}/home-a.svg`)}
         brochureSource={brochure ? "https://example.com/brochure.pdf" : null}
         enquiry={
           signedIn ? (
