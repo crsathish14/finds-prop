@@ -108,7 +108,7 @@ describe("UT-project-form with the place picker (ADR-140)", () => {
     expect(box(words.fields.latitude)).toBeInTheDocument();
   });
 
-  it("fills latitude and longitude from the place chosen, leaves locality and address alone, and saves them", async () => {
+  it("fills the address, latitude and longitude from the place chosen, leaves city and locality alone, and saves them", async () => {
     const save = open();
     const choose = (label: string, value: string) =>
       changeField(screen.getByRole("combobox", { name: new RegExp(`^${label}`) }), value);
@@ -134,12 +134,22 @@ describe("UT-project-form with the place picker (ADR-140)", () => {
     expect(box(words.fields.latitude)).toHaveValue("12.847012");
     expect(box(words.fields.longitude)).toHaveValue("80.2271");
     expect(box(words.fields.locality)).toHaveValue("OMR Navalur");
-    expect(box(words.fields.address)).toHaveValue("");
+    // The map never chooses the city: it stays empty until a district is chosen from the list.
+    expect(screen.getByRole("combobox", { name: new RegExp(`^${words.fields.city}`) })).toHaveValue(
+      "",
+    );
+    expect(box(words.fields.address)).toHaveValue("Navalur, Chennai, Tamil Nadu, India");
+    await choose(words.fields.city, "Chennai");
 
     await userEvent.click(screen.getByRole("button", { name: words.save.save }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const sent = save.mock.calls[0] as unknown as [Record<string, unknown>];
-    expect(sent[0]).toMatchObject({ latitude: "12.847012", longitude: "80.2271" });
+    expect(sent[0]).toMatchObject({
+      city: "Chennai",
+      address: "Navalur, Chennai, Tamil Nadu, India",
+      latitude: "12.847012",
+      longitude: "80.2271",
+    });
   });
 
   it("keeps the boxes editable after a pick", async () => {

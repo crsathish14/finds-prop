@@ -225,6 +225,10 @@ const FIELD_WORDS: ProjectFieldsWords = {
 };
 
 const OPTIONS = {
+  cities: [
+    { value: "Chennai", label: "Chennai" },
+    { value: "Madurai", label: "Madurai" },
+  ],
   projectTypes: [{ value: "residential", label: "Residential" }],
   propertyTypes: [{ value: "apartment", label: "Apartment" }],
   offerTypes: [{ value: "sale", label: "Sale" }],

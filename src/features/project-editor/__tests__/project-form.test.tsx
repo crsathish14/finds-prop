@@ -152,7 +152,7 @@ async function fillRequired({ admin }: { admin: boolean }) {
   await userEvent.type(box(words.fields.price), "78,00,000");
   await changeField(select(words.fields.priceType), "basic");
   await userEvent.type(box(words.fields.reraReason), "Below the size that needs registration.");
-  await userEvent.type(box(words.fields.city), "Chennai");
+  await changeField(select(words.fields.city), "Chennai");
   await userEvent.type(box(words.fields.locality), "OMR Navalur");
 }
 const fileInput = (group: string) =>

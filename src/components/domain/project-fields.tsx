@@ -12,8 +12,8 @@
  *   them), applies ({ offerType, bedrooms, area, possession, towersAndFloors }: which of those boxes show), amenitySuggestions (phrases offered under Amenities), slugLocked
  *   (a builder cannot change the page address of an approved project), media (what goes in the Media section;
  *   leave it out and the section is not shown), placePicker (the place search box of the Location section, a component
- *   the page gives: choosing a place writes the latitude and longitude boxes, which stay editable; left out, the boxes
- *   are typed alone: ADR-140), disabled (while saving), words (the headings, labels, hints and
+ *   the page gives: choosing a place writes the Address box and the latitude and longitude boxes, which stay editable;
+ *   it never writes the City, a list of districts chosen by hand; left out, the boxes are typed alone: ADR-140), disabled (while saving), words (the headings, labels, hints and
  *   the tag list's words), className.
  * Responsive: one column on phones, two from 768 px; the sections are cards stacked one above the other.
  * Accessibility: every box has a visible label tied to it; hints and errors are read with the box; an error also shows
@@ -159,6 +159,8 @@ type ProjectFieldsProps = {
   onChange: <Name extends ProjectFieldName>(name: Name, value: ProjectFieldValues[Name]) => void;
   options: {
     builders?: ProjectFieldOption[];
+    /** The districts the City box offers (the page gives them; a city saved earlier that is not one is added). */
+    cities: ProjectFieldOption[];
     projectTypes: ProjectFieldOption[];
     propertyTypes: ProjectFieldOption[];
     offerTypes: ProjectFieldOption[];
@@ -244,6 +246,12 @@ function ProjectFields({
       ))}
     </>
   );
+  // A project saved before the list existed may hold a city that is not a district: it stays offered, so editing the
+  // project does not blank the box.
+  const cityChoices =
+    values.city !== "" && !options.cities.some((city) => city.value === values.city)
+      ? [{ value: values.city, label: values.city }, ...options.cities]
+      : options.cities;
   const bhkShown = [...new Set([...BHK_CHOICES, ...values.bhkOptions])].sort(
     (first, second) => first - second,
   );
@@ -409,7 +417,7 @@ function ProjectFields({
       >
         <div className="grid gap-5 md:grid-cols-2">
           <FormField label={words.city} required {...problem("city")}>
-            <Input {...text("city")} maxLength={LIMITS.city} autoComplete="off" />
+            <Select {...text("city")}>{choices(cityChoices)}</Select>
           </FormField>
           <FormField label={words.locality} required {...problem("locality")}>
             <Input {...text("locality")} maxLength={LIMITS.locality} autoComplete="off" />
@@ -425,7 +433,9 @@ function ProjectFields({
                 onPick={(pick) => {
                   onChange("latitude", formatCoordinate(pick.lat));
                   onChange("longitude", formatCoordinate(pick.lng));
-                  if (pick.city) onChange("city", pick.city.slice(0, LIMITS.city));
+                  // The full address is saved with the project, so it is there again after a reload. The city is
+                  // never taken from the map: it is a district, chosen from the list above.
+                  if (pick.address) onChange("address", pick.address.slice(0, LIMITS.address));
                 }}
               />
             </div>
