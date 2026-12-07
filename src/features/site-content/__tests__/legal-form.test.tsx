@@ -64,7 +64,7 @@ async function paste(text: string) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-151, part C; ADR-240)", () => {
-  it("opens on the saved text written as Markdown, under the right heading, with the seven tabs", () => {
+  it("opens on the saved text written as Markdown, under the right heading, with the eight tabs", () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeInTheDocument();
     expect(box().value).toBe(
@@ -90,6 +90,23 @@ describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-1
   it("is the Terms of Use page when asked", () => {
     open({ kind: "terms" });
     expect(screen.getByRole("heading", { level: 1, name: "Terms of Use" })).toBeInTheDocument();
+  });
+
+  it("is the Refund policy page when asked, with its own tab marked as the current page", async () => {
+    const save = open({ kind: "refund" });
+    expect(screen.getByRole("heading", { level: 1, name: "Refund policy" })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Site content" });
+    expect(within(nav).getByRole("link", { name: "Refund policy" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: "Refund policy" })).toHaveAttribute(
+      "href",
+      "/admin/refund",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[0]).toMatchObject({ kind: "refund", publish: false });
   });
 
   it("says what visitors read: the placeholder, the live version, or unpublished changes", () => {

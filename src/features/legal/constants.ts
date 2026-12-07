@@ -4,13 +4,18 @@ import type { LegalKind } from "./types";
  * The legal pages the admin may edit (ADR-151). The cookie page stays in code: its table must list exactly what the
  * code stores (ADR-053), so editing it in a screen could make it say something untrue.
  */
-export const EDITABLE_LEGAL_KINDS = ["privacy", "terms"] as const satisfies readonly LegalKind[];
+export const EDITABLE_LEGAL_KINDS = [
+  "privacy",
+  "terms",
+  "refund",
+] as const satisfies readonly LegalKind[];
 export type EditableLegalKind = (typeof EDITABLE_LEGAL_KINDS)[number];
 
 /** The `site_settings` row that holds each editable page (the key rule allows lower case words and underscores). */
 export const LEGAL_SETTING_KEYS = {
   privacy: "legal_privacy",
   terms: "legal_terms",
+  refund: "legal_refund",
 } as const satisfies Record<EditableLegalKind, string>;
 
 /** How much a page may hold. Generous for real policies, small enough that one row stays well under a megabyte. */

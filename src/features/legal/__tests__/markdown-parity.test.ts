@@ -18,6 +18,7 @@ import {
 } from "../constants";
 import { COOKIES } from "../content/cookies";
 import { PRIVACY } from "../content/privacy";
+import { REFUND } from "../content/refund";
 import { TERMS } from "../content/terms";
 import { legalInputSchema } from "../schemas";
 
@@ -55,6 +56,7 @@ describe("the Markdown converter and the legal feature agree", () => {
   it.each([
     ["privacy", PRIVACY],
     ["terms", TERMS],
+    ["refund", REFUND],
     ["cookies", COOKIES],
   ] as const)(
     "turns the %s text in code into Markdown and back, and the schema accepts it",

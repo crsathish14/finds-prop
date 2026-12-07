@@ -48,6 +48,7 @@ const PAGES = [
   "/contact",
   "/privacy",
   "/terms",
+  "/refund-policy",
   "/cookies",
   "/ai-search",
   "/auth",

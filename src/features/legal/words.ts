@@ -11,6 +11,8 @@ export function legalTitle(translate: Translate, kind: LegalKind): string {
       return translate("legal.title.privacy");
     case "terms":
       return translate("legal.title.terms");
+    case "refund":
+      return translate("legal.title.refund");
     case "cookies":
       return translate("legal.title.cookies");
   }
@@ -22,6 +24,8 @@ export function legalDescription(translate: Translate, kind: LegalKind): string 
       return translate("legal.description.privacy");
     case "terms":
       return translate("legal.description.terms");
+    case "refund":
+      return translate("legal.description.refund");
     case "cookies":
       return translate("legal.description.cookies");
   }

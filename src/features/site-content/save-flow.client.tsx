@@ -25,10 +25,11 @@ const TABS = [
   "disclaimers",
   "privacy",
   "terms",
-] as const satisfies readonly (EditableSetting | "privacy" | "terms")[];
+  "refund",
+] as const satisfies readonly (EditableSetting | "privacy" | "terms" | "refund")[];
 
 /** The page tabs (links to the routes, the current one marked; the Privacy Policy and the Terms of Use are two of them, ADR-151) and the words the frame and the save bar need. */
-export function useSiteContentFrame(current: EditableSetting | "privacy" | "terms") {
+export function useSiteContentFrame(current: EditableSetting | "privacy" | "terms" | "refund") {
   const translate = useTranslations("admin.siteContent");
   const nav = useTranslations("admin.nav");
   const tabs: SiteContentTab[] = TABS.map((key) => ({

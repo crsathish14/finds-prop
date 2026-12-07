@@ -43,7 +43,12 @@ describe("the legal documents (S5-T06, ADR-053)", () => {
   });
 
   it("has one page address for each kind", () => {
-    expect(LEGAL_PATHS).toEqual({ privacy: "/privacy", terms: "/terms", cookies: "/cookies" });
+    expect(LEGAL_PATHS).toEqual({
+      privacy: "/privacy",
+      terms: "/terms",
+      refund: "/refund-policy",
+      cookies: "/cookies",
+    });
   });
 
   it("lists what the site really stores in the browser, in the cookie table", () => {
@@ -121,7 +126,7 @@ describe("LegalPage: the shared reading layout (ADD-12)", () => {
     );
   });
 
-  it("links to the other two pages, marking the one the visitor is on", () => {
+  it("links to the other pages, marking the one the visitor is on", () => {
     renderWithMessages(<LegalPage kind="cookies" />);
     const switcher = screen.getByRole("navigation", { name: words.switcher });
     expect(within(switcher).getByRole("link", { name: words.title.cookies })).toHaveAttribute(
@@ -135,6 +140,10 @@ describe("LegalPage: the shared reading layout (ADD-12)", () => {
     expect(within(switcher).getByRole("link", { name: words.title.terms })).toHaveAttribute(
       "href",
       "/terms",
+    );
+    expect(within(switcher).getByRole("link", { name: words.title.refund })).toHaveAttribute(
+      "href",
+      "/refund-policy",
     );
   });
 
