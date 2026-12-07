@@ -31,6 +31,7 @@ import { QUALITY_FLOOR_DETAILED } from "@/lib/image-reduce";
 import { notify } from "@/lib/notify";
 import { useImageReduce } from "@/lib/use-image-reduce";
 import { publicEnv } from "@/lib/public-env";
+import { TAMIL_NADU_DISTRICTS } from "@/lib/tamil-nadu-districts";
 import type { ActionResult } from "@/types/action";
 import { MEDIA_MAX, TREND_MONTHS_MAX } from "./constants";
 import {
@@ -664,6 +665,7 @@ export function ProjectForm({
     rent_per_sqft_month: translate("options.priceType.rentPerSqftMonth"),
   };
   const options = {
+    cities: TAMIL_NADU_DISTRICTS.map((district) => ({ value: district, label: district })),
     projectTypes: [
       { value: "residential", label: translate("options.projectType.residential") },
       { value: "commercial", label: translate("options.projectType.commercial") },
