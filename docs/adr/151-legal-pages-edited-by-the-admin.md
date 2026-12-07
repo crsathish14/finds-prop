@@ -1,6 +1,6 @@
 # ADR-151 · The Privacy Policy and Terms of Use are edited by the admin
 
-- Status: Accepted for all four parts: A (server), B (Lab parts), C (the admin screens) and D (the public pages read the saved text). Plan approved by the owner on 22 Nov 2026 ("approve the plan").
+- Status: Accepted for all four parts: A (server), B (Lab parts), C (the admin screens) and D (the public pages read the saved text). Plan approved by the owner on 22 Nov 2026 ("approve the plan"). **Parts B and C (the box editor and its screen) are replaced by ADR-240 (7 Dec 2026): the text is now written by pasting one Markdown text. Parts A and D, the storage and the public pages, are unchanged.**
 - Date: 2026-11-22
 - Related: ADR-053 (legal page shells, text in typed files), ADR-089 and ADR-090 (site content settings), DEC-25 (the owner writes the final text), FR-SYS-09, FR-ADM-10
 - Class: C2 (legal text, a new saved shape)

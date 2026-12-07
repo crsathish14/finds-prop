@@ -3084,51 +3084,73 @@
             "text": "The new text is live on the public site."
           }
         },
-        "preview": {
-          "noSummary": "No summary yet.",
-          "noSections": "No sections yet.",
-          "noHeading": "Section without a heading"
-        },
-        "words": {
-          "summary": {
-            "title": "Summary",
-            "description": "A short plain-language line at the top of the page.",
-            "label": "Summary"
+        "markdown": {
+          "refused": "The text was not saved",
+          "status": "{changes} changes and {problems} problems in the text.",
+          "paste": {
+            "title": "Page text",
+            "description": "Write or paste the whole page as Markdown. The preview shows how it will read.",
+            "label": "Page text (Markdown)",
+            "hint": "Start with a short summary, then use ## for each heading. Plain text only.",
+            "placeholder": "A short summary of the page.\n\n## First heading\n\nYour text."
           },
-          "sections": {
-            "title": "Sections",
-            "description": "The page reads in this order. The list beside the page links to each heading.",
-            "row": "Section",
-            "heading": "Heading",
-            "add": "Add section",
-            "remove": "Remove section",
-            "drag": "Drag",
-            "moveUp": "Move up",
-            "moveDown": "Move down",
-            "empty": "No sections yet. Add one to start the page.",
-            "full": "The page is full."
+          "help": {
+            "title": "What the page understands",
+            "itemSummary": "The text before the first ## heading is the summary at the top of the page.",
+            "itemHeading": "A line that starts with ## is a heading. Each heading needs some text under it.",
+            "itemList": "A line that starts with - is a list item.",
+            "itemTable": "A table is written with | between the columns. A line such as Table: What we keep above it names it.",
+            "itemPlain": "Everything is plain text. Bold, pictures and HTML are not kept, and a link is written out with its address in brackets."
           },
-          "blocks": {
-            "paragraph": "Paragraph",
-            "list": "List",
-            "listHint": "One item on each line.",
-            "table": "Table",
-            "addParagraph": "Add paragraph",
-            "addList": "Add list",
-            "addTable": "Add table",
-            "remove": "Remove",
-            "moveUp": "Move up",
-            "moveDown": "Move down",
-            "full": "This section is full."
+          "ai": {
+            "intro": "Wrote the page with an AI tool? Copy this prompt, give it to the tool with your text, then paste what it returns here.",
+            "copy": "Copy the AI prompt",
+            "copied": "Prompt copied.",
+            "copyFailed": "The prompt could not be copied. Show it below and copy it by hand.",
+            "show": "Show the prompt",
+            "promptLabel": "The AI prompt"
           },
-          "table": {
-            "caption": "Table caption",
-            "column": "Column",
-            "cell": "Cell",
-            "addRow": "Add row",
-            "removeRow": "Remove row",
-            "addColumn": "Add column",
-            "removeColumn": "Remove column"
+          "errors": {
+            "title": "Fix these before you save",
+            "inputTooBig": "The text is longer than {count} characters. Shorten it.",
+            "summaryMissing": "Write one short summary paragraph before the first ## heading.",
+            "summaryTooLong": "The summary is {count} characters long; the most is {max}.",
+            "blockBeforeHeading": "Line {line}: a list or table comes before the first ## heading. Put it under a heading.",
+            "noSections": "Add at least one ## heading with text under it.",
+            "emptySection": "Line {line}: this heading has nothing under it.",
+            "headingTooLong": "Line {line}: this heading is {count} characters long; the most is {max}.",
+            "tooManySections": "The page has {count} headings; the most is {max}.",
+            "tooManyBlocks": "Line {line}: this heading has {count} paragraphs, lists and tables under it; the most is {max}.",
+            "itemTooLong": "Line {line}: a list item is {count} characters long; the most is {max}.",
+            "tableTooManyColumns": "Line {line}: this table has {count} columns; the most is {max}.",
+            "tableTooManyRows": "Line {line}: this table has {count} rows; the most is {max}.",
+            "cellTooLong": "Line {line}: a table cell is longer than {count} characters."
+          },
+          "warnings": {
+            "title": "{count, plural, one {# thing was changed} other {# things were changed}} when reading the text",
+            "titleLater": "Line {line}: a second page title was made a heading.",
+            "headingDeep": "Line {line}: a smaller heading was kept as a normal paragraph. A page has one level of heading.",
+            "numbered": "Line {line}: a numbered list was made a bulleted list.",
+            "nestedList": "Line {line}: {count} nested list items were moved up into the main list.",
+            "formatting": "{count} bold, italic or code marks were taken off. The page is plain text.",
+            "link": "{count} links were written out as words with their address in brackets.",
+            "image": "Line {line}: a picture was left out; its description was kept as words ({detail}).",
+            "html": "Line {line}: HTML tags were taken out.",
+            "codeBlock": "Line {line}: a code block was made a normal paragraph.",
+            "quote": "Line {line}: a quote was made a normal paragraph.",
+            "rule": "{count} horizontal lines were taken out.",
+            "splitParagraph": "Line {line}: a very long paragraph was cut into {count} paragraphs.",
+            "splitList": "Line {line}: a very long list was cut into {count} lists.",
+            "emptyCell": "{count} empty table cells were filled with a dash.",
+            "tableShape": "Line {line}: a table row had too few or too many cells, or the table had no rows. Rows were made to fit the heading row."
+          },
+          "problem": {
+            "summary": "The summary: {message}",
+            "section": "Section {number}, {heading}: {message}",
+            "page": "The page: {message}"
+          },
+          "preview": {
+            "empty": "Nothing to show yet. Write or paste the page text."
           }
         }
       },

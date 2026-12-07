@@ -1,184 +1,152 @@
 import { describe, expect, it } from "vitest";
-import {
-  EDITABLE_LEGAL_KINDS,
-  LEGAL_BLOCKS_MAX,
-  LEGAL_SECTION_ID_MAX,
-  LEGAL_SECTIONS_MAX,
-  LEGAL_TABLE_COLUMNS_MAX,
-  LEGAL_TABLE_ROWS_MAX,
-} from "@/features/legal/constants";
+import messages from "@/i18n/messages/en.json";
+import { EDITABLE_LEGAL_KINDS } from "@/features/legal/constants";
 import { legalDocument } from "@/features/legal/documents";
 import { legalInputSchema } from "@/features/legal/schemas";
+import type { Translate } from "@/lib/format";
 import {
-  LEGAL_ANCHOR_MAX,
-  LEGAL_EDITOR_LIMITS,
-  anchorOf,
-  payloadOf,
-  problemsOf,
-  sameValues,
-  valuesOf,
-} from "../legal-form";
+  convertLegalMarkdown,
+  type LegalMdError,
+  type LegalMdErrorCode,
+  type LegalMdWarning,
+  type LegalMdWarningCode,
+} from "@/lib/legal-markdown/convert";
+import { legalToMarkdown } from "@/lib/legal-markdown/serialize";
+import { errorText, payloadOf, problemLines, warningText } from "../legal-form";
 
-describe("UT-legal-form: the editor's own copies of the legal feature's rules (ADR-151)", () => {
-  it("keep the same limits and the same editable pages", () => {
-    expect(LEGAL_ANCHOR_MAX).toBe(LEGAL_SECTION_ID_MAX);
-    expect(LEGAL_EDITOR_LIMITS).toEqual({
-      sections: LEGAL_SECTIONS_MAX,
-      blocks: LEGAL_BLOCKS_MAX,
-      rows: LEGAL_TABLE_ROWS_MAX,
-      columns: LEGAL_TABLE_COLUMNS_MAX,
-    });
+/** A translator that reads en.json the way the app does: a dotted key, and {name} filled in. */
+const translate: Translate = (key, values = {}) => {
+  const found = key
+    .split(".")
+    .reduce<unknown>(
+      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+      messages,
+    );
+  if (typeof found !== "string") throw new Error(`no message for ${key}`);
+  return found.replace(/\{(\w+)\}/g, (_whole, name: string) => String(values[name] ?? `{${name}}`));
+};
+
+describe("UT-legal-form: the editor's own list of pages (ADR-151, ADR-240)", () => {
+  it("is the legal feature's list of editable pages", () => {
     expect([...EDITABLE_LEGAL_KINDS]).toEqual(["privacy", "terms"]);
   });
 });
 
-describe("UT-legal-form: the boxes' first values", () => {
-  it("numbers the sections and blocks and joins a list into one line per item", () => {
-    const values = valuesOf({
-      summary: "Short.",
-      sections: [
-        {
-          heading: "Who we are",
-          blocks: [
-            { type: "paragraph", text: "Hello." },
-            { type: "list", items: ["One", "Two"] },
-            { type: "table", caption: "Cap", head: ["A", "B"], rows: [["1", "2"]] },
-          ],
-        },
-        { heading: "Second", blocks: [{ type: "paragraph", text: "More." }] },
-      ],
-    });
-    expect(values.sections.map((section) => section.id)).toEqual(["s-1", "s-2"]);
-    expect(values.sections[0]?.blocks.map((block) => block.id)).toEqual([
-      "b-1-1",
-      "b-1-2",
-      "b-1-3",
-    ]);
-    expect(values.sections[0]?.blocks[1]).toMatchObject({ type: "list", items: "One\nTwo" });
-  });
-
-  it("opens every page the code holds as values the save schema accepts again", () => {
+describe("UT-legal-form: the payload of a save", () => {
+  it("is the page as the converter made it, and the schema accepts every page the code holds", () => {
     for (const kind of EDITABLE_LEGAL_KINDS) {
-      const document = legalDocument(kind);
-      const payload = payloadOf(kind, valuesOf(document), false);
-      const parsed = legalInputSchema.safeParse(payload);
-      expect(parsed.success, kind).toBe(true);
+      const read = convertLegalMarkdown(legalToMarkdown(legalDocument(kind)));
+      expect(read.errors, kind).toEqual([]);
+      const payload = payloadOf(kind, read.document, false);
+      expect(payload).toEqual({
+        kind,
+        publish: false,
+        summary: read.document.summary,
+        sections: read.document.sections,
+      });
+      expect(legalInputSchema.safeParse(payload).success, kind).toBe(true);
     }
   });
-
-  it("sees a change", () => {
-    const values = valuesOf(legalDocument("privacy"));
-    expect(sameValues(values, valuesOf(legalDocument("privacy")))).toBe(true);
-    expect(sameValues(values, { ...values, summary: `${values.summary}!` })).toBe(false);
-  });
 });
 
-describe("UT-legal-form: the anchor of a section", () => {
-  const none = new Set<string>();
-
-  it("is the heading as lower case words joined by hyphens, accents dropped", () => {
-    expect(anchorOf("What we collect", 1, none)).toBe("what-we-collect");
-    expect(anchorOf("  Your Rights & Choices!  ", 1, none)).toBe("your-rights-choices");
-    expect(anchorOf("Café policy", 1, none)).toBe("cafe-policy");
-  });
-
-  it("starts with a letter, so a numbered or non-Latin heading still has a valid anchor", () => {
-    expect(anchorOf("2 Cookies", 3, none)).toBe("section-3-2-cookies");
-    expect(anchorOf("தனியுரிமை", 4, none)).toBe("section-4");
-    expect(anchorOf("", 2, none)).toBe("section-2");
-  });
-
-  it("is never the same as an anchor already taken", () => {
-    expect(anchorOf("Cookies", 1, new Set(["cookies"]))).toBe("cookies-2");
-    expect(anchorOf("Cookies", 1, new Set(["cookies", "cookies-2"]))).toBe("cookies-3");
-  });
-
-  it("stays within the limit and ends on a word", () => {
-    const id = anchorOf("a ".repeat(100), 1, none);
-    expect(id.length).toBeLessThanOrEqual(LEGAL_SECTION_ID_MAX);
-    expect(id).toMatch(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
-  });
-});
-
-describe("UT-legal-form: the payload of a save", () => {
-  const values = {
-    summary: "S",
-    sections: [
-      {
-        id: "x",
-        heading: "Cookies",
-        blocks: [
-          { id: "p", type: "paragraph" as const, text: "Text" },
-          { id: "l", type: "list" as const, items: " one \n\n two\n   \n" },
-        ],
-      },
-      {
-        id: "y",
-        heading: "Cookies",
-        blocks: [{ id: "q", type: "paragraph" as const, text: "More" }],
-      },
-    ],
+describe("UT-legal-form: the sentences for what the conversion changed", () => {
+  const warnings: Record<LegalMdWarningCode, LegalMdWarning> = {
+    titleLater: { code: "titleLater", line: 4 },
+    headingDeep: { code: "headingDeep", line: 4, count: 3 },
+    numbered: { code: "numbered", line: 4 },
+    nestedList: { code: "nestedList", line: 4, count: 2 },
+    formatting: { code: "formatting", line: null, count: 5 },
+    link: { code: "link", line: null, count: 2 },
+    image: { code: "image", line: 4, detail: "the logo" },
+    html: { code: "html", line: 4 },
+    codeBlock: { code: "codeBlock", line: 4 },
+    quote: { code: "quote", line: 4 },
+    rule: { code: "rule", line: null, count: 2 },
+    split: { code: "split", line: 4, detail: "paragraph", count: 3 },
+    emptyCell: { code: "emptyCell", line: null, count: 2 },
+    tableShape: { code: "tableShape", line: 4 },
   };
 
-  it("makes unique anchors, drops blank list lines and says whether it publishes", () => {
-    const payload = payloadOf("terms", values, true);
-    expect(payload).toMatchObject({ kind: "terms", publish: true, summary: "S" });
-    expect(legalInputSchema.safeParse(payload).success).toBe(true);
-    const sections = payload["sections"] as { id: string; blocks: unknown[] }[];
-    expect(sections.map((section) => section.id)).toEqual(["cookies", "cookies-2"]);
-    expect(sections[0]?.blocks[1]).toEqual({ type: "list", items: ["one", "two"] });
-    expect(payloadOf("terms", values, false)).toMatchObject({ publish: false });
+  it.each(Object.values(warnings))(
+    "says what a $code change did, with no blank placeholder",
+    (note) => {
+      const text = warningText(translate, note);
+      expect(text.length).toBeGreaterThan(10);
+      expect(text).not.toMatch(/\{\w+\}/);
+    },
+  );
+
+  it("names the line and the count where they matter", () => {
+    expect(warningText(translate, warnings.quote)).toContain("Line 4");
+    expect(warningText(translate, warnings.formatting)).toContain("5 ");
+    expect(warningText(translate, warnings.image)).toContain("the logo");
   });
 
-  it("never sends the editor's own ids", () => {
-    expect(JSON.stringify(payloadOf("privacy", values, false))).not.toMatch(/"(x|y|p|l|q)"/);
+  it("tells a cut paragraph from a cut list", () => {
+    expect(warningText(translate, warnings.split)).toContain("paragraph");
+    expect(warningText(translate, { code: "split", line: 4, detail: "list", count: 2 })).toContain(
+      "list",
+    );
   });
 });
 
-describe("UT-legal-form: the server's problems on their boxes", () => {
-  const values = valuesOf({
-    summary: "S",
-    sections: [
-      {
-        heading: "One",
-        blocks: [
-          { type: "paragraph", text: "" },
-          { type: "list", items: [] },
-          { type: "table", caption: "", head: ["A"], rows: [["1"]] },
-        ],
-      },
-      { heading: "Two", blocks: [] },
-    ],
+describe("UT-legal-form: the sentences for what stops a save", () => {
+  const errors: Record<LegalMdErrorCode, LegalMdError> = {
+    inputTooBig: { code: "inputTooBig", line: null, count: 120000 },
+    summaryMissing: { code: "summaryMissing", line: null },
+    summaryTooLong: { code: "summaryTooLong", line: null, count: 700 },
+    blockBeforeHeading: { code: "blockBeforeHeading", line: 3, detail: "list" },
+    noSections: { code: "noSections", line: null },
+    emptySection: { code: "emptySection", line: 3 },
+    headingTooLong: { code: "headingTooLong", line: 3, count: 130 },
+    tooManySections: { code: "tooManySections", line: null, count: 31 },
+    tooManyBlocks: { code: "tooManyBlocks", line: 3, count: 41 },
+    itemTooLong: { code: "itemTooLong", line: 3, count: 1200 },
+    tableTooBig: { code: "tableTooBig", line: 3, detail: "columns", count: 7 },
+    cellTooLong: { code: "cellTooLong", line: 3, count: 500 },
+  };
+
+  it.each(Object.values(errors))("says what to change for a $code problem", (note) => {
+    const text = errorText(translate, note);
+    expect(text.length).toBeGreaterThan(10);
+    expect(text).not.toMatch(/\{\w+\}/);
   });
 
-  it("puts each path on the box that holds it", () => {
+  it("gives the limit with the size that passed it", () => {
+    expect(errorText(translate, errors.summaryTooLong)).toBe(
+      "The summary is 700 characters long; the most is 600.",
+    );
+    expect(errorText(translate, errors.tableTooBig)).toBe(
+      "Line 3: this table has 7 columns; the most is 6.",
+    );
+    expect(errorText(translate, { code: "tableTooBig", line: 3, detail: "rows", count: 70 })).toBe(
+      "Line 3: this table has 70 rows; the most is 60.",
+    );
+  });
+});
+
+describe("UT-legal-form: the server's problems as sentences", () => {
+  const document = convertLegalMarkdown(
+    "S.\n\n## Who we are\n\nText.\n\n## What we keep\n\nText.",
+  ).document;
+
+  it("says which part of the page each is about", () => {
     expect(
-      problemsOf(values, {
-        summary: "a",
-        "sections.0.heading": "b",
-        "sections.0.blocks.0.text": "c",
-        "sections.0.blocks.1.items": "d",
-        "sections.0.blocks.1.items.2": "ignored: the box already has a problem",
-        "sections.0.blocks.2.caption": "e",
-        "sections.0.blocks.2.rows.0": "f",
-        "sections.0.blocks.2.head.0": "g",
+      problemLines(translate, document, {
+        summary: "This field is required.",
+        "sections.1.blocks.0.text": "This field is required.",
+        sections: "Too many.",
       }),
-    ).toEqual({
-      summary: "a",
-      "s-1:heading": "b",
-      "b-1-1:text": "c",
-      "b-1-2:items": "d",
-      "b-1-3:caption": "e",
-      "b-1-3:table": "f",
-    });
+    ).toEqual([
+      "The summary: This field is required.",
+      "Section 2, What we keep: This field is required.",
+      "The page: Too many.",
+    ]);
   });
 
-  it("puts a section with no blocks, a page with no sections and an unknown path above the sections", () => {
-    expect(problemsOf(values, { "sections.1.blocks": "none" })).toEqual({ "s-2:blocks": "none" });
-    expect(
-      problemsOf(values, { sections: "too few", publish: "odd", "sections.9.heading": "gone" }),
-    ).toEqual({
-      sections: "too few",
-    });
+  it("falls back to the page when a section is not there", () => {
+    expect(problemLines(translate, document, { "sections.9.heading": "Odd." })).toEqual([
+      "The page: Odd.",
+    ]);
   });
 });

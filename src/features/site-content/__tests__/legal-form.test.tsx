@@ -52,18 +52,24 @@ function open(
   return save as Mock;
 }
 
+const box = () => screen.getByRole("textbox", { name: /Page text/ }) as HTMLTextAreaElement;
+
+/** Replaces everything in the box with the given text (a paste, so no key is read as a command). */
+async function paste(text: string) {
+  await userEvent.clear(box());
+  await userEvent.click(box());
+  await userEvent.paste(text);
+}
+
 beforeEach(() => vi.clearAllMocks());
 
-describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-151, part C)", () => {
-  it("opens on the text it was given, under the right heading, with the seven tabs", () => {
+describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-151, part C; ADR-240)", () => {
+  it("opens on the saved text written as Markdown, under the right heading, with the seven tabs", () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Summary" })).toHaveValue("What we collect.");
-    expect(
-      screen
-        .getAllByRole("textbox", { name: "Heading" })
-        .map((box) => (box as HTMLInputElement).value),
-    ).toEqual(["Who we are", "What we collect"]);
+    expect(box().value).toBe(
+      "What we collect.\n\n## Who we are\n\nWe help people find homes.\n\n## What we collect\n\n- Phone\n- Email\n",
+    );
     const nav = screen.getByRole("navigation", { name: "Site content" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toContain("/admin/terms");
@@ -71,6 +77,14 @@ describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-1
       "aria-current",
       "page",
     );
+  });
+
+  it("draws the preview with the numbered sections", () => {
+    open();
+    expect(screen.getByRole("heading", { level: 3, name: "1. Who we are" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "2. What we collect" }),
+    ).toBeInTheDocument();
   });
 
   it("is the Terms of Use page when asked", () => {
@@ -95,21 +109,28 @@ describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-1
     expect(screen.getByText(/saved changes that visitors cannot see yet/)).toBeInTheDocument();
   });
 
-  it("saves a draft with the anchors made from the headings and says visitors still read the live text", async () => {
+  it("saves a draft made from the pasted text, with the anchors made from the headings", async () => {
     const save = open();
-    await userEvent.type(screen.getByRole("textbox", { name: "Summary" }), " Plain words.");
+    await paste("A new summary.\n\n## Your choices\n\nWrite to us.\n\n## What we keep\n\n- Phone");
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-    const sent = save.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(sent).toMatchObject({
+    expect(save.mock.calls[0]?.[0]).toEqual({
       kind: "privacy",
       publish: false,
-      summary: "What we collect. Plain words.",
+      summary: "A new summary.",
+      sections: [
+        {
+          id: "your-choices",
+          heading: "Your choices",
+          blocks: [{ type: "paragraph", text: "Write to us." }],
+        },
+        {
+          id: "what-we-keep",
+          heading: "What we keep",
+          blocks: [{ type: "list", items: ["Phone"] }],
+        },
+      ],
     });
-    expect((sent["sections"] as { id: string }[]).map((section) => section.id)).toEqual([
-      "who-we-are",
-      "what-we-collect",
-    ]);
     expect(toast.success).toHaveBeenCalledWith("Draft saved", {
       description: "Visitors still read the live version.",
     });
@@ -140,7 +161,36 @@ describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-1
     await waitFor(() => expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled());
   });
 
-  it("puts the server's problems on the boxes they belong to and says how many", async () => {
+  it("lists what the reading changed, and still lets the admin save", async () => {
+    open();
+    await paste("We **never** sell your details.\n\n## Who we are\n\n> A quote.");
+    expect(
+      await screen.findByText(/1 bold, italic or code marks were taken off/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/a quote was made a normal paragraph/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
+  });
+
+  it("lists what stops a save and turns Save draft and Publish off until it is fixed", async () => {
+    const save = open();
+    await paste("## Who we are\n\n## What we keep\n");
+    expect(
+      await screen.findByText("Write one short summary paragraph before the first ## heading."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Line 1: this heading has nothing under it.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("turns the buttons off for an empty box", async () => {
+    open();
+    await userEvent.clear(box());
+    expect(await screen.findByText(/Nothing to show yet/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
+
+  it("puts the server's problems on the page and says which part they are about", async () => {
     open({
       save: vi.fn().mockResolvedValue({
         ok: false,
@@ -152,10 +202,11 @@ describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-1
       }),
     });
     await userEvent.click(screen.getByRole("button", { name: "Publish" }));
-    expect(await screen.findByText("2 things need attention")).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Summary" })).toHaveAccessibleDescription(
-      /This field is required/,
-    );
+    expect(await screen.findByText("The text was not saved")).toBeInTheDocument();
+    expect(screen.getAllByText(/The summary: This field is required\./).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Section 2, What we collect: This field is required\./).length,
+    ).toBeGreaterThan(0);
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -165,12 +216,21 @@ describe("UT-legal-form-screen: the Privacy Policy and Terms of Use pages (ADR-1
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
 
-  it("puts the boxes back to what was loaded when the admin discards", async () => {
+  it("puts the box back to what was loaded when the admin discards", async () => {
     open();
-    const summary = screen.getByRole("textbox", { name: "Summary" });
-    await userEvent.type(summary, " Extra");
-    expect(summary).toHaveValue("What we collect. Extra");
+    const before = box().value;
+    await userEvent.click(box());
+    await userEvent.paste(" Extra");
+    expect(box().value).not.toBe(before);
     await userEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.getByRole("textbox", { name: "Summary" })).toHaveValue("What we collect.");
+    expect(box().value).toBe(before);
+  });
+
+  it("copies the AI prompt", async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(screen.getByRole("button", { name: "Copy the AI prompt" }));
+    expect(await screen.findByText("Prompt copied.")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toContain("Rewrite the policy below as Markdown");
   });
 });
