@@ -74,7 +74,7 @@ describe("UT-admin-place-picker: the place search box of the admin forms (ADR-14
       label: "KK Nagar East",
       lat: 13.0402,
       lng: 80.2399,
-      city: "Chennai",
+      address: "KK Nagar East, Chennai, Tamil Nadu, India",
     });
     expect(box()).toHaveValue("KK Nagar East");
     expect(screen.getByText(words.picked.replace("{place}", "KK Nagar East"))).toBeInTheDocument();
@@ -96,7 +96,7 @@ describe("UT-admin-place-picker: the place search box of the admin forms (ADR-14
       label: "KK Nagar East",
       lat: 13.0402,
       lng: 80.2399,
-      city: "Chennai",
+      address: "KK Nagar East, Chennai, Tamil Nadu, India",
     });
     expect(onSubmit).not.toHaveBeenCalled();
   });

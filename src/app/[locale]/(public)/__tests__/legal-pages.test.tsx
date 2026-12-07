@@ -11,6 +11,7 @@ vi.mock("@/features/site", () => ({ getTranslate: async () => (key: string) => k
 
 const privacy = await import("../privacy/page");
 const terms = await import("../terms/page");
+const refund = await import("../refund-policy/page");
 const cookies = await import("../cookies/page");
 
 type Drawn = { props: Record<string, unknown> };
@@ -32,6 +33,7 @@ describe("UT-public-legal-pages: the three legal pages read what the admin publi
   it.each([
     ["privacy", privacy],
     ["terms", terms],
+    ["refund", refund],
     ["cookies", cookies],
   ] as const)("the %s page draws the text it read", async (kind, page) => {
     const element = (await page.default()) as unknown as Child;
@@ -42,6 +44,7 @@ describe("UT-public-legal-pages: the three legal pages read what the admin publi
   it.each([
     ["privacy", privacy],
     ["terms", terms],
+    ["refund", refund],
     ["cookies", cookies],
   ] as const)("the %s page decides whether to index from the same text", async (kind, page) => {
     await page.generateMetadata();

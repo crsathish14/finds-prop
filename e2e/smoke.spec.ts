@@ -215,6 +215,10 @@ test.describe("@smoke site footer and bottom bar", () => {
       "href",
       "/terms",
     );
+    await expect(footer.getByRole("link", { name: footerText.refund })).toHaveAttribute(
+      "href",
+      "/refund-policy",
+    );
     await expect(footer).toContainText(/© \d{4} \| All rights reserved\./);
     await expect(footer).toContainText("GSTIN: 33EWFPP3165J1ZA");
     await expect(footer.getByText(footerText.linkAiSearch)).toHaveCount(0);
@@ -937,6 +941,7 @@ test.describe("@smoke legal pages", () => {
   for (const [path, title] of [
     ["/privacy", en.legal.title.privacy],
     ["/terms", en.legal.title.terms],
+    ["/refund-policy", en.legal.title.refund],
     ["/cookies", en.legal.title.cookies],
   ] as const) {
     test(`${path} opens with its title, a draft notice, and is kept out of search`, async ({

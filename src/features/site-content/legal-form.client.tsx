@@ -1,20 +1,22 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
-import {
-  LegalDocumentFields,
-  type LegalDocumentErrors,
-  type LegalDocumentWords,
-} from "@/components/domain/legal-document-fields";
+import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
+import { LegalMarkdownFields } from "@/components/domain/legal-markdown-fields";
+import { LegalMarkdownPreview } from "@/components/domain/legal-markdown-preview";
 import { LegalSaveBar } from "@/components/domain/legal-save-bar";
 import { SiteContentLayout } from "@/components/domain/site-content-layout";
 import { Alert } from "@/components/patterns/alert";
+import type { Translate } from "@/lib/format";
+import { buildLegalAiPrompt } from "@/lib/legal-markdown/ai-prompt";
+import { convertLegalMarkdown } from "@/lib/legal-markdown/convert";
+import { LEGAL_MD_LIMITS } from "@/lib/legal-markdown/limits";
+import { legalToMarkdown } from "@/lib/legal-markdown/serialize";
 import {
-  LEGAL_EDITOR_LIMITS,
+  errorText,
   payloadOf,
-  problemsOf,
-  valuesOf,
+  problemLines,
+  warningText,
   type LegalEditorKind,
   type LegalPageText,
 } from "./legal-form";
@@ -28,7 +30,7 @@ import {
 export type LegalFormProps = {
   kind: LegalEditorKind;
   initial: {
-    /** What the boxes start with: the working copy, else the live text, else the text in code. */
+    /** What the box starts with: the working copy, else the live text, else the text in code. */
     document: LegalPageText;
     /** True when a working copy has been saved but not published. */
     hasUnpublishedChanges: boolean;
@@ -39,31 +41,45 @@ export type LegalFormProps = {
   save: SaveContent;
 };
 
+const AI_PROMPT = buildLegalAiPrompt();
+
 /**
- * The admin's Privacy Policy and Terms of Use pages (ADR-151, part C). The boxes are the legal editor's
- * (`LegalDocumentFields`); the bar has Save draft (kept private: visitors still read the live text) and Publish (live
- * now, with today's date and the next version). Publish and Save draft are off while a save is pending, because a
- * repeated Publish would raise the version twice. Discard puts the boxes back to what was loaded. The server's
- * problems are put on the boxes they belong to, and the page is read again after every save.
+ * The admin's Privacy Policy and Terms of Use pages (ADR-151, part C; the way the text is written is ADR-240). The text
+ * is one Markdown box, opened on what is saved (written back as Markdown) and read again as the admin types: the
+ * preview and the lists of changes and problems follow it. Save draft (kept private: visitors still read the live
+ * text) and Publish (live now, with today's date and the next version) are the bar's, off while the text has a problem
+ * and while a save is pending, because a repeated Publish would raise the version twice. The text is converted again
+ * when a save is pressed, so what is sent is always what the box holds; the server then checks it with the same rules.
+ * Discard puts the box back to what was loaded. The page is read again after every save.
  */
 export function LegalForm({ kind, initial, save }: LegalFormProps) {
   const translate = useTranslations("admin.siteContent");
+  const everything = useTranslations() as unknown as Translate;
   const frame = useSiteContentFrame(kind);
   const flow = useSaveFlow(save, {
     title: translate("legal.saved.draft.title"),
     text: translate("legal.saved.draft.text"),
   });
-  const [values, setValues] = useState(() => valuesOf(initial.document));
-  const [errors, setErrors] = useState<LegalDocumentErrors>({});
+  const loaded = useMemo(() => legalToMarkdown(initial.document), [initial.document]);
+  const [markdown, setMarkdown] = useState(loaded);
+  const [problem, setProblem] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<"draft" | "publish" | null>(null);
-  const alertAt = useScrollToProblems(errors);
+  const alertAt = useScrollToProblems(problem === undefined ? {} : { problem });
+
+  // The preview follows the typing a moment behind, so a long policy never makes typing stutter.
+  const shown = useDeferredValue(markdown);
+  const waiting = shown !== markdown;
+  const read = useMemo(() => convertLegalMarkdown(shown), [shown]);
 
   const send = async (publish: boolean) => {
     if (flow.saving) return;
+    // The text is read again here, not taken from the preview, which may be a keystroke behind.
+    const now = convertLegalMarkdown(markdown);
+    if (now.errors.length > 0) return;
     setMode(publish ? "publish" : "draft");
     try {
       const found = await flow.submit(
-        payloadOf(kind, values, publish),
+        payloadOf(kind, now.document, publish),
         publish
           ? {
               title: translate("legal.saved.published.title"),
@@ -71,7 +87,11 @@ export function LegalForm({ kind, initial, save }: LegalFormProps) {
             }
           : undefined,
       );
-      setErrors(problemsOf(values, found));
+      setProblem(
+        Object.keys(found).length === 0
+          ? undefined
+          : problemLines(everything, now.document, found).join(" "),
+      );
     } finally {
       setMode(null);
     }
@@ -82,50 +102,10 @@ export function LegalForm({ kind, initial, save }: LegalFormProps) {
     void send(false);
   };
 
-  const words: LegalDocumentWords = {
-    summary: {
-      title: translate("legal.words.summary.title"),
-      description: translate("legal.words.summary.description"),
-      label: translate("legal.words.summary.label"),
-    },
-    sections: {
-      title: translate("legal.words.sections.title"),
-      description: translate("legal.words.sections.description"),
-      row: translate("legal.words.sections.row"),
-      heading: translate("legal.words.sections.heading"),
-      add: translate("legal.words.sections.add"),
-      remove: translate("legal.words.sections.remove"),
-      drag: translate("legal.words.sections.drag"),
-      moveUp: translate("legal.words.sections.moveUp"),
-      moveDown: translate("legal.words.sections.moveDown"),
-      empty: translate("legal.words.sections.empty"),
-      full: translate("legal.words.sections.full"),
-    },
-    blocks: {
-      paragraph: translate("legal.words.blocks.paragraph"),
-      list: translate("legal.words.blocks.list"),
-      listHint: translate("legal.words.blocks.listHint"),
-      table: translate("legal.words.blocks.table"),
-      addParagraph: translate("legal.words.blocks.addParagraph"),
-      addList: translate("legal.words.blocks.addList"),
-      addTable: translate("legal.words.blocks.addTable"),
-      remove: translate("legal.words.blocks.remove"),
-      moveUp: translate("legal.words.blocks.moveUp"),
-      moveDown: translate("legal.words.blocks.moveDown"),
-      full: translate("legal.words.blocks.full"),
-    },
-    table: {
-      caption: translate("legal.words.table.caption"),
-      column: translate("legal.words.table.column"),
-      cell: translate("legal.words.table.cell"),
-      addRow: translate("legal.words.table.addRow"),
-      removeRow: translate("legal.words.table.removeRow"),
-      addColumn: translate("legal.words.table.addColumn"),
-      removeColumn: translate("legal.words.table.removeColumn"),
-    },
-  };
+  const warnings = read.warnings.map((note) => warningText(everything, note));
+  const errors = read.errors.map((note) => errorText(everything, note));
+  const empty = markdown.trim() === "";
 
-  const count = Object.keys(errors).length;
   const status = initial.published
     ? initial.published.version && initial.published.updated
       ? translate("legal.status.live", {
@@ -135,43 +115,45 @@ export function LegalForm({ kind, initial, save }: LegalFormProps) {
       : translate("legal.status.liveNoDate")
     : translate("legal.status.placeholder");
 
+  // Each page names itself with its own words, written out one by one (the messages check does not follow built keys).
+  const heading = {
+    privacy: {
+      title: translate("legal.privacy.title"),
+      description: translate("legal.privacy.description"),
+    },
+    terms: {
+      title: translate("legal.terms.title"),
+      description: translate("legal.terms.description"),
+    },
+    refund: {
+      title: translate("legal.refund.title"),
+      description: translate("legal.refund.description"),
+    },
+  }[kind];
+
   return (
     <form onSubmit={submit} noValidate>
       <SiteContentLayout
-        title={translate(kind === "privacy" ? "legal.privacy.title" : "legal.terms.title")}
-        description={translate(
-          kind === "privacy" ? "legal.privacy.description" : "legal.terms.description",
-        )}
+        title={heading.title}
+        description={heading.description}
         tabs={frame.tabs}
         tabsLabel={frame.tabsLabel}
         previewLabel={frame.previewLabel}
         preview={
-          <div aria-hidden="true" className="flex flex-col gap-3 text-small text-muted">
-            <p className="whitespace-pre-line">
-              {values.summary.trim() || translate("legal.preview.noSummary")}
-            </p>
-            {values.sections.length === 0 ? (
-              <p>{translate("legal.preview.noSections")}</p>
-            ) : (
-              <ol className="list-decimal space-y-1 pl-5">
-                {values.sections.map((section) => (
-                  <li key={section.id} className="text-ink">
-                    {section.heading.trim() || translate("legal.preview.noHeading")}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          <LegalMarkdownPreview
+            document={empty ? null : read.document}
+            emptyText={translate("legal.markdown.preview.empty")}
+          />
         }
         top={
           <div className="flex flex-col gap-3">
-            {count > 0 ? (
+            {problem === undefined ? null : (
               <div ref={alertAt} tabIndex={-1}>
-                <Alert tone="danger" title={translate("problems.title", { count })}>
-                  {translate("problems.text")}
+                <Alert tone="danger" title={translate("legal.markdown.refused")}>
+                  {problem}
                 </Alert>
               </div>
-            ) : null}
+            )}
             <Alert tone={initial.hasUnpublishedChanges ? "warning" : "info"}>
               {status}
               {initial.hasUnpublishedChanges ? ` ${translate("legal.status.unpublished")}` : ""}
@@ -188,23 +170,62 @@ export function LegalForm({ kind, initial, save }: LegalFormProps) {
               saving: translate("legal.save.saving"),
             }}
             saving={mode}
+            disabled={empty || errors.length > 0}
             onDiscard={() => {
-              setValues(valuesOf(initial.document));
-              setErrors({});
+              setMarkdown(loaded);
+              setProblem(undefined);
             }}
             onPublish={() => void send(true)}
           />
         }
       >
-        <LegalDocumentFields
-          values={values}
-          errors={errors}
+        <LegalMarkdownFields
+          markdown={markdown}
           onChange={(next) => {
-            setValues(next);
+            setMarkdown(next);
+            setProblem(undefined);
           }}
-          limits={LEGAL_EDITOR_LIMITS}
+          warnings={warnings}
+          errors={errors}
+          aiPrompt={AI_PROMPT}
           disabled={flow.saving}
-          words={words}
+          waiting={waiting}
+          maxLength={LEGAL_MD_LIMITS.input}
+          words={{
+            paste: {
+              title: translate("legal.markdown.paste.title"),
+              description: translate("legal.markdown.paste.description"),
+              label: translate("legal.markdown.paste.label"),
+              hint: translate("legal.markdown.paste.hint"),
+              placeholder: translate("legal.markdown.paste.placeholder"),
+            },
+            help: {
+              summary: translate("legal.markdown.help.title"),
+              items: [
+                translate("legal.markdown.help.itemSummary"),
+                translate("legal.markdown.help.itemHeading"),
+                translate("legal.markdown.help.itemList"),
+                translate("legal.markdown.help.itemTable"),
+                translate("legal.markdown.help.itemPlain"),
+              ],
+            },
+            ai: {
+              intro: translate("legal.markdown.ai.intro"),
+              copy: translate("legal.markdown.ai.copy"),
+              copied: translate("legal.markdown.ai.copied"),
+              copyFailed: translate("legal.markdown.ai.copyFailed"),
+              show: translate("legal.markdown.ai.show"),
+              promptLabel: translate("legal.markdown.ai.promptLabel"),
+            },
+            errors: { title: translate("legal.markdown.errors.title") },
+            warnings: {
+              title: translate("legal.markdown.warnings.title", { count: warnings.length }),
+            },
+            status: translate("legal.markdown.status", {
+              changes: warnings.length,
+              problems: errors.length,
+            }),
+          }}
         />
       </SiteContentLayout>
     </form>

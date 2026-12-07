@@ -258,6 +258,7 @@ export function buildFooter(
     legalLinks: [
       { label: translate("site.footer.privacy"), href: "/privacy" },
       { label: translate("site.footer.terms"), href: "/terms" },
+      { label: translate("site.footer.refund"), href: "/refund-policy" },
     ],
     copyright: footer.copyright ?? translate("site.footer.copyright", { year }),
     gstin: translate("site.footer.gstin", { gstin: GSTIN }),

@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { optionTexts } from "../../../../tests/select";
 import type { PlacePickerFieldProps } from "../place-picker";
 import { ProjectFields, type ProjectFieldValues, type ProjectFieldsWords } from "../project-fields";
 
@@ -69,6 +70,10 @@ const WORDS: ProjectFieldsWords = {
 };
 
 const OPTIONS = {
+  cities: [
+    { value: "Chennai", label: "Chennai" },
+    { value: "Madurai", label: "Madurai" },
+  ],
   projectTypes: [{ value: "residential", label: "Residential" }],
   propertyTypes: [{ value: "apartment", label: "Apartment" }],
   offerTypes: [{ value: "sale", label: "Sale" }],
@@ -142,15 +147,22 @@ function FakePicker({ id, disabled, onPick }: PlacePickerFieldProps) {
   );
 }
 
-/** The same, for a place whose address names a city. */
-function FakeCityPicker({ id, onPick }: PlacePickerFieldProps) {
+/** The same, for a place that comes with a full address. */
+function FakeAddressPicker({ id, onPick }: PlacePickerFieldProps) {
   return (
     <span id={id}>
       <button
         type="button"
-        onClick={() => onPick({ label: "Kadaikulam", lat: 9.9252, lng: 78.1198, city: "Madurai" })}
+        onClick={() =>
+          onPick({
+            label: "Kadaikulam",
+            lat: 9.9252,
+            lng: 78.1198,
+            address: "Kadaikulam, Madurai, Tamil Nadu, India",
+          })
+        }
       >
-        Pick city place
+        Pick address place
       </button>
     </span>
   );
@@ -193,19 +205,28 @@ describe("UT-project-fields with a place picker (ADR-140)", () => {
     expect(spy).toHaveBeenCalledWith("longitude", "80.2271");
     expect(screen.getByLabelText(/Latitude/)).toHaveValue("12.847012");
     expect(screen.getByLabelText(/Longitude/)).toHaveValue("80.2271");
-    // Only the point is written: the locality and the address the admin typed are left alone.
+    // A place with no address writes only the point: the locality and the address the admin typed are left alone.
     expect(spy).toHaveBeenCalledTimes(2);
     expect(screen.getByLabelText(/Locality/)).toHaveValue("OMR");
     expect(screen.getByLabelText(/Address/)).toHaveValue("Old Mahabalipuram Road");
   });
 
-  it("writes the city too when the chosen place names one", async () => {
+  it("writes the full address of the chosen place into the Address box, so it is saved, and never the city", async () => {
     const spy = vi.fn();
-    render(<Live spy={spy} placePicker={FakeCityPicker} />);
-    await userEvent.click(screen.getByRole("button", { name: "Pick city place" }));
-    expect(spy).toHaveBeenCalledWith("city", "Madurai");
-    expect(screen.getByLabelText(/City/)).toHaveValue("Madurai");
+    render(<Live spy={spy} placePicker={FakeAddressPicker} />);
+    await userEvent.click(screen.getByRole("button", { name: "Pick address place" }));
+    expect(spy).toHaveBeenCalledWith("address", "Kadaikulam, Madurai, Tamil Nadu, India");
+    expect(screen.getByLabelText(/Address/)).toHaveValue("Kadaikulam, Madurai, Tamil Nadu, India");
+    expect(spy).not.toHaveBeenCalledWith("city", expect.anything());
+    expect(screen.getByLabelText(/City/)).toHaveValue("Chennai");
     expect(screen.getByLabelText(/Locality/)).toHaveValue("OMR");
+  });
+
+  it("offers the districts in the City box, and keeps a city saved earlier that is not one", async () => {
+    render(<Live values={{ ...VALUES, city: "Thirupachur" }} />);
+    const city = screen.getByLabelText(/City/);
+    expect(city).toHaveValue("Thirupachur");
+    expect(await optionTexts(city)).toEqual(["Not set", "Thirupachur", "Chennai", "Madurai"]);
   });
 
   it("leaves the typed boxes working after a pick", async () => {

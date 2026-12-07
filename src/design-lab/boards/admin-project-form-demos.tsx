@@ -133,6 +133,10 @@ function optionsFor(values: ProjectFieldValues, builder: boolean) {
   const rent = values.offerType === "rent";
   return {
     ...(builder ? {} : { builders: BUILDERS }),
+    cities: ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli"].map((city) => ({
+      value: city,
+      label: city,
+    })),
     projectTypes: [
       { value: "residential", label: "Residential" },
       { value: "commercial", label: "Commercial" },

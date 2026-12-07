@@ -1,16 +1,9 @@
-import type {
-  LegalDocumentErrors,
-  LegalDocumentValues,
-} from "@/components/domain/legal-document-fields";
+import type { Translate } from "@/lib/format";
+import type { LegalMdDocument, LegalMdError, LegalMdWarning } from "@/lib/legal-markdown/convert";
+import { LEGAL_MD_LIMITS } from "@/lib/legal-markdown/limits";
 
 /** The legal pages the admin edits (ADR-151); a test keeps this the same as the legal feature's own list. */
-export type LegalEditorKind = "privacy" | "terms";
-
-/** The longest section anchor; a test keeps it the same as the legal feature's limit. */
-export const LEGAL_ANCHOR_MAX = 60;
-
-/** How much the boxes let a page hold; a test keeps these the same as the legal feature's limits. */
-export const LEGAL_EDITOR_LIMITS = { sections: 30, blocks: 40, rows: 60, columns: 6 } as const;
+export type LegalEditorKind = "privacy" | "terms" | "refund";
 
 /** A page's text as the editor receives it (the legal feature's `LegalDocument` has this shape). */
 export interface LegalPageText {
@@ -31,142 +24,153 @@ export interface LegalPageText {
 }
 
 /**
- * What the legal editor does with the values, apart from the screen so it can be tested on its own (ADR-151, part C):
- * where the boxes start, the payload a save sends (with the section anchors made from the headings), and the server's
- * problems put on the boxes they belong to. Pure: no server code, so a client island may import it.
+ * What the legal editor does with the pasted text, apart from the screen so it can be tested on its own (ADR-240): the
+ * payload a save sends and the sentences that say what the conversion changed or refused. Pure: no server code, so a
+ * client island may import it. Every message key is written out in full, because the messages check does not follow
+ * keys that are built.
  */
+
+/** The payload a save sends: the page's summary and sections as the converter made them, and whether it goes live. */
+export function payloadOf(
+  kind: LegalEditorKind,
+  document: LegalMdDocument,
+  publish: boolean,
+): Record<string, unknown> {
+  return { kind, publish, summary: document.summary, sections: document.sections };
+}
+
+/** One change the conversion made, as a sentence. */
+export function warningText(translate: Translate, note: LegalMdWarning): string {
+  const line = note.line ?? 0;
+  const count = note.count ?? 0;
+  switch (note.code) {
+    case "titleLater":
+      return translate("admin.siteContent.legal.markdown.warnings.titleLater", { line });
+    case "headingDeep":
+      return translate("admin.siteContent.legal.markdown.warnings.headingDeep", { line });
+    case "numbered":
+      return translate("admin.siteContent.legal.markdown.warnings.numbered", { line });
+    case "nestedList":
+      return translate("admin.siteContent.legal.markdown.warnings.nestedList", { line, count });
+    case "formatting":
+      return translate("admin.siteContent.legal.markdown.warnings.formatting", { count });
+    case "link":
+      return translate("admin.siteContent.legal.markdown.warnings.link", { count });
+    case "image":
+      return translate("admin.siteContent.legal.markdown.warnings.image", {
+        line,
+        detail: note.detail ?? "",
+      });
+    case "html":
+      return translate("admin.siteContent.legal.markdown.warnings.html", { line });
+    case "codeBlock":
+      return translate("admin.siteContent.legal.markdown.warnings.codeBlock", { line });
+    case "quote":
+      return translate("admin.siteContent.legal.markdown.warnings.quote", { line });
+    case "rule":
+      return translate("admin.siteContent.legal.markdown.warnings.rule", { count });
+    case "split":
+      return note.detail === "list"
+        ? translate("admin.siteContent.legal.markdown.warnings.splitList", { line, count })
+        : translate("admin.siteContent.legal.markdown.warnings.splitParagraph", { line, count });
+    case "emptyCell":
+      return translate("admin.siteContent.legal.markdown.warnings.emptyCell", { count });
+    case "tableShape":
+      return translate("admin.siteContent.legal.markdown.warnings.tableShape", { line });
+  }
+}
+
+/** One problem that stops a save, as a sentence that says what to change. */
+export function errorText(translate: Translate, note: LegalMdError): string {
+  const line = note.line ?? 0;
+  const count = note.count ?? 0;
+  switch (note.code) {
+    case "inputTooBig":
+      return translate("admin.siteContent.legal.markdown.errors.inputTooBig", { count });
+    case "summaryMissing":
+      return translate("admin.siteContent.legal.markdown.errors.summaryMissing");
+    case "summaryTooLong":
+      return translate("admin.siteContent.legal.markdown.errors.summaryTooLong", {
+        count,
+        max: LEGAL_MD_LIMITS.summary,
+      });
+    case "blockBeforeHeading":
+      return translate("admin.siteContent.legal.markdown.errors.blockBeforeHeading", { line });
+    case "noSections":
+      return translate("admin.siteContent.legal.markdown.errors.noSections");
+    case "emptySection":
+      return translate("admin.siteContent.legal.markdown.errors.emptySection", { line });
+    case "headingTooLong":
+      return translate("admin.siteContent.legal.markdown.errors.headingTooLong", {
+        line,
+        count,
+        max: LEGAL_MD_LIMITS.heading,
+      });
+    case "tooManySections":
+      return translate("admin.siteContent.legal.markdown.errors.tooManySections", {
+        count,
+        max: LEGAL_MD_LIMITS.sections,
+      });
+    case "tooManyBlocks":
+      return translate("admin.siteContent.legal.markdown.errors.tooManyBlocks", {
+        line,
+        count,
+        max: LEGAL_MD_LIMITS.blocks,
+      });
+    case "itemTooLong":
+      return translate("admin.siteContent.legal.markdown.errors.itemTooLong", {
+        line,
+        count,
+        max: LEGAL_MD_LIMITS.listItem,
+      });
+    case "tableTooBig":
+      return note.detail === "rows"
+        ? translate("admin.siteContent.legal.markdown.errors.tableTooManyRows", {
+            line,
+            count,
+            max: LEGAL_MD_LIMITS.rows,
+          })
+        : translate("admin.siteContent.legal.markdown.errors.tableTooManyColumns", {
+            line,
+            count,
+            max: LEGAL_MD_LIMITS.columns,
+          });
+    case "cellTooLong":
+      return translate("admin.siteContent.legal.markdown.errors.cellTooLong", { line, count });
+  }
+}
 
 /** Problems by the field path the server uses (`sections.2.blocks.0.text`), already in words. */
 export type LegalProblems = Readonly<Record<string, string>>;
 
 /**
- * The boxes' first values from a page's text. The ids are only the editor's own handles (never shown, never saved), and
- * they are numbered, not random, so the page the server draws and the page the browser draws agree.
+ * The server's problems as sentences for the box: the converter and the save schema check the same rules, so a problem
+ * from the server is rare (a rule changed, or the text changed under a stale page); each says which part of the page it
+ * is about, by the summary or by the section's number and heading.
  */
-export function valuesOf(document: LegalPageText): LegalDocumentValues {
-  return {
-    summary: document.summary,
-    sections: document.sections.map((section, sectionIndex) => ({
-      id: `s-${sectionIndex + 1}`,
-      heading: section.heading,
-      blocks: section.blocks.map((block, blockIndex) => {
-        const id = `b-${sectionIndex + 1}-${blockIndex + 1}`;
-        if (block.type === "paragraph") return { id, type: "paragraph" as const, text: block.text };
-        if (block.type === "list")
-          return { id, type: "list" as const, items: block.items.join("\n") };
-        return {
-          id,
-          type: "table" as const,
-          caption: block.caption,
-          head: [...block.head],
-          rows: block.rows.map((row) => [...row]),
-        };
-      }),
-    })),
-  };
-}
-
-/**
- * The anchor of a section: its heading as lower case words joined by hyphens (accents dropped), starting with a letter,
- * and not the same as an anchor already taken, so the contents list never jumps to the wrong section.
- */
-export function anchorOf(heading: string, place: number, taken: ReadonlySet<string>): string {
-  const words = heading
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  const base = (/^[a-z]/.test(words) ? words : `section-${place}${words ? `-${words}` : ""}`)
-    .slice(0, LEGAL_ANCHOR_MAX - 4)
-    .replace(/-+$/g, "");
-  let id = base;
-  for (let attempt = 2; taken.has(id); attempt += 1) id = `${base}-${attempt}`;
-  return id;
-}
-
-/** The payload a save sends. A list is one item per line (blank lines dropped); every section gets its anchor here. */
-export function payloadOf(
-  kind: LegalEditorKind,
-  values: LegalDocumentValues,
-  publish: boolean,
-): Record<string, unknown> {
-  const taken = new Set<string>();
-  return {
-    kind,
-    publish,
-    summary: values.summary,
-    sections: values.sections.map((section, index) => {
-      const id = anchorOf(section.heading, index + 1, taken);
-      taken.add(id);
-      return {
-        id,
-        heading: section.heading,
-        blocks: section.blocks.map((block) => {
-          if (block.type === "paragraph") return { type: "paragraph", text: block.text };
-          if (block.type === "list") {
-            return {
-              type: "list",
-              items: block.items
-                .split("\n")
-                .map((item) => item.trim())
-                .filter((item) => item !== ""),
-            };
-          }
-          return { type: "table", caption: block.caption, head: block.head, rows: block.rows };
-        }),
-      };
-    }),
-  };
-}
-
-/** True when nothing differs from what the boxes started with. */
-export function sameValues(first: LegalDocumentValues, second: LegalDocumentValues): boolean {
-  return JSON.stringify(first) === JSON.stringify(second);
-}
-
-/**
- * The server's problems on the boxes they belong to. A path names a section and a block by their place in the list, and
- * the editor's boxes are keyed by the editor's own ids, so the place is turned into the id here. A problem with no box
- * of its own (a page with no sections, a section with no blocks) is shown above the sections.
- */
-export function problemsOf(
-  values: LegalDocumentValues,
+export function problemLines(
+  translate: Translate,
+  document: LegalMdDocument,
   problems: LegalProblems,
-): LegalDocumentErrors {
-  const found: Record<string, string> = {};
-  const put = (key: string, message: string) => {
-    found[key] ??= message;
-  };
+): string[] {
+  const lines: string[] = [];
   for (const [path, message] of Object.entries(problems)) {
     const parts = path.split(".");
     if (parts[0] === "summary") {
-      put("summary", message);
+      lines.push(translate("admin.siteContent.legal.markdown.problem.summary", { message }));
       continue;
     }
-    if (parts[0] !== "sections") {
-      put("sections", message);
-      continue;
-    }
-    const section = parts[1] === undefined ? undefined : values.sections[Number(parts[1])];
-    if (!section) {
-      put("sections", message);
-      continue;
-    }
-    if (parts[2] === undefined || parts[2] === "id" || parts[2] === "heading") {
-      put(`${section.id}:heading`, message);
-      continue;
-    }
-    const block = parts[3] === undefined ? undefined : section.blocks[Number(parts[3])];
-    if (parts[2] !== "blocks" || !block) {
-      put(`${section.id}:blocks`, message);
-      continue;
-    }
-    const part = parts[4];
-    if (part === "text") put(`${block.id}:text`, message);
-    else if (part === "items") put(`${block.id}:items`, message);
-    else if (part === "caption") put(`${block.id}:caption`, message);
-    else put(`${block.id}:table`, message);
+    const place = parts[0] === "sections" && parts[1] !== undefined ? Number(parts[1]) : NaN;
+    const section = Number.isInteger(place) ? document.sections[place] : undefined;
+    lines.push(
+      section
+        ? translate("admin.siteContent.legal.markdown.problem.section", {
+            number: place + 1,
+            heading: section.heading,
+            message,
+          })
+        : translate("admin.siteContent.legal.markdown.problem.page", { message }),
+    );
   }
-  return found;
+  return lines;
 }
