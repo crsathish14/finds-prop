@@ -56,6 +56,7 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
       "/admin/disclaimers",
       "/admin/privacy",
       "/admin/terms",
+      "/admin/refund",
     ]);
     expect(new Set(links).size).toBe(links.length);
     expect(groups.flatMap((group) => group.items).every((item) => item.label.length > 1)).toBe(

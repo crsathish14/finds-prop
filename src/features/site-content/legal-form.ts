@@ -3,7 +3,7 @@ import type { LegalMdDocument, LegalMdError, LegalMdWarning } from "@/lib/legal-
 import { LEGAL_MD_LIMITS } from "@/lib/legal-markdown/limits";
 
 /** The legal pages the admin edits (ADR-151); a test keeps this the same as the legal feature's own list. */
-export type LegalEditorKind = "privacy" | "terms";
+export type LegalEditorKind = "privacy" | "terms" | "refund";
 
 /** A page's text as the editor receives it (the legal feature's `LegalDocument` has this shape). */
 export interface LegalPageText {

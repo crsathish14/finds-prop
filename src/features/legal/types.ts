@@ -1,11 +1,12 @@
-/** The three legal pages share one reading layout (ADD-12). */
-export const LEGAL_KINDS = ["privacy", "terms", "cookies"] as const;
+/** The legal pages share one reading layout (ADD-12). */
+export const LEGAL_KINDS = ["privacy", "terms", "refund", "cookies"] as const;
 export type LegalKind = (typeof LEGAL_KINDS)[number];
 
 /** Where each page lives. */
 export const LEGAL_PATHS: Record<LegalKind, string> = {
   privacy: "/privacy",
   terms: "/terms",
+  refund: "/refund-policy",
   cookies: "/cookies",
 };
 

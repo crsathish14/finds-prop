@@ -115,13 +115,27 @@ export function LegalForm({ kind, initial, save }: LegalFormProps) {
       : translate("legal.status.liveNoDate")
     : translate("legal.status.placeholder");
 
+  // Each page names itself with its own words, written out one by one (the messages check does not follow built keys).
+  const heading = {
+    privacy: {
+      title: translate("legal.privacy.title"),
+      description: translate("legal.privacy.description"),
+    },
+    terms: {
+      title: translate("legal.terms.title"),
+      description: translate("legal.terms.description"),
+    },
+    refund: {
+      title: translate("legal.refund.title"),
+      description: translate("legal.refund.description"),
+    },
+  }[kind];
+
   return (
     <form onSubmit={submit} noValidate>
       <SiteContentLayout
-        title={translate(kind === "privacy" ? "legal.privacy.title" : "legal.terms.title")}
-        description={translate(
-          kind === "privacy" ? "legal.privacy.description" : "legal.terms.description",
-        )}
+        title={heading.title}
+        description={heading.description}
         tabs={frame.tabs}
         tabsLabel={frame.tabsLabel}
         previewLabel={frame.previewLabel}

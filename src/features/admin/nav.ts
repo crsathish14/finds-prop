@@ -215,6 +215,12 @@ export function buildAdminNav(
           label: translate("admin.nav.terms"),
           icon: "footer",
         },
+        {
+          key: "refund",
+          href: "/admin/refund",
+          label: translate("admin.nav.refund"),
+          icon: "footer",
+        },
       ],
     },
   ];

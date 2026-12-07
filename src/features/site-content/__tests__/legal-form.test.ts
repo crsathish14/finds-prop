@@ -28,7 +28,7 @@ const translate: Translate = (key, values = {}) => {
 
 describe("UT-legal-form: the editor's own list of pages (ADR-151, ADR-240)", () => {
   it("is the legal feature's list of editable pages", () => {
-    expect([...EDITABLE_LEGAL_KINDS]).toEqual(["privacy", "terms"]);
+    expect([...EDITABLE_LEGAL_KINDS]).toEqual(["privacy", "terms", "refund"]);
   });
 });
 

@@ -1,11 +1,13 @@
 import { COOKIES } from "./content/cookies";
 import { PRIVACY } from "./content/privacy";
+import { REFUND } from "./content/refund";
 import { TERMS } from "./content/terms";
 import type { LegalDocument, LegalKind, LegalSection } from "./types";
 
 const DOCUMENTS: Record<LegalKind, LegalDocument> = {
   privacy: PRIVACY,
   terms: TERMS,
+  refund: REFUND,
   cookies: COOKIES,
 };
 

@@ -11,6 +11,7 @@ vi.mock("@/features/site", () => ({ getTranslate: async () => (key: string) => k
 
 const privacy = await import("../privacy/page");
 const terms = await import("../terms/page");
+const refund = await import("../refund/page");
 
 type Child = { type: unknown; props: Record<string, unknown> };
 const PAGE = {
@@ -29,6 +30,7 @@ describe("UT-legal-admin-pages: the Privacy Policy and Terms of Use pages (ADR-1
   it.each([
     ["privacy", privacy],
     ["terms", terms],
+    ["refund", refund],
   ] as const)(
     "the %s page reads its own page as the admin and gives the form the save action",
     async (kind, page) => {
@@ -58,5 +60,8 @@ describe("UT-legal-admin-pages: the Privacy Policy and Terms of Use pages (ADR-1
       "admin.siteContent.legal.privacy.metaTitle",
     );
     expect((await terms.generateMetadata()).title).toBe("admin.siteContent.legal.terms.metaTitle");
+    expect((await refund.generateMetadata()).title).toBe(
+      "admin.siteContent.legal.refund.metaTitle",
+    );
   });
 });

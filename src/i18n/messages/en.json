@@ -597,6 +597,7 @@
       "linkPost": "Post a property",
       "privacy": "Privacy",
       "terms": "Terms",
+      "refund": "Refund policy",
       "copyright": "© {year} | All rights reserved.",
       "gstin": "GSTIN: {gstin}",
       "navLabel": "Footer",
@@ -896,11 +897,13 @@
     "title": {
       "privacy": "Privacy Policy",
       "terms": "Terms of Use",
+      "refund": "Refund policy",
       "cookies": "Cookie information"
     },
     "description": {
       "privacy": "How findsprop collects, uses and protects your information.",
       "terms": "The terms for using findsprop.",
+      "refund": "When findsprop refunds a payment and how to ask for one.",
       "cookies": "What findsprop stores in your browser and why."
     }
   },
@@ -1693,6 +1696,7 @@
       "disclaimers": "Disclaimers",
       "privacy": "Privacy Policy",
       "terms": "Terms of Use",
+      "refund": "Refund policy",
       "projectFields": "Project form boxes",
       "primeProjects": "Prime projects",
       "topDevelopers": "Top developers",
@@ -3060,6 +3064,11 @@
           "metaTitle": "Site content: Terms of Use",
           "title": "Terms of Use",
           "description": "The text of the Terms of Use page. Save a draft while you work: visitors read it only after you publish."
+        },
+        "refund": {
+          "metaTitle": "Site content: Refund policy",
+          "title": "Refund policy",
+          "description": "The text of the Refund policy page. Save a draft while you work: visitors read it only after you publish."
         },
         "status": {
           "placeholder": "Visitors see the placeholder text with a draft notice. Publish to replace it.",
