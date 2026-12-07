@@ -116,6 +116,7 @@ vi.mock("@/features/projects", async () => {
     ProjectScreen: (props: {
       imageSources: string[];
       floorPlanSources: string[];
+      plotPhotoSources: string[];
       project: { name: string };
       enquiry?: ReactNode;
       contactActions?: ReactNode;
@@ -125,6 +126,7 @@ vi.mock("@/features/projects", async () => {
         data-testid="screen"
         data-images={props.imageSources.join("|")}
         data-plans={props.floorPlanSources.join("|")}
+        data-plots={props.plotPhotoSources.join("|")}
       >
         {props.project.name}
         {props.enquiry}
@@ -147,6 +149,7 @@ const found = (overrides: Record<string, unknown> = {}) => ({
     description: "A gated community.",
     images: ["kadal/1.webp"],
     floorPlans: ["kadal/plan.webp"],
+    plotImages: ["kadal/plot.webp"],
     brochurePath: "kadal/brochure.pdf",
     contactPhone: "+914412345678",
     locality: "OMR",
@@ -194,6 +197,10 @@ describe("the project page (S4-T09)", () => {
     expect(node).toHaveAttribute(
       "data-plans",
       "https://example.supabase.co/project-media/kadal/plan.webp",
+    );
+    expect(node).toHaveAttribute(
+      "data-plots",
+      "https://example.supabase.co/project-media/kadal/plot.webp",
     );
   });
 

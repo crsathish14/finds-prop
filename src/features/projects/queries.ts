@@ -304,6 +304,7 @@ export async function getProject(slug: string): Promise<ProjectResult> {
       amenities: row.amenities,
       images: row.images,
       floorPlans: row.floor_plans,
+      plotImages: row.plot_images,
       videos: row.videos,
       brochurePath: row.brochure_path,
       seoTitle: row.seo_title,

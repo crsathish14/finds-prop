@@ -106,6 +106,8 @@ export const projectRowSchema = z.object({
   amenities: z.array(z.string()),
   images: z.array(z.string()),
   floor_plans: z.array(z.string()),
+  // ADR-238: the builder's plot photos; a read from before the database gave them is none.
+  plot_images: z.array(z.string()).default([]),
   videos: z.array(z.string()),
   brochure_path: z.string().nullable(),
   seo_title: z.string().nullable(),
