@@ -14,7 +14,7 @@ import {
 import { Link } from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { canDraw3d } from "./explore-canvas.client";
-import { floorMarks, floorTower } from "./plan/floors";
+import { floorMarks, floorTower, floorsWithin, givenTopFloor } from "./plan/floors";
 import { CITY_GROUNDS } from "./plan/cities";
 import { planCity } from "./plan/world";
 import { qualityFor, settingsFor, type QualityLevel } from "./quality";
@@ -351,7 +351,10 @@ export function ExploreWorld({
       }
     }
     if (level === "floors" && pickedFloor !== null) {
-      const floor = floors?.find((one) => one.floor === pickedFloor);
+      // The same floors as the slabs: with G + N given, a flat listed above it is left out here too.
+      const floor = floorsWithin(floors ?? [], givenTopFloor(focus?.floorCount)).find(
+        (one) => one.floor === pickedFloor,
+      );
       const lines: string[] = [];
       if (floor && floor.available + floor.hold + floor.sold > 0) {
         lines.push(
@@ -394,6 +397,7 @@ export function ExploreWorld({
     projectBase,
     pickedFloor,
     floors,
+    focus,
   ]);
 
   // Places every tag over its point; called after each drawn frame.
@@ -533,7 +537,10 @@ export function ExploreWorld({
         const tower = site ? floorTower(site.plan) : null;
         const known = floorsRef.current;
         if (site && tower && known) {
-          const box = engine.openFloors(project.id, floorMarks(known, tower.floors));
+          const box = engine.openFloors(
+            project.id,
+            floorMarks(known, tower.floors, givenTopFloor(project.floorCount)),
+          );
           if (box) {
             engine.view(engine.frameOf(box, box.height, { polar: 1.2 }), animate);
             return;

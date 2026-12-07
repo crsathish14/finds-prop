@@ -51,3 +51,20 @@ The owner asked for a continuous 3D world at `/explore`: the city with every liv
 - The generated types do not change (the readers return `jsonb`).
 - Rollback: re-create `explore_projects` from `20261204110000_explore_readers.sql` in a new migration; nothing is stored.
 - Production: the owner runs the migration through the release workflow.
+
+### Part 4: G + N wins over the floors the units name (owner, 6 Dec 2026)
+
+Marina Skyview on dev is G + 3 while its mock flats sit on floors 1 to 9, and nothing stopped a builder from making the same mistake. The owner decided on 6 Dec 2026 that a project's G + N, once given, wins.
+
+13. **A unit may not be put above its project's G + N.** Trigger `project_units_floor_within_top` (`guard_project_unit_floor()`) refuses a unit whose `floor_number` is above `projects.floor_count`, on insert or when the floor changes, with `project_units.floor_above_top` (errcode 23514, DETAIL = the project's N). A blank G + N limits nothing; a unit without a floor, a ground floor (0) and a basement are always allowed. A save that sends the floor unchanged is not checked again, so a unit that is already above G + N can still be marked sold or repriced.
+14. **G + N may not go below a unit.** Trigger `projects_floor_count_over_units` (`guard_project_floor_count()`) refuses lowering G + N, or giving it for the first time, below the highest floor one of the project's units names, with `projects.floor_count_below_units` (DETAIL = that floor). Raising it and clearing it are always allowed.
+15. **Same pattern as the form guard** (`guard_project_form()`, ADR-148/160): the rules are for the people who use the forms (a builder or the admin); the database's own users (migrations, seed, mock data loaded in the SQL editor) are not checked. No existing row is read or rewritten when the migration runs.
+16. **On the forms.** Every write of `project_units.floor_number` goes through one store (`src/features/units/service.ts`, used by both the builder's and the admin's Units page); there is no bulk or import path. The zod schemas cannot see the project's G + N, so the database is the one check, and the services turn its refusals into a message on the box: `mapUnitError` puts `validation.unitFloorAboveTop` (with `top`) on the floor box, `mapProjectError` puts `validation.floorCountBelowUnits` (with `highest`) on the G + N box. The number comes from DETAIL (`src/lib/error-detail.ts`).
+
+## Consequences (part 4)
+
+- Migration `20261206120000_project_floors_cap.sql`; tests `supabase/tests/project_floors_cap.test.sql` (above, equal, blank G + N, unchanged floor, lowering refused, raising allowed, the admin, existing rows untouched, the database's own user).
+- Two new visitor-facing sentences in `en.json` await the owner's approval (D8).
+- Production had no project with G + N filled when this was written (6 Dec 2026), so nothing there breaks the rule; dev's mock data does, and the 3D view leaves those units out (ADR-235 "G + N wins").
+- Production: the owner runs the migration through the release workflow. Until then the forms work as before.
+- Rollback: drop the two triggers in a new migration; nothing is stored by them.

@@ -8,7 +8,7 @@
  *   the paths and the links.
  * Props: groups (images, floorPlans, elevations, plotImages and brochure, each { items: MediaItem[], error? }),
  *   videos (the https links), videosError, onFiles (group, files), onRemove (group, id), onVideosChange (links),
- *   locked (the project is not saved yet, so it has no folder: every box is off and a note says why), disabled
+ *   hide (groups the form does not ask for, left out whole; their files stay stored), locked (the project is not saved yet, so it has no folder: every box is off and a note says why), disabled
  *   (while saving), words (the notes, each group's label and hint, the file words, the video words), reduce (for a
  *   group whose picture is over its limit and waits for the admin's answer: what `useImageReduce` gives, drawn under
  *   that group; "Choose another" runs the page's handler and then opens the group's file picker again), className.
@@ -53,6 +53,8 @@ type ProjectMediaProps = {
   onFiles: (group: ProjectMediaGroupName, files: File[]) => void;
   onRemove: (group: ProjectMediaGroupName, id: string) => void;
   onVideosChange: (videos: string[]) => void;
+  /** Groups the form does not ask for (a plot has no floor plans or elevations). They are left out, their files kept. */
+  hide?: readonly ProjectMediaGroupName[];
   /** The group whose picture waits for an answer, and the question to draw under it. */
   reduce?: { group: ProjectMediaGroupName; flow: Omit<ImageReduceFlowProps, "className"> };
   locked?: boolean;
@@ -82,6 +84,7 @@ function ProjectMedia({
   onFiles,
   onRemove,
   onVideosChange,
+  hide = [],
   reduce,
   locked = false,
   disabled = false,
@@ -100,7 +103,7 @@ function ProjectMedia({
   return (
     <div data-slot="project-media" className={cn("flex min-w-0 flex-col gap-6", className)}>
       {locked ? <Alert tone="info">{words.locked}</Alert> : null}
-      {GROUPS.map(({ name, accept, max }) => {
+      {GROUPS.filter(({ name }) => !hide.includes(name)).map(({ name, accept, max }) => {
         const group = groups[name];
         const text = words.groups[name];
         return (

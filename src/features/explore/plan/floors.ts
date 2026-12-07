@@ -4,7 +4,7 @@ import { FLOOR_HEIGHT, GROUND_FLOOR_HEIGHT, type SitePlan, type TowerPlan } from
 /**
  * A project's floors as the scene opens them (ADR-235, plan section 2.3): the tower comes apart into its floors, the
  * floors with free flats glow, and each floor knows its counts. Units carry no tower, so the floors are shown per
- * project on its tallest tower. Pure and unit tested.
+ * project on its tallest tower. A given G + N wins over the floors the units name. Pure and unit tested.
  */
 
 export type FloorState = "free" | "hold" | "sold" | "none";
@@ -30,12 +30,40 @@ export function floorState(floor: Pick<ExploreFloor, "available" | "hold" | "sol
 }
 
 /**
- * One mark per floor from the ground floor (0) up to the top: the drawn floors of the tower, or more when the units
- * name a higher floor. A floor no unit names is "none".
+ * The top floor the project's G + N gives (`projects.floor_count`, the N), or null when it is blank and the floors
+ * are guessed (ADR-235 amendment of 6 Dec 2026).
  */
-export function floorMarks(floors: readonly ExploreFloor[], drawnFloors: number): FloorMark[] {
-  const byFloor = new Map(floors.map((floor) => [floor.floor, floor]));
-  const highest = Math.max(drawnFloors, ...floors.map((floor) => floor.floor), 0);
+export function givenTopFloor(floorCount: number | null | undefined): number | null {
+  return typeof floorCount === "number" && Number.isFinite(floorCount) && floorCount > 0
+    ? Math.round(floorCount)
+    : null;
+}
+
+/**
+ * The floors the view shows: all of them while G + N is blank; with G + N given, the floors above it are left out
+ * (owner, 6 Dec 2026), so the slabs, the floor tags and their counts all agree.
+ */
+export function floorsWithin(
+  floors: readonly ExploreFloor[],
+  topFloor: number | null,
+): readonly ExploreFloor[] {
+  return topFloor === null ? floors : floors.filter((floor) => floor.floor <= topFloor);
+}
+
+/**
+ * One mark per floor from the ground floor (0) up to the top. With the project's G + N given (`topFloor`), the top is
+ * G + N, and units above it are left out. With G + N blank, the top is the drawn floors of the tower, or higher when
+ * the units name a higher floor. A floor no unit names is "none".
+ */
+export function floorMarks(
+  floors: readonly ExploreFloor[],
+  drawnFloors: number,
+  topFloor: number | null = null,
+): FloorMark[] {
+  const shown = floorsWithin(floors, topFloor);
+  const byFloor = new Map(shown.map((floor) => [floor.floor, floor]));
+  const highest =
+    topFloor === null ? Math.max(drawnFloors, ...shown.map((floor) => floor.floor), 0) : topFloor;
   const marks: FloorMark[] = [];
   for (let floor = 0; floor <= Math.min(highest, 150); floor += 1) {
     const known = byFloor.get(floor);

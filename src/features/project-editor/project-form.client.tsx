@@ -49,6 +49,7 @@ import {
   appliesOf,
   errorFieldOf,
   fileProblem,
+  hiddenMediaGroups,
   itemOfPath,
   mediaOf,
   payloadOf,
@@ -706,10 +707,17 @@ export function ProjectForm({
   const mediaWords = {
     locked: translate("media.locked"),
     groups: {
-      images: {
-        label: translate("media.groups.images.label"),
-        hint: translate("media.groups.images.hint"),
-      },
+      // A plot is asked for its photos only, and they are the project's images (ADR-239).
+      images:
+        values.propertyType === "plot"
+          ? {
+              label: translate("media.groups.plotPhotos.label"),
+              hint: translate("media.groups.plotPhotos.hint"),
+            }
+          : {
+              label: translate("media.groups.images.label"),
+              hint: translate("media.groups.images.hint"),
+            },
       floorPlans: { label: translate("media.groups.floorPlans.label") },
       elevations: { label: translate("media.groups.elevations.label") },
       plotImages: { label: translate("media.groups.plotImages.label") },
@@ -884,6 +892,7 @@ export function ProjectForm({
               }}
               videos={videos}
               {...(errors.videos ? { videosError: errors.videos } : {})}
+              hide={hiddenMediaGroups(values.propertyType)}
               locked={projectId === null}
               disabled={saving}
               words={mediaWords}
