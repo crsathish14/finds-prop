@@ -1311,7 +1311,7 @@
       "distanceApprox": "About {distance} km away"
     },
     "projectCard": {
-      "featured": "Featured",
+      "verified": "Verified",
       "prime": "Prime",
       "status": {
         "newLaunch": "New launch",
@@ -2557,7 +2557,7 @@
       "badges": {
         "published": "Published",
         "unpublished": "Unpublished",
-        "featured": "Featured"
+        "featured": "Blue tick"
       },
       "actions": {
         "approve": "Approve",
@@ -2567,8 +2567,8 @@
       },
       "menu": {
         "edit": "Edit project",
-        "feature": "Feature",
-        "unfeature": "Remove from featured",
+        "feature": "Blue tick",
+        "unfeature": "Remove blue tick",
         "viewLive": "View live page",
         "delete": "Delete",
         "deleteBlocked": "Delete (has {count, plural, one {# lead} other {# leads}})"
@@ -2594,8 +2594,8 @@
         "reject": "{name} rejected",
         "publish": "{name} published",
         "unpublish": "{name} unpublished",
-        "feature": "{name} featured",
-        "unfeature": "{name} removed from featured",
+        "feature": "{name} given the blue tick",
+        "unfeature": "Blue tick removed from {name}",
         "delete": "{name} deleted"
       },
       "conflict": "This project has changed since the page was loaded. The page has been refreshed.",
@@ -4821,7 +4821,7 @@
       "badges": {
         "published": "Published",
         "unpublished": "Unpublished",
-        "featured": "Featured"
+        "featured": "Blue tick"
       },
       "actions": {
         "edit": "Edit",

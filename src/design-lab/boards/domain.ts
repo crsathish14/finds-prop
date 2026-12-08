@@ -64,7 +64,7 @@ export const DOMAIN: LabEntry[] = [
     id: "project-card",
     name: "Project card",
     description:
-      "One new-build project: picture with the Featured and status badges, developer in copper capitals, name, place, price range and BHK sizes. Hover, no picture, no details, long text and loading.",
+      "One new-build project: picture with the Prime and status badges and, for a featured project, a blue tick (Verified) at the bottom right, developer in copper capitals, name, place, price range and BHK sizes. Hover, no picture, no details, long text and loading.",
     sources: ["domain/project-card.tsx"],
     Demo: ProjectCardDemo,
   },

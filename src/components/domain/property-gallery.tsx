@@ -6,7 +6,9 @@
  *   holds only which photo is showing; the page passes the photos, already described, and the badges.
  * Props: photos (each { src, alt, label }: the address, what it shows, and a short name such as
  *   "Kitchen" that names its thumbnail), badges (what is drawn over the top left of the picture, such
- *   as "For sale" and "Featured"; the page supplies it), startIndex (the photo to show first, 0),
+ *   as "For sale" and "Highlighted"; the page supplies it), tick (the blue tick of a featured project,
+ *   drawn at the bottom right of the picture; with several photos it sits just left of the count
+ *   so both stay readable), startIndex (the photo to show first, 0),
  *   bleed (true by default: on a phone the block runs edge to edge; false keeps it inside the page's
  *   padding), sizes (next/image `sizes` of the main picture), priority (load the first photo at once;
  *   set it on the page's main gallery), className.
@@ -53,6 +55,8 @@ type GalleryPhoto = {
 type PropertyGalleryProps = {
   photos: readonly GalleryPhoto[];
   badges?: ReactNode;
+  /** The blue tick of a featured project; sits at the bottom right, left of the photo count. */
+  tick?: ReactNode;
   startIndex?: number;
   bleed?: boolean;
   sizes?: string;
@@ -77,6 +81,7 @@ function clamp(index: number, count: number): number {
 function PropertyGallery({
   photos,
   badges,
+  tick,
   startIndex = 0,
   bleed = true,
   sizes = MAIN_SIZES,
@@ -188,15 +193,22 @@ function PropertyGallery({
             >
               <Icon icon={ChevronRight} size="lg" />
             </IconButton>
-            <span
-              aria-live="polite"
-              aria-atomic="true"
-              className="absolute right-3.5 bottom-3.5 z-10 inline-flex items-center gap-2 rounded-pill bg-dark/80 px-3 py-2 text-caption font-bold text-on-dark"
-            >
-              <Icon icon={ImageGlyph} size="sm" />
-              {translate("count", { current: active + 1, total: count })}
-            </span>
           </>
+        ) : null}
+        {many || tick ? (
+          <div className="pointer-events-none absolute right-3.5 bottom-3.5 z-10 flex items-center gap-2">
+            {tick}
+            {many ? (
+              <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="inline-flex items-center gap-2 rounded-pill bg-dark/80 px-3 py-2 text-caption font-bold text-on-dark"
+              >
+                <Icon icon={ImageGlyph} size="sm" />
+                {translate("count", { current: active + 1, total: count })}
+              </span>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {many ? (

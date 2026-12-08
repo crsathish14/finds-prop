@@ -14,10 +14,13 @@
  *   what it means ("₹8,500 per sq ft"); a price with no known type is shown alone.
  * Responsive: a column of picture over text at every width; the grid around it sets the columns.
  *   The compact layout (the AI chat's cards page, ADR-220) is one row about 5.5 rem tall: a 5 rem
- *   square picture, the price, the name, the BHK sizes and the locality, and one badge (Featured, else
- *   Prime, else the status, else For sale or For rent). It leaves out the developer's name and the city.
+ *   square picture, the price, the name, the BHK sizes and the locality, and one badge (Prime, else the
+ *   status, else For sale or For rent). It leaves out the developer's name and the city.
  *   The mini layout (the AI chat's cards page on a phone or tablet, two to a row) is a small card: a 3:2 picture with
  *   the badge, then the price, the name on one line, the BHK sizes and the locality.
+ * Blue tick: a featured (paid) project shows a blue tick (BlueTick, below) at the bottom right of the
+ *   picture, named "Verified" for a screen reader and as hover text; there is no Featured badge. In
+ *   the compact and mini layouts it sits opposite the badge, which is at the bottom left.
  * Accessibility: the whole card is one link target: the project name link is stretched over the
  *   card; the heart is a real button above it, in the top right corner of the picture (in the compact layout, of the card). A keyboard ring is drawn around the card when that link has focus. The picture has the
  *   project's alt text. The place is "locality, city", or the locality alone when no city is given.
@@ -27,7 +30,7 @@
  * Tests: project-card.test.tsx; Design Lab "Domain" (S4-T01).
  * UX reference: projects screen, project card and its loading state (c-cards.css .jcard).
  */
-import { MapPin } from "lucide-react";
+import { BadgeCheck, MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -75,6 +78,28 @@ type ProjectCardProps = {
   priority?: boolean;
   className?: string;
 };
+
+/**
+ * BlueTick: the mark of a featured (paid) project, drawn over the bottom right of a picture.
+ * Blue is the info token on a white ring so it reads on a dark photo. The word "Verified" is its
+ * accessible name and its hover text; it is not a link, and the card link stays under it.
+ */
+function BlueTick({ size = "md", className }: { size?: "sm" | "md"; className?: string }) {
+  const translate = useTranslations() as unknown as Translate;
+  const label = translate("domain.projectCard.verified");
+  return (
+    <span
+      data-slot="blue-tick"
+      title={label}
+      className={cn(
+        "pointer-events-auto relative z-20 inline-grid place-items-center rounded-pill bg-surface p-1 shadow-pop",
+        className,
+      )}
+    >
+      <Icon icon={BadgeCheck} size={size} label={label} className="fill-info text-surface" />
+    </span>
+  );
+}
 
 const STATUS_KEYS = {
   new_launch: "domain.projectCard.status.newLaunch",
@@ -124,12 +149,8 @@ function ProjectCard({
   }
 
   if (layout === "compact" || layout === "mini") {
-    // One badge: the strongest of Featured, Prime, the status and For sale or For rent.
-    const badge = project.featured ? (
-      <Badge tone="featured" className="h-5 px-2">
-        {translate("domain.projectCard.featured")}
-      </Badge>
-    ) : project.prime ? (
+    // One badge: the strongest of Prime, the status and For sale or For rent. The blue tick is separate.
+    const badge = project.prime ? (
       <Badge tone="prime" className="h-5 px-2">
         {translate("domain.projectCard.prime")}
       </Badge>
@@ -164,6 +185,7 @@ function ProjectCard({
             {badge ? (
               <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>
             ) : null}
+            {project.featured ? <BlueTick size="sm" className="absolute right-1 bottom-1" /> : null}
             {save}
           </div>
           <div className="flex min-w-0 flex-1 flex-col px-2 pt-2 pb-2">
@@ -215,6 +237,7 @@ function ProjectCard({
           {badge ? (
             <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>
           ) : null}
+          {project.featured ? <BlueTick size="sm" className="absolute right-1 bottom-1" /> : null}
         </div>
         {/* The heart sits flush at the top right of the card; the text keeps clear of it. */}
         {save ? <div className="[&>button]:top-0 [&>button]:right-0">{save}</div> : null}
@@ -269,7 +292,7 @@ function ProjectCard({
           sizes={sizes}
           priority={priority}
         />
-        {project.featured || project.prime || project.status || project.offerType ? (
+        {project.prime || project.status || project.offerType ? (
           <div
             className={cn(
               "pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-2",
@@ -277,9 +300,6 @@ function ProjectCard({
               save && "right-14",
             )}
           >
-            {project.featured ? (
-              <Badge tone="featured">{translate("domain.projectCard.featured")}</Badge>
-            ) : null}
             {project.prime ? (
               <Badge tone="prime">{translate("domain.projectCard.prime")}</Badge>
             ) : null}
@@ -291,6 +311,7 @@ function ProjectCard({
             ) : null}
           </div>
         ) : null}
+        {project.featured ? <BlueTick className="absolute right-3 bottom-3" /> : null}
       </div>
       {save}
       <div className="flex flex-1 flex-col gap-2 p-4">
@@ -416,5 +437,5 @@ function ProjectCardSkeleton({
   );
 }
 
-export { ProjectCard, ProjectCardSkeleton };
+export { BlueTick, ProjectCard, ProjectCardSkeleton };
 export type { ProjectCardData, ProjectCardLayout, ProjectStatus };
