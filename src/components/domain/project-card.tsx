@@ -20,7 +20,9 @@
  *   the badge, then the price, the name on one line, the BHK sizes and the locality.
  * Blue tick: a featured (paid) project shows a blue tick (BlueTick, below) at the bottom right of the
  *   picture, named "Verified" for a screen reader and as hover text; there is no Featured badge. In
- *   the compact and mini layouts it sits opposite the badge, which is at the bottom left.
+ *   the mini layout it sits opposite the badge, which is at the bottom left. The compact picture is
+ *   only 5 rem square and its badge can run across the bottom, so there the tick sits at the top right
+ *   (the heart is beside that picture, not on it).
  * Accessibility: the whole card is one link target: the project name link is stretched over the
  *   card; the heart is a real button above it, in the top right corner of the picture (in the compact layout, of the card). A keyboard ring is drawn around the card when that link has focus. The picture has the
  *   project's alt text. The place is "locality, city", or the locality alone when no city is given.
@@ -237,7 +239,7 @@ function ProjectCard({
           {badge ? (
             <div className="pointer-events-none absolute bottom-1 left-1 z-10">{badge}</div>
           ) : null}
-          {project.featured ? <BlueTick size="sm" className="absolute right-1 bottom-1" /> : null}
+          {project.featured ? <BlueTick size="sm" className="absolute top-1 right-1" /> : null}
         </div>
         {/* The heart sits flush at the top right of the card; the text keeps clear of it. */}
         {save ? <div className="[&>button]:top-0 [&>button]:right-0">{save}</div> : null}

@@ -166,6 +166,13 @@ describe("ProjectCard: the blue tick of a featured project", () => {
     expect(tick).not.toHaveClass("top-3");
   });
 
+  it("puts the tick at the top right of the small compact picture, clear of its badge", () => {
+    renderWithMessages(<ProjectCard project={project} layout="compact" />);
+    const tick = document.querySelector("[data-slot=blue-tick]");
+    expect(tick).toHaveClass("top-1", "right-1");
+    expect(tick).not.toHaveClass("bottom-1");
+  });
+
   it("lets the next badge in line show: Prime, then the status, then For sale or For rent", () => {
     renderWithMessages(<ProjectCard project={{ ...project, prime: true }} />);
     expect(screen.getByText(words.prime)).toBeInTheDocument();
