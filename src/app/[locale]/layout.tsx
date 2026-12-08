@@ -5,6 +5,7 @@ import { Toaster } from "@/components/patterns/toaster";
 import { SkipLink } from "@/components/ui/skip-link";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { siteOrigin } from "@/features/seo";
+import { getFeatureFlags } from "@/features/site";
 import { routing } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
 import { fontVariables } from "@/styles/fonts";
@@ -24,7 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteOrigin()),
     title: { default: translate("title"), template: translate("titleTemplate") },
-    description: translate("description"),
+    // The line for a page with none of its own: it speaks of the AI search only while that is switched on.
+    description: translate(getFeatureFlags().aiSearch ? "description" : "descriptionNoAi"),
     icons: {
       icon: [
         { url: "/brand/findsprop-app-icon.svg", type: "image/svg+xml" },

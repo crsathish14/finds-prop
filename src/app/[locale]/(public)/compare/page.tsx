@@ -22,7 +22,11 @@ type PageProps = {
 export async function generateMetadata(): Promise<Metadata> {
   const translate = await getTranslate();
   // A comparison is for the visitor who made it, not for search (FR-PUB-14).
-  return { title: translate("compare.title"), ...NO_INDEX };
+  return {
+    title: translate("compare.title"),
+    description: translate("compare.metaDescription"),
+    ...NO_INDEX,
+  };
 }
 
 /**

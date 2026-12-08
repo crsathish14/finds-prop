@@ -2,7 +2,9 @@
   "meta": {
     "title": "findsprop",
     "titleTemplate": "%s · findsprop",
-    "description": "Find homes, plots and new projects in Tamil Nadu."
+    "homeTitle": "findsprop · Plots, apartments, villas and houses in Tamil Nadu",
+    "description": "Discover plots, apartments, villas and houses for sale and rent across Tamil Nadu. Find your ideal property with AI-powered search on findsprop.",
+    "descriptionNoAi": "Discover plots, apartments, villas and houses for sale and rent across Tamil Nadu. Compare prices, photos and details, then enquire directly on findsprop."
   },
   "common": {
     "loading": "Loading…",
@@ -498,7 +500,7 @@
         "properties": "Resale and rent",
         "back": "Back to results"
       },
-      "metaFallback": "{title}. See the photos, price and details on findsprop.",
+      "metaFallback": "{title}. See the photos, price, size, location and amenities, then send an enquiry to the owner on findsprop.",
       "photoAlt": "{title}: photo {number}",
       "location": "{place} · Listed {ago}",
       "listedOnly": "Listed {ago}",
@@ -632,7 +634,8 @@
     "metaTitle": "Resale and rent",
     "meta": {
       "titleFiltered": "{heading}, {filters}",
-      "description": "{title}. Photos, prices and details of homes on findsprop."
+      "description": "{title}. Compare prices, sizes, photos and details of matching homes on findsprop, then enquire directly.",
+      "descriptionAll": "Browse plots, apartments, villas and houses for resale and rent across Tamil Nadu. Compare prices, photos and details, then enquire directly on findsprop."
     },
     "keyword": "“{keyword}”",
     "title": {
@@ -674,7 +677,7 @@
   "projects": {
     "list": {
       "metaTitle": "Projects",
-      "metaDescription": "Browse new projects with prices, sizes and possession dates on findsprop.",
+      "metaDescription": "Explore new apartment, villa and plot projects from approved builders across Tamil Nadu. Compare prices, sizes, amenities and possession dates on findsprop.",
       "crumb": {
         "nav": "Breadcrumb",
         "home": "Home",
@@ -705,7 +708,7 @@
         "projects": "Projects",
         "back": "All projects"
       },
-      "metaFallback": "{name} by {developer} in {locality}. See prices, plans and amenities on findsprop.",
+      "metaFallback": "{name} by {developer} in {locality}. See unit types, prices, sizes, amenities and possession date, then enquire on findsprop.",
       "loading": "Loading project",
       "photoAlt": "{name}: photo {number}",
       "reraTag": "RERA applicable · {number}",
@@ -851,7 +854,7 @@
     },
     "meta": {
       "title": "Contact",
-      "description": "Questions about a listing, a project or your account? Send findsprop a message."
+      "description": "Questions about a listing, a project or your account? Send the findsprop team a message."
     },
     "title": "Talk to us",
     "loadingTitle": "Loading contact page",
@@ -901,10 +904,10 @@
       "cookies": "Cookie information"
     },
     "description": {
-      "privacy": "How findsprop collects, uses and protects your information.",
-      "terms": "The terms for using findsprop.",
+      "privacy": "How findsprop collects, uses and protects your information when you search for homes, post a property or send an enquiry.",
+      "terms": "The terms for using findsprop to find, post and enquire about homes and projects in Tamil Nadu.",
       "refund": "When findsprop refunds a payment and how to ask for one.",
-      "cookies": "What findsprop stores in your browser and why."
+      "cookies": "What findsprop stores in your browser, why, and how you can control it."
     }
   },
   "enquiries": {
@@ -1038,6 +1041,7 @@
   },
   "postProperty": {
     "metaTitle": "Post a property",
+    "metaDescription": "Post your property on findsprop. List a plot, apartment, villa or house for sale or rent; your listing is reviewed before it goes live.",
     "title": "Post your property",
     "titleEmphasis": "property",
     "description": "Your listing is reviewed before it goes live. It takes about five minutes.",
@@ -1230,6 +1234,7 @@
   "compare": {
     "add": "Add to compare",
     "title": "Compare homes",
+    "metaDescription": "Compare up to three homes side by side on price, size and features on findsprop.",
     "emphasis": "homes",
     "subtitle": "Side by side, up to three at a time. Your selection is kept on this device.",
     "crumb": {
@@ -5095,7 +5100,7 @@
   "faq": {
     "meta": {
       "title": "Frequently asked questions",
-      "description": "Quick answers about buying, selling and renting a home, and about using the site."
+      "description": "Quick answers about buying, selling and renting a home in Tamil Nadu, posting a property, sending an enquiry and using findsprop."
     },
     "crumb": {
       "nav": "Breadcrumb",
@@ -5169,7 +5174,7 @@
     },
     "page": {
       "metaTitle": "Blog",
-      "metaDescription": "Guides, tips and news on buying, selling and renting property in Tamil Nadu.",
+      "metaDescription": "Read guides, tips and news on buying, selling and renting property in Tamil Nadu, from the findsprop team.",
       "title": "Blog",
       "lead": "Guides, tips and news on buying, selling and renting property.",
       "loadingTitle": "Loading the Blog",
@@ -5275,7 +5280,7 @@
     },
     "page": {
       "metaTitle": "Careers",
-      "metaDescription": "Open jobs at findsprop: see the roles, the places and how to apply.",
+      "metaDescription": "See open jobs at findsprop: the roles, the places and how to apply. Help make finding a home in Tamil Nadu simpler.",
       "title": "Careers",
       "lead": "Join the team that helps people find a home. See the jobs that are open now.",
       "loadingTitle": "Loading the jobs",
@@ -5302,7 +5307,7 @@
     "page": {
       "localities": "Where they work",
       "browse": "Browse homes",
-      "metaFallback": "{name} is a recommended agent on findsprop. See their experience, listings and localities.",
+      "metaFallback": "{name} is a recommended agent on findsprop. See their experience, the localities they cover and their current listings.",
       "notFound": {
         "title": "Agent not found",
         "body": "This agent is not listed, or the address is wrong.",
@@ -5318,7 +5323,7 @@
     "delivered": "Projects delivered",
     "website": "Visit website",
     "browse": "Browse projects",
-    "metaFallback": "{name} is a builder on findsprop. See their projects, homes and experience.",
+    "metaFallback": "{name} is a builder on findsprop. Browse their projects and homes, see their experience and send an enquiry.",
     "homes": "Homes by this builder",
     "projects": "Projects by this builder",
     "contact": {
