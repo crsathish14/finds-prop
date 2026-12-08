@@ -81,7 +81,7 @@ type ProjectCardProps = {
 
 /**
  * BlueTick: the mark of a featured (paid) project, drawn over the bottom right of a picture.
- * Blue is the info token on a white ring so it reads on a dark photo. The word "Verified" is its
+ * Blue is the verified colour (the blue chart token) on a white ring so it reads on a dark photo. The word "Verified" is its
  * accessible name and its hover text; it is not a link, and the card link stays under it.
  */
 function BlueTick({ size = "md", className }: { size?: "sm" | "md"; className?: string }) {
@@ -96,7 +96,7 @@ function BlueTick({ size = "md", className }: { size?: "sm" | "md"; className?: 
         className,
       )}
     >
-      <Icon icon={BadgeCheck} size={size} label={label} className="fill-info text-surface" />
+      <Icon icon={BadgeCheck} size={size} label={label} className="fill-verified text-surface" />
     </span>
   );
 }
