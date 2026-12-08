@@ -64,7 +64,7 @@ type SiteHomepageFieldsWords = {
     newest: SwitchWords;
     /** The Developer spotlight (ADR-193): shown when the admin picked a developer for it. */
     spotlight: SwitchWords;
-    /** The grip and the arrows of one row, naming the section ("Move Featured listings up"). */
+    /** The grip and the arrows of one row, naming the section ("Move Resale and rent up"). */
     rowLabels: (section: string) => { drag: string; moveUp: string; moveDown: string };
   };
 };

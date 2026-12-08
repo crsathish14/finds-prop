@@ -16,8 +16,7 @@ function publishedAt(home: ListingRow): number {
 }
 
 /**
- * Puts the homes and the projects of one home row in one list, newest first, and keeps the first `count` (6 for Featured homes,
- * 8 for Newest). A home counts from its publish date and a project from the day it was created. When two are equally new, homes
+ * Puts the homes and the projects of one home row in one list, newest first, and keeps the first `count` (8 for Newest). A home counts from its publish date and a project from the day it was created. When two are equally new, homes
  * come first and each kind keeps the order the database gave, so the row does not shuffle between visits.
  */
 export function mixHomesAndProjects(

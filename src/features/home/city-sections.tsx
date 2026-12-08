@@ -29,7 +29,7 @@ async function BrowseForCity({ siteRegion }: { siteRegion: string | undefined })
 }
 
 /**
- * "Featured homes" for the city in the header. The city is a cookie, so the section is read behind its own
+ * "Resale and rent" for the city in the header. The city is a cookie, so the section is read behind its own
  * Suspense boundary and the rest of the homepage stays part of the static shell.
  */
 export function CityFeaturedSection() {

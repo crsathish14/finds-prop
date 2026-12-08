@@ -17,7 +17,6 @@ import { mixHomesAndProjects, type HomeEntry } from "./mix";
 import type { ListingRow } from "./schemas";
 import {
   getFeaturedHomes,
-  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,
@@ -41,11 +40,10 @@ function HomeCard({ home, context }: { home: ListingRow; context: CardContext })
   );
 }
 
-/** How many cards each row keeps once homes and projects are mixed. */
-const FEATURED_COUNT = 6;
+/** How many cards the Newest row keeps once homes and projects are mixed. */
 const NEWEST_COUNT = 8;
 
-/** One card of a mixed row: a home keeps Save and Compare; a project has neither. */
+/** One card of the mixed Newest row: a home keeps Save and Compare; a project has neither. */
 function EntryCard({
   entry,
   context,
@@ -72,18 +70,14 @@ const NEWEST_TITLE = "home-newest-title";
 const PROJECTS_PATH = "/projects";
 
 /**
- * "Featured homes": the featured approved homes and the featured live projects, mixed, newest first (6 at most). A home
- * is a property card with Save and Compare; a project is the project card without them (ADR-232). If one of the two
- * reads fails the other still shows. Without any card the section is not drawn, so no gap is left (FR-PUB-05).
+ * "Resale and rent": the featured approved homes only (6 at most, newest first, as the database gives them), each a property card
+ * with Save and Compare. Featured projects are not mixed in here (they have their own section). Without any home the section
+ * is not drawn, so no gap is left (FR-PUB-05).
  */
 export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
-  const [homes, projects] = await Promise.all([
-    getFeaturedHomes(cityKey),
-    getFeaturedProjects(cityKey),
-  ]);
-  const entries = mixHomesAndProjects(homes, projects, FEATURED_COUNT);
-  if (entries.length === 0) return null;
-  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  const homes = await getFeaturedHomes(cityKey);
+  if (homes.length === 0) return null;
+  const translate = await getTranslate();
   const context = { translate, supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL };
   return (
     <HomeSection labelledBy={FEATURED_TITLE} spacing="tight">
@@ -97,13 +91,8 @@ export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
         }
       />
       <SectionGrid variant="cards">
-        {entries.map((entry) => (
-          <EntryCard
-            key={entryKey(entry)}
-            entry={entry}
-            context={context}
-            primeRules={settings.project_prime}
-          />
+        {homes.map((home) => (
+          <HomeCard key={home.short_id} home={home} context={context} />
         ))}
       </SectionGrid>
     </HomeSection>

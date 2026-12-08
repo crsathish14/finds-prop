@@ -289,7 +289,7 @@ const HOMEPAGE_WORDS: SiteHomepageFieldsWords = {
   sections: {
     title: "Sections",
     description: "Turn sections on or off.",
-    featured: { label: "Featured listings", hint: "Up to six featured homes." },
+    featured: { label: "Resale and rent", hint: "Up to six featured homes; no projects." },
     projectTypes: { label: "Browse by what matters", hint: "Entry points." },
     discovery: { label: "Explore by locality", hint: "Needs a locality." },
     whyUs: { label: "Why Find Prop", hint: "Three points." },
@@ -327,7 +327,7 @@ describe("UT-site-homepage-fields: the Homepage page's boxes (S7-T10)", () => {
   it("shows one switch for each section, set as the values say, with its line read with it", () => {
     setup();
     expect(screen.getAllByRole("switch")).toHaveLength(5);
-    expect(screen.getByRole("switch", { name: /Featured listings/ })).toBeChecked();
+    expect(screen.getByRole("switch", { name: /Resale and rent/ })).toBeChecked();
     expect(screen.getByRole("switch", { name: /Why Find Prop/ })).not.toBeChecked();
     expect(screen.getByRole("switch", { name: /Why Find Prop/ })).toHaveAccessibleDescription(
       "Three points.",
@@ -342,7 +342,7 @@ describe("UT-site-homepage-fields: the Homepage page's boxes (S7-T10)", () => {
 
   it("makes the whole label row the click target of its switch", async () => {
     const onChange = setup();
-    await userEvent.click(screen.getByText("Up to six featured homes."));
+    await userEvent.click(screen.getByText("Up to six featured homes; no projects."));
     expect(onChange).toHaveBeenCalledWith({ ...HOMEPAGE, showFeatured: false });
   });
 

@@ -32,7 +32,7 @@
       "seeAll": "See all localities"
     },
     "featured": {
-      "title": "Featured homes",
+      "title": "Resale and rent",
       "viewAll": "View all"
     },
     "newLaunches": {
@@ -3432,8 +3432,8 @@
           "title": "Sections",
           "description": "Turn sections on or off and set the order they appear in. A hidden section is not rendered at all.",
           "featured": {
-            "label": "Featured listings",
-            "hint": "Up to six featured homes."
+            "label": "Resale and rent",
+            "hint": "Up to six featured homes; no projects."
           },
           "projectTypes": {
             "label": "Browse by what matters",
@@ -3495,11 +3495,11 @@
           "on": "On",
           "off": "Off",
           "hiddenTitle": "Section hidden",
-          "hiddenText": "With no localities, visitors see the search bar followed directly by Featured homes.",
+          "hiddenText": "With no localities, visitors see the search bar followed directly by Resale and rent.",
           "sections": {
             "hero": "Hero and search",
             "discovery": "Explore by locality",
-            "featured": "Featured homes",
+            "featured": "Resale and rent",
             "projectTypes": "Browse by what matters",
             "whyUs": "Why findsprop",
             "cta": "Call to action"
