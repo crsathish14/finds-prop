@@ -121,7 +121,7 @@ describe("FeaturedSection: Resale and rent (S4-T06)", () => {
     expect(within(region).getByRole("link", { name: "Second home" })).toBeInTheDocument();
   });
 
-  it("has a View all link to the homes with the Featured label", async () => {
+  it("has a View all link to the homes with the Highlighted label", async () => {
     state.featured = [home("aaa11111", "First home")];
     renderWithMessages(<>{await FeaturedSection()}</>);
     expect(screen.getByRole("link", { name: "View all" })).toHaveAttribute(

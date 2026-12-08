@@ -51,7 +51,7 @@
     "browse": {
       "title": "Browse by what matters",
       "featured": {
-        "title": "Featured",
+        "title": "Highlighted",
         "description": "Hand-picked homes we recommend first"
       },
       "prime": {
@@ -1297,7 +1297,7 @@
       "forSale": "For sale",
       "forRent": "For rent",
       "label": {
-        "featured": "Featured",
+        "featured": "Highlighted",
         "prime": "Prime",
         "budget": "Budget"
       },
@@ -1887,10 +1887,10 @@
         "review": "Review",
         "approve": "Approve",
         "reject": "Reject",
-        "feature": "Feature",
-        "unfeature": "Remove from featured"
+        "feature": "Highlight",
+        "unfeature": "Remove highlight"
       },
-      "featured": "Featured",
+      "featured": "Highlighted",
       "untitled": "Untitled listing",
       "noOwnerName": "No name given",
       "notProvided": "Not provided",
@@ -1975,11 +1975,11 @@
           "text": "The owner will see your reason."
         },
         "featured": {
-          "title": "Listing featured",
-          "text": "It is marked as featured on findsprop."
+          "title": "Listing highlighted",
+          "text": "It is highlighted on findsprop."
         },
         "unfeatured": {
-          "title": "Removed from featured",
+          "title": "Highlight removed",
           "text": "It stays live on findsprop."
         }
       },
@@ -3437,11 +3437,11 @@
           "description": "Turn sections on or off and set the order they appear in. A hidden section is not rendered at all.",
           "featured": {
             "label": "Resale and rent",
-            "hint": "Up to six featured homes; no projects."
+            "hint": "Up to six highlighted homes; no projects."
           },
           "projectTypes": {
             "label": "Browse by what matters",
-            "hint": "Featured, Prime, Budget and locality entry points."
+            "hint": "Highlighted, Prime, Budget and locality entry points."
           },
           "discovery": {
             "label": "Explore by locality",

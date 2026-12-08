@@ -27,7 +27,7 @@ import {
 export function CompactCardsDemo() {
   return (
     <Column className="max-w-none gap-8">
-      <Specimen label="Homes: Featured, Prime, Budget (shows For sale), saved and chosen for compare">
+      <Specimen label="Homes: Highlighted, Prime, Budget (shows For sale), saved and chosen for compare">
         <div className="flex w-full max-w-md flex-col gap-2">
           <InteractiveCard property={SALE_FEATURED} layout="compact" />
           <InteractiveCard property={RENT_PRIME} layout="compact" startSaved />

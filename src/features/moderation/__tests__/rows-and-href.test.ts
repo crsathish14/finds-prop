@@ -94,7 +94,7 @@ describe("UT-moderation-rows: what a decision leaves behind", () => {
     ["running", { featured: true, featuredFrom: "2020-01-01", featuredUntil: null }],
     ["ended", { featured: false, featuredFrom: null, featuredUntil: "2020-01-31" }],
   ] as const)(
-    "an approved listing whose Featured is %s offers Feature (new dates) and Remove from featured",
+    "an approved listing whose Highlighted is %s offers Highlight (new dates) and Remove highlight",
     (_status, state) => {
       expect(decisionsFor("approved", state)).toEqual(["feature", "unfeature"]);
     },

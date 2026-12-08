@@ -185,7 +185,7 @@ export function HomeSectionsDemo() {
             <SectionGrid variant="categories">
               <CategoryCard
                 icon={Star}
-                title="Featured"
+                title="Highlighted"
                 description="Hand-picked homes we recommend first"
                 href="#featured"
                 tint={1}

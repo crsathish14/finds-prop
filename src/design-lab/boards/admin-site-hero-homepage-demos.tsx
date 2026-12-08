@@ -176,10 +176,10 @@ const HOMEPAGE_WORDS: SiteHomepageFieldsWords = {
   sections: {
     title: "Sections",
     description: "Turn sections on or off. A hidden section is not rendered at all.",
-    featured: { label: "Resale and rent", hint: "Up to six featured homes; no projects." },
+    featured: { label: "Resale and rent", hint: "Up to six highlighted homes; no projects." },
     projectTypes: {
       label: "Browse by what matters",
-      hint: "Featured, Prime, Budget and locality entry points.",
+      hint: "Highlighted, Prime, Budget and locality entry points.",
     },
     discovery: {
       label: "Explore by locality",
