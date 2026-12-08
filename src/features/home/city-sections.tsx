@@ -1,6 +1,11 @@
 import { Suspense } from "react";
 import { getChosenCity, getSelectedCity } from "@/features/cities";
-import { FeaturedSection, NewestSection, NewLaunchesSection } from "./card-sections";
+import {
+  FeaturedSection,
+  NewestSection,
+  NewLaunchesSection,
+  StarOfMonthSection,
+} from "./card-sections";
 import { BrowseSection } from "./sections";
 
 /** Holds the place of a section while the visitor's city is read, so the page below does not jump. */
@@ -11,6 +16,11 @@ function SectionPlaceholder() {
 async function FeaturedForCity() {
   const city = await getSelectedCity();
   return <FeaturedSection cityKey={city.key} />;
+}
+
+async function StarOfMonthForCity() {
+  const city = await getSelectedCity();
+  return <StarOfMonthSection cityKey={city.key} />;
 }
 
 async function NewLaunchesForCity({ exploreHref }: { exploreHref: string | undefined }) {
@@ -36,6 +46,15 @@ export function CityFeaturedSection() {
   return (
     <Suspense fallback={<SectionPlaceholder />}>
       <FeaturedForCity />
+    </Suspense>
+  );
+}
+
+/** "Star of the month" for the city in the header (see CityFeaturedSection). */
+export function CityStarOfMonthSection() {
+  return (
+    <Suspense fallback={<SectionPlaceholder />}>
+      <StarOfMonthForCity />
     </Suspense>
   );
 }

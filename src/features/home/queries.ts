@@ -28,6 +28,9 @@ const MS_PER_DAY = 86_400_000;
 /** The two fixed sections `home_properties()` answers; their sizes are fixed in the database too. */
 type HomeKind = "featured" | "newest";
 
+/** The three row kinds `home_projects()` answers: the two above and "star", every featured project (at most 12). */
+type ProjectKind = HomeKind | "star";
+
 /** Whole days between a time and now, or null when the time is missing or not a date. */
 function ageInDays(publishedAt: string | null, now: number): number | null {
   if (publishedAt === null) return null;
@@ -78,7 +81,7 @@ async function readHomes(kind: HomeKind, section: string, cityKey?: string): Pro
  * row still shows its homes. Rows that do not fit are skipped and counted (by the projects reader).
  */
 async function readProjects(
-  kind: HomeKind,
+  kind: ProjectKind,
   section: string,
   cityKey?: string,
 ): Promise<HomeProject[]> {
@@ -123,6 +126,17 @@ export async function getNewestProjects(cityKey?: string): Promise<HomeProject[]
   cacheTag(HOME_PROJECTS_TAG);
   cacheLife("minutes");
   return readProjects("newest", "newest-projects", cityKey);
+}
+
+/**
+ * Every featured project of a city (all cities without one), newest first, at most 12, for the "Star of the month"
+ * section. The database fixes the size and the rule (approved, published, active builder or agent).
+ */
+export async function getStarProjects(cityKey?: string): Promise<HomeProject[]> {
+  "use cache";
+  cacheTag(HOME_PROJECTS_TAG);
+  cacheLife("minutes");
+  return readProjects("star", "star-projects", cityKey);
 }
 
 /** The newest approved homes of a city (all cities without one). */

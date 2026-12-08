@@ -44,6 +44,10 @@
       "title": "Newest on {brandName}",
       "label": "Newest homes"
     },
+    "starOfMonth": {
+      "title": "Star of {month}",
+      "label": "Featured projects this month"
+    },
     "browse": {
       "title": "Browse by what matters",
       "featured": {
@@ -3457,6 +3461,10 @@
           "newLaunches": {
             "label": "New launches",
             "hint": "Shown when there are new projects. Has no switch."
+          },
+          "starOfMonth": {
+            "label": "Star of the month",
+            "hint": "Shown when there is a featured project. Has no switch."
           },
           "newest": {
             "label": "Newest listings",

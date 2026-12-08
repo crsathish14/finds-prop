@@ -174,6 +174,7 @@ describe("UT-schemas-site-content: homepage section order (CR plan 5)", () => {
     "projectTypes",
     "spotlight",
     "newLaunches",
+    "starOfMonth",
     "featured",
     "discovery",
   ];
