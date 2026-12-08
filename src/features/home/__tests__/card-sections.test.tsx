@@ -22,6 +22,11 @@ vi.mock("@/features/saved", () => ({
       Save to shortlist
     </button>
   ),
+  SaveProjectButton: ({ slug }: { slug: string }) => (
+    <button type="button" aria-pressed="false" data-project={slug}>
+      Save to shortlist
+    </button>
+  ),
 }));
 vi.mock("@/lib/public-env", () => ({
   publicEnv: { NEXT_PUBLIC_SUPABASE_URL: "https://example-project.supabase.co" },
@@ -223,6 +228,14 @@ describe("NewestSection: Newest on Find Prop (S4-T06)", () => {
     expect(new Set(hrefs).size).toBe(8);
   });
 
+  it("draws the Save heart on a project card, but no Compare checkbox", async () => {
+    state.newestProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    renderWithMessages(<>{await NewestSection({ brandName: "Find Prop" })}</>);
+    const heart = screen.getByRole("button", { name: "Save to shortlist" });
+    expect(heart).toHaveAttribute("data-project", "kadal-vista");
+    expect(screen.queryByRole("button", { name: "Compare" })).not.toBeInTheDocument();
+  });
+
   it("is drawn from projects alone when there is no home", async () => {
     state.newestProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
     renderWithMessages(<>{await NewestSection({ brandName: "Find Prop" })}</>);
@@ -268,7 +281,7 @@ describe("StarOfMonthSection: Star of the month (owner, 8 Dec 2026)", () => {
     expect(screen.getByRole("region", { name: "Star of February" })).toBeVisible();
   });
 
-  it("has a card for each featured project and never draws Save or Compare", async () => {
+  it("has a card for each featured project, each with the Save heart and never Compare", async () => {
     state.starProjects = Array.from({ length: 12 }, (_unused, index) =>
       project(`p${index}`, `Project ${index}`, "2026-11-03T00:00:00Z"),
     );
@@ -279,7 +292,10 @@ describe("StarOfMonthSection: Star of the month (owner, 8 Dec 2026)", () => {
       .map((link) => link.getAttribute("href") ?? "")
       .filter((href) => href.startsWith("/projects/"));
     expect(new Set(hrefs).size).toBe(12);
-    expect(screen.queryByRole("button", { name: "Save to shortlist" })).not.toBeInTheDocument();
+    const hearts = screen.getAllByRole("button", { name: "Save to shortlist" });
+    expect(hearts.map((heart) => heart.getAttribute("data-project"))).toEqual(
+      Array.from({ length: 12 }, (_unused, index) => `p${index}`),
+    );
     expect(screen.queryByRole("button", { name: "Compare" })).not.toBeInTheDocument();
   });
 
