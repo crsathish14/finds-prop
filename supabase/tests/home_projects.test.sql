@@ -1,9 +1,9 @@
--- Projects in the homepage rows (3 Dec 2026). Tests: DB-FN-home-projects.
--- home_projects() gives visitors the Featured projects or the newest projects, only approved and published ones of active
--- builders and agents, newest first, narrowed to a city when one is given, never a phone or an email, at most 6 or 8, and an
--- error for an unknown kind. Fictional data only.
+-- Projects in the homepage rows (3 Dec 2026) and the Star of the month section (8 Dec 2026, ADR-241). Tests: DB-FN-home-projects.
+-- home_projects() gives visitors the Featured projects, the newest projects or all the Featured projects (the 'star' kind), only
+-- approved and published ones of active builders and agents, newest first, narrowed to a city when one is given, never a phone
+-- or an email, at most 6 (featured), 8 (newest) or 12 (star), and an error for an unknown kind. Fictional data only.
 begin;
-select plan(12);
+select plan(25);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-4000-8000-0000000000d1', 'hp-builder@example.test', now()),
@@ -77,6 +77,35 @@ select throws_ok(
   '22023', null, 'an unknown kind is an error'
 );
 
+-- The star kind: every live Featured project, with the same city rule.
+select is(
+  (select jsonb_array_length(public.home_projects('star'))),
+  1,
+  'the star row holds the live Featured project'
+);
+select is(
+  (select public.home_projects('star') -> 0 ->> 'slug'),
+  'hp-featured',
+  'the star row gives the same project as the featured row'
+);
+select ok(
+  not exists (
+    select 1 from jsonb_array_elements(public.home_projects('star')) as item
+    where item ->> 'slug' in ('hp-plain', 'hp-review', 'hp-hidden', 'hp-closed')
+  ),
+  'the star row leaves out a plain, an unapproved, an unpublished and an inactive builder''s project'
+);
+select is(
+  (select jsonb_array_length(public.home_projects('star', 'Madurai'))),
+  0,
+  'a city with no Featured project gives an empty star row'
+);
+select is(
+  (select public.home_projects('star', 'Chennai') -> 0 ->> 'slug'),
+  'hp-featured',
+  'a city narrows the star row to its own Featured projects'
+);
+
 -- The sizes of the rows: at most 6 Featured and 8 newest.
 reset role;
 insert into public.projects (id, slug, name, builder_id, locality, city, moderation, published, moderated_at, featured, created_at)
@@ -98,6 +127,60 @@ select is(
   (select public.home_projects('newest') -> 0 ->> 'slug'),
   'hp-plain',
   'the newest project is still first among the many'
+);
+
+-- Star: all 11 live Featured projects fit under the cap of 12, newest first.
+select is(
+  (select jsonb_array_length(public.home_projects('star'))),
+  11,
+  'the star row holds all the Featured projects while they are 12 or fewer'
+);
+select is(
+  (select public.home_projects('star') -> 0 ->> 'slug'),
+  'hp-more-1',
+  'the star row starts with the newest Featured project'
+);
+select is(
+  (select public.home_projects('star') -> 10 ->> 'slug'),
+  'hp-featured',
+  'the star row ends with the oldest Featured project'
+);
+
+-- Two more Featured projects in Chennai make 13, and an older one in Madurai makes 14: the star row stops at 12.
+reset role;
+insert into public.projects (id, slug, name, builder_id, locality, city, moderation, published, moderated_at, featured, created_at)
+select ('00000000-0000-4000-c000-00000000e' || lpad(n::text, 3, '0'))::uuid, 'hp-more-' || n::text, 'More Project ' || n::text,
+  '00000000-0000-4000-b000-0000000000d1', 'Adyar', 'Chennai', 'approved', true, now(), true, now() - (n || ' hours')::interval
+from generate_series(11, 12) as n;
+insert into public.projects (id, slug, name, builder_id, locality, city, moderation, published, moderated_at, featured, created_at) values
+  ('00000000-0000-4000-c000-0000000000f1', 'hp-star-madurai', 'Star Madurai', '00000000-0000-4000-b000-0000000000d2', 'Anna Nagar', 'Madurai', 'approved', true, now(), true, now() - interval '30 hours');
+set local role anon;
+select is(
+  (select jsonb_array_length(public.home_projects('star'))),
+  12,
+  'the star row holds at most 12 projects'
+);
+select is(
+  (select array_agg(item ->> 'slug' order by ordinal) from jsonb_array_elements(public.home_projects('star')) with ordinality as listing(item, ordinal)),
+  (select array_agg('hp-more-' || n::text order by n) from generate_series(1, 12) as n),
+  'the star row keeps the 12 newest Featured projects, newest first'
+);
+select ok(
+  not exists (
+    select 1 from jsonb_array_elements(public.home_projects('star')) as item
+    where item ->> 'slug' in ('hp-featured', 'hp-star-madurai')
+  ),
+  'the oldest Featured projects are the ones the star row drops'
+);
+select is(
+  (select public.home_projects('star', 'Madurai') -> 0 ->> 'slug'),
+  'hp-star-madurai',
+  'the city is applied before the cap, so a city whose Featured project is old still shows it'
+);
+select is(
+  (select jsonb_array_length(public.home_projects('featured'))),
+  6,
+  'the featured row still stops at 6 projects'
 );
 
 select * from finish();
