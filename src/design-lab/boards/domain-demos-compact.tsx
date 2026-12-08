@@ -34,7 +34,7 @@ export function CompactCardsDemo() {
           <InteractiveCard property={SALE_BUDGET} layout="compact" startCompared />
         </div>
       </Specimen>
-      <Specimen label="Projects: Featured, New launch, Ready to move">
+      <Specimen label="Projects: with the blue tick (Verified), New launch, Ready to move">
         <div className="flex w-full max-w-md flex-col gap-2">
           {/* Eager, so the full-page screenshots of the board have every picture in them. */}
           <ProjectCard project={PROJECT_FEATURED} layout="compact" priority />

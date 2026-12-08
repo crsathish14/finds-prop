@@ -265,6 +265,29 @@ describe("PropertyGallery: one photo and none (S4-T01)", () => {
   });
 });
 
+describe("PropertyGallery: the tick at the bottom right", () => {
+  it("draws the tick just left of the photo count so both stay readable", () => {
+    renderWithMessages(
+      <PropertyGallery photos={PHOTOS} tick={<span data-testid="tick">tick</span>} />,
+    );
+    const tick = screen.getByTestId("tick");
+    const count = screen.getByText(/1 \/ 5/);
+    expect(tick.parentElement).toBe(count.parentElement);
+    expect(tick.parentElement).toHaveClass("bottom-3.5", "right-3.5");
+    expect(tick.nextElementSibling).toBe(count);
+  });
+
+  it("draws the tick alone at the bottom right when there is one photo, and nothing without one", () => {
+    const { unmount } = renderWithMessages(
+      <PropertyGallery photos={PHOTOS.slice(0, 1)} tick={<span data-testid="tick">tick</span>} />,
+    );
+    expect(screen.getByTestId("tick").parentElement).toHaveClass("bottom-3.5", "right-3.5");
+    unmount();
+    renderWithMessages(<PropertyGallery photos={PHOTOS.slice(0, 1)} />);
+    expect(document.querySelector("[data-slot=property-gallery] .bottom-3\\.5")).toBeNull();
+  });
+});
+
 describe("PropertyGallerySkeleton (S4-T01)", () => {
   it("is a box of the picture's shape, with no controls", () => {
     renderWithMessages(<PropertyGallerySkeleton />);

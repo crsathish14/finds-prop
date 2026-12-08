@@ -5,6 +5,7 @@ import {
   PropertyGallerySkeleton,
   type GalleryPhoto,
 } from "@/components/domain/property-gallery";
+import { BlueTick } from "@/components/domain/project-card";
 import { Badge } from "@/components/ui/badge";
 import { Text } from "@/components/ui/text";
 import { Specimen } from "../frame";
@@ -54,6 +55,24 @@ export function PropertyGalleryDemo() {
         className={FRAME}
       >
         <PropertyGallery photos={SIX} badges={BADGES} priority className="w-full" />
+      </Specimen>
+      <Specimen
+        label="A featured project: the blue tick at the bottom right, just left of the photo count"
+        className={FRAME}
+      >
+        <PropertyGallery photos={SIX} tick={<BlueTick />} priority className="w-full" />
+      </Specimen>
+      <Specimen
+        label="A featured project with one photo: the tick alone at the bottom right"
+        className={FRAME}
+      >
+        <PropertyGallery
+          photos={SIX.slice(0, 1)}
+          tick={<BlueTick />}
+          bleed={false}
+          priority
+          className="w-full"
+        />
       </Specimen>
       <Specimen
         label="Starting on the fourth photo, and not running edge to edge on a phone"

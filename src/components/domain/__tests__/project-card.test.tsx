@@ -22,13 +22,13 @@ const project: ProjectCardData = {
 const words = en.domain.projectCard;
 
 describe("ProjectCard: one project in a grid (S4-T01)", () => {
-  it("shows the developer, name, place, price with what it means, BHK sizes and the two badges", () => {
+  it("shows the developer, name, place, price with what it means, BHK sizes and the status badge", () => {
     renderWithMessages(<ProjectCard project={project} />);
     expect(screen.getByText("Kadal Homes")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "Kadal Vista" })).toBeInTheDocument();
     expect(screen.getByText("OMR Navalur, Chennai")).toBeInTheDocument();
     expect(screen.getByText("₹78 L basic price")).toBeInTheDocument();
-    expect(screen.getByText(words.featured)).toBeInTheDocument();
+    expect(screen.queryByText("Featured")).not.toBeInTheDocument();
     expect(screen.getByText(words.status.underConstruction)).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe("ProjectCard: one project in a grid (S4-T01)", () => {
     );
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
-    expect(screen.queryByText(words.featured)).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: words.verified })).not.toBeInTheDocument();
     expect(document.querySelector("[data-slot=badge]")).not.toBeInTheDocument();
     expect(document.querySelector("[data-slot=card-cover-fallback]")).toBeInTheDocument();
   });
@@ -135,6 +135,48 @@ describe("ProjectCard: one project in a grid (S4-T01)", () => {
     renderWithMessages(<ProjectCard project={project} />);
     const link = screen.getByRole("link", { name: "Kadal Vista" });
     expect(link.className).not.toContain("font-semibold");
+  });
+});
+
+describe("ProjectCard: the blue tick of a featured project", () => {
+  it.each(["grid", "compact", "mini"] as const)(
+    "shows a tick named Verified in the %s layout, and no Featured badge",
+    (layout) => {
+      renderWithMessages(<ProjectCard project={project} layout={layout} />);
+      const tick = screen.getByRole("img", { name: words.verified });
+      expect(words.verified).toBe("Verified");
+      expect(tick.closest("[data-slot=blue-tick]")).toHaveAttribute("title", "Verified");
+      expect(screen.queryByText("Featured")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["grid", "compact", "mini"] as const)(
+    "shows no tick in the %s layout when the project is not featured",
+    (layout) => {
+      renderWithMessages(<ProjectCard project={{ ...project, featured: false }} layout={layout} />);
+      expect(screen.queryByRole("img", { name: words.verified })).not.toBeInTheDocument();
+      expect(document.querySelector("[data-slot=blue-tick]")).not.toBeInTheDocument();
+    },
+  );
+
+  it("puts the tick over the picture at the bottom right, not at the top right with the heart", () => {
+    renderWithMessages(<ProjectCard project={project} />);
+    const tick = document.querySelector("[data-slot=blue-tick]");
+    expect(tick).toHaveClass("bottom-3", "right-3");
+    expect(tick).not.toHaveClass("top-3");
+  });
+
+  it("puts the tick at the top right of the small compact picture, clear of its badge", () => {
+    renderWithMessages(<ProjectCard project={project} layout="compact" />);
+    const tick = document.querySelector("[data-slot=blue-tick]");
+    expect(tick).toHaveClass("top-1", "right-1");
+    expect(tick).not.toHaveClass("bottom-1");
+  });
+
+  it("lets the next badge in line show: Prime, then the status, then For sale or For rent", () => {
+    renderWithMessages(<ProjectCard project={{ ...project, prime: true }} />);
+    expect(screen.getByText(words.prime)).toBeInTheDocument();
+    expect(screen.getByText(words.status.underConstruction)).toBeInTheDocument();
   });
 });
 
@@ -154,13 +196,13 @@ describe("ProjectCard, compact layout (the AI chat's cards page)", () => {
     expect(screen.queryByText("OMR Navalur, Chennai")).not.toBeInTheDocument();
   });
 
-  it("shows one badge, the strongest of Featured, Prime, the status and the offer", () => {
+  it("shows one badge, the strongest of Prime, the status and the offer; a featured project adds no badge", () => {
     const badges = () =>
       [...document.querySelectorAll("[data-slot=badge]")].map((badge) => badge.textContent);
     const first = renderWithMessages(
       <ProjectCard project={{ ...project, prime: true }} layout="compact" />,
     );
-    expect(badges()).toEqual([words.featured]);
+    expect(badges()).toEqual([words.prime]);
     first.unmount();
     const second = renderWithMessages(
       <ProjectCard project={{ ...project, featured: false, prime: true }} layout="compact" />,

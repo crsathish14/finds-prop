@@ -336,7 +336,7 @@ export function AdminProjects({
               {row.published ? translate("badges.published") : translate("badges.unpublished")}
             </Badge>
           ) : null}
-          {row.featured ? <Badge tone="featured">{translate("badges.featured")}</Badge> : null}
+          {row.featured ? <Badge tone="info">{translate("badges.featured")}</Badge> : null}
           {hasFeaturedDays(row) ? (
             <PromotionStatusTag status={promotionStatus(featuredPromotion(row), today)} />
           ) : null}
