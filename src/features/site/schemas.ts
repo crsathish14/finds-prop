@@ -23,10 +23,14 @@ const linkTarget = z
 
 const navigationLink = z.object({ label: z.string().min(1).max(60), href: linkTarget });
 
+/**
+ * The header and footer keep "never saved" and "saved empty" apart (ADR-242, BR-81): a key that is absent means "use the
+ * standard"; a saved empty list (or a `null` button) means "show none".
+ */
 const headerSchema = z.object({
   name: z.string().min(1).max(60).optional(),
-  links: z.array(navigationLink).max(12),
-  cta: navigationLink.optional(),
+  links: z.array(navigationLink).max(12).optional(),
+  cta: navigationLink.nullable().optional(),
 });
 
 const footerSchema = z.object({
@@ -38,7 +42,7 @@ const footerSchema = z.object({
       phone: z.string().max(30).optional(),
     })
     .optional(),
-  links: z.array(navigationLink).max(20),
+  links: z.array(navigationLink).max(20).optional(),
   /** The Company column (owner change, 26 Nov 2026): at most 6 links, one column. Absent in rows saved before it existed. */
   companyLinks: z.array(navigationLink).max(6).optional(),
   copyright: z.string().max(200).optional(),

@@ -3049,11 +3049,11 @@
         },
         "navigation": {
           "title": "Navigation links",
-          "text": "Shown across the top of every page. Leave the list empty to use the standard links."
+          "text": "Shown across the top of every page. Remove every link to show none."
         },
         "cta": {
           "title": "Call to action",
-          "text": "A button at the right end of the header. Leave both boxes empty to use the standard button."
+          "text": "A button at the right end of the header. Leave both boxes empty for no button."
         },
         "name": "Site name",
         "ctaLabel": "Button label",
@@ -3203,11 +3203,11 @@
         },
         "navigation": {
           "title": "Links",
-          "text": "Shown in the footer, in this order. Leave the list empty to use the standard links."
+          "text": "Shown in the footer, in this order. Remove every link to show none."
         },
         "companyNavigation": {
           "title": "Company links",
-          "text": "Shown in the footer under Company, in this order, in one column. Leave the list empty to use the standard links."
+          "text": "Shown in the footer under Company, in this order, in one column. Remove every link to show none."
         },
         "about": "About text",
         "phone": "Phone",

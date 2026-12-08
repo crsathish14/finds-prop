@@ -62,7 +62,7 @@ export function mapContentError(failure: ContentFailure): ActionError {
   return new ActionError("INTERNAL", "The site content could not be saved");
 }
 
-/** An object without the keys that hold nothing: a cleared box is left out, so the default shows again (BR-81). */
+/** An object without the keys that hold nothing: a cleared optional box is left out, so the default shows again (BR-81). The header's button and the lists are kept even when empty (ADR-242). */
 function compact<T extends Record<string, unknown>>(source: T): Record<string, unknown> {
   const kept: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(source)) {
@@ -72,11 +72,12 @@ function compact<T extends Record<string, unknown>>(source: T): Record<string, u
 }
 
 export function headerValue(input: HeaderInput): Record<string, unknown> {
-  return compact({
-    name: input.name,
+  // A saved empty list and a `null` button mean "show none"; they are written on purpose, not left out (ADR-242).
+  return {
+    ...compact({ name: input.name }),
     links: input.links.map((link) => ({ label: link.label, href: link.href })),
     cta: input.cta ? { label: input.cta.label, href: input.cta.href } : null,
-  });
+  };
 }
 
 export function footerValue(input: FooterInput): Record<string, unknown> {

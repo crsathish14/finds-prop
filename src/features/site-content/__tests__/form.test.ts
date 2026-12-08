@@ -33,12 +33,31 @@ const STANDARD_FOOTER: StandardFooter = {
 };
 
 describe("UT-site-content-form: the boxes start where the page really is (S7-T10)", () => {
-  it("starts the header on what visitors see today when nothing is saved", () => {
-    expect(headerFormOf({ links: [] }, STANDARD_HEADER)).toEqual({
+  it("starts the header on what visitors see today when nothing was ever saved", () => {
+    expect(headerFormOf({}, STANDARD_HEADER)).toEqual({
       name: "",
       links: STANDARD_HEADER.links,
       ctaLabel: "Post property",
       ctaHref: "/post-property",
+    });
+  });
+
+  it("starts the header empty when an empty list and no button were saved (ADR-242)", () => {
+    expect(headerFormOf({ links: [], cta: null }, STANDARD_HEADER)).toEqual({
+      name: "",
+      links: [],
+      ctaLabel: "",
+      ctaHref: "",
+    });
+    // Each part on its own.
+    expect(headerFormOf({ links: [] }, STANDARD_HEADER)).toMatchObject({
+      links: [],
+      ctaLabel: "Post property",
+    });
+    expect(headerFormOf({ cta: null }, STANDARD_HEADER)).toMatchObject({
+      links: STANDARD_HEADER.links,
+      ctaLabel: "",
+      ctaHref: "",
     });
   });
 
@@ -61,16 +80,30 @@ describe("UT-site-content-form: the boxes start where the page really is (S7-T10
       brandName: STANDARD_HEADER.brandName,
       links: STANDARD_HEADER.links,
     };
-    expect(headerFormOf({ links: [] }, withoutButton)).toMatchObject({ ctaLabel: "", ctaHref: "" });
+    expect(headerFormOf({}, withoutButton)).toMatchObject({ ctaLabel: "", ctaHref: "" });
   });
 
-  it("starts the footer on the saved text and contact lines, and on the standard links when none are saved", () => {
+  it("starts the footer empty where an empty list was saved, and on the standard links where nothing was (ADR-242)", () => {
+    expect(footerFormOf({ links: [], companyLinks: [] }, STANDARD_FOOTER)).toMatchObject({
+      links: [],
+      companyLinks: [],
+    });
+    expect(footerFormOf({ links: [] }, STANDARD_FOOTER)).toMatchObject({
+      links: [],
+      companyLinks: STANDARD_FOOTER.companyLinks,
+    });
+    expect(footerFormOf({ companyLinks: [] }, STANDARD_FOOTER)).toMatchObject({
+      links: STANDARD_FOOTER.links,
+      companyLinks: [],
+    });
+  });
+
+  it("starts the footer on the saved text and contact lines, and on the standard links when none were ever saved", () => {
     expect(
       footerFormOf(
         {
           about: "About us",
           contact: { address: "Chennai", phone: "+91 90000 00000", email: "hi@example.com" },
-          links: [],
         },
         STANDARD_FOOTER,
       ),
@@ -251,11 +284,10 @@ describe("UT-site-content-picture: the small pictures follow the same rules as t
     ).toEqual({ brandName: "Kadal", links: ["Buy"], cta: "Post" });
   });
 
-  it("falls back to the standard name, links and button when the boxes are empty", () => {
+  it("falls back to the standard name when the name box is empty, but shows no links and no button when those boxes are empty (ADR-242)", () => {
     expect(headerPictureOf(typed({ links: [] }), STANDARD_HEADER)).toEqual({
       brandName: "Find Prop",
-      links: ["Buy", "Projects"],
-      cta: "Post property",
+      links: [],
     });
   });
 
@@ -277,6 +309,28 @@ describe("UT-site-content-picture: the small pictures follow the same rules as t
     ).toEqual({ brandName: "Find Prop", links: ["Rent"] });
   });
 
+  it("shows no footer links when both lists are empty, and the standard copyright line (ADR-242)", () => {
+    const picture = footerPictureOf(
+      {
+        about: "",
+        phone: "",
+        email: "",
+        address: "",
+        links: [],
+        companyLinks: [],
+        copyright: "",
+      },
+      STANDARD_FOOTER,
+    );
+    expect(picture).toEqual({
+      brandName: "Find Prop",
+      contacts: [],
+      links: [],
+      companyLinks: [],
+      copyright: "© 2026 Find Prop",
+    });
+  });
+
   it("shows the footer's contact lines in the public order, and the standard line when none is typed", () => {
     expect(
       footerPictureOf(
@@ -295,8 +349,8 @@ describe("UT-site-content-picture: the small pictures follow the same rules as t
       brandName: "Find Prop",
       about: "About",
       contacts: ["Chennai", "+91 1", "a@b.co"],
-      links: ["Contact us"],
-      companyLinks: ["Blog"],
+      links: [],
+      companyLinks: [],
       copyright: "© 2026 Find Prop",
     });
   });

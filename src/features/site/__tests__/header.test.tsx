@@ -81,6 +81,16 @@ describe("HeaderView: the public header laid out from its data (S4-T06)", () => 
   });
 });
 
+describe("HeaderView: a header with every link and the button removed (ADR-242)", () => {
+  it("draws the logo and the slots, with no main navigation and no button", () => {
+    render(<HeaderView {...view} header={{ brandName: "Find Prop", links: [] }} />);
+    expect(screen.getByRole("link", { name: "Find Prop, home" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Post property" })).not.toBeInTheDocument();
+    expect(screen.getByText("account slot")).toBeInTheDocument();
+  });
+});
+
 describe("HeaderFrame: the current page is marked from the path", () => {
   it("marks Projects on a project page, and draws the line under the header", () => {
     page.pathname = "/projects/green-acres-ab12cd";
@@ -161,6 +171,23 @@ describe("AccountDrawer: the menu drawer", () => {
       "/post-property",
     );
     expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
+  it("has no empty list of main links when the header has none, and still shows the account links", async () => {
+    render(
+      <AccountDrawer
+        labels={labels}
+        links={[]}
+        groups={groups}
+        actions={[{ label: "Sign in", href: "/auth", variant: "secondary" }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    // One list only: the account group's. No empty list is left for the main links.
+    expect(within(dialog).getAllByRole("list")).toHaveLength(1);
+    expect(within(dialog).getByRole("link", { name: "Saved homes" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Sign in" })).toBeInTheDocument();
   });
 
   it("closes when an action is chosen, so it does not stay open over the next page", async () => {

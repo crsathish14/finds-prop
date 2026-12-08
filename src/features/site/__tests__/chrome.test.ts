@@ -110,6 +110,46 @@ describe("UT-site-chrome: header", () => {
   });
 });
 
+describe("UT-site-chrome: a saved empty header differs from a header never saved (ADR-242, BR-81)", () => {
+  it("shows no links when the saved list is empty, and no button when the saved button is null", () => {
+    const header = buildHeader({ links: [], cta: null }, flagsOn, translate);
+    expect(header.links).toEqual([]);
+    expect(header.cta).toBeUndefined();
+  });
+
+  it("still names the site with the default name when the name is not saved", () => {
+    expect(buildHeader({ links: [], cta: null }, flagsOn, translate).brandName).toBe("findsprop");
+    expect(buildHeader({ name: "Nest Finder", links: [] }, flagsOn, translate).brandName).toBe(
+      "Nest Finder",
+    );
+  });
+
+  it("clears the links and the button independently", () => {
+    const linksOnly = buildHeader({ links: [] }, flagsOn, translate);
+    expect(linksOnly.links).toEqual([]);
+    expect(linksOnly.cta).toEqual({ label: "Post property", href: "/post-property" });
+
+    const buttonOnly = buildHeader({ cta: null }, flagsOn, translate);
+    expect(buttonOnly.links).toHaveLength(7);
+    expect(buttonOnly.cta).toBeUndefined();
+  });
+
+  it("shows the standard links and the standard button when neither was ever saved", () => {
+    const header = buildHeader({}, flagsOn, translate);
+    expect(header.links).toHaveLength(7);
+    expect(header.cta).toEqual({ label: "Post property", href: "/post-property" });
+  });
+
+  it("shows no links when the module and flag switches would have hidden every saved one", () => {
+    const header = buildHeader({ links: [{ label: "Help", href: "/faq" }] }, flagsOff, translate, {
+      blog: true,
+      faq: false,
+      careers: true,
+    });
+    expect(header.links).toEqual([]);
+  });
+});
+
 describe("UT-site-chrome: current page", () => {
   const items = [
     { href: "/resale-and-rent" },
@@ -198,6 +238,44 @@ describe("UT-site-chrome: footer", () => {
         careers: true,
       }).companyLinks.map((link) => link.label),
     ).toEqual(["About us"]);
+  });
+
+  it("shows nothing in either column when the saved lists are empty, and the standard ones when never saved (ADR-242)", () => {
+    const cleared = buildFooter(
+      { header: {}, footer: { links: [], companyLinks: [] } },
+      flagsOn,
+      translate,
+      year,
+    );
+    expect(cleared.links).toEqual([]);
+    expect(cleared.companyLinks).toEqual([]);
+    // The rest of the footer is untouched.
+    expect(cleared.legalLinks).toHaveLength(3);
+    expect(cleared.copyright).toBe("© 2026 | All rights reserved.");
+
+    const never = buildFooter({ header: {}, footer: {} }, flagsOn, translate, year);
+    expect(never.links.length).toBeGreaterThan(0);
+    expect(never.companyLinks.map((link) => link.label)).toEqual(["Blog", "FAQ", "Careers"]);
+  });
+
+  it("clears the Explore links and the Company links independently (ADR-242)", () => {
+    const exploreOnly = buildFooter(
+      { header: {}, footer: { links: [] } },
+      flagsOff,
+      translate,
+      year,
+    );
+    expect(exploreOnly.links).toEqual([]);
+    expect(exploreOnly.companyLinks).toHaveLength(3);
+
+    const companyOnly = buildFooter(
+      { header: {}, footer: { companyLinks: [] } },
+      flagsOff,
+      translate,
+      year,
+    );
+    expect(companyOnly.links.length).toBeGreaterThan(0);
+    expect(companyOnly.companyLinks).toEqual([]);
   });
 
   it("brings the AI search link back when its flag is on", () => {

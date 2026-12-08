@@ -2,7 +2,7 @@
  * SiteHeaderFields: the boxes of the admin's Header page: the site name, the navigation links and the button.
  * Purpose: what the admin types to change the header of every public page (S7-T10, FR-ADM-10). Owner: design system.
  *   It holds no state: the page keeps the values and the errors and passes the words, already translated. An empty
- *   site name, an empty list or two empty button boxes mean "use the standard one" on the public site (BR-81).
+ *   site name means "use the standard one"; an empty list or two empty button boxes mean "show none" (BR-81, ADR-242).
  * Props: values ({ name, links, ctaLabel, ctaHref }; links are rows with an id the page keeps), errors (the message
  *   of each box with a problem: name, ctaLabel, ctaHref, and links by row id), onChange (the new values), linksMax,
  *   disabled (while saving), words (the headings, labels, hints and the link list's words), className.

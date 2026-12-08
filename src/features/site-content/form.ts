@@ -9,7 +9,7 @@ import { resolveHomeOrder, type HomeSectionKey } from "@/lib/home-sections";
  *
  * The standard header and footer (links, button, copyright line) are worked out on the server with the same builders the
  * public pages use (`buildHeader`, `buildFooter`) and passed in, so the picture and the real page apply one rule: an
- * empty list or box means "use the standard" (BR-81).
+ * empty name, about or copyright box means "use the standard" (BR-81), an empty list means "show none" (ADR-242).
  */
 
 /** A link as stored. */
@@ -102,10 +102,11 @@ export function headerFormOf(
   saved: SiteSettings["header"],
   standard: StandardHeader,
 ): HeaderFormValues {
-  const cta = saved.cta ?? standard.cta;
+  // Absent means never saved: start from what visitors see. A saved empty list or a saved "no button" starts empty (ADR-242).
+  const cta = saved.cta === undefined ? standard.cta : saved.cta;
   return {
     name: saved.name ?? "",
-    links: linksOf(saved.links.length > 0 ? saved.links : standard.links),
+    links: linksOf(saved.links ?? standard.links),
     ctaLabel: cta?.label ?? "",
     ctaHref: cta?.href ?? "",
   };
@@ -158,11 +159,11 @@ export function headerPictureOf(
   const typedLinks = values.links
     .filter((link) => filled(link.label))
     .map((link) => link.label.trim());
-  const typedCta = filled(values.ctaLabel) || filled(values.ctaHref);
-  const cta = typedCta ? values.ctaLabel.trim() : standard.cta?.label;
+  // Boxes saved as they are: every box emptied means no links and no button (ADR-242).
+  const cta = values.ctaLabel.trim();
   return {
     brandName: values.name.trim() || standard.brandName,
-    links: values.links.length > 0 ? typedLinks : standard.links.map((link) => link.label),
+    links: typedLinks,
     ...(cta ? { cta } : {}),
   };
 }
@@ -202,7 +203,7 @@ export interface FooterFormValues {
   copyright: string;
 }
 
-/** Where the Footer page's boxes start: as saved, or, with no links saved, the links visitors see today. */
+/** Where the Footer page's boxes start: as saved, or, where never saved, the links visitors see today (a saved empty list starts empty, ADR-242). */
 export function footerFormOf(
   saved: SiteSettings["footer"],
   standard: StandardFooter,
@@ -212,12 +213,8 @@ export function footerFormOf(
     phone: saved.contact?.phone ?? "",
     email: saved.contact?.email ?? "",
     address: saved.contact?.address ?? "",
-    links: linksOf(saved.links.length > 0 ? saved.links : standard.links),
-    companyLinks: linksOf(
-      saved.companyLinks && saved.companyLinks.length > 0
-        ? saved.companyLinks
-        : standard.companyLinks,
-    ),
+    links: linksOf(saved.links ?? standard.links),
+    companyLinks: linksOf(saved.companyLinks ?? standard.companyLinks),
     copyright: saved.copyright ?? "",
   };
 }
@@ -308,11 +305,8 @@ export function footerPictureOf(
     contacts: [values.address, values.phone, values.email]
       .map((line) => line.trim())
       .filter(Boolean),
-    links: values.links.length > 0 ? typedLinks : standard.links.map((link) => link.label),
-    companyLinks:
-      values.companyLinks.length > 0
-        ? typedCompany
-        : standard.companyLinks.map((link) => link.label),
+    links: typedLinks,
+    companyLinks: typedCompany,
     copyright: values.copyright.trim() || standard.copyright,
   };
 }
