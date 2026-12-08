@@ -36,12 +36,18 @@ import {
   type HomeSectionKey,
 } from "@/features/site";
 
-/** The homepage says what the site is, under the name alone, with its own canonical address (FR-PUB-14). */
+/**
+ * The homepage says what the site is, with its own canonical address (FR-PUB-14). The tab and the share card
+ * carry the name and a short tagline; the description is the headline the admin set plus the line under it,
+ * with {city} as the site region (never the visitor's city cookie, so the page stays static).
+ */
 export async function generateMetadata(): Promise<Metadata> {
-  const translate = await getTranslate();
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  const { title, subtitle } = buildHero(settings, translate, undefined);
+  const headline = /[.!?]$/.test(title.trim()) ? title.trim() : `${title.trim()}.`;
   return pageMetadata({
-    title: { absolute: translate("meta.title") },
-    description: translate("meta.description"),
+    title: { absolute: translate("meta.homeTitle") },
+    description: `${headline} ${subtitle.trim()}`,
     path: "/",
     siteName: translate("meta.title"),
   });

@@ -272,7 +272,8 @@ describe("UT-results-meta: what the results page says about itself (FR-PUB-14)",
   it("is the plain title and a description of the homes when nothing is filtered", () => {
     expect(meta({})).toEqual({
       title: "Resale and rent",
-      description: "Homes for resale and rent. Photos, prices and details of homes on findsprop.",
+      description:
+        "Browse plots, apartments, villas and houses for resale and rent across Tamil Nadu. Compare prices, photos and details, then enquire directly on findsprop.",
     });
   });
 
@@ -281,7 +282,7 @@ describe("UT-results-meta: what the results page says about itself (FR-PUB-14)",
       {
         title: "Apartments for sale in Velachery",
         description:
-          "Apartments for sale in Velachery. Photos, prices and details of homes on findsprop.",
+          "Apartments for sale in Velachery. Compare prices, sizes, photos and details of matching homes on findsprop, then enquire directly.",
       },
     );
   });

@@ -10,7 +10,7 @@ test.describe("@smoke app boots", () => {
   test("home page renders", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: en.home.hero.title })).toBeVisible();
-    await expect(page).toHaveTitle(en.meta.title);
+    await expect(page).toHaveTitle(en.meta.homeTitle);
   });
 
   test("the skip link is the first thing the Tab key reaches and jumps to the main content", async ({
@@ -835,11 +835,11 @@ test.describe("@smoke search engines", () => {
     expect(pathOf(await page.locator('link[rel="canonical"]').getAttribute("href"))).toBe("/");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      en.meta.description,
+      `${en.home.hero.title} ${en.home.hero.subtitle}`,
     );
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
-      en.meta.title,
+      en.meta.homeTitle,
     );
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
       "content",
