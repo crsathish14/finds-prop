@@ -9,7 +9,7 @@ import { Link } from "@/components/ui/link";
 import { CompareCardToggle } from "@/features/compare";
 import { toProjectCard } from "@/features/projects";
 import { buildSearchHref } from "@/features/search";
-import { SaveHomeButton } from "@/features/saved";
+import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { getSiteSettings, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 import { toDeveloperCard, toPropertyCard, type CardContext } from "./cards";
@@ -44,7 +44,7 @@ function HomeCard({ home, context }: { home: ListingRow; context: CardContext })
 /** How many cards the Newest row keeps once homes and projects are mixed. */
 const NEWEST_COUNT = 8;
 
-/** One card of the mixed Newest row: a home keeps Save and Compare; a project has neither. */
+/** One card of the mixed Newest row: a home keeps Save and Compare; a project has Save only. */
 function EntryCard({
   entry,
   context,
@@ -55,7 +55,12 @@ function EntryCard({
   primeRules: Parameters<typeof toProjectCard>[2];
 }) {
   if (entry.kind === "home") return <HomeCard home={entry.home} context={context} />;
-  return <ProjectCard project={toProjectCard(entry.project, context.supabaseUrl, primeRules)} />;
+  return (
+    <ProjectCard
+      project={toProjectCard(entry.project, context.supabaseUrl, primeRules)}
+      save={<SaveProjectButton slug={entry.project.slug} />}
+    />
+  );
 }
 
 function entryKey(entry: HomeEntry): string {
@@ -201,7 +206,7 @@ function monthNameInIndia(): string {
 /**
  * "Star of {month}": every featured project (12 at most, newest first) as project cards in a row that scrolls sideways.
  * It has no switch of its own and no description line: it appears whenever a featured project exists, like Newest, and is left
- * out whole when there is none, so no gap is left. A project card has no Save or Compare here. The month is read from the clock
+ * out whole when there is none, so no gap is left. A project card has the Save heart but no Compare here. The month is read from the clock
  * after the visitor's city cookie (the page reads it first, behind its own Suspense), so the section is dynamic and never
  * prerendered with a stale month.
  */
@@ -224,6 +229,7 @@ export async function StarOfMonthSection({ cityKey }: { cityKey?: string } = {})
               publicEnv.NEXT_PUBLIC_SUPABASE_URL,
               settings.project_prime,
             )}
+            save={<SaveProjectButton slug={project.item.slug} />}
           />
         ))}
       </ScrollRow>
