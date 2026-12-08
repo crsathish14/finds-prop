@@ -20,6 +20,7 @@ const {
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,
+  getStarProjects,
   HOME_LISTINGS_TAG,
   HOME_PROJECTS_TAG,
   NEWEST_COUNT,
@@ -188,6 +189,54 @@ describe("UT-home-projects: the projects of the homepage rows (ADR-232)", () => 
     expect(error).toHaveBeenCalledWith(expect.any(String), {
       errorCode: "57P01",
       section: "newest-projects",
+    });
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private detail");
+  });
+});
+
+describe("UT-home-star: the featured projects of Star of the month", () => {
+  const row = (overrides: Record<string, unknown> = {}) => ({
+    slug: "kadal-vista",
+    name: "Kadal Vista",
+    project_status: "under_construction",
+    offer_type: null,
+    price: 6_500_000,
+    price_type: "basic",
+    bhk_options: [2, 3],
+    locality: "Adyar",
+    city: "Chennai",
+    images: ["b1/kadal-vista/a.jpg"],
+    featured: true,
+    created_at: "2026-11-02T06:00:00Z",
+    builders: { id: "b1", name: "Kadal Homes" },
+    ...overrides,
+  });
+
+  it("reads the star kind of the projects function", async () => {
+    rpc.mockResolvedValue({
+      data: [row(), row({ slug: "nila-heights", name: "Nila Heights" })],
+      error: null,
+    });
+    const star = await getStarProjects();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("home_projects", { p_kind: "star" });
+    expect(star.map((entry) => entry.item.slug)).toEqual(["kadal-vista", "nila-heights"]);
+  });
+
+  it("keeps only the chosen city, tags the read with the projects tag and keeps it for minutes", async () => {
+    rpc.mockResolvedValue({ data: [], error: null });
+    await getStarProjects("madurai");
+    expect(rpc).toHaveBeenCalledWith("home_projects", { p_kind: "star", p_city: "madurai" });
+    expect(tag).toHaveBeenCalledWith(HOME_PROJECTS_TAG);
+    expect(life).toHaveBeenCalledWith("minutes");
+  });
+
+  it("leaves the section out, logging only the error code, when the read fails", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "57P01", message: "private detail" } });
+    expect(await getStarProjects()).toEqual([]);
+    expect(error).toHaveBeenCalledWith(expect.any(String), {
+      errorCode: "57P01",
+      section: "star-projects",
     });
     expect(JSON.stringify(error.mock.calls)).not.toContain("private detail");
   });

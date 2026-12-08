@@ -20,6 +20,7 @@ import {
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,
+  getStarProjects,
 } from "./queries";
 
 /** One home as a card, with the Compare checkbox joined to the visitor's selection (S4-T02). */
@@ -65,6 +66,7 @@ function entryKey(entry: HomeEntry): string {
 const FEATURED_TITLE = "home-featured-title";
 const NEW_LAUNCHES_TITLE = "home-new-launches-title";
 const NEWEST_TITLE = "home-newest-title";
+const STAR_TITLE = "home-star-of-month-title";
 
 /** Where "See all projects" leads. */
 const PROJECTS_PATH = "/projects";
@@ -182,6 +184,46 @@ export async function NewestSection({
             entry={entry}
             context={context}
             primeRules={settings.project_prime}
+          />
+        ))}
+      </ScrollRow>
+    </HomeSection>
+  );
+}
+
+/** The name of the current month in English, in India time (the section's title says "Star of December"). */
+function monthNameInIndia(): string {
+  return new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "Asia/Kolkata" }).format(
+    new Date(),
+  );
+}
+
+/**
+ * "Star of {month}": every featured project (12 at most, newest first) as project cards in a row that scrolls sideways.
+ * It has no switch of its own and no description line: it appears whenever a featured project exists, like Newest, and is left
+ * out whole when there is none, so no gap is left. A project card has no Save or Compare here. The month is read from the clock
+ * after the visitor's city cookie (the page reads it first, behind its own Suspense), so the section is dynamic and never
+ * prerendered with a stale month.
+ */
+export async function StarOfMonthSection({ cityKey }: { cityKey?: string } = {}) {
+  const projects = await getStarProjects(cityKey);
+  if (projects.length === 0) return null;
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  return (
+    <HomeSection labelledBy={STAR_TITLE} spacing="tight">
+      <ScrollRow
+        id={STAR_TITLE}
+        title={translate("home.starOfMonth.title", { month: monthNameInIndia() })}
+        label={translate("home.starOfMonth.label")}
+      >
+        {projects.map((project) => (
+          <ProjectCard
+            key={project.item.slug}
+            project={toProjectCard(
+              project.item,
+              publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+              settings.project_prime,
+            )}
           />
         ))}
       </ScrollRow>

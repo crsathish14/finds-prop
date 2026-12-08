@@ -224,6 +224,7 @@ describe("UT-homepage-page: the Homepage page (S7-T10)", () => {
       order: [
         "featured",
         "discovery",
+        "starOfMonth",
         "newLaunches",
         "spotlight",
         "projectTypes",

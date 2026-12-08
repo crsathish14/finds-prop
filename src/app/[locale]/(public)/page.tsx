@@ -9,6 +9,7 @@ import {
   ExploreSection,
   CityFeaturedSection,
   CityNewestSection,
+  CityStarOfMonthSection,
   CityNewLaunchesSection,
   WhySection,
 } from "@/features/home";
@@ -134,6 +135,8 @@ export default async function HomePage() {
   const sections: Record<HomeSectionKey, ReactNode> = {
     discovery: homepage.showDiscovery ? <ExploreSection localities={homepage.localities} /> : null,
     featured: homepage.showFeatured ? <CityFeaturedSection /> : null,
+    // Star of the month: every featured project; no switch of its own, it shows when one exists.
+    starOfMonth: <CityStarOfMonthSection />,
     // Recommended agents sit with the developers (no section switch of their own; they show when an agent has something live).
     newLaunches: (
       <>

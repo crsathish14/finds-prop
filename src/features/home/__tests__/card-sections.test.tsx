@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/i18n/messages/en.json";
 import { renderWithMessages } from "../../../../tests/render-intl";
 import type { HomeProject } from "../mix";
@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   newest: [] as unknown[],
   developers: [] as unknown[],
   newestProjects: [] as HomeProject[],
+  starProjects: [] as HomeProject[],
+  starCity: [] as (string | undefined)[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -40,10 +42,15 @@ vi.mock("../queries", () => ({
   getFeaturedHomes: async () => state.featured,
   getNewestHomes: async () => state.newest,
   getNewestProjects: async () => state.newestProjects,
+  getStarProjects: async (cityKey?: string) => {
+    state.starCity.push(cityKey);
+    return state.starProjects;
+  },
   getNewLaunchDevelopers: async () => state.developers,
 }));
 
-const { FeaturedSection, NewLaunchesSection, NewestSection } = await import("../card-sections");
+const { FeaturedSection, NewLaunchesSection, NewestSection, StarOfMonthSection } =
+  await import("../card-sections");
 
 const home = (short_id: string, title: string): ListingRow => ({
   short_id,
@@ -94,6 +101,8 @@ beforeEach(() => {
   state.featured = [];
   state.newest = [];
   state.developers = [];
+  state.starProjects = [];
+  state.starCity = [];
 });
 
 describe("FeaturedSection: Resale and rent (S4-T06)", () => {
@@ -224,5 +233,66 @@ describe("NewestSection: Newest on Find Prop (S4-T06)", () => {
     state.newest = [home("aaa11111", "First home")];
     renderWithMessages(<>{await NewestSection({ brandName: "Grove Homes" })}</>);
     expect(screen.getByRole("region", { name: "Newest on Grove Homes" })).toBeInTheDocument();
+  });
+});
+
+describe("StarOfMonthSection: Star of the month (owner, 8 Dec 2026)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("is not drawn when there is no featured project, so no gap is left", async () => {
+    expect(await StarOfMonthSection()).toBeNull();
+  });
+
+  it("is a region titled with the current month in English", async () => {
+    vi.setSystemTime(new Date("2026-12-08T06:00:00Z"));
+    state.starProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    renderWithMessages(<>{await StarOfMonthSection()}</>);
+    const region = screen.getByRole("region", { name: "Star of December" });
+    expect(
+      within(region).getByRole("list", { name: "Featured projects this month" }),
+    ).toBeVisible();
+    expect(within(region).getByRole("link", { name: /Kadal Vista/ })).toHaveAttribute(
+      "href",
+      "/projects/kadal-vista",
+    );
+  });
+
+  it("names the month by India time, not by the server's UTC day", async () => {
+    // 31 Jan 22:00 UTC is already 1 February 03:30 in India.
+    vi.setSystemTime(new Date("2027-01-31T22:00:00Z"));
+    state.starProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    renderWithMessages(<>{await StarOfMonthSection()}</>);
+    expect(screen.getByRole("region", { name: "Star of February" })).toBeVisible();
+  });
+
+  it("has a card for each featured project and never draws Save or Compare", async () => {
+    state.starProjects = Array.from({ length: 12 }, (_unused, index) =>
+      project(`p${index}`, `Project ${index}`, "2026-11-03T00:00:00Z"),
+    );
+    renderWithMessages(<>{await StarOfMonthSection()}</>);
+    const list = screen.getByRole("list", { name: "Featured projects this month" });
+    const hrefs = within(list)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href") ?? "")
+      .filter((href) => href.startsWith("/projects/"));
+    expect(new Set(hrefs).size).toBe(12);
+    expect(screen.queryByRole("button", { name: "Save to shortlist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Compare" })).not.toBeInTheDocument();
+  });
+
+  it("has no description line", async () => {
+    state.starProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    renderWithMessages(<>{await StarOfMonthSection()}</>);
+    const region = screen.getByRole("region", { name: /Star of/ });
+    expect(region.querySelector("h2 + p")).toBeNull();
+  });
+
+  it("asks only for the city it is given", async () => {
+    await StarOfMonthSection({ cityKey: "madurai" });
+    await StarOfMonthSection();
+    expect(state.starCity).toEqual(["madurai", undefined]);
   });
 });

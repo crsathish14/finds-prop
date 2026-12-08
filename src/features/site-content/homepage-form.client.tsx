@@ -104,6 +104,10 @@ export function HomepageForm({ initial, save, placePicker }: HomepageFormProps) 
         label: translate("homepage.order.newLaunches.label"),
         hint: translate("homepage.order.newLaunches.hint"),
       },
+      starOfMonth: {
+        label: translate("homepage.order.starOfMonth.label"),
+        hint: translate("homepage.order.starOfMonth.hint"),
+      },
       newest: {
         label: translate("homepage.order.newest.label"),
         hint: translate("homepage.order.newest.hint"),
