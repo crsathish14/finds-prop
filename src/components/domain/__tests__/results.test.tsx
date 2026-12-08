@@ -90,7 +90,7 @@ describe("ActiveFilters: what is applied (S4-T04)", () => {
   });
 });
 
-describe("LabelFilter: Featured, Prime, Budget (S4-T04)", () => {
+describe("LabelFilter: Highlighted, Prime, Budget (S4-T04)", () => {
   it("marks the chosen label and reports a new choice", async () => {
     const onChange = vi.fn();
     renderWithMessages(<LabelFilter value="all" onChange={onChange} />);

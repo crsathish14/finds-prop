@@ -40,7 +40,7 @@ const FIRST_BROKEN: GalleryPhoto[] = [
 const BADGES = (
   <>
     <Badge tone="outline">For sale</Badge>
-    <Badge tone="featured">Featured</Badge>
+    <Badge tone="featured">Highlighted</Badge>
   </>
 );
 

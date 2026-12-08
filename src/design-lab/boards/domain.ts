@@ -144,7 +144,7 @@ export const DOMAIN: LabEntry[] = [
     id: "category-card",
     name: "Category card",
     description:
-      "A tinted card with an icon, a title, a line and a copper arrow that leads to one way of browsing (Featured, Prime, Budget, By locality). The four tints, hover lift and a long text. The tints use the nearest palette tokens.",
+      "A tinted card with an icon, a title, a line and a copper arrow that leads to one way of browsing (Highlighted, Prime, Budget, By locality). The four tints, hover lift and a long text. The tints use the nearest palette tokens.",
     sources: ["domain/category-card.tsx"],
     Demo: CategoryCardDemo,
   },
@@ -248,7 +248,7 @@ export const DOMAIN: LabEntry[] = [
     id: "results-bar",
     name: "Results bar",
     description:
-      "The bar above the results: the sort order, the grid and list choice (hidden on a phone), the Filters button below 1024 px, the applied filters as chips that can each be removed with Clear all, and the Show All, Featured, Prime, Budget choice. With four filters applied and with none.",
+      "The bar above the results: the sort order, the grid and list choice (hidden on a phone), the Filters button below 1024 px, the applied filters as chips that can each be removed with Clear all, and the Show All, Highlighted, Prime, Budget choice. With four filters applied and with none.",
     sources: ["domain/results-bar.tsx"],
     Demo: ResultsBarDemo,
   },

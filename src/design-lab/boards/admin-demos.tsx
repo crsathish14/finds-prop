@@ -13,7 +13,7 @@ export function ListingQueueDemo() {
         </Stage>
       </Specimen>
       <Specimen
-        label="All tab: featured and not featured, a rejection with its reason, sold, a very long title with a long owner, and a button that is working"
+        label="All tab: highlighted and not highlighted, a rejection with its reason, sold, a very long title with a long owner, and a button that is working"
         className="w-full"
       >
         <Stage tone="canvas" className="w-full">

@@ -171,7 +171,7 @@ describe("PropertyCard, compact layout (the AI chat's cards page)", () => {
     expect(screen.queryByText(home.summary as string)).not.toBeInTheDocument();
   });
 
-  it("shows one badge: Featured or Prime when there is a label, else For sale or For rent", () => {
+  it("shows one badge: Highlighted or Prime when there is a label, else For sale or For rent", () => {
     const badges = () =>
       [...document.querySelectorAll("[data-slot=badge]")].map((badge) => badge.textContent);
     const featured = renderWithMessages(<PropertyCard property={home} layout="compact" />);

@@ -57,7 +57,7 @@ const decide = (forName: string, working?: "approve" | "reject"): QueueAction[] 
 const FEATURED = (
   <Badge tone="featured">
     <Icon icon={Star} size="sm" />
-    Featured
+    Highlighted
   </Badge>
 );
 
@@ -123,7 +123,7 @@ export const MIXED_ROWS: QueueRow[] = [
         {FEATURED}
       </>
     ),
-    actions: [act("unfeature", "Remove from featured", TOWER, "secondary")],
+    actions: [act("unfeature", "Remove highlight", TOWER, "secondary")],
   },
   {
     id: "villa-approved",
@@ -135,7 +135,7 @@ export const MIXED_ROWS: QueueRow[] = [
     price: "₹2.85 Cr",
     submitted: "4 days ago",
     status: <StatusBadge kind="listing" status="live" />,
-    actions: [act("feature", "Feature", VILLA, "secondary", "star")],
+    actions: [act("feature", "Highlight", VILLA, "secondary", "star")],
   },
   {
     id: "flat-rejected",
