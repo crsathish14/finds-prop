@@ -4,7 +4,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import { logger } from "@/server/logger";
 import { createPublicSupabase } from "@/server/supabase/public";
 import { createServerSupabase } from "@/server/supabase/server";
-import { LEGAL_SETTING_KEYS, type EditableLegalKind } from "./constants";
+import { EDITABLE_LEGAL_KINDS, LEGAL_SETTING_KEYS, type EditableLegalKind } from "./constants";
 import { legalDocument } from "./documents";
 import { rowOf } from "./save-service";
 import type { StoredDocument } from "./schemas";
@@ -15,7 +15,7 @@ function documentOf(kind: LegalKind, stored: StoredDocument): LegalDocument {
 }
 
 function isEditable(kind: LegalKind): kind is EditableLegalKind {
-  return kind === "privacy" || kind === "terms";
+  return (EDITABLE_LEGAL_KINDS as readonly LegalKind[]).includes(kind);
 }
 
 /**

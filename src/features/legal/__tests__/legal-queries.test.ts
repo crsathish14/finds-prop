@@ -71,6 +71,16 @@ describe("UT-legal-queries: what visitors read (ADR-151)", () => {
     expect(mocks.keys).toEqual(["legal_terms"]);
   });
 
+  it("reads the Refund policy from the Refund row, so a published refund text reaches the page", async () => {
+    mocks.answer.mockResolvedValue({
+      data: { value: { published: stored("Refunds.") } },
+      error: null,
+    });
+    const document = await getLegalDocument("refund");
+    expect(mocks.keys).toEqual(["legal_refund"]);
+    expect(document).toMatchObject({ kind: "refund", summary: "Refunds." });
+  });
+
   it("shows the text in code when nothing is published, when only a draft is saved, or when there is no row", async () => {
     for (const data of [null, { value: { working: stored("Only a draft.") } }, { value: {} }]) {
       mocks.answer.mockResolvedValue({ data, error: null });
