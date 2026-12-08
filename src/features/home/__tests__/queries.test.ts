@@ -17,7 +17,6 @@ vi.mock("@/server/logger", () => ({
 const {
   FEATURED_COUNT,
   getFeaturedHomes,
-  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,
@@ -147,14 +146,13 @@ describe("UT-home-projects: the projects of the homepage rows (ADR-232)", () => 
     ...overrides,
   });
 
-  it("reads the featured and the newest projects through the projects function", async () => {
+  it("reads the newest projects through the projects function", async () => {
     rpc.mockResolvedValue({ data: [row()], error: null });
-    const featured = await getFeaturedProjects();
-    await getNewestProjects();
-    expect(rpc).toHaveBeenNthCalledWith(1, "home_projects", { p_kind: "featured" });
-    expect(rpc).toHaveBeenNthCalledWith(2, "home_projects", { p_kind: "newest" });
-    expect(featured).toHaveLength(1);
-    expect(featured[0]?.item).toMatchObject({
+    const newest = await getNewestProjects();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("home_projects", { p_kind: "newest" });
+    expect(newest).toHaveLength(1);
+    expect(newest[0]?.item).toMatchObject({
       slug: "kadal-vista",
       developerName: "Kadal Homes",
       locality: "Adyar",
@@ -186,10 +184,10 @@ describe("UT-home-projects: the projects of the homepage rows (ADR-232)", () => 
 
   it("gives no projects, and logs only the error code, when the read fails", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "57P01", message: "private detail" } });
-    expect(await getFeaturedProjects()).toEqual([]);
+    expect(await getNewestProjects()).toEqual([]);
     expect(error).toHaveBeenCalledWith(expect.any(String), {
       errorCode: "57P01",
-      section: "featured-projects",
+      section: "newest-projects",
     });
     expect(JSON.stringify(error.mock.calls)).not.toContain("private detail");
   });

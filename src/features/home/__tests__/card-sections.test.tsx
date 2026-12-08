@@ -10,7 +10,6 @@ const state = vi.hoisted(() => ({
   featured: [] as unknown[],
   newest: [] as unknown[],
   developers: [] as unknown[],
-  featuredProjects: [] as HomeProject[],
   newestProjects: [] as HomeProject[],
 }));
 
@@ -40,7 +39,6 @@ vi.mock("@/features/site", () => ({
 vi.mock("../queries", () => ({
   getFeaturedHomes: async () => state.featured,
   getNewestHomes: async () => state.newest,
-  getFeaturedProjects: async () => state.featuredProjects,
   getNewestProjects: async () => state.newestProjects,
   getNewLaunchDevelopers: async () => state.developers,
 }));
@@ -92,14 +90,13 @@ const project = (slug: string, name: string, created: string): HomeProject => ({
 });
 
 beforeEach(() => {
-  state.featuredProjects = [];
   state.newestProjects = [];
   state.featured = [];
   state.newest = [];
   state.developers = [];
 });
 
-describe("FeaturedSection: Featured homes (S4-T06)", () => {
+describe("FeaturedSection: Resale and rent (S4-T06)", () => {
   it("is not drawn when there are no featured homes, so no gap is left", async () => {
     expect(await FeaturedSection()).toBeNull();
   });
@@ -107,7 +104,7 @@ describe("FeaturedSection: Featured homes (S4-T06)", () => {
   it("is a region named by its heading, with a card for each home linked by its address", async () => {
     state.featured = [home("aaa11111", "First home"), home("bbb22222", "Second home")];
     renderWithMessages(<>{await FeaturedSection()}</>);
-    const region = screen.getByRole("region", { name: "Featured homes" });
+    const region = screen.getByRole("region", { name: "Resale and rent" });
     expect(within(region).getByRole("link", { name: "First home" })).toHaveAttribute(
       "href",
       "/resale-and-rent/home-aaa11111-aaa11111",
@@ -139,37 +136,24 @@ describe("FeaturedSection: Featured homes (S4-T06)", () => {
     );
   });
 
-  it("mixes a featured project in with the homes, newest first, linked by its slug, with no Save or Compare on it (ADR-232)", async () => {
+  it("never draws a project card, even when featured projects exist (they have their own section)", async () => {
     state.featured = [home("aaa11111", "First home")];
-    state.featuredProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    // the section does not read projects at all: the mocked queries no longer offer a featured-projects reader
+    state.newestProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
     renderWithMessages(<>{await FeaturedSection()}</>);
-    const region = screen.getByRole("region", { name: "Featured homes" });
-    expect(within(region).getByRole("link", { name: /Kadal Vista/ })).toHaveAttribute(
-      "href",
-      "/projects/kadal-vista",
-    );
-    // the project is newer than the home (3 Nov against 1 Nov), so it comes first
-    const links = within(region)
+    const region = screen.getByRole("region", { name: "Resale and rent" });
+    const hrefs = within(region)
       .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
-    expect(links.indexOf("/projects/kadal-vista")).toBeLessThan(
-      links.indexOf("/resale-and-rent/home-aaa11111-aaa11111"),
-    );
-    // only the home has Save and Compare
+      .map((link) => link.getAttribute("href") ?? "");
+    expect(hrefs.filter((href) => href.startsWith("/projects/"))).toEqual([]);
+    expect(within(region).queryByText(/Kadal Vista/)).not.toBeInTheDocument();
+    // the one home keeps its Save and Compare
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
-  it("shows the projects when no home is featured, and keeps the six places", async () => {
-    state.featuredProjects = Array.from({ length: 8 }, (_unused, index) =>
-      project(`p${index}`, `Project ${index}`, `2026-11-0${index + 1}T00:00:00Z`),
-    );
-    renderWithMessages(<>{await FeaturedSection()}</>);
-    const region = screen.getByRole("region", { name: "Featured homes" });
-    const hrefs = within(region)
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href") ?? "")
-      .filter((href) => href.startsWith("/projects/"));
-    expect(new Set(hrefs).size).toBe(6);
+  it("is not drawn when there are only projects and no featured home", async () => {
+    state.newestProjects = [project("kadal-vista", "Kadal Vista", "2026-11-03T00:00:00Z")];
+    expect(await FeaturedSection()).toBeNull();
   });
 });
 

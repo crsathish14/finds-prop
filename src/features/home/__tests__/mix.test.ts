@@ -52,7 +52,7 @@ describe("UT-home-mix: homes and projects in one home row (ADR-232)", () => {
     expect(names(entries)).toEqual(["h-new", "p-mid", "h-old"]);
   });
 
-  it("keeps only the first six of Featured homes and the first eight of Newest", () => {
+  it("keeps only the first six or the first eight asked for", () => {
     const homes = Array.from({ length: 6 }, (_unused, index) =>
       home(`h${index}`, `2026-11-0${index + 1}T00:00:00Z`),
     );

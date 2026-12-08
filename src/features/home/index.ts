@@ -10,7 +10,6 @@ export { DEVELOPER_COUNT, PROJECTS_PER_DEVELOPER } from "./new-launches";
 export {
   FEATURED_COUNT,
   getFeaturedHomes,
-  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,

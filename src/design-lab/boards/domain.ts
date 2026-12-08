@@ -200,7 +200,7 @@ export const DOMAIN: LabEntry[] = [
     id: "home-card-sections",
     name: "Homepage card sections",
     description:
-      "The two homepage sections that show cards in a grid: Featured homes (property cards, 1, 2 and 3 across, with View all) and New launches from developers (developer cards on the darker band, with the line under the title and See all projects). Newest on findsprop is the Scrolling row.",
+      "The two homepage sections that show cards in a grid: Resale and rent (property cards, 1, 2 and 3 across, with View all) and New launches from developers (developer cards on the darker band, with the line under the title and See all projects). Newest on findsprop is the Scrolling row.",
     sources: [],
     Demo: HomeCardSectionsDemo,
   },

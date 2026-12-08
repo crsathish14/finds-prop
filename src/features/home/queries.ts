@@ -19,7 +19,7 @@ import { listingRowSchema, rankingRowSchema, type DeveloperRow, type ListingRow 
 export const HOME_LISTINGS_TAG = LISTINGS_TAG;
 export const HOME_PROJECTS_TAG = CACHE_TAGS.homeProjects;
 
-/** How many homes each homepage section shows (the UX: Featured homes 6, Newest 8). */
+/** How many homes each homepage section shows (the UX: Resale and rent 6, Newest 8). */
 export const FEATURED_COUNT = 6;
 export const NEWEST_COUNT = 8;
 
@@ -109,20 +109,12 @@ async function readProjects(
   return projects;
 }
 
-/** The featured homes, newest first (the Featured label is the owner's to give: BR-92). */
+/** The featured homes of the "Resale and rent" row, newest first (the Featured label is the owner's to give: BR-92). */
 export async function getFeaturedHomes(cityKey?: string): Promise<ListingRow[]> {
   "use cache";
   cacheTag(HOME_LISTINGS_TAG);
   cacheLife("minutes");
   return readHomes("featured", "featured", cityKey);
-}
-
-/** The projects that carry the Featured flag (a paid placement the admin turns on), newest first, for the Featured homes row. */
-export async function getFeaturedProjects(cityKey?: string): Promise<HomeProject[]> {
-  "use cache";
-  cacheTag(HOME_PROJECTS_TAG);
-  cacheLife("minutes");
-  return readProjects("featured", "featured-projects", cityKey);
 }
 
 /** The newest live projects of a city (all cities without one), for the Newest row. */

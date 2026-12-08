@@ -58,7 +58,7 @@ const POST_PROPERTY_PATH = "/post-property";
 
 /**
  * The homepage: the hero, then the sections in the order the super admin chose (the order of the UX until they do). The site content can switch each
- * of Explore by locality, Featured homes, Browse by what matters, Why Find Prop and the banner off;
+ * of Explore by locality, Resale and rent, Browse by what matters, Why Find Prop and the banner off;
  * New launches and Newest have no switch and appear when there is something to show.
  * The words and settings come from the cached site content with the message catalogue as the
  * fallback, so the page needs no cookie and stays part of the static shell. The hero and the city

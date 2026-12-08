@@ -40,7 +40,7 @@ const HOMEPAGE_WORDS: SiteHomepageFieldsWords = {
   sections: {
     title: "Sections",
     description: "Turn sections on or off.",
-    featured: { label: "Featured listings", hint: "Up to six." },
+    featured: { label: "Resale and rent", hint: "Up to six." },
     projectTypes: { label: "Project types", hint: "Entry points." },
     discovery: { label: "Explore by locality", hint: "The tiles." },
     whyUs: { label: "Why Find Prop", hint: "Three points." },
