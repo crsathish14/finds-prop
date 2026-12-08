@@ -84,34 +84,39 @@ function SiteFooter({
               <p className="mt-4 max-w-[38ch] text-body text-on-dark-muted">{about}</p>
             ) : null}
           </div>
-          <nav aria-label={navLabel} className="flex flex-col gap-6 md:flex-row md:gap-10">
-            {columns.map((column) => {
-              const sublists = spreadLinks(column.links);
-              const gridClass = SUBLIST_GRID[Math.max(1, sublists.length) as 1 | 2 | 3];
-              return (
-                <div
-                  key={column.heading}
-                  className={cn(
-                    "md:min-w-0",
-                    GROUP_WIDTH[Math.max(1, sublists.length) as 1 | 2 | 3],
-                  )}
-                >
-                  <h2 className="mb-3 text-overline text-on-dark-accent">{column.heading}</h2>
-                  <div className={cn("grid grid-cols-1 gap-x-6", gridClass)}>
-                    {sublists.map((sublist) => (
-                      <ul key={sublist[0]?.href}>
-                        {sublist.map((link) => (
-                          <li key={link.href}>
-                            <FooterLinkItem link={link} />
-                          </li>
-                        ))}
-                      </ul>
-                    ))}
+          {columns.length > 0 ? (
+            <nav aria-label={navLabel} className="flex flex-col gap-6 md:flex-row md:gap-10">
+              {columns.map((column) => {
+                const sublists = spreadLinks(column.links);
+                const gridClass = SUBLIST_GRID[Math.max(1, sublists.length) as 1 | 2 | 3];
+                return (
+                  <div
+                    key={column.heading}
+                    className={cn(
+                      "md:min-w-0",
+                      GROUP_WIDTH[Math.max(1, sublists.length) as 1 | 2 | 3],
+                    )}
+                  >
+                    <h2 className="mb-3 text-overline text-on-dark-accent">{column.heading}</h2>
+                    <div className={cn("grid grid-cols-1 gap-x-6", gridClass)}>
+                      {sublists.map((sublist) => (
+                        <ul key={sublist[0]?.href}>
+                          {sublist.map((link) => (
+                            <li key={link.href}>
+                              <FooterLinkItem link={link} />
+                            </li>
+                          ))}
+                        </ul>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </nav>
+                );
+              })}
+            </nav>
+          ) : (
+            // No link columns (the content team removed them all): an empty cell keeps the contact column in its place.
+            <div className="hidden md:block" />
+          )}
           {contacts.length > 0 ? (
             <div className="border-t border-dark-line pt-6 md:border-t-0 md:pt-0">
               {contactHeading ? (

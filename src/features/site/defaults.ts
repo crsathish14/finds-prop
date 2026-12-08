@@ -7,8 +7,9 @@ import type { SiteSettings } from "./schemas";
  * team in the CMS (DEC-14) or taken from the message catalogue by the page that shows them.
  */
 export const SITE_DEFAULTS: SiteSettings = {
-  header: { links: [] },
-  footer: { links: [] },
+  // No links or button key: nothing was saved, so the chrome builders show the standard ones. A saved `links: []` or `cta: null` means none (ADR-242).
+  header: {},
+  footer: {},
   hero: { layout: "search_desk" },
   homepage: {
     showFeatured: true,

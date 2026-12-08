@@ -76,7 +76,7 @@ export interface HeaderPage {
  */
 export async function getHeaderPage(): Promise<HeaderPage> {
   const [{ settings }, translate] = await Promise.all([getSiteContent(), getTranslate()]);
-  const standard = standardHeaderOf(buildHeader({ links: [] }, getFeatureFlags(), translate));
+  const standard = standardHeaderOf(buildHeader({}, getFeatureFlags(), translate));
   return { initial: headerFormOf(settings.header, standard), standard };
 }
 
@@ -93,12 +93,7 @@ export async function getFooterPage(): Promise<FooterPage> {
     getCurrentYear(),
   ]);
   const standard = standardFooterOf(
-    buildFooter(
-      { header: settings.header, footer: { links: [] } },
-      getFeatureFlags(),
-      translate,
-      year,
-    ),
+    buildFooter({ header: settings.header, footer: {} }, getFeatureFlags(), translate, year),
   );
   return { initial: footerFormOf(settings.footer, standard), standard };
 }

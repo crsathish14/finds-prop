@@ -57,41 +57,43 @@ function SiteHeader({
       <Container className="flex h-full items-center gap-3 lg:gap-10">
         {logo}
         {city}
-        <nav aria-label={navLabel} className="hidden lg:block">
-          <ul className="flex gap-6 xl:gap-8">
-            {nav.map((item) => {
-              const link = (
-                <Link
-                  href={item.href}
-                  current={item.current}
-                  variant="nav"
-                  className={cn(
-                    "relative inline-flex items-center gap-2 py-3 text-body font-medium whitespace-nowrap",
-                    "aria-[current=page]:font-bold aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-pill aria-[current=page]:after:bg-cta aria-[current=page]:after:content-['']",
-                    // "AI Search" (ADD-17): a copper-tint pill, a tint and not a fill so the page keeps its one
-                    // copper button. The current page is a thin border instead of the underline.
-                    item.accent &&
-                      "rounded-pill border-2 border-transparent bg-cta-tint px-4 py-2 font-bold text-cta-text hover:bg-cta-tint-2 hover:text-cta-text aria-[current=page]:text-cta-text aria-[current=page]:border-cta-text aria-[current=page]:after:hidden",
-                  )}
-                >
-                  {item.icon}
-                  {item.label}
-                </Link>
-              );
-              return (
-                <li key={`${item.href}|${item.label}`}>
-                  {item.accent ? (
-                    <AiCta name="nav" variant="pill">
-                      {link}
-                    </AiCta>
-                  ) : (
-                    link
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {nav.length > 0 ? (
+          <nav aria-label={navLabel} className="hidden lg:block">
+            <ul className="flex gap-6 xl:gap-8">
+              {nav.map((item) => {
+                const link = (
+                  <Link
+                    href={item.href}
+                    current={item.current}
+                    variant="nav"
+                    className={cn(
+                      "relative inline-flex items-center gap-2 py-3 text-body font-medium whitespace-nowrap",
+                      "aria-[current=page]:font-bold aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-pill aria-[current=page]:after:bg-cta aria-[current=page]:after:content-['']",
+                      // "AI Search" (ADD-17): a copper-tint pill, a tint and not a fill so the page keeps its one
+                      // copper button. The current page is a thin border instead of the underline.
+                      item.accent &&
+                        "rounded-pill border-2 border-transparent bg-cta-tint px-4 py-2 font-bold text-cta-text hover:bg-cta-tint-2 hover:text-cta-text aria-[current=page]:text-cta-text aria-[current=page]:border-cta-text aria-[current=page]:after:hidden",
+                    )}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </Link>
+                );
+                return (
+                  <li key={`${item.href}|${item.label}`}>
+                    {item.accent ? (
+                      <AiCta name="nav" variant="pill">
+                        {link}
+                      </AiCta>
+                    ) : (
+                      link
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
         <div className="ml-auto flex items-center gap-1 md:gap-3">{actions}</div>
         {menu}
       </Container>

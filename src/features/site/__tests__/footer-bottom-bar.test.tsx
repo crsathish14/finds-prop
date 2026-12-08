@@ -47,10 +47,7 @@ beforeEach(() => {
   state.settings = structuredClone(SITE_DEFAULTS);
 });
 
-function withFooter(
-  footer: SiteSettings["footer"],
-  header: SiteSettings["header"] = { links: [] },
-) {
+function withFooter(footer: SiteSettings["footer"], header: SiteSettings["header"] = {}) {
   state.settings = { ...structuredClone(SITE_DEFAULTS), header, footer };
 }
 
@@ -136,6 +133,32 @@ describe("PublicFooter: the footer of the public pages (S4-T06)", () => {
     render(await PublicFooter());
     expect(screen.queryByRole("heading", { name: "Explore" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ask" })).not.toBeInTheDocument();
+  });
+});
+
+describe("PublicFooter: a footer with every link removed (ADR-242)", () => {
+  it("shows no link column and no headings when both saved lists are empty, and keeps the legal line", async () => {
+    withFooter({ links: [], companyLinks: [] });
+    render(await PublicFooter());
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).queryByRole("navigation", { name: "Footer" })).not.toBeInTheDocument();
+    expect(within(footer).queryByRole("heading", { name: "Explore" })).not.toBeInTheDocument();
+    expect(within(footer).queryByRole("heading", { name: "Company" })).not.toBeInTheDocument();
+    expect(within(footer).getByRole("link", { name: "Privacy" })).toBeInTheDocument();
+    expect(within(footer).getByText("© 2026 | All rights reserved.")).toBeInTheDocument();
+  });
+
+  it("shows only the Company column when the Explore list is empty, and only Explore when Company is", async () => {
+    withFooter({ links: [] });
+    const first = render(await PublicFooter());
+    expect(screen.queryByRole("heading", { name: "Explore" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Company" })).toBeInTheDocument();
+    first.unmount();
+
+    withFooter({ companyLinks: [] });
+    render(await PublicFooter());
+    expect(screen.getByRole("heading", { name: "Explore" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Company" })).not.toBeInTheDocument();
   });
 });
 
