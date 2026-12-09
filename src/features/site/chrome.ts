@@ -135,7 +135,7 @@ export function resolveBrandName(header: SiteSettings["header"], translate: Tran
   return header.name ?? translate("site.brandName");
 }
 
-/** What the header shows when the content team has saved no links (BR-81). */
+/** What the header shows when the content team has never saved links (BR-81, ADR-242). */
 function defaultNavigation(translate: Translate): { label: string; href: string }[] {
   return [
     // Buy and Rent share an address until the search page defines its filters (S4-T04).
@@ -155,7 +155,8 @@ export function buildHeader(
   translate: Translate,
   modules: ModuleSwitches = ALL_MODULES_ON,
 ): HeaderModel {
-  const source = header.links.length > 0 ? header.links : defaultNavigation(translate);
+  // A header that never saved links shows the standard ones; a saved empty list shows none (ADR-242).
+  const source = header.links ?? defaultNavigation(translate);
   const links = source
     .filter((link) => isRouteEnabled(link.href, flags, modules))
     .map((link) => ({
@@ -163,18 +164,19 @@ export function buildHeader(
       href: link.href,
       ...(pathOf(link.href) === AI_SEARCH_PATH ? { accent: true } : {}),
     }));
-  const cta = header.cta ?? {
-    label: translate("site.header.postProperty"),
-    href: "/post-property",
-  };
+  // No button saved: the standard Post property button. A saved `null` means no button.
+  const cta =
+    header.cta === undefined
+      ? { label: translate("site.header.postProperty"), href: "/post-property" }
+      : header.cta;
   return {
     brandName: resolveBrandName(header, translate),
     links,
-    ...(isRouteEnabled(cta.href, flags, modules) ? { cta } : {}),
+    ...(cta && isRouteEnabled(cta.href, flags, modules) ? { cta } : {}),
   };
 }
 
-/** What the footer shows when the content team has saved no links (BR-81). */
+/** What the footer shows when the content team has never saved links (BR-81, ADR-242). */
 function defaultFooterLinks(translate: Translate): { label: string; href: string }[] {
   return [
     { label: translate("site.footer.linkBuy"), href: "/resale-and-rent" },
@@ -186,7 +188,7 @@ function defaultFooterLinks(translate: Translate): { label: string; href: string
   ];
 }
 
-/** What the Company column shows when the content team has saved no links for it (BR-81). */
+/** What the Company column shows when the content team has never saved links for it (BR-81, ADR-242). */
 function defaultCompanyLinks(translate: Translate): { label: string; href: string }[] {
   return [
     { label: translate("site.footer.linkBlog"), href: "/blog" },
@@ -241,9 +243,8 @@ export function buildFooter(
     saved: readonly { label: string; href: string }[] | undefined,
     standard: { label: string; href: string }[],
   ) =>
-    (saved && saved.length > 0 ? saved : standard)
-      .filter((link) => isRouteEnabled(link.href, flags, modules))
-      .map(toModel);
+    // Absent means never saved: the standard links. A saved empty list shows none (ADR-242).
+    (saved ?? standard).filter((link) => isRouteEnabled(link.href, flags, modules)).map(toModel);
   const links = shown(footer.links, defaultFooterLinks(translate));
   const companyLinks = shown(footer.companyLinks, defaultCompanyLinks(translate));
 

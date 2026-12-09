@@ -49,7 +49,12 @@ describe("UT-home-browse-cards: the cards of Browse by what matters (BR-92)", ()
 
   it("uses the words of the UX, in its four tints", () => {
     const cards = buildBrowseCards(translate);
-    expect(cards.map((card) => card.title)).toEqual(["Featured", "Prime", "Budget", "By locality"]);
+    expect(cards.map((card) => card.title)).toEqual([
+      "Highlighted",
+      "Prime",
+      "Budget",
+      "By locality",
+    ]);
     expect(cards[0]?.description).toBe("Hand-picked homes we recommend first");
     expect(cards.map((card) => card.tint)).toEqual([1, 2, 3, 4]);
   });

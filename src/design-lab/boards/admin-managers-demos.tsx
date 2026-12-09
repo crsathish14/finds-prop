@@ -246,7 +246,7 @@ function statusOf(moderation: Moderation, published?: boolean, featured?: boolea
           {published ? "Published" : "Unpublished"}
         </Badge>
       ) : null}
-      {featured ? <Badge tone="featured">Featured</Badge> : null}
+      {featured ? <Badge tone="info">Blue tick</Badge> : null}
     </>
   );
 }
@@ -344,7 +344,7 @@ function project(
             { id: "edit", label: "Edit project", icon: "edit" as const, href: "#edit" },
             {
               id: "feature",
-              label: featured ? "Remove from featured" : "Feature",
+              label: featured ? "Remove blue tick" : "Blue tick",
               icon: "star" as const,
               onSelect: NOTHING,
             },

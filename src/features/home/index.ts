@@ -10,10 +10,10 @@ export { DEVELOPER_COUNT, PROJECTS_PER_DEVELOPER } from "./new-launches";
 export {
   FEATURED_COUNT,
   getFeaturedHomes,
-  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,
+  getStarProjects,
   HOME_LISTINGS_TAG,
   HOME_PROJECTS_TAG,
   NEWEST_COUNT,
@@ -29,11 +29,17 @@ export {
   type ExploreTile,
   type ValueCardModel,
 } from "./static-sections";
-export { FeaturedSection, NewLaunchesSection, NewestSection } from "./card-sections";
+export {
+  FeaturedSection,
+  NewLaunchesSection,
+  NewestSection,
+  StarOfMonthSection,
+} from "./card-sections";
 export {
   CityBrowseSection,
   CityFeaturedSection,
   CityNewestSection,
   CityNewLaunchesSection,
+  CityStarOfMonthSection,
 } from "./city-sections";
 export { CityHero } from "./city-hero";

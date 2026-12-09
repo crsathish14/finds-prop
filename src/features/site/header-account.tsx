@@ -84,7 +84,7 @@ export async function HeaderAccountActions({
           initials=""
           triggerClassName="md:hidden"
           groups={[
-            exploreGroup,
+            ...(links.length > 0 ? [exploreGroup] : []),
             {
               phoneOnly: true,
               items: [
@@ -121,7 +121,9 @@ export async function HeaderAccountActions({
         {...(menu.roleLabel ? { roleLabel: menu.roleLabel } : {})}
         roleTone={menu.roleTone}
         groups={[
-          { label: exploreGroup.label, phoneOnly: true, entries: links },
+          ...(links.length > 0
+            ? [{ label: exploreGroup.label, phoneOnly: true, entries: links }]
+            : []),
           ...menu.groups.map((group) => ({
             ...(group.label ? { label: group.label } : {}),
             entries: group.entries.map((entry) => ({

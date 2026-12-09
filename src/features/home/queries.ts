@@ -19,7 +19,7 @@ import { listingRowSchema, rankingRowSchema, type DeveloperRow, type ListingRow 
 export const HOME_LISTINGS_TAG = LISTINGS_TAG;
 export const HOME_PROJECTS_TAG = CACHE_TAGS.homeProjects;
 
-/** How many homes each homepage section shows (the UX: Featured homes 6, Newest 8). */
+/** How many homes each homepage section shows (the UX: Resale and rent 6, Newest 8). */
 export const FEATURED_COUNT = 6;
 export const NEWEST_COUNT = 8;
 
@@ -27,6 +27,9 @@ const MS_PER_DAY = 86_400_000;
 
 /** The two fixed sections `home_properties()` answers; their sizes are fixed in the database too. */
 type HomeKind = "featured" | "newest";
+
+/** The three row kinds `home_projects()` answers: the two above and "star", every featured project (at most 12). */
+type ProjectKind = HomeKind | "star";
 
 /** Whole days between a time and now, or null when the time is missing or not a date. */
 function ageInDays(publishedAt: string | null, now: number): number | null {
@@ -78,7 +81,7 @@ async function readHomes(kind: HomeKind, section: string, cityKey?: string): Pro
  * row still shows its homes. Rows that do not fit are skipped and counted (by the projects reader).
  */
 async function readProjects(
-  kind: HomeKind,
+  kind: ProjectKind,
   section: string,
   cityKey?: string,
 ): Promise<HomeProject[]> {
@@ -109,20 +112,12 @@ async function readProjects(
   return projects;
 }
 
-/** The featured homes, newest first (the Featured label is the owner's to give: BR-92). */
+/** The featured homes of the "Resale and rent" row, newest first (the Featured label is the owner's to give: BR-92). */
 export async function getFeaturedHomes(cityKey?: string): Promise<ListingRow[]> {
   "use cache";
   cacheTag(HOME_LISTINGS_TAG);
   cacheLife("minutes");
   return readHomes("featured", "featured", cityKey);
-}
-
-/** The projects that carry the Featured flag (a paid placement the admin turns on), newest first, for the Featured homes row. */
-export async function getFeaturedProjects(cityKey?: string): Promise<HomeProject[]> {
-  "use cache";
-  cacheTag(HOME_PROJECTS_TAG);
-  cacheLife("minutes");
-  return readProjects("featured", "featured-projects", cityKey);
 }
 
 /** The newest live projects of a city (all cities without one), for the Newest row. */
@@ -131,6 +126,17 @@ export async function getNewestProjects(cityKey?: string): Promise<HomeProject[]
   cacheTag(HOME_PROJECTS_TAG);
   cacheLife("minutes");
   return readProjects("newest", "newest-projects", cityKey);
+}
+
+/**
+ * Every featured project of a city (all cities without one), newest first, at most 12, for the "Star of the month"
+ * section. The database fixes the size and the rule (approved, published, active builder or agent).
+ */
+export async function getStarProjects(cityKey?: string): Promise<HomeProject[]> {
+  "use cache";
+  cacheTag(HOME_PROJECTS_TAG);
+  cacheLife("minutes");
+  return readProjects("star", "star-projects", cityKey);
 }
 
 /** The newest approved homes of a city (all cities without one). */

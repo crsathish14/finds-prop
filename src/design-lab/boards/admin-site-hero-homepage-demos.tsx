@@ -176,10 +176,10 @@ const HOMEPAGE_WORDS: SiteHomepageFieldsWords = {
   sections: {
     title: "Sections",
     description: "Turn sections on or off. A hidden section is not rendered at all.",
-    featured: { label: "Featured listings", hint: "Up to six featured homes." },
+    featured: { label: "Resale and rent", hint: "Up to six highlighted homes; no projects." },
     projectTypes: {
       label: "Browse by what matters",
-      hint: "Featured, Prime, Budget and locality entry points.",
+      hint: "Highlighted, Prime, Budget and locality entry points.",
     },
     discovery: {
       label: "Explore by locality",
@@ -233,7 +233,7 @@ function homepagePreview(values: SiteHomepageValues): ReactNode {
       sections={[
         section("Hero and search", true),
         section("Explore by locality", values.showDiscovery && labels.length > 0),
-        section("Featured homes", values.showFeatured),
+        section("Resale and rent", values.showFeatured),
         section("Browse by what matters", values.showProjectTypes),
         section("Why findsprop", values.showWhyUs),
         section("Call to action", values.showCta),
@@ -241,7 +241,7 @@ function homepagePreview(values: SiteHomepageValues): ReactNode {
       tiles={labels}
       hiddenNote={{
         title: "Section hidden",
-        text: "With no localities, visitors see the search bar followed directly by Featured homes.",
+        text: "With no localities, visitors see the search bar followed directly by Resale and rent.",
       }}
       words={{
         explore: "Explore by locality",

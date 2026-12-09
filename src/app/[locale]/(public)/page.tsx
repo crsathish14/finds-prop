@@ -9,6 +9,7 @@ import {
   ExploreSection,
   CityFeaturedSection,
   CityNewestSection,
+  CityStarOfMonthSection,
   CityNewLaunchesSection,
   WhySection,
 } from "@/features/home";
@@ -36,12 +37,18 @@ import {
   type HomeSectionKey,
 } from "@/features/site";
 
-/** The homepage says what the site is, under the name alone, with its own canonical address (FR-PUB-14). */
+/**
+ * The homepage says what the site is, with its own canonical address (FR-PUB-14). The tab and the share card
+ * carry the name and a short tagline; the description is the headline the admin set plus the line under it,
+ * with {city} as the site region (never the visitor's city cookie, so the page stays static).
+ */
 export async function generateMetadata(): Promise<Metadata> {
-  const translate = await getTranslate();
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  const { title, subtitle } = buildHero(settings, translate, undefined);
+  const headline = /[.!?]$/.test(title.trim()) ? title.trim() : `${title.trim()}.`;
   return pageMetadata({
-    title: { absolute: translate("meta.title") },
-    description: translate("meta.description"),
+    title: { absolute: translate("meta.homeTitle") },
+    description: `${headline} ${subtitle.trim()}`,
     path: "/",
     siteName: translate("meta.title"),
   });
@@ -52,7 +59,7 @@ const POST_PROPERTY_PATH = "/post-property";
 
 /**
  * The homepage: the hero, then the sections in the order the super admin chose (the order of the UX until they do). The site content can switch each
- * of Explore by locality, Featured homes, Browse by what matters, Why Find Prop and the banner off;
+ * of Explore by locality, Resale and rent, Browse by what matters, Why Find Prop and the banner off;
  * New launches and Newest have no switch and appear when there is something to show.
  * The words and settings come from the cached site content with the message catalogue as the
  * fallback, so the page needs no cookie and stays part of the static shell. The hero and the city
@@ -128,6 +135,8 @@ export default async function HomePage() {
   const sections: Record<HomeSectionKey, ReactNode> = {
     discovery: homepage.showDiscovery ? <ExploreSection localities={homepage.localities} /> : null,
     featured: homepage.showFeatured ? <CityFeaturedSection /> : null,
+    // Star of the month: every featured project; no switch of its own, it shows when one exists.
+    starOfMonth: <CityStarOfMonthSection />,
     // Recommended agents sit with the developers (no section switch of their own; they show when an agent has something live).
     newLaunches: (
       <>

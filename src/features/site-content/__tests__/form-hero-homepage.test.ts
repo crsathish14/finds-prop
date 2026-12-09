@@ -166,9 +166,10 @@ describe("homepage section order (CR plan 5)", () => {
   it("starts from the saved order, completed with any section it leaves out", () => {
     const saved = { ...SITE_DEFAULTS.homepage, order: ["cta", "bogus", "featured"] };
     expect(homepageFormOf(saved).order).toEqual([
+      "discovery",
       "cta",
       "featured",
-      "discovery",
+      "starOfMonth",
       "newLaunches",
       "spotlight",
       "projectTypes",
@@ -183,6 +184,6 @@ describe("homepage section order (CR plan 5)", () => {
     const keys = homepagePictureOf({ ...values, localities: [] }).sections.map(
       (section) => section.key,
     );
-    expect(keys).toEqual(["hero", "cta", "whyUs", "discovery", "featured", "projectTypes"]);
+    expect(keys).toEqual(["hero", "discovery", "featured", "projectTypes", "cta", "whyUs"]);
   });
 });

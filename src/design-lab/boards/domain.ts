@@ -64,7 +64,7 @@ export const DOMAIN: LabEntry[] = [
     id: "project-card",
     name: "Project card",
     description:
-      "One new-build project: picture with the Featured and status badges, developer in copper capitals, name, place, price range and BHK sizes. Hover, no picture, no details, long text and loading.",
+      "One new-build project: picture with the Prime and status badges and, for a featured project, a blue tick (Verified) at the bottom right, developer in copper capitals, name, place, price range and BHK sizes. Hover, no picture, no details, long text and loading.",
     sources: ["domain/project-card.tsx"],
     Demo: ProjectCardDemo,
   },
@@ -144,7 +144,7 @@ export const DOMAIN: LabEntry[] = [
     id: "category-card",
     name: "Category card",
     description:
-      "A tinted card with an icon, a title, a line and a copper arrow that leads to one way of browsing (Featured, Prime, Budget, By locality). The four tints, hover lift and a long text. The tints use the nearest palette tokens.",
+      "A tinted card with an icon, a title, a line and a copper arrow that leads to one way of browsing (Highlighted, Prime, Budget, By locality). The four tints, hover lift and a long text. The tints use the nearest palette tokens.",
     sources: ["domain/category-card.tsx"],
     Demo: CategoryCardDemo,
   },
@@ -200,7 +200,7 @@ export const DOMAIN: LabEntry[] = [
     id: "home-card-sections",
     name: "Homepage card sections",
     description:
-      "The two homepage sections that show cards in a grid: Featured homes (property cards, 1, 2 and 3 across, with View all) and New launches from developers (developer cards on the darker band, with the line under the title and See all projects). Newest on findsprop is the Scrolling row.",
+      "The two homepage sections that show cards in a grid: Resale and rent (property cards, 1, 2 and 3 across, with View all) and New launches from developers (developer cards on the darker band, with the line under the title and See all projects). Newest on findsprop is the Scrolling row.",
     sources: [],
     Demo: HomeCardSectionsDemo,
   },
@@ -248,7 +248,7 @@ export const DOMAIN: LabEntry[] = [
     id: "results-bar",
     name: "Results bar",
     description:
-      "The bar above the results: the sort order, the grid and list choice (hidden on a phone), the Filters button below 1024 px, the applied filters as chips that can each be removed with Clear all, and the Show All, Featured, Prime, Budget choice. With four filters applied and with none.",
+      "The bar above the results: the sort order, the grid and list choice (hidden on a phone), the Filters button below 1024 px, the applied filters as chips that can each be removed with Clear all, and the Show All, Highlighted, Prime, Budget choice. With four filters applied and with none.",
     sources: ["domain/results-bar.tsx"],
     Demo: ResultsBarDemo,
   },

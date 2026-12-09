@@ -9,7 +9,7 @@ import { Link } from "@/components/ui/link";
 import { CompareCardToggle } from "@/features/compare";
 import { toProjectCard } from "@/features/projects";
 import { buildSearchHref } from "@/features/search";
-import { SaveHomeButton } from "@/features/saved";
+import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { getSiteSettings, getTranslate } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 import { toDeveloperCard, toPropertyCard, type CardContext } from "./cards";
@@ -17,10 +17,10 @@ import { mixHomesAndProjects, type HomeEntry } from "./mix";
 import type { ListingRow } from "./schemas";
 import {
   getFeaturedHomes,
-  getFeaturedProjects,
   getNewLaunchDevelopers,
   getNewestHomes,
   getNewestProjects,
+  getStarProjects,
 } from "./queries";
 
 /** One home as a card, with the Compare checkbox joined to the visitor's selection (S4-T02). */
@@ -41,11 +41,10 @@ function HomeCard({ home, context }: { home: ListingRow; context: CardContext })
   );
 }
 
-/** How many cards each row keeps once homes and projects are mixed. */
-const FEATURED_COUNT = 6;
+/** How many cards the Newest row keeps once homes and projects are mixed. */
 const NEWEST_COUNT = 8;
 
-/** One card of a mixed row: a home keeps Save and Compare; a project has neither. */
+/** One card of the mixed Newest row: a home keeps Save and Compare; a project has Save only. */
 function EntryCard({
   entry,
   context,
@@ -56,7 +55,12 @@ function EntryCard({
   primeRules: Parameters<typeof toProjectCard>[2];
 }) {
   if (entry.kind === "home") return <HomeCard home={entry.home} context={context} />;
-  return <ProjectCard project={toProjectCard(entry.project, context.supabaseUrl, primeRules)} />;
+  return (
+    <ProjectCard
+      project={toProjectCard(entry.project, context.supabaseUrl, primeRules)}
+      save={<SaveProjectButton slug={entry.project.slug} />}
+    />
+  );
 }
 
 function entryKey(entry: HomeEntry): string {
@@ -67,23 +71,20 @@ function entryKey(entry: HomeEntry): string {
 const FEATURED_TITLE = "home-featured-title";
 const NEW_LAUNCHES_TITLE = "home-new-launches-title";
 const NEWEST_TITLE = "home-newest-title";
+const STAR_TITLE = "home-star-of-month-title";
 
 /** Where "See all projects" leads. */
 const PROJECTS_PATH = "/projects";
 
 /**
- * "Featured homes": the featured approved homes and the featured live projects, mixed, newest first (6 at most). A home
- * is a property card with Save and Compare; a project is the project card without them (ADR-232). If one of the two
- * reads fails the other still shows. Without any card the section is not drawn, so no gap is left (FR-PUB-05).
+ * "Resale and rent": the featured approved homes only (6 at most, newest first, as the database gives them), each a property card
+ * with Save and Compare. Featured projects are not mixed in here (they have their own section). Without any home the section
+ * is not drawn, so no gap is left (FR-PUB-05).
  */
 export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
-  const [homes, projects] = await Promise.all([
-    getFeaturedHomes(cityKey),
-    getFeaturedProjects(cityKey),
-  ]);
-  const entries = mixHomesAndProjects(homes, projects, FEATURED_COUNT);
-  if (entries.length === 0) return null;
-  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  const homes = await getFeaturedHomes(cityKey);
+  if (homes.length === 0) return null;
+  const translate = await getTranslate();
   const context = { translate, supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL };
   return (
     <HomeSection labelledBy={FEATURED_TITLE} spacing="tight">
@@ -97,13 +98,8 @@ export async function FeaturedSection({ cityKey }: { cityKey?: string } = {}) {
         }
       />
       <SectionGrid variant="cards">
-        {entries.map((entry) => (
-          <EntryCard
-            key={entryKey(entry)}
-            entry={entry}
-            context={context}
-            primeRules={settings.project_prime}
-          />
+        {homes.map((home) => (
+          <HomeCard key={home.short_id} home={home} context={context} />
         ))}
       </SectionGrid>
     </HomeSection>
@@ -193,6 +189,47 @@ export async function NewestSection({
             entry={entry}
             context={context}
             primeRules={settings.project_prime}
+          />
+        ))}
+      </ScrollRow>
+    </HomeSection>
+  );
+}
+
+/** The name of the current month in English, in India time (the section's title says "Star of December"). */
+function monthNameInIndia(): string {
+  return new Intl.DateTimeFormat("en-IN", { month: "long", timeZone: "Asia/Kolkata" }).format(
+    new Date(),
+  );
+}
+
+/**
+ * "Star of {month}": every featured project (12 at most, newest first) as project cards in a row that scrolls sideways.
+ * It has no switch of its own and no description line: it appears whenever a featured project exists, like Newest, and is left
+ * out whole when there is none, so no gap is left. A project card has the Save heart but no Compare here. The month is read from the clock
+ * after the visitor's city cookie (the page reads it first, behind its own Suspense), so the section is dynamic and never
+ * prerendered with a stale month.
+ */
+export async function StarOfMonthSection({ cityKey }: { cityKey?: string } = {}) {
+  const projects = await getStarProjects(cityKey);
+  if (projects.length === 0) return null;
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  return (
+    <HomeSection labelledBy={STAR_TITLE} spacing="tight">
+      <ScrollRow
+        id={STAR_TITLE}
+        title={translate("home.starOfMonth.title", { month: monthNameInIndia() })}
+        label={translate("home.starOfMonth.label")}
+      >
+        {projects.map((project) => (
+          <ProjectCard
+            key={project.item.slug}
+            project={toProjectCard(
+              project.item,
+              publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+              settings.project_prime,
+            )}
+            save={<SaveProjectButton slug={project.item.slug} />}
           />
         ))}
       </ScrollRow>

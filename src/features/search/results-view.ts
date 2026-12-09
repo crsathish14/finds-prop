@@ -242,7 +242,9 @@ export function resultsMeta(
       : translate("results.meta.titleFiltered", { heading, filters: extras.join(", ") });
   return {
     title: hasFilters(params) ? full : translate("results.metaTitle"),
-    description: translate("results.meta.description", { title: full }),
+    description: hasFilters(params)
+      ? translate("results.meta.description", { title: full })
+      : translate("results.meta.descriptionAll"),
   };
 }
 

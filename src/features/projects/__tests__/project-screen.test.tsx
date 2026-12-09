@@ -250,8 +250,22 @@ describe("ProjectScreen: the project page (S4-T09)", () => {
     const aside = screen.getByRole("complementary", { name: words.aside.label });
     expect(within(aside).getByText("₹78 L basic price")).toBeInTheDocument();
     expect(within(aside).getByText("2 and 3 BHK · Possession Dec 2028")).toBeInTheDocument();
-    expect(within(aside).getByText(en.domain.projectCard.featured)).toBeInTheDocument();
+    expect(within(aside).queryByText("Featured")).not.toBeInTheDocument();
     expect(within(aside).getByText("Under construction")).toBeInTheDocument();
+  });
+
+  it("shows the blue tick named Verified over the first photo of a featured project, and no Featured badge", () => {
+    renderScreen(project());
+    const tick = screen.getByRole("img", { name: en.domain.projectCard.verified });
+    expect(tick.closest("[data-slot=property-gallery]")).not.toBeNull();
+    expect(screen.queryByText("Featured")).not.toBeInTheDocument();
+  });
+
+  it("shows no tick when the project is not featured", () => {
+    renderScreen(project({ featured: false }));
+    expect(
+      screen.queryByRole("img", { name: en.domain.projectCard.verified }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the Prime badge in the side card only for a Prime project (ADR-208)", () => {

@@ -102,7 +102,7 @@ function open(
   return { moderate, loadMore };
 }
 
-/** The Feature button inside the dates dialog (the row's own button repeats the title for screen readers). */
+/** The Highlight button inside the dates dialog (the row's own button repeats the title for screen readers). */
 const featureButton = () =>
   within(screen.getByRole("alertdialog")).getByRole("button", { name: words.actions.feature });
 
@@ -181,7 +181,7 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
     expect(titleCells(1)).toHaveLength(1);
     expect(screen.getAllByText("Live")).toHaveLength(1);
     // It can now be featured, and cannot be approved again.
-    expect(screen.getByRole("button", { name: "Feature Villa number 1" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Highlight Villa number 1" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Approve Villa number 1" })).toBeNull();
   });
 
@@ -192,27 +192,25 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
       items: [item(ID_1, { status: "approved" })],
       moderate,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Feature Villa number 1" }));
-    // Feature asks for its dates first; with both boxes empty it works as before.
+    fireEvent.click(screen.getByRole("button", { name: "Highlight Villa number 1" }));
+    // Highlight asks for its dates first; with both boxes empty it works as before.
     expect(moderate).not.toHaveBeenCalled();
     fireEvent.click(featureButton());
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(moderate).toHaveBeenCalledWith({ decision: "feature", listingId: ID_1 });
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByText(words.featured)).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Remove from featured Villa number 1" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove highlight Villa number 1" })).toBeVisible();
   });
 
-  it("sends the typed dates with Feature (ADR-210) and tags a listing whose start is ahead as Scheduled", async () => {
+  it("sends the typed dates with Highlight (ADR-210) and tags a listing whose start is ahead as Scheduled", async () => {
     const moderate = vi.fn(async () => decided("approved", false));
     open({
       filters: { tab: "approved" },
       items: [item(ID_1, { status: "approved" })],
       moderate,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Feature Villa number 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Highlight Villa number 1" }));
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByText(dates.note)).toBeVisible();
     typeDay(`${dates.startsOn}, Villa number 1`, "2026-12-01");
@@ -229,10 +227,8 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
     // Not featured yet: the tag says Scheduled, and both choices stay on the row.
     expect(screen.queryByText(words.featured)).toBeNull();
     expect(screen.getByText(dates.status.scheduled)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Feature Villa number 1" })).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Remove from featured Villa number 1" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Highlight Villa number 1" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove highlight Villa number 1" })).toBeVisible();
   });
 
   it("refuses an end date before the start date in the dialog, without calling the action", () => {
@@ -242,7 +238,7 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
       items: [item(ID_1, { status: "approved" })],
       moderate,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Feature Villa number 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Highlight Villa number 1" }));
     typeDay(`${dates.startsOn}, Villa number 1`, "2026-12-10");
     typeDay(`${dates.endsOn}, Villa number 1`, "2026-12-09");
     fireEvent.click(featureButton());
@@ -262,7 +258,7 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
       items: [item(ID_1, { status: "approved" })],
       moderate,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Feature Villa number 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Highlight Villa number 1" }));
     typeDay(`${dates.endsOn}, Villa number 1`, "2026-12-09");
     fireEvent.click(featureButton());
     expect(await screen.findByText(en.validation.promotionDatesOrder)).toBeVisible();
@@ -277,7 +273,7 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
       items: [item(ID_1, { status: "approved" })],
       moderate,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Feature Villa number 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Highlight Villa number 1" }));
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: words.reject.cancel }),
     );
@@ -289,14 +285,12 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
     ["Running", { featured: true, featuredFrom: "2026-11-01", featuredUntil: null }],
     ["Ended", { featured: false, featuredFrom: "2026-10-01", featuredUntil: "2026-10-31" }],
   ] as const)(
-    "tags a listing whose Featured is %s and opens Feature with its dates filled in",
+    "tags a listing whose Highlighted is %s and opens Highlight with its dates filled in",
     (tag, state) => {
       open({ filters: { tab: "approved" }, items: [item(ID_1, { status: "approved", ...state })] });
       expect(screen.getByText(tag)).toBeVisible();
-      expect(
-        screen.getByRole("button", { name: "Remove from featured Villa number 1" }),
-      ).toBeVisible();
-      fireEvent.click(screen.getByRole("button", { name: "Feature Villa number 1" }));
+      expect(screen.getByRole("button", { name: "Remove highlight Villa number 1" })).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Highlight Villa number 1" }));
       expect(screen.getByLabelText(`${dates.startsOn}, Villa number 1`)).toHaveValue(
         state.featuredFrom,
       );
@@ -319,11 +313,11 @@ describe("ListingsBoard: decisions (S6-T04)", () => {
       ],
       moderate,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Remove from featured Villa number 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove highlight Villa number 1" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(moderate).toHaveBeenCalledWith({ decision: "unfeature", listingId: ID_1 });
     expect(screen.queryByText(dates.status.ended)).toBeNull();
-    expect(screen.getByRole("button", { name: "Feature Villa number 1" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Highlight Villa number 1" })).toBeVisible();
   });
 
   it("says another admin decided first, and reads the page again", async () => {

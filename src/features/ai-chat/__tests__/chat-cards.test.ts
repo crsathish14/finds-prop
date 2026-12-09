@@ -65,7 +65,7 @@ describe("the cards under an answer (AI-P5-T02)", () => {
     expect(cards).toHaveLength(1);
   });
 
-  it("shows Featured on a featured home and a promoted project, and not on any other (ADR-215, changing ADR-206)", async () => {
+  it("shows Highlighted on a featured home, Featured on a promoted project, and not on any other (ADR-215, changing ADR-206)", async () => {
     reads.property.mockResolvedValue({
       status: "found",
       property: propertyData({ shortId: "k3x9a2bd", slug: "two-bhk", label: "featured" }),

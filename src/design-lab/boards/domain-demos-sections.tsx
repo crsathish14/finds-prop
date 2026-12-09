@@ -67,7 +67,7 @@ export function SectionHeadDemo() {
 const CATEGORIES = [
   {
     icon: Star,
-    title: "Featured",
+    title: "Highlighted",
     description: "Hand-picked homes we recommend first",
   },
   {

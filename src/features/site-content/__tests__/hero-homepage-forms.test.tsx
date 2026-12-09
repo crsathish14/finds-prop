@@ -184,7 +184,7 @@ describe("UT-homepage-page: the Homepage page (S7-T10)", () => {
       screen.getByRole("heading", { level: 1, name: "Homepage sections" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: /Why findsprop/ })).not.toBeChecked();
-    expect(screen.getByRole("switch", { name: /Featured listings/ })).toBeChecked();
+    expect(screen.getByRole("switch", { name: /Resale and rent/ })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Label 1" })).toHaveValue("Adyar");
     expect(screen.getByRole("textbox", { name: "Latitude 2" })).toHaveValue("12.9815");
     expect(screen.getByRole("combobox", { name: "Radius 1" })).toHaveValue("4");
@@ -214,9 +214,9 @@ describe("UT-homepage-page: the Homepage page (S7-T10)", () => {
   it("moves a section with its arrows, draws the new order and sends it", async () => {
     const save = open();
     const home = () => picture("site-homepage-preview")?.textContent ?? "";
-    expect(home().indexOf("Explore by localityOn")).toBeLessThan(home().indexOf("Featured homes"));
+    expect(home().indexOf("Explore by localityOn")).toBeLessThan(home().indexOf("Resale and rent"));
     await userEvent.click(screen.getByRole("button", { name: "Move Explore by locality down" }));
-    expect(home().indexOf("Featured homes")).toBeLessThan(home().indexOf("Explore by localityOn"));
+    expect(home().indexOf("Resale and rent")).toBeLessThan(home().indexOf("Explore by localityOn"));
     expect(screen.getByRole("button", { name: "Move Explore by locality up" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
@@ -224,6 +224,7 @@ describe("UT-homepage-page: the Homepage page (S7-T10)", () => {
       order: [
         "featured",
         "discovery",
+        "starOfMonth",
         "newLaunches",
         "spotlight",
         "projectTypes",
@@ -308,9 +309,9 @@ describe("UT-homepage-page: the Homepage page (S7-T10)", () => {
   it("puts the boxes back to what was loaded when Discard is pressed", async () => {
     open();
     await userEvent.click(screen.getByRole("button", { name: "Remove: Adyar" }));
-    await userEvent.click(screen.getByRole("switch", { name: /Featured listings/ }));
+    await userEvent.click(screen.getByRole("switch", { name: /Resale and rent/ }));
     await userEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByRole("textbox", { name: "Label 1" })).toHaveValue("Adyar");
-    expect(screen.getByRole("switch", { name: /Featured listings/ })).toBeChecked();
+    expect(screen.getByRole("switch", { name: /Resale and rent/ })).toBeChecked();
   });
 });

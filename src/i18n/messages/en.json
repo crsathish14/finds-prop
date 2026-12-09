@@ -2,7 +2,9 @@
   "meta": {
     "title": "findsprop",
     "titleTemplate": "%s · findsprop",
-    "description": "Find homes, plots and new projects in Tamil Nadu."
+    "homeTitle": "findsprop · Plots, apartments, villas and houses in Tamil Nadu",
+    "description": "Discover plots, apartments, villas and houses for sale and rent across Tamil Nadu. Find your ideal property with AI-powered search on findsprop.",
+    "descriptionNoAi": "Discover plots, apartments, villas and houses for sale and rent across Tamil Nadu. Compare prices, photos and details, then enquire directly on findsprop."
   },
   "common": {
     "loading": "Loading…",
@@ -30,7 +32,7 @@
       "seeAll": "See all localities"
     },
     "featured": {
-      "title": "Featured homes",
+      "title": "Resale and rent",
       "viewAll": "View all"
     },
     "newLaunches": {
@@ -42,10 +44,14 @@
       "title": "Newest on {brandName}",
       "label": "Newest homes"
     },
+    "starOfMonth": {
+      "title": "Star of {month}",
+      "label": "Featured projects this month"
+    },
     "browse": {
       "title": "Browse by what matters",
       "featured": {
-        "title": "Featured",
+        "title": "Highlighted",
         "description": "Hand-picked homes we recommend first"
       },
       "prime": {
@@ -498,7 +504,7 @@
         "properties": "Resale and rent",
         "back": "Back to results"
       },
-      "metaFallback": "{title}. See the photos, price and details on findsprop.",
+      "metaFallback": "{title}. See the photos, price, size, location and amenities, then send an enquiry to the owner on findsprop.",
       "photoAlt": "{title}: photo {number}",
       "location": "{place} · Listed {ago}",
       "listedOnly": "Listed {ago}",
@@ -632,7 +638,8 @@
     "metaTitle": "Resale and rent",
     "meta": {
       "titleFiltered": "{heading}, {filters}",
-      "description": "{title}. Photos, prices and details of homes on findsprop."
+      "description": "{title}. Compare prices, sizes, photos and details of matching homes on findsprop, then enquire directly.",
+      "descriptionAll": "Browse plots, apartments, villas and houses for resale and rent across Tamil Nadu. Compare prices, photos and details, then enquire directly on findsprop."
     },
     "keyword": "“{keyword}”",
     "title": {
@@ -674,7 +681,7 @@
   "projects": {
     "list": {
       "metaTitle": "Projects",
-      "metaDescription": "Browse new projects with prices, sizes and possession dates on findsprop.",
+      "metaDescription": "Explore new apartment, villa and plot projects from approved builders across Tamil Nadu. Compare prices, sizes, amenities and possession dates on findsprop.",
       "crumb": {
         "nav": "Breadcrumb",
         "home": "Home",
@@ -705,7 +712,7 @@
         "projects": "Projects",
         "back": "All projects"
       },
-      "metaFallback": "{name} by {developer} in {locality}. See prices, plans and amenities on findsprop.",
+      "metaFallback": "{name} by {developer} in {locality}. See unit types, prices, sizes, amenities and possession date, then enquire on findsprop.",
       "loading": "Loading project",
       "photoAlt": "{name}: photo {number}",
       "reraTag": "RERA applicable · {number}",
@@ -851,7 +858,7 @@
     },
     "meta": {
       "title": "Contact",
-      "description": "Questions about a listing, a project or your account? Send findsprop a message."
+      "description": "Questions about a listing, a project or your account? Send the findsprop team a message."
     },
     "title": "Talk to us",
     "loadingTitle": "Loading contact page",
@@ -901,10 +908,10 @@
       "cookies": "Cookie information"
     },
     "description": {
-      "privacy": "How findsprop collects, uses and protects your information.",
-      "terms": "The terms for using findsprop.",
+      "privacy": "How findsprop collects, uses and protects your information when you search for homes, post a property or send an enquiry.",
+      "terms": "The terms for using findsprop to find, post and enquire about homes and projects in Tamil Nadu.",
       "refund": "When findsprop refunds a payment and how to ask for one.",
-      "cookies": "What findsprop stores in your browser and why."
+      "cookies": "What findsprop stores in your browser, why, and how you can control it."
     }
   },
   "enquiries": {
@@ -1038,6 +1045,7 @@
   },
   "postProperty": {
     "metaTitle": "Post a property",
+    "metaDescription": "Post your property on findsprop. List a plot, apartment, villa or house for sale or rent; your listing is reviewed before it goes live.",
     "title": "Post your property",
     "titleEmphasis": "property",
     "description": "Your listing is reviewed before it goes live. It takes about five minutes.",
@@ -1230,6 +1238,7 @@
   "compare": {
     "add": "Add to compare",
     "title": "Compare homes",
+    "metaDescription": "Compare up to three homes side by side on price, size and features on findsprop.",
     "emphasis": "homes",
     "subtitle": "Side by side, up to three at a time. Your selection is kept on this device.",
     "crumb": {
@@ -1288,7 +1297,7 @@
       "forSale": "For sale",
       "forRent": "For rent",
       "label": {
-        "featured": "Featured",
+        "featured": "Highlighted",
         "prime": "Prime",
         "budget": "Budget"
       },
@@ -1302,7 +1311,7 @@
       "distanceApprox": "About {distance} km away"
     },
     "projectCard": {
-      "featured": "Featured",
+      "verified": "Verified",
       "prime": "Prime",
       "status": {
         "newLaunch": "New launch",
@@ -1878,10 +1887,10 @@
         "review": "Review",
         "approve": "Approve",
         "reject": "Reject",
-        "feature": "Feature",
-        "unfeature": "Remove from featured"
+        "feature": "Highlight",
+        "unfeature": "Remove highlight"
       },
-      "featured": "Featured",
+      "featured": "Highlighted",
       "untitled": "Untitled listing",
       "noOwnerName": "No name given",
       "notProvided": "Not provided",
@@ -1966,11 +1975,11 @@
           "text": "The owner will see your reason."
         },
         "featured": {
-          "title": "Listing featured",
-          "text": "It is marked as featured on findsprop."
+          "title": "Listing highlighted",
+          "text": "It is highlighted on findsprop."
         },
         "unfeatured": {
-          "title": "Removed from featured",
+          "title": "Highlight removed",
           "text": "It stays live on findsprop."
         }
       },
@@ -2548,7 +2557,7 @@
       "badges": {
         "published": "Published",
         "unpublished": "Unpublished",
-        "featured": "Featured"
+        "featured": "Blue tick"
       },
       "actions": {
         "approve": "Approve",
@@ -2558,8 +2567,8 @@
       },
       "menu": {
         "edit": "Edit project",
-        "feature": "Feature",
-        "unfeature": "Remove from featured",
+        "feature": "Blue tick",
+        "unfeature": "Remove blue tick",
         "viewLive": "View live page",
         "delete": "Delete",
         "deleteBlocked": "Delete (has {count, plural, one {# lead} other {# leads}})"
@@ -2585,8 +2594,8 @@
         "reject": "{name} rejected",
         "publish": "{name} published",
         "unpublish": "{name} unpublished",
-        "feature": "{name} featured",
-        "unfeature": "{name} removed from featured",
+        "feature": "{name} given the blue tick",
+        "unfeature": "Blue tick removed from {name}",
         "delete": "{name} deleted"
       },
       "conflict": "This project has changed since the page was loaded. The page has been refreshed.",
@@ -3040,11 +3049,11 @@
         },
         "navigation": {
           "title": "Navigation links",
-          "text": "Shown across the top of every page. Leave the list empty to use the standard links."
+          "text": "Shown across the top of every page. Remove every link to show none."
         },
         "cta": {
           "title": "Call to action",
-          "text": "A button at the right end of the header. Leave both boxes empty to use the standard button."
+          "text": "A button at the right end of the header. Leave both boxes empty for no button."
         },
         "name": "Site name",
         "ctaLabel": "Button label",
@@ -3194,11 +3203,11 @@
         },
         "navigation": {
           "title": "Links",
-          "text": "Shown in the footer, in this order. Leave the list empty to use the standard links."
+          "text": "Shown in the footer, in this order. Remove every link to show none."
         },
         "companyNavigation": {
           "title": "Company links",
-          "text": "Shown in the footer under Company, in this order, in one column. Leave the list empty to use the standard links."
+          "text": "Shown in the footer under Company, in this order, in one column. Remove every link to show none."
         },
         "about": "About text",
         "phone": "Phone",
@@ -3427,12 +3436,12 @@
           "title": "Sections",
           "description": "Turn sections on or off and set the order they appear in. A hidden section is not rendered at all.",
           "featured": {
-            "label": "Featured listings",
-            "hint": "Up to six featured homes."
+            "label": "Resale and rent",
+            "hint": "Up to six highlighted homes; no projects."
           },
           "projectTypes": {
             "label": "Browse by what matters",
-            "hint": "Featured, Prime, Budget and locality entry points."
+            "hint": "Highlighted, Prime, Budget and locality entry points."
           },
           "discovery": {
             "label": "Explore by locality",
@@ -3452,6 +3461,10 @@
           "newLaunches": {
             "label": "New launches",
             "hint": "Shown when there are new projects. Has no switch."
+          },
+          "starOfMonth": {
+            "label": "Star of the month",
+            "hint": "Shown when there is a featured project. Has no switch."
           },
           "newest": {
             "label": "Newest listings",
@@ -3490,11 +3503,11 @@
           "on": "On",
           "off": "Off",
           "hiddenTitle": "Section hidden",
-          "hiddenText": "With no localities, visitors see the search bar followed directly by Featured homes.",
+          "hiddenText": "With no localities, visitors see the search bar followed directly by Resale and rent.",
           "sections": {
             "hero": "Hero and search",
             "discovery": "Explore by locality",
-            "featured": "Featured homes",
+            "featured": "Resale and rent",
             "projectTypes": "Browse by what matters",
             "whyUs": "Why findsprop",
             "cta": "Call to action"
@@ -4808,7 +4821,7 @@
       "badges": {
         "published": "Published",
         "unpublished": "Unpublished",
-        "featured": "Featured"
+        "featured": "Blue tick"
       },
       "actions": {
         "edit": "Edit",
@@ -5095,7 +5108,7 @@
   "faq": {
     "meta": {
       "title": "Frequently asked questions",
-      "description": "Quick answers about buying, selling and renting a home, and about using the site."
+      "description": "Quick answers about buying, selling and renting a home in Tamil Nadu, posting a property, sending an enquiry and using findsprop."
     },
     "crumb": {
       "nav": "Breadcrumb",
@@ -5169,7 +5182,7 @@
     },
     "page": {
       "metaTitle": "Blog",
-      "metaDescription": "Guides, tips and news on buying, selling and renting property in Tamil Nadu.",
+      "metaDescription": "Read guides, tips and news on buying, selling and renting property in Tamil Nadu, from the findsprop team.",
       "title": "Blog",
       "lead": "Guides, tips and news on buying, selling and renting property.",
       "loadingTitle": "Loading the Blog",
@@ -5275,7 +5288,7 @@
     },
     "page": {
       "metaTitle": "Careers",
-      "metaDescription": "Open jobs at findsprop: see the roles, the places and how to apply.",
+      "metaDescription": "See open jobs at findsprop: the roles, the places and how to apply. Help make finding a home in Tamil Nadu simpler.",
       "title": "Careers",
       "lead": "Join the team that helps people find a home. See the jobs that are open now.",
       "loadingTitle": "Loading the jobs",
@@ -5302,7 +5315,7 @@
     "page": {
       "localities": "Where they work",
       "browse": "Browse homes",
-      "metaFallback": "{name} is a recommended agent on findsprop. See their experience, listings and localities.",
+      "metaFallback": "{name} is a recommended agent on findsprop. See their experience, the localities they cover and their current listings.",
       "notFound": {
         "title": "Agent not found",
         "body": "This agent is not listed, or the address is wrong.",
@@ -5318,7 +5331,7 @@
     "delivered": "Projects delivered",
     "website": "Visit website",
     "browse": "Browse projects",
-    "metaFallback": "{name} is a builder on findsprop. See their projects, homes and experience.",
+    "metaFallback": "{name} is a builder on findsprop. Browse their projects and homes, see their experience and send an enquiry.",
     "homes": "Homes by this builder",
     "projects": "Projects by this builder",
     "contact": {

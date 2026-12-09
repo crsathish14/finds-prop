@@ -1,6 +1,6 @@
 /**
  * HomeSection: one band of the homepage below the hero, with its own spacing and page width.
- * Purpose: every homepage section (Explore by locality, Featured homes, New launches, Browse by what
+ * Purpose: every homepage section (Explore by locality, Resale and rent, New launches, Browse by what
  *   matters, Newest, Why Find Prop, the banner) sits in one, so the gaps between sections and the
  *   line-up with the header and footer are the same everywhere. Owner: design system. It holds no
  *   words and fetches nothing.

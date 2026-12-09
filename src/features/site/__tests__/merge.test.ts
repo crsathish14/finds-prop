@@ -89,6 +89,47 @@ describe("UT-site-merge: stored site content over the built-in defaults (BR-81)"
     expect(merged.footer.contact).toEqual({ address: "1 Sample Road", phone: "+91 44 0000 0000" });
   });
 
+  it("keeps a saved empty list and a saved no-button apart from a header never saved (ADR-242)", () => {
+    const never = mergeSiteSettings([], log()).header;
+    expect(never.links).toBeUndefined();
+    expect(never.cta).toBeUndefined();
+
+    const cleared = mergeSiteSettings(
+      [{ key: "header", value: { links: [], cta: null } }],
+      log(),
+    ).header;
+    expect(cleared.links).toEqual([]);
+    expect(cleared.cta).toBeNull();
+
+    // A row that saved only a name still leaves the links and the button to the standard ones.
+    const nameOnly = mergeSiteSettings([{ key: "header", value: { name: "Nest Finder" } }], log());
+    expect(nameOnly.header).toEqual({ name: "Nest Finder" });
+  });
+
+  it("keeps a saved empty footer list and Company list apart from a footer never saved (ADR-242)", () => {
+    const never = mergeSiteSettings([], log()).footer;
+    expect(never.links).toBeUndefined();
+    expect(never.companyLinks).toBeUndefined();
+
+    const cleared = mergeSiteSettings(
+      [{ key: "footer", value: { links: [], companyLinks: [] } }],
+      log(),
+    ).footer;
+    expect(cleared.links).toEqual([]);
+    expect(cleared.companyLinks).toEqual([]);
+
+    // A footer saved before the Company column existed has no companyLinks, so the standard ones show.
+    const older = mergeSiteSettings([{ key: "footer", value: { links: [] } }], log()).footer;
+    expect(older.links).toEqual([]);
+    expect(older.companyLinks).toBeUndefined();
+  });
+
+  it("does not let one merge change the built-in defaults", () => {
+    mergeSiteSettings([{ key: "header", value: { links: [], cta: null } }], log());
+    expect(SITE_DEFAULTS.header).toEqual({});
+    expect(SITE_DEFAULTS.footer).toEqual({});
+  });
+
   it("ignores a row that is not an object", () => {
     expect(mergeSiteSettings([{ key: "footer", value: "text" }], log()).footer).toEqual(
       SITE_DEFAULTS.footer,

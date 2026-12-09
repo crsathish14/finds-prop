@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { mergeSiteSettings } from "@/features/site/merge";
 import { SITE_DEFAULTS } from "@/features/site/defaults";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
@@ -53,6 +54,25 @@ const switches = {
 };
 
 describe("UT-site-content-service: what is stored (S7-T10)", () => {
+  it("stores a cleared button as no button and an emptied list as an empty list, so the public header shows none (ADR-242)", () => {
+    const value = headerValue(
+      headerInputSchema.parse({ name: "", links: [], cta: { label: "", href: "" } }),
+    );
+    expect(value).toEqual({ links: [], cta: null });
+    // What is stored is what the public side reads as "saved empty", not as "never saved".
+    const merged = mergeSiteSettings([{ key: "header", value }], { warn: () => {} } as never);
+    expect(merged.header.links).toEqual([]);
+    expect(merged.header.cta).toBeNull();
+  });
+
+  it("stores emptied footer lists as empty lists (ADR-242)", () => {
+    const value = footerValue(footerInputSchema.parse({ links: [], companyLinks: [] }));
+    expect(value).toEqual({ links: [], companyLinks: [] });
+    const merged = mergeSiteSettings([{ key: "footer", value }], { warn: () => {} } as never);
+    expect(merged.footer.links).toEqual([]);
+    expect(merged.footer.companyLinks).toEqual([]);
+  });
+
   it("stores a header without the keys that hold nothing", () => {
     const value = headerValue(
       headerInputSchema.parse({
@@ -61,7 +81,7 @@ describe("UT-site-content-service: what is stored (S7-T10)", () => {
         cta: { label: "", href: "" },
       }),
     );
-    expect(value).toEqual({ links: [{ label: "Buy", href: "/resale-and-rent" }] });
+    expect(value).toEqual({ links: [{ label: "Buy", href: "/resale-and-rent" }], cta: null });
   });
 
   it("stores a header with its name and button", () => {

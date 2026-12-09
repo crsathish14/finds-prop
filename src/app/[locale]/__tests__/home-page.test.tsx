@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   ads: [] as unknown[],
   style: "showcase" as "showcase" | "cinematic",
   spotlight: [] as string[],
+  headline: "Headline",
 }));
 
 vi.mock("@/features/site", async () => ({
@@ -45,7 +46,7 @@ vi.mock("@/features/site", async () => ({
     explore3d: false,
   }),
   buildHero: (_settings: unknown, _translate: unknown, cityName?: string) => ({
-    title: cityName ? `Headline in ${cityName}` : "Headline",
+    title: cityName ? `${state.headline} in ${cityName}` : state.headline,
     subtitle: "Line",
   }),
   isRouteEnabled: () => state.postEnabled,
@@ -114,6 +115,7 @@ vi.mock("@/features/hero-lab", () => ({
 vi.mock("@/features/home", () => ({
   ExploreSection: () => <section data-testid="explore" />,
   CityFeaturedSection: () => <section data-testid="featured" />,
+  CityStarOfMonthSection: () => <section data-testid="star" />,
   CityNewLaunchesSection: () => <section data-testid="launches" />,
   CityNewestSection: (props: { brandName: string }) => (
     <section data-testid="newest" data-brand={props.brandName} />
@@ -137,7 +139,7 @@ const { default: HomePage, generateMetadata } = await import("../(public)/page")
 
 const sections = () =>
   screen
-    .queryAllByTestId(/^(explore|featured|launches|spotlight|browse|newest|why|cta)$/)
+    .queryAllByTestId(/^(explore|featured|star|launches|spotlight|browse|newest|why|cta)$/)
     .map((node) => node.getAttribute("data-testid"));
 
 beforeEach(() => {
@@ -152,6 +154,7 @@ beforeEach(() => {
     order: undefined,
   };
   state.region = {};
+  state.headline = "Headline";
   state.city = undefined;
   state.header = {};
   state.aiSearch = false;
@@ -170,6 +173,7 @@ describe("the homepage (S4-T06)", () => {
     expect(sections()).toEqual([
       "explore",
       "featured",
+      "star",
       "launches",
       "browse",
       "newest",
@@ -197,6 +201,7 @@ describe("the homepage (S4-T06)", () => {
     };
     expect(await off({ showDiscovery: false })).toEqual([
       "featured",
+      "star",
       "launches",
       "browse",
       "newest",
@@ -205,6 +210,7 @@ describe("the homepage (S4-T06)", () => {
     ]);
     expect(await off({ showFeatured: false })).toEqual([
       "explore",
+      "star",
       "launches",
       "browse",
       "newest",
@@ -214,6 +220,7 @@ describe("the homepage (S4-T06)", () => {
     expect(await off({ showProjectTypes: false })).toEqual([
       "explore",
       "featured",
+      "star",
       "launches",
       "newest",
       "why",
@@ -222,6 +229,7 @@ describe("the homepage (S4-T06)", () => {
     expect(await off({ showWhyUs: false })).toEqual([
       "explore",
       "featured",
+      "star",
       "launches",
       "browse",
       "newest",
@@ -230,6 +238,7 @@ describe("the homepage (S4-T06)", () => {
     expect(await off({ showCta: false })).toEqual([
       "explore",
       "featured",
+      "star",
       "launches",
       "browse",
       "newest",
@@ -237,7 +246,7 @@ describe("the homepage (S4-T06)", () => {
     ]);
   });
 
-  it("always asks for New launches and Newest, which have no switch and leave themselves out when empty", async () => {
+  it("always asks for Star of the month, New launches and Newest, which have no switch and leave themselves out when empty", async () => {
     state.homepage = {
       ...state.homepage,
       showDiscovery: false,
@@ -247,7 +256,7 @@ describe("the homepage (S4-T06)", () => {
       showCta: false,
     };
     render(await HomePage());
-    expect(sections()).toEqual(["launches", "newest"]);
+    expect(sections()).toEqual(["star", "launches", "newest"]);
   });
 
   it("shows the sections in the order the super admin chose, once for every screen width, and hidden ones stay hidden", async () => {
@@ -257,7 +266,34 @@ describe("the homepage (S4-T06)", () => {
       order: ["cta", "whyUs", "bogus", "cta", "newest"],
     };
     render(await HomePage());
-    expect(sections()).toEqual(["cta", "why", "newest", "explore", "launches", "browse"]);
+    expect(sections()).toEqual(["explore", "star", "launches", "browse", "cta", "why", "newest"]);
+  });
+
+  it("puts Star of the month right under Resale and rent, also on a site whose saved order does not list it", async () => {
+    state.homepage = {
+      ...state.homepage,
+      order: [
+        "discovery",
+        "featured",
+        "newLaunches",
+        "spotlight",
+        "projectTypes",
+        "newest",
+        "whyUs",
+        "cta",
+      ],
+    };
+    render(await HomePage());
+    expect(sections()).toEqual([
+      "explore",
+      "featured",
+      "star",
+      "launches",
+      "browse",
+      "newest",
+      "why",
+      "cta",
+    ]);
   });
 
   it("shows the Developer spotlight after New launches only when the admin picked someone for it (ADR-193)", async () => {
@@ -269,6 +305,7 @@ describe("the homepage (S4-T06)", () => {
     expect(sections()).toEqual([
       "explore",
       "featured",
+      "star",
       "launches",
       "spotlight",
       "browse",
@@ -281,7 +318,15 @@ describe("the homepage (S4-T06)", () => {
   it("leaves out the banner when its route is switched off", async () => {
     state.postEnabled = false;
     render(await HomePage());
-    expect(sections()).toEqual(["explore", "featured", "launches", "browse", "newest", "why"]);
+    expect(sections()).toEqual([
+      "explore",
+      "featured",
+      "star",
+      "launches",
+      "browse",
+      "newest",
+      "why",
+    ]);
   });
 
   it("names the city the visitor chose in the hero and in Browse by area (owner, 24 Nov)", async () => {
@@ -428,10 +473,25 @@ describe("the Conversational hero on the live homepage (ADR-177)", () => {
 });
 
 describe("the homepage's metadata (FR-PUB-14)", () => {
-  it("is titled by the site name alone, describes the site and has the root as its canonical address", async () => {
+  it("is titled by the site name and tagline, describes the site and has the root as its canonical address", async () => {
     const metadata = await generateMetadata();
-    expect(metadata.title).toEqual({ absolute: "meta.title" });
-    expect(metadata.description).toBe("meta.description");
+    expect(metadata.title).toEqual({ absolute: "meta.homeTitle" });
+    // The mocked headline has no full stop, so one is added before the line under it.
+    expect(metadata.description).toBe("Headline. Line");
+    expect(metadata.openGraph).toMatchObject({ title: "meta.homeTitle" });
+  });
+
+  it("keeps the admin's own full stop, question mark or exclamation mark and never uses the visitor's city", async () => {
+    state.city = "Madurai";
+    for (const headline of ["Find a home in Tamil Nadu.", "Looking for a home?", "Welcome home!"]) {
+      state.headline = headline;
+      const metadata = await generateMetadata();
+      expect(metadata.description).toBe(`${headline} Line`);
+    }
+  });
+
+  it("has the root as its canonical address and its card", async () => {
+    const metadata = await generateMetadata();
     expect(metadata.alternates?.canonical).toBe("/");
     expect(metadata.openGraph).toMatchObject({
       url: "/",

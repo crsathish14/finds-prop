@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Fragment, useId, type ReactNode } from "react";
+import { BlueTick } from "@/components/domain/project-card";
 import { CardCover } from "@/components/domain/property-card-controls.client";
 import { PropertyGallery } from "@/components/domain/property-gallery";
 import { Container } from "@/components/layout/container";
@@ -200,9 +201,6 @@ export function ProjectScreen({
   const noRera = reraReason(project);
 
   const newTab = translate("common.opensInNewTab");
-  const featuredBadge = project.featured ? (
-    <Badge tone="featured">{translate("domain.projectCard.featured")}</Badge>
-  ) : null;
   const primeBadge = prime ? (
     <Badge tone="prime">{translate("domain.projectCard.prime")}</Badge>
   ) : null;
@@ -300,14 +298,13 @@ export function ProjectScreen({
     if (date !== "") asideParts.push(translate("projects.page.aside.possession", { date }));
   }
   const price = priceText();
-  const hasPriceCard =
-    price !== null || featuredBadge !== null || primeBadge !== null || statusBadge !== null;
+  const hasPriceCard = price !== null || primeBadge !== null || statusBadge !== null;
 
   const gallery =
     photos.length === 0 ? null : (
       <PropertyGallery
         photos={photos}
-        badges={featuredBadge}
+        tick={project.featured ? <BlueTick /> : null}
         priority
         sizes="(min-width: 1024px) 60vw, 100vw"
       />
@@ -581,9 +578,8 @@ export function ProjectScreen({
                 data-slot="project-price-card"
                 className="rounded-xl border border-line bg-surface p-6 pb-5"
               >
-                {featuredBadge === null && primeBadge === null && statusBadge === null ? null : (
+                {primeBadge === null && statusBadge === null ? null : (
                   <div className="mb-3 flex flex-wrap gap-2">
-                    {featuredBadge}
                     {primeBadge}
                     {statusBadge}
                   </div>

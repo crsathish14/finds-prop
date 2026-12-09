@@ -62,9 +62,11 @@ type SiteHomepageFieldsWords = {
     /** The sections that have no switch: they show when there is something to show. */
     newLaunches: SwitchWords;
     newest: SwitchWords;
+    /** Star of the month: every featured project; shown when there is one. */
+    starOfMonth: SwitchWords;
     /** The Developer spotlight (ADR-193): shown when the admin picked a developer for it. */
     spotlight: SwitchWords;
-    /** The grip and the arrows of one row, naming the section ("Move Featured listings up"). */
+    /** The grip and the arrows of one row, naming the section ("Move Resale and rent up"). */
     rowLabels: (section: string) => { drag: string; moveUp: string; moveDown: string };
   };
 };
@@ -180,7 +182,7 @@ function SiteHomepageFields({
                 const found = SWITCH_OF[key];
                 const rowWords =
                   found === undefined
-                    ? orderWords[key as "newLaunches" | "newest" | "spotlight"]
+                    ? orderWords[key as "newLaunches" | "newest" | "spotlight" | "starOfMonth"]
                     : words.sections[found.word];
                 return (
                   <SortableRow key={key} id={key} labels={orderWords.rowLabels(rowWords.label)}>

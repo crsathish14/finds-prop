@@ -185,7 +185,7 @@ export function HomeSectionsDemo() {
             <SectionGrid variant="categories">
               <CategoryCard
                 icon={Star}
-                title="Featured"
+                title="Highlighted"
                 description="Hand-picked homes we recommend first"
                 href="#featured"
                 tint={1}
@@ -283,13 +283,13 @@ export function HomeCardSectionsDemo() {
   return (
     <div className="flex flex-col gap-10">
       <Specimen
-        label="Featured homes: property cards, 1, 2 and 3 across, with a View all link (no Save or Compare yet)"
+        label="Resale and rent: property cards, 1, 2 and 3 across, with a View all link (no Save or Compare yet)"
         className="w-full"
       >
         <HomeSection labelledBy="lab-featured-title" spacing="tight" className="w-full">
           <SectionHead
             id="lab-featured-title"
-            title="Featured homes"
+            title="Resale and rent"
             action={
               <Link href="#featured" variant="arrow">
                 View all
