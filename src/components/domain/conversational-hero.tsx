@@ -4,7 +4,7 @@
  *   quietly under it, and the sponsored strip rises in last. Owner: design system. It holds no state and fetches
  *   nothing: the page passes the words (already translated) and the search bar as `children`.
  * Props: title (the whole headline), emphasis (the part of the title set in italic copper; it must appear in the
- *   title), subtitle (left out when missing), prompt (the small pill above the headline), trust (up to three short
+ *   title), headline (the headline's content as a slot, in place of title and emphasis), subtitle (left out when missing), prompt (the small pill above the headline), trust (up to three short
  *   lines under the search), sponsor (the sponsored strip, already chosen by the page; left out when there is none,
  *   and then the hero leaves no gap), children (the search bar), titleAs ("h1" default), id (the headline's id,
  *   which names the section; "home-hero-title" by default), className.
@@ -26,9 +26,12 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 type ConversationalHeroProps = {
-  title: string;
+  /** The headline as text; left out when `headline` brings it. */
+  title?: string | undefined;
   emphasis?: string | undefined;
   subtitle?: string | undefined;
+  /** The headline's content as a slot, in place of `title` and `emphasis` (see HomeHero). */
+  headline?: ReactNode;
   prompt: string;
   trust?: readonly string[] | undefined;
   sponsor?: ReactNode;
@@ -55,6 +58,7 @@ function ConversationalHero({
   title,
   emphasis,
   subtitle,
+  headline,
   prompt,
   trust,
   sponsor,
@@ -93,7 +97,7 @@ function ConversationalHero({
           className="hl-in mx-auto mt-4 max-w-3xl md:mt-5"
           style={entranceOrder(1)}
         >
-          <TitleWithEmphasis title={title} emphasis={emphasis} />
+          {headline ?? <TitleWithEmphasis title={title ?? ""} emphasis={emphasis} />}
         </Heading>
         {subtitle ? (
           <p

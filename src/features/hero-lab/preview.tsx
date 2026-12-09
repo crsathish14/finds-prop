@@ -15,9 +15,16 @@ type HeroLabPreviewProps = {
   /** The layout the super admin chose, and that hero exactly as the live page renders it. */
   live: "desk" | "split" | "conversational";
   liveHero: ReactNode;
+  /** The headline in the region's words (a fallback and plain text); the slots below name the chosen city. */
   title: string;
   emphasis?: string | undefined;
   subtitle?: string | undefined;
+  /**
+   * The headline's content as the page's city headline, as plain text (A, B, C) and word by word (D).
+   * Slots, so the hero's search bar and ads never remount when the words swap to the chosen city.
+   */
+  headline?: ReactNode;
+  wordHeadline?: ReactNode;
   eyebrow?: string | undefined;
   ads: SponsorAd[];
   /** FLAG_AI_SEARCH: the AI search bar while on, the keyword bar otherwise (as the live page). */
@@ -38,6 +45,8 @@ export async function HeroLabPreview({
   title,
   emphasis,
   subtitle,
+  headline,
+  wordHeadline,
   eyebrow,
   ads,
   aiSearch,
@@ -65,12 +74,18 @@ export async function HeroLabPreview({
     <SponsorSlot ads={ads} placement="hero" layout="split" />
   ) : undefined;
 
-  const shared = { title, emphasis, subtitle, eyebrow, strip, panel };
+  const shared = { title, emphasis, subtitle, headline: wordHeadline, eyebrow, strip, panel };
   const heroA =
     live === "desk" ? (
       liveHero
     ) : (
-      <HomeHero title={title} emphasis={emphasis} subtitle={subtitle} sponsor={strip}>
+      <HomeHero
+        title={title}
+        emphasis={emphasis}
+        subtitle={subtitle}
+        headline={headline}
+        sponsor={strip}
+      >
         {search}
       </HomeHero>
     );
@@ -83,6 +98,7 @@ export async function HeroLabPreview({
         title={title}
         emphasis={emphasis}
         subtitle={subtitle}
+        headline={headline}
         layout="split"
         eyebrow={eyebrow}
         trust={[
@@ -107,6 +123,7 @@ export async function HeroLabPreview({
           title={title}
           emphasis={emphasis}
           subtitle={subtitle}
+          headline={headline}
           aiSearch={aiSearch}
           localities={localities}
           sponsor={strip}
