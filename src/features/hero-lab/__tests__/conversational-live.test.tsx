@@ -89,6 +89,19 @@ describe("UT-conversational-live: the hero as the live page and the hero lab ren
     expect(within(section).getByLabelText("Sponsored strip")).toBeInTheDocument();
   });
 
+  it("names the section by the headline slot and keeps the search bar outside it", async () => {
+    render(
+      await ConversationalLive({
+        headline: <span data-testid="words">Homes in Madurai</span>,
+        aiSearch: false,
+        localities: [],
+      }),
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Homes in Madurai" });
+    expect(heading).toContainElement(screen.getByTestId("words"));
+    expect(heading).not.toContainElement(screen.getByTestId("search"));
+  });
+
   it("uses the AI search with the same extras while FLAG_AI_SEARCH is on, and leaves out the strip when none is given", async () => {
     render(await ConversationalLive({ title: "Find the place", aiSearch: true, localities: [] }));
     const search = screen.getByTestId("search");

@@ -42,4 +42,4 @@ export {
   CityNewLaunchesSection,
   CityStarOfMonthSection,
 } from "./city-sections";
-export { CityHero } from "./city-hero";
+export { CityHeadline } from "./city-headline";

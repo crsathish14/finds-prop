@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Fragment, type ReactNode } from "react";
 import { HomeHero } from "@/components/domain/home-hero";
 import { HomeSearchBar } from "@/components/domain/home-search-bar.client";
+import { TitleWithEmphasis } from "@/components/ui/heading";
 import {
   CityBrowseSection,
-  CityHero,
+  CityHeadline,
   CtaSection,
   ExploreSection,
   CityFeaturedSection,
@@ -18,7 +19,12 @@ import { EXPLORE_PATH } from "@/features/explore";
 import { SponsorSlot } from "@/components/layout/sponsor-slot";
 import { SponsorStyledFrame } from "@/components/layout/sponsor-styled-frame";
 import { HomeAiSearch } from "@/features/ai-chat";
-import { ConversationalLive, HeroLabPreview, HeroLabSections } from "@/features/hero-lab";
+import {
+  ConversationalLive,
+  HeroLabPreview,
+  HeroLabSections,
+  WordReveal,
+} from "@/features/hero-lab";
 import { SEARCH_PATH } from "@/features/search";
 import { SpotlightSection, trackSponsorEvent } from "@/features/sponsored";
 import { pageMetadata } from "@/features/seo";
@@ -92,44 +98,73 @@ export default async function HomePage() {
     <SponsorStyledFrame ads={styled} style={style} record={trackSponsorEvent} />
   ) : undefined;
 
-  // The hero for the city in the header: the headline names it (buildHero), and the hero is the
-  // Conversational one (ADR-177), the Split or the Search Desk, as the super admin chose.
-  const heroFor = (cityName: string | undefined) => {
-    const hero = buildHero(settings, translate, cityName);
-    const liveHero = conversational ? (
-      <ConversationalLive
-        title={hero.title}
-        emphasis={hero.emphasis}
-        subtitle={hero.subtitle}
-        aiSearch={flags.aiSearch}
-        localities={homepage.localities}
-        sponsor={stripSponsor}
-        sponsorBare
-      />
-    ) : (
-      <HomeHero
-        title={hero.title}
-        emphasis={hero.emphasis}
-        subtitle={hero.subtitle}
-        layout={split ? "split" : "search_desk"}
-        eyebrow={split && eyebrow ? eyebrow : undefined}
-        trust={
-          split
-            ? [
-                translate("home.hero.trust.approved"),
-                translate("home.hero.trust.enquire"),
-                translate("home.hero.trust.ai"),
-              ]
-            : undefined
-        }
-        sponsor={stripSponsor}
-      >
-        {/* One search bar (ADR-150): the AI search while it is on, a keyword search of the results otherwise. */}
-        {flags.aiSearch ? <HomeAiSearch /> : <HomeSearchBar mode="keyword" action={SEARCH_PATH} />}
-      </HomeHero>
-    );
-    return { hero, liveHero };
-  };
+  // The hero's words. The line under the headline does not depend on the city; the headline names the city
+  // in the header (buildHero). Only the headline's words are read behind a Suspense of their own
+  // (CityHeadline): the heading, the search bar and the strip are rendered once, so the bar never reloads
+  // when the city cookie is read (owner, 9 Dec). The fallback is the words for the site's own region.
+  const regionHero = buildHero(settings, translate, undefined);
+  const headlineFor = (words: (hero: { title: string; emphasis?: string }) => ReactNode) => (
+    <CityHeadline
+      siteRegion={settings.region.name}
+      render={(cityName) => words(buildHero(settings, translate, cityName))}
+    />
+  );
+  const headline = headlineFor(({ title, emphasis }) => (
+    <TitleWithEmphasis title={title} emphasis={emphasis} />
+  ));
+
+  // The hero is the Conversational one (ADR-177), the Split or the Search Desk, as the super admin chose.
+  const liveHero = conversational ? (
+    <ConversationalLive
+      headline={headline}
+      subtitle={regionHero.subtitle}
+      aiSearch={flags.aiSearch}
+      localities={homepage.localities}
+      sponsor={stripSponsor}
+      sponsorBare
+    />
+  ) : (
+    <HomeHero
+      headline={headline}
+      subtitle={regionHero.subtitle}
+      layout={split ? "split" : "search_desk"}
+      eyebrow={split && eyebrow ? eyebrow : undefined}
+      trust={
+        split
+          ? [
+              translate("home.hero.trust.approved"),
+              translate("home.hero.trust.enquire"),
+              translate("home.hero.trust.ai"),
+            ]
+          : undefined
+      }
+      sponsor={stripSponsor}
+    >
+      {/* One search bar (ADR-150): the AI search while it is on, a keyword search of the results otherwise. */}
+      {flags.aiSearch ? <HomeAiSearch /> : <HomeSearchBar mode="keyword" action={SEARCH_PATH} />}
+    </HomeHero>
+  );
+  // The hero lab (preview only, never in production): the live hero plus the other layouts and the
+  // experimental D, compared with a floating switch or ?layout=a|b|c|d. The live hero is shown until one is picked.
+  const hero = designLabEnabled ? (
+    <HeroLabPreview
+      live={split ? "split" : conversational ? "conversational" : "desk"}
+      liveHero={liveHero}
+      title={regionHero.title}
+      emphasis={regionHero.emphasis}
+      subtitle={regionHero.subtitle}
+      headline={headline}
+      wordHeadline={headlineFor(({ title, emphasis }) => (
+        <WordReveal title={title} emphasis={emphasis} />
+      ))}
+      eyebrow={eyebrow || undefined}
+      ads={ads}
+      aiSearch={flags.aiSearch}
+      localities={homepage.localities}
+    />
+  ) : (
+    liveHero
+  );
 
   // Each section below the hero; the super admin chooses their order (CR plan 5), one order for desktop and mobile.
   const sections: Record<HomeSectionKey, ReactNode> = {
@@ -157,28 +192,7 @@ export default async function HomePage() {
 
   return (
     <main id="main" className="flex-1">
-      <CityHero
-        siteRegion={settings.region.name}
-        render={(cityName) => {
-          const { hero, liveHero } = heroFor(cityName);
-          // The hero lab (preview only, never in production): the live hero plus the other layouts and the
-          // experimental D, compared with a floating switch or ?layout=a|b|c|d. The live hero is shown until one is picked.
-          if (!designLabEnabled) return liveHero;
-          return (
-            <HeroLabPreview
-              live={split ? "split" : conversational ? "conversational" : "desk"}
-              liveHero={liveHero}
-              title={hero.title}
-              emphasis={hero.emphasis}
-              subtitle={hero.subtitle}
-              eyebrow={eyebrow || undefined}
-              ads={ads}
-              aiSearch={flags.aiSearch}
-              localities={homepage.localities}
-            />
-          );
-        }}
-      />
+      {hero}
       {designLabEnabled ? (
         <HeroLabSections
           sections={order

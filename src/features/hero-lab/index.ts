@@ -9,3 +9,4 @@ export { ConversationalLive } from "./conversational-live";
 export { HeroLabSections } from "./hero-lab.client";
 export { HERO_LAB_LAYOUTS, parseHeroLabLayout, type HeroLabLayout } from "./layouts";
 export { HeroLabPreview } from "./preview";
+export { WordReveal } from "./word-reveal";

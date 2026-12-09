@@ -6,7 +6,9 @@
  *   search bar as `children`. Two arrangements (S4-T07): "Search Desk" (centred, the sponsored strip
  *   under the card) and "Split" (headline and card on the left, the sponsored panel on the right).
  * Props: title (the whole headline), emphasis (the part of the title to set in italic copper, such
- *   as the region's name; it must appear in the title, otherwise the title is plain), subtitle (the
+ *   as the region's name; it must appear in the title, otherwise the title is plain), headline (the
+ *   headline's content as a slot, in place of title and emphasis: the live page puts the words that
+ *   name the chosen city here, behind their own Suspense, so only the words swap), subtitle (the
  *   line under the headline; left out when missing), children (the search bar), titleAs ("h1"
  *   default; lower when the hero is shown inside another page, as in the Design Lab), id (the
  *   headline's id, which names the section; "home-hero-title" by default, so give each hero on one
@@ -38,9 +40,16 @@ import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 type HomeHeroProps = {
-  title: string;
+  /** The headline as text; left out when `headline` brings it. */
+  title?: string | undefined;
   emphasis?: string | undefined;
   subtitle?: string | undefined;
+  /**
+   * The headline's content as a slot, in place of `title` and `emphasis`. The page uses it to let the
+   * words swap from the region to the chosen city behind a Suspense of their own while the heading,
+   * the search bar and the strip stay mounted (they never reload).
+   */
+  headline?: ReactNode;
   children: ReactNode;
   titleAs?: "h1" | "h2" | "h3";
   id?: string;
@@ -91,6 +100,7 @@ function HomeHero({
   title,
   emphasis,
   subtitle,
+  headline,
   children,
   titleAs = "h1",
   id = TITLE_ID,
@@ -100,7 +110,7 @@ function HomeHero({
   eyebrow,
   trust,
 }: HomeHeroProps) {
-  const heading = <TitleWithEmphasis title={title} emphasis={emphasis} />;
+  const heading = headline ?? <TitleWithEmphasis title={title ?? ""} emphasis={emphasis} />;
 
   if (layout === "split") {
     return (
