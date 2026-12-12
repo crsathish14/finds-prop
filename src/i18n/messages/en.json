@@ -5408,15 +5408,15 @@
   "analytics": {
     "banner": {
       "label": "Cookie choice",
-      "text": "We'd like to use Google Analytics cookies to see how the site is used and make it better. They stay off unless you accept.",
+      "text": "We'd like to use analytics and advertising cookies. Google Analytics shows us how the site is used, and Meta receives your visits so we can show you our ads on Facebook and Instagram. They stay off unless you accept.",
       "learnMore": "Cookie information",
       "accept": "Accept",
       "reject": "Reject"
     },
     "choice": {
-      "title": "Analytics cookies",
-      "on": "On. Google Analytics counts your visits to help us improve the site.",
-      "off": "Off. Nothing is sent to Google Analytics.",
+      "title": "Analytics and advertising cookies",
+      "on": "On. Google Analytics counts your visits to help us improve the site, and Meta receives them so we can show you our ads on Facebook and Instagram.",
+      "off": "Off. Nothing is sent to Google Analytics or Meta.",
       "turnOn": "Turn on",
       "turnOff": "Turn off"
     }
