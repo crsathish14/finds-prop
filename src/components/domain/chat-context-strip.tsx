@@ -73,12 +73,13 @@ const REMOVE_KEYS = {
 /** The photo is a fixed 3 rem square (48 px); a compare photo is 2.5 rem (40 px). */
 const PHOTO_SIZES = { single: "48px", stacked: "40px" } as const;
 
+// The illustrated tile's drawing is made for a card; here it is shrunk to sit whole inside the small square.
 const photoStyles = cva("relative shrink-0 overflow-hidden rounded-lg bg-canvas-sunken", {
   variants: {
     stacked: {
-      false: "size-12",
-      // The compare photos overlap, each with an outline of the strip's surface so their edges stay clear.
-      true: "size-10 outline-2 outline-surface not-first:-ml-6",
+      false: "size-12 [&_[data-slot=card-cover-fallback]_svg]:size-8",
+      // The compare photos overlap by 1 rem, each with an outline of the strip's surface so their edges stay clear.
+      true: "size-10 outline-2 outline-surface not-first:-ml-4 [&_[data-slot=card-cover-fallback]_svg]:size-6",
     },
   },
   defaultVariants: { stacked: false },
