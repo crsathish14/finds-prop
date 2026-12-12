@@ -1,6 +1,6 @@
 # ADR-245 · Meta's Conversions API for Lead and Schedule
 
-- Status: Proposed. Owner in chat, 12 Dec 2026 (with ADR-243 and ADR-244): the Conversions API follows for Lead and Schedule with the same event id; track every visitor who accepts; advanced matching off. The privacy wording change waits for the owner's approval.
+- Status: Accepted. Owner in chat, 12 Dec 2026 (with ADR-243 and ADR-244): the Conversions API follows for Lead and Schedule with the same event id; track every visitor who accepts; advanced matching off. Privacy wording approved by the owner on 12 Dec 2026 ("Approve paragraph"), quoted under Consequences.
 - Date: 2026-12-12
 - Amends: ADR-244 (Meta Pixel standard events), its point 4 ("Nothing is built on the server here") and its last consequence.
 - Related: ADR-243 (the Pixel behind the same consent), ADR-229 (the Graph adapter for ad leads), ADR-130 (error tracking), ADR-188 (mail after the answer)
@@ -24,6 +24,6 @@ The browser Pixel misses events when Meta's script is blocked or the page closes
 
 - Events matched on IP and user agent alone have lower match quality than with advanced matching. This was the owner's choice.
 - When the browser and the server both send, Meta keeps one, and prefers the browser's copy if both arrive within minutes.
-- The approved privacy paragraph says the browser sends Meta. It needs a sentence about the server too: the draft is in the PR for the owner's approval. The cookie row (PR #578) already names enquiries and visit bookings, so it does not change.
+- Privacy paragraph (pasted by the owner in the admin legal editor, not in code): its sentence "your browser sends Meta" stays as it is, and these sentences are added after it, approved by the owner on 12 Dec 2026: "When you send an enquiry or book a site visit, our server also tells Meta about it, so it is counted once even if your browser blocks Meta. It sends what the enquiry or visit was about (the home or project), your device's IP address and browser type, and Meta's own cookie ids. It never sends your name, phone number, email address or message. This happens only if you pressed Accept." The cookie row (PR #578) already names enquiries and visit bookings, so it does not change.
 - A second card for the same chat proposal (a new key, same lead) can send a second Lead from the browser and the server. This was already true of the browser alone.
 - `ViewContent`, `Search` and `Contact` stay browser-only.
