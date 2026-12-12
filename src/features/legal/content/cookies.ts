@@ -67,7 +67,7 @@ export const COOKIES: LegalDocument = {
             ],
             [
               "Meta Pixel (_fbp, _fbc)",
-              "Tells Meta which pages you visited, so we can show our ads on Facebook and Instagram to you and to people like you. Only if you press Accept",
+              "Tells Meta which pages you visit and what you do there, such as searches, enquiries and site visit bookings, so we can show our ads on Facebook and Instagram to you and to people like you. Only if you press Accept",
               "Advertising",
               "Up to 3 months",
             ],
