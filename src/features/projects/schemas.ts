@@ -71,7 +71,7 @@ export type ProjectListRow = z.infer<typeof projectListRowSchema>;
 
 /** The columns the project page reads from `projects`. */
 export const PROJECT_COLUMNS =
-  "id, slug, name, project_status, property_type, plot_status, villa_type, extra_fields, offer_type, price, price_type, security_deposit, maintenance_per_month, area_min_sqft, area_max_sqft, bhk_options, land_area_acres, total_units, possession_date, contact_phone, locality, advantages, nearby, rera_applicable, rera_number, rera_not_applicable_reason, description, specifications, amenities, images, floor_plans, videos, brochure_path, seo_title, seo_description, featured, builders!inner(id, name)";
+  "id, slug, name, project_status, property_type, plot_status, villa_type, extra_fields, offer_type, price, price_type, security_deposit, maintenance_per_month, area_min_sqft, area_max_sqft, bhk_options, land_area_acres, total_units, possession_date, contact_phone, locality, city, advantages, nearby, rera_applicable, rera_number, rera_not_applicable_reason, description, specifications, amenities, images, floor_plans, videos, brochure_path, seo_title, seo_description, featured, builders!inner(id, name)";
 
 export const projectRowSchema = z.object({
   id: z.string().min(1),
@@ -96,6 +96,8 @@ export const projectRowSchema = z.object({
   possession_date: z.string().nullable(),
   contact_phone: z.string().nullable(),
   locality: z.string().min(1),
+  // ADR-244: the city's name, for the page's Meta event; a read from before 20261212150000 has none.
+  city: z.string().min(1).nullish().catch(null),
   advantages: z.array(z.string()),
   nearby: z.array(z.string()),
   rera_applicable: z.boolean(),

@@ -102,6 +102,24 @@ describe("UT-meta-events: what each event carries", () => {
     });
   });
 
+  it("ViewContent for a project: its slug, its property type, the total price and its city", () => {
+    trackMetaViewContent({
+      type: "project",
+      id: "kadal-vista",
+      category: "apartment",
+      price: 7_800_000,
+      city: "Chennai",
+    });
+    expect(fbq).toHaveBeenCalledWith("track", "ViewContent", {
+      content_ids: ["kadal-vista"],
+      content_type: "project",
+      content_category: "apartment",
+      value: 7_800_000,
+      currency: "INR",
+      city: "Chennai",
+    });
+  });
+
   it("ViewContent without a price or a city leaves value, currency and city out", () => {
     trackMetaViewContent({ type: "project", id: "green-acres", category: "project", price: null });
     expect(fbq).toHaveBeenCalledWith("track", "ViewContent", {

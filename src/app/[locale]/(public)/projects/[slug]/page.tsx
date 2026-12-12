@@ -118,6 +118,7 @@ export default async function ProjectPage({ params }: PageProps) {
         id={project.slug}
         category={project.propertyType ?? "project"}
         price={META_TOTAL_PRICES.has(project.priceType) ? project.price : null}
+        city={project.city ?? null}
       />
       {getFeatureFlags().buyerInterest ? (
         <InterestTracker item={{ kind: "project", key: project.slug, action: "page_view" }} />
