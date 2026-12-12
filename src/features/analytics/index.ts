@@ -2,6 +2,7 @@ export { AnalyticsChoiceControl, AnalyticsHost, AnalyticsBannerView } from "./an
 export { MEASUREMENT_ID, PIXEL_ID } from "./consent";
 export { metaContactAttributes } from "./contact-attributes";
 export {
+  adsConsentGiven,
   trackAnalyticsEvent,
   trackMetaLead,
   trackMetaSchedule,

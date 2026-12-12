@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { trackMetaLead, trackMetaSchedule } from "@/features/analytics";
+import { adsConsentGiven, trackMetaLead, trackMetaSchedule } from "@/features/analytics";
 import { fieldErrorText, type Translator } from "@/i18n/failure-text";
 import { dropDraft, saveDraft } from "@/lib/form-draft";
 import { isSessionEnded, sessionEndedHref } from "@/lib/session-ended";
@@ -94,6 +94,8 @@ export function ProjectLeadPanel({
       message: values.message,
       ...(kind === "site_visit" ? { visitDate: values.visitDate } : {}),
       idempotencyKey: key,
+      // The cookie answer, so the server's copy for Meta goes only after Accept (ADR-245).
+      adsConsent: adsConsentGiven(),
     };
 
     const checked = submitProjectLeadSchema.safeParse(input);

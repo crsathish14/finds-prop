@@ -7,7 +7,7 @@ import type {
   EnquiryErrors,
   EnquiryValues,
 } from "@/components/domain/enquiry-card";
-import { trackMetaLead } from "@/features/analytics";
+import { adsConsentGiven, trackMetaLead } from "@/features/analytics";
 import { fieldErrorText, type Translator } from "@/i18n/failure-text";
 import { dropDraft, saveDraft } from "@/lib/form-draft";
 import { isSessionEnded, sessionEndedHref } from "@/lib/session-ended";
@@ -22,6 +22,7 @@ export type SendEnquiryAction = (input: {
   email?: string;
   message?: string;
   idempotencyKey: string;
+  adsConsent?: boolean;
 }) => Promise<ActionResult<{ received: true }>>;
 
 /** What the page gives the form so it can send: the home, the action, what to start with and where "My enquiries" is. */
@@ -117,6 +118,8 @@ export function useEnquiryForm(connection: EnquiryConnection | undefined): {
           email: values.email,
           message: values.message,
           idempotencyKey: key,
+          // The cookie answer, so the server's copy for Meta goes only after Accept (ADR-245).
+          adsConsent: adsConsentGiven(),
         });
         if (result.ok) {
           dropDraft(DRAFT_NAME, window.location.pathname);

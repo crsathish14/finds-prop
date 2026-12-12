@@ -892,6 +892,8 @@ describe("the confirm card in the conversation (AI-P6-T02)", () => {
     expect(cards.confirm).toHaveBeenCalledExactlyOnceWith({
       proposal: "body.signature",
       idempotencyKey: expect.any(String),
+      // No cookie answer in this test: the server is told "no" (ADR-245).
+      adsConsent: false,
     });
     expect(
       await screen.findByRole("heading", { name: messages.domain.enquiry.sent.title }),
