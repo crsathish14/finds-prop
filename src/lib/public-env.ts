@@ -19,6 +19,10 @@ const publicEnvSchema = z.object({
     .string()
     .regex(/^G-[A-Z0-9]{4,16}$/)
     .optional(),
+  NEXT_PUBLIC_META_PIXEL_ID: z
+    .string()
+    .regex(/^[0-9]{6,20}$/)
+    .optional(),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -51,4 +55,5 @@ export const publicEnv: PublicEnv = parsePublicEnv({
   NEXT_PUBLIC_SENTRY_BROWSER_DSN: process.env.NEXT_PUBLIC_SENTRY_BROWSER_DSN,
   NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
   NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
+  NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
 });

@@ -25,3 +25,22 @@ describe("UT-env: the Google Analytics measurement id (ADR-230)", () => {
     ).toThrow(/NEXT_PUBLIC_GA_MEASUREMENT_ID/);
   });
 });
+
+describe("UT-env: the Meta Pixel id (ADR-243)", () => {
+  it("is optional, and blank means not set", () => {
+    expect(parsePublicEnv(BASE).NEXT_PUBLIC_META_PIXEL_ID).toBeUndefined();
+    expect(
+      parsePublicEnv({ ...BASE, NEXT_PUBLIC_META_PIXEL_ID: "" }).NEXT_PUBLIC_META_PIXEL_ID,
+    ).toBeUndefined();
+  });
+
+  it("takes digits only", () => {
+    expect(
+      parsePublicEnv({ ...BASE, NEXT_PUBLIC_META_PIXEL_ID: "29733642186261131" })
+        .NEXT_PUBLIC_META_PIXEL_ID,
+    ).toBe("29733642186261131");
+    expect(() =>
+      parsePublicEnv({ ...BASE, NEXT_PUBLIC_META_PIXEL_ID: "fb-29733642186261131" }),
+    ).toThrow(/NEXT_PUBLIC_META_PIXEL_ID/);
+  });
+});

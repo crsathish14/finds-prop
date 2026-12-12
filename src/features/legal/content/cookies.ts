@@ -4,8 +4,8 @@ import type { LegalDocument } from "../types";
  * The Cookie information. PLACEHOLDER TEXT (DEC-25) around a table of what the site really stores in the
  * browser today, taken from the code (6 Nov 2026) for the owner to check: the sign-in session, the human
  * check on sign-in, the compare list, a home waiting to be saved, and the choice "Later" on the email
- * prompt. There is no analytics and no optional cookie, so there is no cookie banner. Set `draft` to
- * false when the final text is in.
+ * prompt. Google Analytics (ADR-230) and the Meta Pixel (ADR-243) are optional and run only after the visitor
+ * accepts the cookie banner. Set `draft` to false when the final text is in.
  */
 export const COOKIES: LegalDocument = {
   kind: "cookies",
@@ -55,7 +55,7 @@ export const COOKIES: LegalDocument = {
             ],
             [
               "Analytics choice (browser storage)",
-              "Remembers whether you accepted or rejected analytics cookies",
+              "Remembers whether you accepted or rejected analytics and advertising cookies",
               "Essential",
               "Until you clear it",
             ],
@@ -64,6 +64,12 @@ export const COOKIES: LegalDocument = {
               "Counts visits and shows which pages are used, so we can improve the site. Only if you press Accept",
               "Analytics",
               "Up to 2 years",
+            ],
+            [
+              "Meta Pixel (_fbp, _fbc)",
+              "Tells Meta which pages you visited, so we can show our ads on Facebook and Instagram to you and to people like you. Only if you press Accept",
+              "Advertising",
+              "Up to 3 months",
             ],
           ],
         },

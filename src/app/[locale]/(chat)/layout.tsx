@@ -17,9 +17,13 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
       <CompareBar />
       {/* The buyer interest call-back notice (ADR-226), only while FLAG_BUYER_INTEREST is on. */}
       {getFeatureFlags().buyerInterest ? <InterestNoticeHost /> : null}
-      {/* Google Analytics (ADR-230): the cookie question, then the tag once accepted; only where an id is set (production). */}
-      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (
-        <AnalyticsHost measurementId={publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+      {/* Google Analytics (ADR-230) and the Meta Pixel (ADR-243): one cookie question, then the tags once accepted; only
+          where an id is set (production). */}
+      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID || publicEnv.NEXT_PUBLIC_META_PIXEL_ID ? (
+        <AnalyticsHost
+          measurementId={publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID}
+          pixelId={publicEnv.NEXT_PUBLIC_META_PIXEL_ID}
+        />
       ) : null}
     </>
   );

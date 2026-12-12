@@ -140,6 +140,14 @@ The browser addresses are read when the site is built, so a change needs a new d
 
 Set it on Vercel **Production only** (done 2 Dec 2026: `G-7RV7PQ211H`). Where it is unset (dev, preview, local, CI) there is no cookie banner, no Google script and no Google host in the content security policy. Where it is set, the public pages ask once, and the tag loads only after the visitor presses Accept. It is read when the site is built, so a change needs a new deployment. Turn on "Page changes based on browser history events" in the stream's enhanced measurement, or client-side page changes are not counted.
 
+## Meta Pixel (optional; ADR-243)
+
+| Variable                    | What it is                                                | Where the value comes from                                                             |
+| --------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_META_PIXEL_ID` | The Meta Pixel id (digits only; anything else is refused) | Meta Events Manager, Data sources, the Pixel's settings. Not secret: it is in the page |
+
+Set it on Vercel **Production only** (`29733642186261131`). Where it is unset (dev, preview, local, CI) there is no Meta script and no Meta host in the content security policy. Where it is set, the same cookie question as Google Analytics asks once (one Accept covers both), and the Pixel loads only after Accept. Advanced matching is off in code (`autoConfig` off, no user data); leave "Automatic advanced matching" off in Events Manager too. It is read when the site is built, so a change needs a new deployment.
+
 ## AI chat (optional while `FLAG_AI_SEARCH` is off)
 
 The first three are server-only (read in `src/server/env.ts`, never `NEXT_PUBLIC_`) and optional. `chooseAiProvider("openai")` in `src/server/ai/` reads `OPENAI_API_KEY` and `AI_MODEL`, and refuses (naming the variable, never a value) if either is missing. Leave them unset until the chat is switched on.

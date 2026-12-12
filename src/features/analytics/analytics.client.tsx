@@ -1,14 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import { useSyncExternalStore } from "react";
+import { Suspense, useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/components/ui/link";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/cn";
 import {
   MEASUREMENT_ID,
+  PIXEL_ID,
   readChoice,
   serverChoice,
   subscribeChoice,
@@ -17,6 +19,7 @@ import {
 } from "./consent";
 
 const GTAG_SRC = "https://www.googletagmanager.com/gtag/js";
+const FBEVENTS_SRC = "https://connect.facebook.net/en_US/fbevents.js";
 
 function useChoice(): AnalyticsChoice | null {
   return useSyncExternalStore(subscribeChoice, readChoice, serverChoice);
@@ -52,6 +55,68 @@ function GoogleTag({ measurementId }: { measurementId: string }) {
   );
 }
 
+type Fbq = (...args: unknown[]) => void;
+
+/** The page last counted as a Meta PageView in this visit: kept outside the component, so it survives a layout change. */
+let lastPixelPage: string | null = null;
+
+/** Test helper: forget which page was counted last. */
+export function resetPixelPageForTests(): void {
+  lastPixelPage = null;
+}
+
+/**
+ * Counts a Meta PageView on every client-side page change (ADR-243). The setup script counts the page the Pixel was
+ * loaded on, so the first run only remembers that page. The address is read from the browser (the language rewrite
+ * can make the router's pathname differ); the router's pathname and query only say when to look.
+ */
+function MetaPixelPageViews() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const page = window.location.pathname + window.location.search;
+    if (lastPixelPage === null) {
+      lastPixelPage = page;
+      return;
+    }
+    if (page === lastPixelPage) return;
+    lastPixelPage = page;
+    const fbq = (window as Window & { fbq?: Fbq }).fbq;
+    if (typeof fbq === "function") fbq("track", "PageView");
+  }, [pathname, searchParams]);
+  return null;
+}
+
+/**
+ * The Meta Pixel (ADR-243), loaded only after the visitor accepted, for Meta ads (retargeting and lookalike audiences).
+ * The setup script is Meta's standard fbq queue without its script tag (next/script loads fbevents.js) and without the
+ * noscript image. Advanced matching is off (owner, 12 Dec 2026): `autoConfig` is switched off before `init`, so the
+ * Pixel reads no buttons or forms, and `init` gets no user data. Meta's own history watching is switched off
+ * (`disablePushState`), so MetaPixelPageViews counts each page change once. Nothing about the visitor (name, phone,
+ * email, chat text) is ever passed.
+ */
+function MetaPixel({ pixelId }: { pixelId: string }) {
+  const setup =
+    "!function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};" +
+    "if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[]}(window);" +
+    "fbq.disablePushState=true;fbq('set','autoConfig',false,'" +
+    pixelId +
+    "');fbq('init','" +
+    pixelId +
+    "');fbq('track','PageView');";
+  return (
+    <>
+      <Script id="meta-pixel-setup" strategy="afterInteractive">
+        {setup}
+      </Script>
+      <Script src={FBEVENTS_SRC} strategy="afterInteractive" />
+      <Suspense fallback={null}>
+        <MetaPixelPageViews />
+      </Suspense>
+    </>
+  );
+}
+
 export interface AnalyticsBannerViewProps {
   /** Phones in the public pages have the bottom bar; the banner sits above it. */
   aboveBottomBar: boolean;
@@ -59,7 +124,7 @@ export interface AnalyticsBannerViewProps {
   onReject: () => void;
 }
 
-/** The first-visit question about analytics cookies. Not a dialog: the page stays usable while it is open. */
+/** The first-visit question about analytics and advertising cookies. Not a dialog: the page stays usable while it is open. */
 export function AnalyticsBannerView({
   aboveBottomBar,
   onAccept,
@@ -99,18 +164,35 @@ export function AnalyticsBannerView({
 }
 
 export interface AnalyticsHostProps {
-  measurementId: string;
+  /** The GA4 measurement id (ADR-230). */
+  measurementId?: string | undefined;
+  /** The Meta Pixel id (ADR-243). */
+  pixelId?: string | undefined;
   aboveBottomBar?: boolean;
 }
 
 /**
- * What the public layouts render when a measurement id is set (production only): the banner until the visitor has
- * answered, and the tag once they accepted. An id that is not a GA4 id renders nothing.
+ * What the public layouts render when a measurement id or a Pixel id is set (production only): the banner until the
+ * visitor has answered, and the tags once they accepted. One answer covers both (owner, 12 Dec 2026). An id that does
+ * not look right is left out; with neither, nothing renders.
  */
-export function AnalyticsHost({ measurementId, aboveBottomBar = false }: AnalyticsHostProps) {
+export function AnalyticsHost({
+  measurementId,
+  pixelId,
+  aboveBottomBar = false,
+}: AnalyticsHostProps) {
   const choice = useChoice();
-  if (!MEASUREMENT_ID.test(measurementId)) return null;
-  if (choice === "accepted") return <GoogleTag measurementId={measurementId} />;
+  const googleId = measurementId && MEASUREMENT_ID.test(measurementId) ? measurementId : null;
+  const metaId = pixelId && PIXEL_ID.test(pixelId) ? pixelId : null;
+  if (!googleId && !metaId) return null;
+  if (choice === "accepted") {
+    return (
+      <>
+        {googleId ? <GoogleTag measurementId={googleId} /> : null}
+        {metaId ? <MetaPixel pixelId={metaId} /> : null}
+      </>
+    );
+  }
   if (choice === "rejected") return null;
   return (
     <AnalyticsBannerView
@@ -122,8 +204,8 @@ export function AnalyticsHost({ measurementId, aboveBottomBar = false }: Analyti
 }
 
 /**
- * On the cookies page: what the visitor chose, and a button to change it. Turning analytics off takes effect from the
- * next page load (the tag already running cannot be unloaded), so the page reloads.
+ * On the cookies page: what the visitor chose, and a button to change it. Turning analytics and advertising off takes
+ * effect from the next page load (the tags already running cannot be unloaded), so the page reloads.
  */
 export function AnalyticsChoiceControl() {
   const translate = useTranslations("analytics.choice");
