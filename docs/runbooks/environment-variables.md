@@ -148,6 +148,19 @@ Set it on Vercel **Production only** (done 2 Dec 2026: `G-7RV7PQ211H`). Where it
 
 Set it on Vercel **Production only** (`29733642186261131`). Where it is unset (dev, preview, local, CI) there is no Meta script and no Meta host in the content security policy. Where it is set, the same cookie question as Google Analytics asks once (one Accept covers both), and the Pixel loads only after Accept. Advanced matching is off in code (`autoConfig` off, no user data); leave "Automatic advanced matching" off in Events Manager too. It is read when the site is built, so a change needs a new deployment.
 
+## Meta Conversions API (optional; ADR-245)
+
+| Variable                    | What it is                                                                                                                            | Where the value comes from                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `META_CAPI_ACCESS_TOKEN`    | Server-only secret. Lets our server send the `Lead` and `Schedule` events to Meta as well as the browser. Never a `NEXT_PUBLIC_` name | Meta Events Manager, the Pixel, Settings, Conversions API, Generate access token               |
+| `META_CAPI_TEST_EVENT_CODE` | Optional, only while testing. Server events then show in Events Manager, Test events. Remove it when the test is done                 | Meta Events Manager, the Pixel, Test events, "Test server events" (a code such as `TEST12345`) |
+
+Set the token on Vercel **Production only**, as a sensitive variable, next to `NEXT_PUBLIC_META_PIXEL_ID` (the server uses the same Pixel id). Without the token or the Pixel id the server sends nothing, so dev, preview, local work and CI are unchanged. It is read at run time, so a change needs a new deployment (Redeploy) to reach running functions.
+
+The server sends an event only when the visitor pressed Accept: each enquiry and visit form sends the cookie answer with the request, and only `true` counts. It sends the same event id as the browser, so Meta counts each enquiry or visit once. It sends no name, phone, email or message (advanced matching is off).
+
+To check it: put the code from Test events in `META_CAPI_TEST_EVENT_CODE` on Production, redeploy, accept the cookie question on the live site, send an enquiry or book a visit, and watch Test events: the same event shows from the browser and from the server, marked as deduplicated. Then delete `META_CAPI_TEST_EVENT_CODE` and redeploy. A failed send is in the Vercel logs as "meta capi send failed" (and in Sentry when it is on).
+
 ## AI chat (optional while `FLAG_AI_SEARCH` is off)
 
 The first three are server-only (read in `src/server/env.ts`, never `NEXT_PUBLIC_`) and optional. `chooseAiProvider("openai")` in `src/server/ai/` reads `OPENAI_API_KEY` and `AI_MODEL`, and refuses (naming the variable, never a value) if either is missing. Leave them unset until the chat is switched on.

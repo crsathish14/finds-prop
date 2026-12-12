@@ -11,7 +11,11 @@ import type { ConfirmCard } from "../../confirm/confirm-card";
 // handed in, so no network and no database; the real card parts and the real wording are drawn.
 
 vi.mock("../../actions", () => ({ confirmChatProposal: vi.fn() }));
-const meta = vi.hoisted(() => ({ trackMetaLead: vi.fn(), trackMetaSchedule: vi.fn() }));
+const meta = vi.hoisted(() => ({
+  trackMetaLead: vi.fn(),
+  trackMetaSchedule: vi.fn(),
+  adsConsentGiven: vi.fn(() => false),
+}));
 vi.mock("@/features/analytics", () => meta);
 const { ChatConfirm, CHAT_SIGN_IN_HREF } = await import("../confirm-card.client");
 
@@ -61,6 +65,7 @@ const send =
     (input: {
       proposal: string;
       idempotencyKey: string;
+      adsConsent?: boolean;
     }) => Promise<ActionResult<{ received: true }>>
   >();
 const keep = vi.fn();
@@ -74,6 +79,7 @@ const sendButton = (name: string = enquiry.form.send) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  meta.adsConsentGiven.mockReturnValue(false);
   send.mockResolvedValue(ok);
 });
 
@@ -137,13 +143,22 @@ describe("UT-ai-confirm-card-ui: the click", () => {
     expect(JSON.stringify(meta.trackMetaSchedule.mock.calls)).not.toContain("Saturday");
   });
 
-  it("sends the proposal with a fresh idempotency key and nothing else, then shows the sent card", async () => {
+  it("tells the server the cookie answer: true only after Accept (ADR-245)", async () => {
+    meta.adsConsentGiven.mockReturnValue(true);
+    const user = userEvent.setup();
+    draw(READY);
+    await user.click(sendButton());
+    expect(send.mock.calls[0]?.[0].adsConsent).toBe(true);
+  });
+
+  it("sends the proposal with a fresh idempotency key and the cookie answer only, then shows the sent card", async () => {
     const user = userEvent.setup();
     draw(READY);
     await user.click(sendButton());
     expect(send).toHaveBeenCalledExactlyOnceWith({
       proposal: "body.signature",
       idempotencyKey: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/),
+      adsConsent: false,
     });
     expect(await screen.findByRole("heading", { name: enquiry.sent.title })).toBeVisible();
     expect(screen.getByRole("link", { name: enquiry.sent.viewEnquiries })).toHaveAttribute(

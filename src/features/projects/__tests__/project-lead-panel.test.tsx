@@ -10,7 +10,11 @@ vi.mock("@/lib/notify", () => ({ notify: notes }));
 const submitProjectLead = vi.hoisted(() => vi.fn());
 const trackProjectEvent = vi.hoisted(() => vi.fn());
 vi.mock("../actions", () => ({ submitProjectLead, trackProjectEvent }));
-const meta = vi.hoisted(() => ({ trackMetaLead: vi.fn(), trackMetaSchedule: vi.fn() }));
+const meta = vi.hoisted(() => ({
+  trackMetaLead: vi.fn(),
+  trackMetaSchedule: vi.fn(),
+  adsConsentGiven: vi.fn(() => false),
+}));
 vi.mock("@/features/analytics", () => meta);
 
 const { ProjectLeadPanel } = await import("../project-lead-panel.client");
@@ -41,6 +45,7 @@ const idle = (name: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  meta.adsConsentGiven.mockReturnValue(false);
   window.sessionStorage.clear();
   resetDraftsForTests();
   submitProjectLead.mockResolvedValue({ ok: true, data: { received: true } });
@@ -64,7 +69,17 @@ describe("ProjectLeadPanel: the card connected to the action (S4-T09 D1b)", () =
     expect(input.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
     expect(input).not.toHaveProperty("phone");
     expect(input).not.toHaveProperty("visitDate");
+    expect(input.adsConsent).toBe(false);
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("tells the server the cookie answer: true only after Accept (ADR-245)", async () => {
+    meta.adsConsentGiven.mockReturnValue(true);
+    renderWithMessages(PANEL);
+    type(words.name, "Priya Raman");
+    send(words.send);
+    await waitFor(() => expect(screen.getByText(words.sent.title)).toBeInTheDocument());
+    expect(submitProjectLead.mock.calls[0]?.[0].adsConsent).toBe(true);
   });
 
   it("counts a Meta Lead for an enquiry the server received, with its key as the event id (ADR-244)", async () => {

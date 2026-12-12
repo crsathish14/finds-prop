@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { notifyEnquiryMail } from "@/features/enquiry-mail";
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
+import { sendMetaConversion } from "@/server/meta-capi";
 import { submitProjectLeadConfig, trackProjectEventConfig } from "./action-config";
 import { recordProjectEvent, submitLead } from "./lead-service";
 import {
@@ -19,7 +20,9 @@ import {
  * who the visitor is (R-BE-03). The lead keeps the account from the session, so it shows in the customer's My
  * enquiries and the project page knows it was sent (ADR-225). It answers only that the request was received. Once the lead is stored, the mails
  * about it (to the builder, and a confirmation to the visitor who typed an email) are handed over after the answer,
- * by id only (ADR-188); a failure there is logged and never changes the answer.
+ * by id only (ADR-188); a failure there is logged and never changes the answer. When the visitor accepted the cookie
+ * question, Meta's Conversions API gets the same `Lead` or `Schedule` the browser sends, with the form's key as the
+ * event id (ADR-245), also after the answer.
  */
 export const submitProjectLead = defineAction({
   ...submitProjectLeadConfig,
@@ -41,6 +44,15 @@ export const submitProjectLead = defineAction({
         ),
     });
     log.info("project lead stored", { leadId });
+    await sendMetaConversion({
+      consent: input.adsConsent,
+      eventName: input.kind === "site_visit" ? "Schedule" : "Lead",
+      eventId: input.idempotencyKey,
+      contentType: "project",
+      contentId: input.slug,
+      requestId,
+      route: "submitProjectLead",
+    });
     return { received: true as const };
   },
 });

@@ -46,6 +46,13 @@ const serverEnvSchema = z.object({
   META_LEADS_VERIFY_TOKEN: z.string().min(16).optional(),
   /** The Business Manager system user's token that reads leads from the Graph API (ADR-229). */
   META_LEADS_ACCESS_TOKEN: z.string().min(20).optional(),
+  /** The Conversions API token from Events Manager (ADR-245). Server secret. Unset: the server sends no events to Meta. */
+  META_CAPI_ACCESS_TOKEN: z.string().min(20).optional(),
+  /** Optional. Events Manager's Test events code; while set, server events show there. Remove it after testing. */
+  META_CAPI_TEST_EVENT_CODE: z
+    .string()
+    .regex(/^[A-Za-z0-9]{4,32}$/)
+    .optional(),
   SENTRY_DSN: z.url().optional(),
   SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
   VERCEL_GIT_COMMIT_SHA: z.string().min(1).optional(),

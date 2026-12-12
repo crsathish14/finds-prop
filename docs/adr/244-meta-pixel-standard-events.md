@@ -2,6 +2,7 @@
 
 - Status: Accepted. Owner in chat, 12 Dec 2026 (with ADR-243): events carry price and city; advanced matching stays off; the Conversions API follows for Lead and Schedule with the same event id.
 - Date: 2026-12-12
+- Amended by: ADR-245 (the Conversions API sends the same Lead and Schedule from the server, with the same event id, only after Accept).
 - Amends: ADR-243 (the Meta Pixel behind the same consent), its consequence "standard events ... are later changes".
 - Related: ADR-230 (Google Analytics with consent), ADR-225 (one enquiry a day), ADR-128 (the chat's confirm card)
 - Class: C1. No database change, no new words; client trackers and one attribute on the real Call and WhatsApp links.

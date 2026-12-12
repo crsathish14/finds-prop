@@ -80,12 +80,15 @@ interface Options {
   enquiryRefusal?: ActionError;
   /** The chat's lead count cannot be written (piece E). */
   leadFails?: boolean;
+  /** The step after a send fails (Meta's Conversions API, ADR-245). */
+  onSentFails?: boolean;
 }
 
 function harness(options: Options = {}) {
   const session = options.session === undefined ? CUSTOMER : options.session;
   const stored: Stored[] = [];
   const leads: { kind: string; proposalId: string }[] = [];
+  const sent: string[] = [];
   const claims = new Map<string, unknown>();
   const events: string[] = [];
   const limited = new Set(options.limited ?? []);
@@ -157,10 +160,20 @@ function harness(options: Options = {}) {
     ...confirmProposalConfig,
     handler: async ({ input, session: caller }) => {
       if (!caller) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
-      return sendConfirmedProposal({ proposal: input.proposal, userId: caller.userId }, sendDeps);
+      return sendConfirmedProposal(
+        {
+          proposal: input.proposal,
+          userId: caller.userId,
+          onSent: async (kind) => {
+            sent.push(kind);
+            if (options.onSentFails) throw new Error("meta is down");
+          },
+        },
+        sendDeps,
+      );
     },
   });
-  return { confirm, stored, events, claims, leads };
+  return { confirm, stored, events, claims, leads, sent };
 }
 
 const proposalFor = (
@@ -298,6 +311,30 @@ describe("UT-ai-confirm-proposal: the chat's lead count (AI upgrade piece E, 29 
       data: { received: true },
     });
     expect(lost.stored).toHaveLength(1);
+  });
+});
+
+describe("UT-ai-confirm-proposal: the step after a send (Meta's Conversions API, ADR-245)", () => {
+  it("names what was sent once it went through, and the inner actions never get the cookie answer", async () => {
+    const { confirm, sent, stored } = harness();
+    await confirm({ proposal: proposalFor(ENQUIRY), idempotencyKey: CARD_KEY, adsConsent: true });
+    await confirm({
+      proposal: proposalFor(VISIT),
+      idempotencyKey: OTHER_CARD_KEY,
+      adsConsent: true,
+    });
+    expect(sent).toEqual(["enquiry", "site_visit"]);
+    for (const { input } of stored) expect(input).not.toHaveProperty("adsConsent");
+  });
+
+  it("runs nothing when the send is refused, and a failing step never fails the send", async () => {
+    const refused = harness({ limited: ["enquiry"] });
+    await refused.confirm({ proposal: proposalFor(ENQUIRY), idempotencyKey: CARD_KEY });
+    expect(refused.sent).toEqual([]);
+    const failing = harness({ onSentFails: true });
+    expect(
+      await failing.confirm({ proposal: proposalFor(ENQUIRY), idempotencyKey: CARD_KEY }),
+    ).toEqual({ ok: true, data: { received: true } });
   });
 });
 

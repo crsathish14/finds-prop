@@ -88,6 +88,14 @@ function send(event: MetaCall): void {
   }, WAIT_STEP_MS);
 }
 
+/**
+ * What a form sends with an enquiry or a visit booking as `adsConsent` (ADR-245): true only when the visitor pressed
+ * Accept. The server tells Meta's Conversions API about the send only then. Reject or no answer is false.
+ */
+export function adsConsentGiven(): boolean {
+  return typeof window !== "undefined" && readChoice() === "accepted";
+}
+
 /** Test helper: forget the waiting events. */
 export function resetMetaEventsForTests(): void {
   waiting = [];

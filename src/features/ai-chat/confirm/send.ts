@@ -78,8 +78,16 @@ function refuse(failure: Extract<ActionResult<unknown>, { ok: false }>): never {
   });
 }
 
+/** What was sent, for the caller's own after-send work (Meta's Conversions API, ADR-245). */
+export type SentProposalKind = "enquiry" | "project_enquiry" | "site_visit";
+
 export async function sendConfirmedProposal(
-  parameters: { proposal: string; userId: string },
+  parameters: {
+    proposal: string;
+    userId: string;
+    /** Runs once the send went through. It must not throw; if it does, the send still counts. */
+    onSent?: (kind: SentProposalKind) => Promise<void>;
+  },
   deps: SendDeps,
 ): Promise<{ received: true }> {
   const now = deps.now();
@@ -151,6 +159,13 @@ export async function sendConfirmedProposal(
     });
   } catch {
     logger.warn("ai chat lead could not be counted");
+  }
+  if (parameters.onSent) {
+    try {
+      await parameters.onSent(proposal.kind);
+    } catch {
+      logger.warn("ai chat after-send step failed");
+    }
   }
   return { received: true };
 }

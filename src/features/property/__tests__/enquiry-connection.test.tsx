@@ -11,7 +11,7 @@ import { resetDraftsForTests, saveDraft } from "@/lib/form-draft";
 
 const notes = vi.hoisted(() => ({ info: vi.fn() }));
 vi.mock("@/lib/notify", () => ({ notify: notes }));
-const meta = vi.hoisted(() => ({ trackMetaLead: vi.fn() }));
+const meta = vi.hoisted(() => ({ trackMetaLead: vi.fn(), adsConsentGiven: vi.fn(() => false) }));
 vi.mock("@/features/analytics", () => meta);
 
 const card = en.domain.enquiry;
@@ -22,6 +22,8 @@ beforeEach(() => {
   resetDraftsForTests();
   notes.info.mockReset();
   meta.trackMetaLead.mockReset();
+  meta.adsConsentGiven.mockReset();
+  meta.adsConsentGiven.mockReturnValue(false);
 });
 
 const ok: ActionResult<{ received: true }> = { ok: true, data: { received: true } };
@@ -82,6 +84,7 @@ describe("the enquiry card connected to the action (S5-T03)", () => {
       email: "",
       message: "",
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      adsConsent: false,
     });
     expect(screen.getByText(card.sent.title)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: card.sent.viewEnquiries })).toHaveAttribute(
@@ -115,6 +118,13 @@ describe("the enquiry card connected to the action (S5-T03)", () => {
     for (const personal of ["Priya", "919840012345", "priya@example.test"]) {
       expect(text).not.toContain(personal);
     }
+  });
+
+  it("tells the server the cookie answer: true only after Accept (ADR-245)", async () => {
+    meta.adsConsentGiven.mockReturnValue(true);
+    const send = await sendWith(ok, { name: "Priya Raman", phone: "919840012345" });
+    const sent = send.mock.calls[0] as unknown as [{ adsConsent?: boolean }];
+    expect(sent[0].adsConsent).toBe(true);
   });
 
   it("keeps the same key for a retry of the same form", async () => {

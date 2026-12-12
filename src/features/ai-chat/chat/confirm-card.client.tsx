@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ChatConfirmCard } from "@/components/domain/chat-confirm-card.client";
-import { trackMetaLead, trackMetaSchedule } from "@/features/analytics";
+import { adsConsentGiven, trackMetaLead, trackMetaSchedule } from "@/features/analytics";
 import { sessionEndedHref, isSessionEnded } from "@/lib/session-ended";
 import type { ActionResult } from "@/types/action";
 import { confirmChatProposal } from "../actions";
@@ -19,6 +19,7 @@ const ENQUIRIES_HREF = "/dashboard?tab=sent";
 export type ConfirmProposalAction = (input: {
   proposal: string;
   idempotencyKey: string;
+  adsConsent?: boolean;
 }) => Promise<ActionResult<{ received: true }>>;
 
 type Outcome = "pending" | "sent" | "already" | "ended";
@@ -98,7 +99,8 @@ export function ChatConfirm({
     setProblem(undefined);
     startTransition(async () => {
       try {
-        const result = await send({ proposal, idempotencyKey: key });
+        // The cookie answer, so the server's copy for Meta goes only after Accept (ADR-245).
+        const result = await send({ proposal, idempotencyKey: key, adsConsent: adsConsentGiven() });
         if (result.ok) {
           setOutcome("sent");
           // Meta `Schedule` or `Lead` (ADR-244): what it was about and the key only, never the chat's words.

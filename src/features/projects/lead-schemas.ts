@@ -54,6 +54,8 @@ export const submitProjectLeadSchema = z
     visitDate: z.string().trim().optional().transform(blankIsNothing),
     /** One per form, made in the browser, so a double click or a retry stores one lead. */
     idempotencyKey: z.uuid({ error: "validation.invalid" }),
+    /** The visitor's cookie answer, from their browser: true only after Accept. The server tells Meta only then (ADR-245). */
+    adsConsent: z.boolean().optional(),
   })
   .superRefine((value, context) => {
     if (value.kind !== "site_visit") return;
