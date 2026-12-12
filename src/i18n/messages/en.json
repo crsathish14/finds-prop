@@ -4978,6 +4978,21 @@
     "askHome": "Ask about this home",
     "askProject": "Ask about this project",
     "askCompare": "Ask about these homes",
+    "context": {
+      "label": "Asking about",
+      "homes": "{count, plural, one {# home} other {# homes}}",
+      "remove": {
+        "home": "Stop asking about this home",
+        "project": "Stop asking about this project",
+        "compare": "Stop asking about these homes"
+      },
+      "prefill": {
+        "sale": "Is this home a good buy? Tell me about the price and what is nearby.",
+        "rent": "Is this home good to rent? Tell me about the rent and what is nearby.",
+        "project": "Tell me about this project: prices, unit sizes, possession date and what is nearby.",
+        "compare": "Compare these homes and tell me which one is the better choice for me."
+      }
+    },
     "siteLinks": {
       "post_property": "Post a property",
       "my_listings": "Your listings",
