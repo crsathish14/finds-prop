@@ -96,6 +96,8 @@ export const projectRowSchema = z.object({
   possession_date: z.string().nullable(),
   contact_phone: z.string().nullable(),
   locality: z.string().min(1),
+  // ADR-244: the city's name, for the page's Meta event; a read from before 20261212150000 has none.
+  city: z.string().min(1).nullish().catch(null),
   advantages: z.array(z.string()),
   nearby: z.array(z.string()),
   rera_applicable: z.boolean(),
