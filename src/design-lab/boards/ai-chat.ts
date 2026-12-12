@@ -1,5 +1,6 @@
 import type { LabEntry } from "../types";
 import { AiCardsPageDemo } from "./ai-cards-page-demos";
+import { ChatContextStripDemo } from "./ai-chat-context-demos";
 import { AiChatPagerDemo } from "./ai-chat-pager-demos";
 import {
   ChatComposerDemo,
@@ -52,6 +53,14 @@ export const AI_CHAT: LabEntry[] = [
       "The message box with Send, the personal-details note and the counter: empty, typing, off with the draft kept, forest Send and at the limit.",
     sources: ["domain/chat-composer.client.tsx"],
     Demo: ChatComposerDemo,
+  },
+  {
+    id: "context-strip",
+    name: "Asking about strip",
+    description:
+      'The strip above the message box when the visitor came from "Ask about this home", "Ask about this project" or "Ask about these homes": a home for sale and for rent, a project, two and three compared homes, no photo, a long title cut to one line and ✕ with keyboard focus. The box under each holds the pre-typed question, which is never sent until Send. The whole strip links back to the item; ✕ takes it away.',
+    sources: ["domain/chat-context-strip.tsx"],
+    Demo: ChatContextStripDemo,
   },
   {
     id: "notices",
