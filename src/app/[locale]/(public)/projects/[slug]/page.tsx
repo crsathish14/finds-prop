@@ -6,6 +6,7 @@ import { EnquiryCardSkeleton } from "@/components/domain/enquiry-card";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
 import { AskAboutButton } from "@/features/ai-chat";
+import { MetaViewContent } from "@/features/analytics";
 import { exploreHref, ProjectTurntableSlot } from "@/features/explore";
 import { PROJECT_BUCKET, publicStorageUrl } from "@/features/home";
 import {
@@ -33,6 +34,12 @@ import { InterestTracker } from "@/features/buyer-interest";
 import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
 import { isPrimeProject } from "@/lib/project-prime";
 import { publicEnv } from "@/lib/public-env";
+
+/**
+ * The price kinds that are what a home costs (or its rent a month), sent to Meta as the event's value (ADR-244); a
+ * price per square foot is not.
+ */
+const META_TOTAL_PRICES = new Set<string | null>(["basic", "all_inclusive", "rent_per_month"]);
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -106,6 +113,12 @@ export default async function ProjectPage({ params }: PageProps) {
     // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
     <main id="main" className="flex-1 pb-24 lg:pb-0">
       <ProjectViewTracker slug={project.slug} />
+      <MetaViewContent
+        type="project"
+        id={project.slug}
+        category={project.propertyType ?? "project"}
+        price={META_TOTAL_PRICES.has(project.priceType) ? project.price : null}
+      />
       {getFeatureFlags().buyerInterest ? (
         <InterestTracker item={{ kind: "project", key: project.slug, action: "page_view" }} />
       ) : null}
@@ -160,6 +173,7 @@ export default async function ProjectPage({ params }: PageProps) {
               contact={contact}
               brochureSource={brochureSource}
               siteKey={siteKey}
+              slug={project.slug}
             />
           </Suspense>
         }
@@ -180,7 +194,7 @@ export default async function ProjectPage({ params }: PageProps) {
         )}
         mobileEnquiry={
           <Suspense fallback={<ProjectMobileBarFallback contact={contact} siteKey={siteKey} />}>
-            <ProjectMobileBarSlot contact={contact} siteKey={siteKey} />
+            <ProjectMobileBarSlot contact={contact} siteKey={siteKey} slug={project.slug} />
           </Suspense>
         }
         prime={isPrimeProject(settings.project_prime, project)}

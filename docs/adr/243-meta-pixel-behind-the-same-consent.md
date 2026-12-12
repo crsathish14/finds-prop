@@ -2,6 +2,7 @@
 
 - Status: Accepted. Owner in chat, 12 Dec 2026: one Accept button covers analytics and Meta ads; count every visitor who accepts (not only those who came from Meta); advanced matching off; later events carry price and city. Pixel id `29733642186261131` from marketing.
 - Date: 2026-12-12
+- Amended by: ADR-244 (the standard events: ViewContent, Search, Contact, Lead and Schedule, with price and city; Lead and Schedule carry the form's idempotency key as the event id).
 - Amends: ADR-230 (Google Analytics with consent): points 4, 6 and 8, and its last consequence ("ad platform tags are not covered").
 - Related: ADR-033 and ADR-129 (content security policy), ADR-151 and ADR-240 (legal text the admin edits)
 - Class: C1. No database change; a public setting, the policy, a client component in the public layouts, the banner words and the cookie table.

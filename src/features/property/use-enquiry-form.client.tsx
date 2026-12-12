@@ -7,6 +7,7 @@ import type {
   EnquiryErrors,
   EnquiryValues,
 } from "@/components/domain/enquiry-card";
+import { trackMetaLead } from "@/features/analytics";
 import { fieldErrorText, type Translator } from "@/i18n/failure-text";
 import { dropDraft, saveDraft } from "@/lib/form-draft";
 import { isSessionEnded, sessionEndedHref } from "@/lib/session-ended";
@@ -120,6 +121,8 @@ export function useEnquiryForm(connection: EnquiryConnection | undefined): {
         if (result.ok) {
           dropDraft(DRAFT_NAME, window.location.pathname);
           setOutcome("sent");
+          // Meta `Lead` (ADR-244): the idempotency key is the event's id, so the server can send the same one later.
+          trackMetaLead({ type: "property", id: connection.shortId, eventID: key });
           return;
         }
         if (isSessionEnded(result)) {

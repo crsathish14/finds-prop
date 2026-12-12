@@ -11,6 +11,8 @@ import { resetDraftsForTests, saveDraft } from "@/lib/form-draft";
 
 const notes = vi.hoisted(() => ({ info: vi.fn() }));
 vi.mock("@/lib/notify", () => ({ notify: notes }));
+const meta = vi.hoisted(() => ({ trackMetaLead: vi.fn() }));
+vi.mock("@/features/analytics", () => meta);
 
 const card = en.domain.enquiry;
 const ended = en.domain.sessionEnded;
@@ -19,6 +21,7 @@ beforeEach(() => {
   window.sessionStorage.clear();
   resetDraftsForTests();
   notes.info.mockReset();
+  meta.trackMetaLead.mockReset();
 });
 
 const ok: ActionResult<{ received: true }> = { ok: true, data: { received: true } };
@@ -85,6 +88,33 @@ describe("the enquiry card connected to the action (S5-T03)", () => {
       "href",
       "/dashboard?tab=sent",
     );
+  });
+
+  it("counts a Meta Lead only once the server received it, with the key as its event id (ADR-244)", async () => {
+    const refused = await sendWith(
+      { ok: false, code: "UPSTREAM_FAILED" },
+      { name: "Priya Raman", phone: "919840012345" },
+    );
+    expect(refused).toHaveBeenCalledOnce();
+    expect(meta.trackMetaLead).not.toHaveBeenCalled();
+  });
+
+  it("passes no name, phone or email to the Meta Lead (ADR-244)", async () => {
+    const send = await sendWith(ok, {
+      name: "Priya Raman",
+      phone: "919840012345",
+      email: "priya@example.test",
+    });
+    const sent = send.mock.calls[0] as unknown as [{ idempotencyKey: string }];
+    expect(meta.trackMetaLead).toHaveBeenCalledExactlyOnceWith({
+      type: "property",
+      id: "k3x9a2bd",
+      eventID: sent[0].idempotencyKey,
+    });
+    const text = JSON.stringify(meta.trackMetaLead.mock.calls);
+    for (const personal of ["Priya", "919840012345", "priya@example.test"]) {
+      expect(text).not.toContain(personal);
+    }
   });
 
   it("keeps the same key for a retry of the same form", async () => {

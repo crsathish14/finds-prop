@@ -6,6 +6,7 @@ import { PropertyCard } from "@/components/domain/property-card";
 import { FeaturedProjectCard } from "@/components/domain/featured-project-card";
 import { ProjectCard } from "@/components/domain/project-card";
 import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
+import { MetaSearch } from "@/features/analytics";
 import { getSelectedCity } from "@/features/cities";
 import { CompareCardToggle } from "@/features/compare";
 import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
@@ -157,6 +158,16 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
 
   return (
     <main id="main" className="flex-1 bg-canvas-sunken">
+      {/* Meta `Search` (ADR-244): only the values picked from lists and the header's city, never the keyword or a typed place. */}
+      <MetaSearch
+        type="property"
+        city={city.name}
+        listingType={params.listingType}
+        propertyType={params.propertyType}
+        bhk={params.bhk}
+        minPrice={params.minPrice}
+        maxPrice={params.maxPrice}
+      />
       <ResultsScreen
         params={params}
         status={results.status}

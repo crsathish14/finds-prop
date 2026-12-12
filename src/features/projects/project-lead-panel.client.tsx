@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { trackMetaLead, trackMetaSchedule } from "@/features/analytics";
 import { fieldErrorText, type Translator } from "@/i18n/failure-text";
 import { dropDraft, saveDraft } from "@/lib/form-draft";
 import { isSessionEnded, sessionEndedHref } from "@/lib/session-ended";
@@ -115,6 +116,9 @@ export function ProjectLeadPanel({
         if (result.ok) {
           dropDraft(DRAFT_NAME, window.location.pathname);
           setSent(true);
+          // Meta `Schedule` or `Lead` (ADR-244), with the idempotency key as the event's id for the server's copy later.
+          const track = kind === "site_visit" ? trackMetaSchedule : trackMetaLead;
+          track({ type: "project", id: slug, eventID: key });
           return;
         }
         if (isSessionEnded(result)) {

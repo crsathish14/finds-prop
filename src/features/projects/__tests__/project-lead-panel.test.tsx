@@ -10,6 +10,8 @@ vi.mock("@/lib/notify", () => ({ notify: notes }));
 const submitProjectLead = vi.hoisted(() => vi.fn());
 const trackProjectEvent = vi.hoisted(() => vi.fn());
 vi.mock("../actions", () => ({ submitProjectLead, trackProjectEvent }));
+const meta = vi.hoisted(() => ({ trackMetaLead: vi.fn(), trackMetaSchedule: vi.fn() }));
+vi.mock("@/features/analytics", () => meta);
 
 const { ProjectLeadPanel } = await import("../project-lead-panel.client");
 const { ProjectViewTracker } = await import("../project-view-tracker.client");
@@ -63,6 +65,39 @@ describe("ProjectLeadPanel: the card connected to the action (S4-T09 D1b)", () =
     expect(input).not.toHaveProperty("phone");
     expect(input).not.toHaveProperty("visitDate");
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("counts a Meta Lead for an enquiry the server received, with its key as the event id (ADR-244)", async () => {
+    renderWithMessages(PANEL);
+    type(words.name, "Priya Raman");
+    send(words.send);
+    await waitFor(() => expect(screen.getByText(words.sent.title)).toBeInTheDocument());
+    expect(meta.trackMetaLead).toHaveBeenCalledExactlyOnceWith({
+      type: "project",
+      id: "kadal-vista",
+      eventID: submitProjectLead.mock.calls[0]?.[0].idempotencyKey,
+    });
+    expect(meta.trackMetaSchedule).not.toHaveBeenCalled();
+  });
+
+  it("counts a Meta Schedule for a site visit, and nothing when the server refused (ADR-244)", async () => {
+    submitProjectLead.mockResolvedValueOnce({ ok: false, code: "INTERNAL" });
+    renderWithMessages(PANEL);
+    fireEvent.click(screen.getByRole("radio", { name: words.siteVisit }));
+    type(words.name, "Priya Raman");
+    type(words.visitDate, VISIT_DATE);
+    send(words.requestVisit);
+    await waitFor(() => expect(screen.getByText(words.failed)).toBeInTheDocument());
+    expect(meta.trackMetaSchedule).not.toHaveBeenCalled();
+    await idle(words.requestVisit);
+    send(words.requestVisit);
+    await waitFor(() => expect(meta.trackMetaSchedule).toHaveBeenCalledOnce());
+    expect(meta.trackMetaSchedule).toHaveBeenCalledWith({
+      type: "project",
+      id: "kadal-vista",
+      eventID: submitProjectLead.mock.calls[1]?.[0].idempotencyKey,
+    });
+    expect(meta.trackMetaLead).not.toHaveBeenCalled();
   });
 
   it("sends the date with a site visit", async () => {
