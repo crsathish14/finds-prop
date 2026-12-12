@@ -3,6 +3,8 @@ import { CompareCardToggle, CompareChatBar } from "@/features/compare";
 import { SaveHomeButton, SaveProjectButton, SavedSync } from "@/features/saved";
 import { getSiteSettings } from "@/features/site";
 import { getSessionView } from "@/server/auth/get-session-view";
+import { logger } from "@/server/logger";
+import { readContextStrip } from "./chat-cards";
 import { realContextReads } from "./context/reads";
 import { readContextParams } from "./context/page-context";
 import { resolveContext } from "./context/resolve";
@@ -31,14 +33,22 @@ export async function AiChatScreen({ searchParams }: AiChatScreenProps) {
     getSiteSettings(),
   ]);
   // The page the chat was opened from (AI-P7-T01): checked here against what is listed now, so a bad or stale link
-  // simply opens the chat with no context. A read that fails does the same. Only ids go on to the island.
-  const context = await resolveContext(readContextParams(params), realContextReads).catch(
-    () => null,
-  );
+  // simply opens the chat with no context. A read that fails does the same. Only ids go on to the island. A guest is
+  // given no project, by the endpoint's own rule (login wall, ADR-171), so the page never shows a project the
+  // assistant would ignore.
+  const context = await resolveContext(readContextParams(params), realContextReads, {
+    projects: session !== null,
+  }).catch(() => null);
+  // The "Asking about" strip above the box: the public card's facts for that context. A failed read means no strip.
+  const strip = await readContextStrip(context).catch((error: unknown) => {
+    logger.error("ai chat context strip could not be read", { error });
+    return null;
+  });
   return (
     <ChatIsland
       owner={chatOwnerTag(session?.userId ?? null)}
       context={context}
+      strip={strip}
       disclaimer={settings.disclaimers.aiSearch ?? ""}
       controls={{
         Save: SaveHomeButton,

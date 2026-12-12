@@ -1,7 +1,9 @@
 import "server-only";
 import { createTranslator } from "next-intl";
+import type { ChatContextItem } from "@/components/domain/chat-context-strip";
 import type { ProjectCardData } from "@/components/domain/project-card";
 import type { PropertyCardData } from "@/components/domain/property-card";
+import { compareHref, COMPARE_MIN, getComparedHomes } from "@/features/compare";
 import { getProject, toProjectCard } from "@/features/projects";
 import { getProperty } from "@/features/property";
 import { toSavedCard } from "@/features/saved";
@@ -11,6 +13,7 @@ import { PROJECT_PRIME_DEFAULTS } from "@/lib/project-prime";
 import { publicEnv } from "@/lib/public-env";
 import { carriesFeatured, projectTier } from "./ranking/promotions";
 import { getPrimeRules, getPromotionLists } from "./ranking/reads.server";
+import type { ChatContext } from "./context/page-context";
 import type { ChatCardReference } from "./schemas";
 
 /** One card the chat draws under an answer: the card's facts, and what the Compare control needs. */
@@ -109,4 +112,59 @@ export async function readChatCards(
     }),
   );
   return cards.filter((card): card is ChatCardView => card !== null);
+}
+
+/**
+ * What the "Asking about" strip above the message box shows for the page the chat was opened from (ASK_ABOUT plan,
+ * PR 2): the home, the project or the compared homes of the checked context, built from the same cached public reads
+ * and card mappers as the cards under an answer, so the strip never shows more than the public card does. Only the
+ * strip's own facts cross to the browser. One subject is shown: the home, else the project, else the compared homes.
+ * Something that is not listed any more gives no strip; a read that fails throws, and the page shows no strip.
+ */
+export async function readContextStrip(
+  context: ChatContext | null,
+): Promise<ChatContextItem | null> {
+  if (context === null) return null;
+  if (context.home !== undefined) {
+    // The slug of a reference is only for the link the model names; the card's own link comes from the read.
+    const [view] = await readChatCards([{ kind: "home", homeId: context.home, slug: "home" }]);
+    if (view?.kind !== "home") return null;
+    const { href, title, locality, city, rupees, listingType, cover } = view.card;
+    return {
+      kind: "home",
+      home: { href, title, locality, city, rupees, listingType, ...(cover ? { cover } : {}) },
+    };
+  }
+  if (context.project !== undefined) {
+    const [view] = await readChatCards([{ kind: "project", slug: context.project }]);
+    if (view?.kind !== "project") return null;
+    const { href, name, developerName, priceRupees, priceType, cover } = view.card;
+    return {
+      kind: "project",
+      project: {
+        href,
+        name,
+        ...(developerName ? { developerName } : {}),
+        ...(priceRupees ? { priceRupees } : {}),
+        ...(priceType ? { priceType } : {}),
+        ...(cover ? { cover } : {}),
+      },
+    };
+  }
+  if (context.compare !== undefined) {
+    const { properties } = await getComparedHomes(context.compare);
+    if (properties.length < COMPARE_MIN) return null;
+    const supabaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL;
+    return {
+      kind: "compare",
+      compare: {
+        href: compareHref(properties.map((property) => property.shortId)),
+        homes: properties.map((property) => {
+          const { title, cover } = toSavedCard(property, { translate, supabaseUrl });
+          return { title, ...(cover ? { cover } : {}) };
+        }),
+      },
+    };
+  }
+  return null;
 }
