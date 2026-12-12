@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ChatConfirmCard } from "@/components/domain/chat-confirm-card.client";
+import { trackMetaLead, trackMetaSchedule } from "@/features/analytics";
 import { sessionEndedHref, isSessionEnded } from "@/lib/session-ended";
 import type { ActionResult } from "@/types/action";
 import { confirmChatProposal } from "../actions";
@@ -100,6 +101,13 @@ export function ChatConfirm({
         const result = await send({ proposal, idempotencyKey: key });
         if (result.ok) {
           setOutcome("sent");
+          // Meta `Schedule` or `Lead` (ADR-244): what it was about and the key only, never the chat's words.
+          if (card.kind === "visit") trackMetaSchedule({ type: "project", eventID: key });
+          else
+            trackMetaLead({
+              type: card.about === "project" ? "project" : "property",
+              eventID: key,
+            });
         } else if (isSessionEnded(result)) {
           setOutcome("ended");
         } else if (

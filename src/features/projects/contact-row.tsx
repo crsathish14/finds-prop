@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
+import { metaContactAttributes } from "@/features/analytics";
 import type { ContactLinks } from "./view";
 
 /**
@@ -13,8 +14,11 @@ import type { ContactLinks } from "./view";
 export function ProjectContactRow({
   contact,
   brochureSource,
+  slug,
 }: {
   contact: ContactLinks;
+  /** The project's slug, for the Meta `Contact` a press counts (ADR-244). */
+  slug?: string | undefined;
   /** The address of the brochure, when the project has one. */
   brochureSource?: string | null | undefined;
 }) {
@@ -25,7 +29,11 @@ export function ProjectContactRow({
     <div className="flex flex-wrap gap-3" data-slot="project-contact-row">
       {contact.call === null ? null : (
         <Button asChild variant="primary">
-          <Link href={contact.call} className="text-on-primary no-underline hover:text-on-primary">
+          <Link
+            href={contact.call}
+            className="text-on-primary no-underline hover:text-on-primary"
+            {...metaContactAttributes("call", "project", slug)}
+          >
             <Icon icon={Phone} size="sm" />
             {translate("actions.call")}
           </Link>
@@ -38,6 +46,7 @@ export function ProjectContactRow({
             external
             newTabLabel={newTab}
             className="text-primary no-underline hover:text-primary"
+            {...metaContactAttributes("whatsapp", "project", slug)}
           >
             <Icon icon={MessageCircle} size="sm" />
             {translate("actions.whatsapp")}

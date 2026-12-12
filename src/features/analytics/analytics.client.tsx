@@ -17,6 +17,7 @@ import {
   writeChoice,
   type AnalyticsChoice,
 } from "./consent";
+import { MetaContactClicks } from "./meta-events.client";
 
 const GTAG_SRC = "https://www.googletagmanager.com/gtag/js";
 const FBEVENTS_SRC = "https://connect.facebook.net/en_US/fbevents.js";
@@ -93,7 +94,8 @@ function MetaPixelPageViews() {
  * noscript image. Advanced matching is off (owner, 12 Dec 2026): `autoConfig` is switched off before `init`, so the
  * Pixel reads no buttons or forms, and `init` gets no user data. Meta's own history watching is switched off
  * (`disablePushState`), so MetaPixelPageViews counts each page change once. Nothing about the visitor (name, phone,
- * email, chat text) is ever passed.
+ * email, chat text) is ever passed. A real Call or WhatsApp link pressed while it is loaded counts as a `Contact`
+ * (ADR-244).
  */
 function MetaPixel({ pixelId }: { pixelId: string }) {
   const setup =
@@ -113,6 +115,7 @@ function MetaPixel({ pixelId }: { pixelId: string }) {
       <Suspense fallback={null}>
         <MetaPixelPageViews />
       </Suspense>
+      <MetaContactClicks />
     </>
   );
 }

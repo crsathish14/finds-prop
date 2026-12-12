@@ -51,17 +51,26 @@ export function ProjectMobileBarFallback({ contact, siteKey }: ContactProps) {
  * gets the real links. Anyone else gets buttons that open the phone sign-in in a modal and nothing else: the number
  * and the brochure address are not in the page they are given, so they cannot be read from its source.
  */
-export async function ProjectContactSlot(props: ContactProps & { brochureSource: string | null }) {
+export async function ProjectContactSlot({
+  slug,
+  ...props
+}: ContactProps & { brochureSource: string | null; slug?: string }) {
   const digits = await accountPhone();
   if (digits !== null) {
-    return <ProjectContactRow contact={props.contact} brochureSource={props.brochureSource} />;
+    return (
+      <ProjectContactRow
+        contact={props.contact}
+        brochureSource={props.brochureSource}
+        slug={slug}
+      />
+    );
   }
   return <ProjectContactFallback {...props} />;
 }
 
 /** The phone's bar under a project's details: the same rule as `ProjectContactSlot`. */
-export async function ProjectMobileBarSlot(props: ContactProps) {
+export async function ProjectMobileBarSlot({ slug, ...props }: ContactProps & { slug?: string }) {
   const digits = await accountPhone();
-  if (digits !== null) return <ProjectMobileBar contact={props.contact} />;
+  if (digits !== null) return <ProjectMobileBar contact={props.contact} slug={slug} />;
   return <ProjectMobileBarFallback {...props} />;
 }
