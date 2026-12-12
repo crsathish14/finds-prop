@@ -74,6 +74,39 @@ function StripOverComposer({
   );
 }
 
+/** The strip in the chat page's dock, as the chat column holds it from lg (32 rem): above the box, inside the dock's line. */
+function StripInDock() {
+  const translate = useTranslations("ai.context");
+  const [shown, setShown] = useState(true);
+  const [value, setValue] = useState(translate("prefill.project"));
+  return (
+    <Specimen
+      label="On the chat page: in the dock above the box, the width of the chat column from lg (32 rem), stays while chatting"
+      className="w-full max-w-lg"
+    >
+      <div className="w-full">
+        <ChatComposer
+          docked
+          value={value}
+          onChange={setValue}
+          onSend={() => setValue("")}
+          maxLength={1000}
+          {...(shown
+            ? {
+                above: (
+                  <ChatContextStrip
+                    item={{ kind: "project", project: PROJECT }}
+                    onRemove={() => setShown(false)}
+                  />
+                ),
+              }
+            : {})}
+        />
+      </div>
+    </Specimen>
+  );
+}
+
 /** The "Asking about" strip for a home, a project and compared homes, with the pre-typed question in the box under it. */
 export function ChatContextStripDemo() {
   const translate = useTranslations("ai.context");
@@ -128,6 +161,7 @@ export function ChatContextStripDemo() {
         startValue={translate("prefill.sale")}
         className={SHOW_REMOVE_FOCUS}
       />
+      <StripInDock />
     </div>
   );
 }
