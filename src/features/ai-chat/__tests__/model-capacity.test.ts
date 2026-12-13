@@ -4,6 +4,7 @@ import { capacityMode } from "@/config/ai";
 import en from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
 import type { AgentDone } from "../agent-types";
+import { NOTHING_LISTED } from "../listed-stock";
 import { SUGGESTED_REPLY_KEY, withSuggestions } from "../endpoint/replies";
 import { suggestionsMax } from "../endpoint/suggestions";
 import { drawsEveryCard } from "../endpoint/turn";
@@ -125,6 +126,7 @@ describe("UT-ai-model-capacity: the cards", () => {
     toolResults: [],
     offers: [],
     toolUses: [],
+    listed: NOTHING_LISTED,
   } as AgentDone;
   const pointed = "Porur Heights fits your budget. [[home:k3x9a2bd]]";
 

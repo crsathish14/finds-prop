@@ -5,6 +5,7 @@ import type { StatusMessageKey } from "./tools/types";
  * a key into text with `translate`. Nothing in an event is message text except the answer's own deltas.
  */
 import type { AiMessage, AiProvider } from "@/server/ai";
+import type { ListedStock } from "./listed-stock";
 import type { ProposalOffer } from "./tools/proposal-offer";
 import type { AnyAiChatTool, CardReference, ToolContext, ToolReference } from "./tools/types";
 
@@ -112,6 +113,11 @@ export type AgentEvent =
        * never sent to the model.
        */
       readonly toolUses: readonly ToolUse[];
+      /**
+       * What this message's searches found listed: the areas and kinds with homes or projects, with counts (ADR-175
+       * amendment, 13 Dec 2026). Read after the turn by the reply buttons only; never sent to the model of the answer.
+       */
+      readonly listed: ListedStock;
     };
 
 export type AgentDone = Extract<AgentEvent, { type: "done" }>;

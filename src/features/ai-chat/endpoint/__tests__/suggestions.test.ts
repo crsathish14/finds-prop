@@ -6,6 +6,8 @@ import {
   textTurn,
   toolCallTurn,
 } from "@/server/ai/fake";
+import { CITY_ZONES } from "@/config/zones";
+import { createListedStock } from "../../listed-stock";
 import { checkSuggestions, suggestReplies } from "../suggestions";
 
 // UT-ai-suggested-replies (owner, 29 Nov 2026): reply buttons written by the AI in one small extra call, each checked by
@@ -80,6 +82,74 @@ describe("UT-ai-suggested-replies: the checks", () => {
   });
 });
 
+describe("UT-ai-suggested-replies: only what is listed (ADR-175 amendment, 13 Dec 2026)", () => {
+  // Plots in Nungambakkam found none; a second search found one plot, in Tambaram.
+  const listed = createListedStock("Chennai");
+  listed.add(
+    "search_properties",
+    { propertyTypes: ["plot"], locality: "Nungambakkam", city: null },
+    { total: 0, homes: [], projects: [], widened: null, narrowBy: null },
+  );
+  listed.add(
+    "search_properties",
+    { propertyTypes: ["plot"], locality: null, city: null },
+    {
+      total: 1,
+      homes: [{ propertyType: "plot", untrustedText: { locality: "Tambaram", city: "Chennai" } }],
+      projects: [],
+      widened: null,
+      narrowBy: null,
+    },
+  );
+  const check = (texts: readonly string[]) =>
+    checkSuggestions(texts, {
+      sources: [
+        "plots in Nungambakkam",
+        "No plots are listed in Nungambakkam right now, or in Adyar. One plot is listed in Tambaram.",
+      ],
+      taken: [],
+      listed: listed.stock(),
+      zones: CITY_ZONES,
+    });
+
+  it("drops a button that names a place or a kind with nothing listed, even when the answer names it", () => {
+    expect(
+      check([
+        "Plots in Adyar?",
+        "plots in velachery",
+        "Show plots in Nungambakkam under ___",
+        "Flats in Tambaram",
+        "Any villas?",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("keeps a listed place and kind, and a button that names neither", () => {
+    expect(
+      check([
+        "Tell me about the Tambaram plot",
+        "What should I ask the seller?",
+        "Plots in Adyar?",
+      ]),
+    ).toEqual(["Tell me about the Tambaram plot", "What should I ask the seller?"]);
+  });
+
+  it("lets a button name a listed area the answer did not", () => {
+    expect(
+      checkSuggestions(["Plots in Tambaram under ___"], {
+        sources: ["plots in Nungambakkam", "No plots are listed in Nungambakkam right now."],
+        taken: [],
+        listed: listed.stock(),
+        zones: CITY_ZONES,
+      }),
+    ).toEqual(["Plots in Tambaram under ___"]);
+  });
+
+  it("checks as before when no search ran", () => {
+    expect(checkSuggestions(["Plots in Porur?"], SOURCES)).toEqual(["Plots in Porur?"]);
+  });
+});
+
 describe("UT-ai-suggested-replies: the extra call", () => {
   const ask = (provider: ReturnType<typeof createFakeAiProvider>) =>
     suggestReplies({
@@ -104,6 +174,36 @@ describe("UT-ai-suggested-replies: the extra call", () => {
     expect(call?.timingLabel).toBe("suggestions");
     expect(call?.tools.map((tool) => tool.name)).toEqual(["suggest_replies"]);
     expect(call?.messages).toHaveLength(1);
+  });
+
+  it("gives the call what is listed as a third text, and tells it to name only areas and kinds from it", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([{ id: "c1", name: "suggest_replies", input: { suggestions: [] } }]),
+    ]);
+    await suggestReplies({
+      provider,
+      customerMessage: "plots in Nungambakkam",
+      answer: "No plots are listed in Nungambakkam right now.",
+      listed: "Searched homes: plot in Nungambakkam, Chennai: 0 matched.\nListed: nothing.",
+      signal: new AbortController().signal,
+    });
+    const [call] = provider.calls;
+    const [message] = call?.messages ?? [];
+    expect(message?.role === "user" ? message.text : "").toContain(
+      "What is listed:\nSearched homes: plot in Nungambakkam, Chennai: 0 matched.",
+    );
+    expect(call?.system).toContain("takes it only from What is listed");
+    expect(call?.system).toContain("___");
+    expect(call?.system).toContain("Never call anything the best, cheapest or largest");
+  });
+
+  it("sends no What is listed when no search ran", async () => {
+    const provider = createFakeAiProvider([
+      toolCallTurn([{ id: "c1", name: "suggest_replies", input: { suggestions: [] } }]),
+    ]);
+    await ask(provider);
+    const [message] = provider.calls[0]?.messages ?? [];
+    expect(message?.role === "user" ? message.text : "").not.toContain("What is listed");
   });
 
   it("gives none, never an error, when the model fails, answers in text, or gives the wrong shape", async () => {

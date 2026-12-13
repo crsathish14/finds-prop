@@ -20,7 +20,12 @@ vi.mock("@/features/site", () => ({
   getFeatureFlags: () => ({ aiSearch: envFake.FLAG_AI_SEARCH }),
 }));
 vi.mock("@/server/env", () => ({ env: envFake }));
-vi.mock("@/server/ai", () => ({ chooseAiProvider: vi.fn(), chooseWebSearch }));
+// The reply-button call builds its one tool through `createAiToolDefinition`; the stand-in keeps the definition as given.
+vi.mock("@/server/ai", () => ({
+  chooseAiProvider: vi.fn(),
+  chooseWebSearch,
+  createAiToolDefinition: (definition: unknown) => definition,
+}));
 vi.mock("@/server/audit/ai-usage", () => ({ writeAiUsage: vi.fn() }));
 vi.mock("@/server/audit/buyer-interest", () => ({ writeBuyerInterest: vi.fn() }));
 vi.mock("@/server/audit/web-answers", () => ({
@@ -161,6 +166,28 @@ describe("UT-ai-endpoint-deps: the AI's suggested reply buttons (owner, 29 Nov 2
   it("are asked for in the real deps while the switch is on", async () => {
     const { createChatDeps } = await import("../deps");
     expect(createChatDeps().suggestReplies).toBeTypeOf("function");
+  });
+
+  it("hands the button call what the searches found listed (ADR-175 amendment, 13 Dec 2026)", async () => {
+    const { createChatDeps } = await import("../deps");
+    const calls: { messages: readonly { text?: string }[] }[] = [];
+    const provider = {
+      name: "fake",
+      async *stream(call: { messages: readonly { text?: string }[] }) {
+        calls.push(call);
+        yield { type: "stop" as const, reason: "end" as const };
+      },
+    };
+    await createChatDeps().suggestReplies?.(provider as never, {
+      customerMessage: "plots in Nungambakkam",
+      answer: "No plots are listed in Nungambakkam right now.",
+      listed: "Searched homes: plot in Nungambakkam: 0 matched.\nListed: nothing.",
+      signal: new AbortController().signal,
+      most: 3,
+    });
+    expect(calls[0]?.messages[0]?.text).toContain(
+      "What is listed:\nSearched homes: plot in Nungambakkam: 0 matched.",
+    );
   });
 });
 

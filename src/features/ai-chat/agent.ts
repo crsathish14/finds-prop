@@ -15,6 +15,7 @@ import {
   type AgentOutcome,
   type ToolUse,
 } from "./agent-types";
+import { createListedStock } from "./listed-stock";
 import { offerFromOutput, type ProposalOffer } from "./tools/proposal-offer";
 import { toolDefinitions } from "./tools/run";
 import {
@@ -47,6 +48,8 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
   const toolResults: string[] = [];
   const offers: ProposalOffer[] = [];
   const toolUses: ToolUse[] = [];
+  // The areas and kinds the searches found listed, for the reply buttons (ADR-175 amendment).
+  const listed = createListedStock(context.chosenCity);
   const toolCallsPerRound: number[] = [];
   const toolsRan = new Set<string>();
   // The tools that gave a result (not an error) in the rounds so far: the web search looks here (ADR-218).
@@ -82,6 +85,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
     toolResults: [...toolResults],
     offers: [...offers],
     toolUses: [...toolUses],
+    listed: listed.stock(),
   });
 
   while (true) {
@@ -203,7 +207,8 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
       });
       for (const { callId, outcome } of run.results) {
         messages.push({ role: "tool", callId, content: outcome.content });
-        const toolName = round.calls.find((asked) => asked.id === callId)?.name;
+        const call = round.calls.find((asked) => asked.id === callId);
+        const toolName = call?.name;
         if (outcome.status !== "ok") {
           // Names only: which of OUR tools (a name the model made up is "unknown") and which fixed code, never the input.
           logger.info("ai tool returned an error", {
@@ -218,6 +223,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
         const offer = toolName === undefined ? null : offerFromOutput(toolName, outcome.output);
         if (offer !== null) offers.push(offer);
         if (toolName !== undefined) {
+          listed.add(toolName, call?.input, outcome.output);
           toolUses.push({
             tool: toolName,
             cards: outcome.references.filter(

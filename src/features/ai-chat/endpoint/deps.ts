@@ -96,7 +96,13 @@ export function createChatDeps(): ChatDeps {
       ? {
           suggestReplies: (
             provider: AiProvider,
-            asked: { customerMessage: string; answer: string; signal: AbortSignal; most: number },
+            asked: {
+              customerMessage: string;
+              answer: string;
+              listed: string | null;
+              signal: AbortSignal;
+              most: number;
+            },
           ) => suggestReplies({ provider, ...asked }),
         }
       : {}),

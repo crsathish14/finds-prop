@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentDone, ToolUse } from "../agent-types";
+import { NOTHING_LISTED } from "../listed-stock";
 
 vi.mock("server-only", () => ({}));
 const { aboutAfter, chatInterestItems } = await import("../interest-points");
@@ -30,6 +31,7 @@ function done(
     toolResults: [],
     offers: [],
     toolUses,
+    listed: NOTHING_LISTED,
   };
 }
 

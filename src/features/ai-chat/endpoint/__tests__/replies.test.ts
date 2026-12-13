@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/i18n/messages/en.json";
 import type { Translate } from "@/lib/format";
 import type { AgentDone } from "../../agent-types";
+import { NOTHING_LISTED } from "../../listed-stock";
 import {
   AREA_REPLY_KEY,
   pickReplies,
@@ -36,6 +37,7 @@ function done(overrides: Partial<AgentDone>): AgentDone {
     toolResults: [],
     offers: [],
     toolUses: [],
+    listed: NOTHING_LISTED,
     ...overrides,
   };
 }
