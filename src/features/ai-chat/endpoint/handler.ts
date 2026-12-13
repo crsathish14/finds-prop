@@ -445,7 +445,12 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       ...(deps.suggestReplies === undefined
         ? {}
         : {
-            suggest: (asked: { customerMessage: string; answer: string; signal: AbortSignal }) =>
+            suggest: (asked: {
+              customerMessage: string;
+              answer: string;
+              listed: string | null;
+              signal: AbortSignal;
+            }) =>
               deps.suggestReplies?.(input.provider, {
                 ...asked,
                 most: suggestionsMax(deps.capacity),

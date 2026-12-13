@@ -4,6 +4,8 @@ import type { Translate } from "@/lib/format";
 import type { AiMessage, AiProvider, AiUsage } from "@/server/ai";
 import { logger } from "@/server/logger";
 import { runAgent } from "../agent";
+import { listedText } from "../listed-stock";
+import { getZones } from "../zones";
 import type { AgentDone } from "../agent-types";
 import {
   createOutputGuard,
@@ -78,6 +80,8 @@ export interface TurnInput {
   readonly suggest?: (input: {
     readonly customerMessage: string;
     readonly answer: string;
+    /** What this message's searches found listed (`listedText`), or null when no search ran (ADR-175 amendment). */
+    readonly listed: string | null;
     readonly signal: AbortSignal;
   }) => Promise<SuggestedReplies>;
   /**
@@ -346,9 +350,11 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       ? await input.suggest({
           customerMessage: input.customerMessage,
           answer,
+          listed: listedText(agent.listed),
           signal: input.signal,
         })
       : null;
+  // A suggestion that names a place or a kind of property must find it in what the searches listed (ADR-175 amendment).
   const suggestions =
     suggested === null
       ? []
@@ -356,6 +362,8 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
           sources: [input.customerMessage, answer],
           taken: capacity === "moderate" ? [] : fixed.map((reply) => reply.text),
           most: suggestionsMax(capacity),
+          listed: agent.listed,
+          zones: agent.listed.searched ? await getZones() : [],
         });
   const replies = withSuggestions(fixed, suggestions, capacity);
   if (replies.length > 0) yield { type: "replies", items: replies };

@@ -112,6 +112,8 @@ export interface ChatDeps {
     asked: {
       readonly customerMessage: string;
       readonly answer: string;
+      /** What this message's searches found listed, or null when no search ran (ADR-175 amendment). */
+      readonly listed: string | null;
       readonly signal: AbortSignal;
       readonly most: number;
     },
