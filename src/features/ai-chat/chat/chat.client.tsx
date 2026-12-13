@@ -18,6 +18,7 @@ import { AiChatPager, type AiChatPane } from "@/components/domain/ai-chat-pager.
 import { ChatAssistantMessage, ChatStreamCaret } from "@/components/domain/chat-assistant-message";
 import { ChatCardsLine } from "@/components/domain/chat-cards-line.client";
 import { ChatComposer } from "@/components/domain/chat-composer.client";
+import { ChatContextStrip, type ChatContextItem } from "@/components/domain/chat-context-strip";
 import { ChatGate } from "@/components/domain/chat-gate.client";
 import { ChatNoteLine } from "@/components/domain/chat-note-line";
 import { ChatNotice } from "@/components/domain/chat-notice";
@@ -44,7 +45,7 @@ import { CHAT_CONFIRM_DRAFT_NAME } from "@/lib/chat-tab";
 import { dropDraftsOf, saveDraft } from "@/lib/form-draft";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useRestoredDraft, useRestoredNotice } from "@/lib/use-restored-draft";
-import type { ChatContext } from "../context/page-context";
+import { CONTEXT_PARAMS, type ChatContext } from "../context/page-context";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import { useChatCards, type ChatCardControls } from "./answer-cards.client";
 import { ChatCardsPane } from "./cards-pane.client";
@@ -339,6 +340,7 @@ export function ChatIsland({
   owner,
   controls,
   context = null,
+  strip = null,
   disclaimer = "",
 }: {
   /**
@@ -350,6 +352,11 @@ export function ChatIsland({
   disclaimer?: string;
   /** The page the chat was opened from, as the server checked it: public ids only. Sent with each message. */
   context?: ChatContext | null;
+  /**
+   * The "Asking about" strip for that context: the public card's facts of the home, project or compared homes, read on
+   * the server. Drawn above the box, with a short question typed into an empty box (never sent by itself).
+   */
+  strip?: ChatContextItem | null;
   controls: ChatCardControls;
 }) {
   const translate = useTranslations("ai");
@@ -392,6 +399,23 @@ export function ChatIsland({
   const composerId = useId();
   const fieldId = `${COMPOSER_ID}-${composerId.replaceAll(":", "")}`;
 
+  // The page context and its strip, until the visitor presses ✕ on the strip: then neither is used again. A new
+  // context from the server (another address) replaces them.
+  const [given, setGiven] = useState({ context, strip });
+  const [pageContext, setPageContext] = useState(context);
+  const [subject, setSubject] = useState(strip);
+  if (given.context !== context || given.strip !== strip) {
+    setGiven({ context, strip });
+    setPageContext(context);
+    setSubject(strip);
+  }
+  // The question typed into the box for the strip, while it is still there untouched; null once it is not.
+  const prefilled = useRef<string | null>(null);
+  // Whether the pre-typed question was considered, so it is filled at most once (React's development double run).
+  const prefillTried = useRef(false);
+  // Whether this visit brought the home page's question (ADR-150): it wins over the pre-typed one.
+  const homeAsked = useRef(false);
+
   const focusComposer = useCallback(() => {
     document.getElementById(fieldId)?.focus();
   }, [fieldId]);
@@ -428,6 +452,7 @@ export function ChatIsland({
     // refused, so it waits in the box; otherwise it is sent once the conversation is back (the effect below).
     const question = takeHomeQuestion(storage);
     if (question !== null) {
+      homeAsked.current = true;
       if (question !== "" && stored.gate && !signedIn) setDraft(question);
       else homeQuestion.current = { text: question, before: stored.entries };
     }
@@ -447,11 +472,14 @@ export function ChatIsland({
   useEffect(() => {
     const message = keptMessage?.["message"];
     if (!ready || foreign || typeof message !== "string") return;
-    /* eslint-disable react-hooks/set-state-in-effect -- the kept message can only be read in the browser, after hydration */
+    // The kept message also wins over the strip's pre-typed question, while that is untouched.
+    const untouched = prefilled.current;
+    prefilled.current = null;
     setDraft((current) =>
-      current.trim() === "" ? message.slice(0, MAX_INPUT_CHARACTERS) : current,
+      current.trim() === "" || current === untouched
+        ? message.slice(0, MAX_INPUT_CHARACTERS)
+        : current,
     );
-    /* eslint-enable react-hooks/set-state-in-effect */
   }, [ready, foreign, keptMessage]);
 
   useEffect(() => {
@@ -469,6 +497,21 @@ export function ChatIsland({
   }, [ready, entries, draft, gate, signedIn, owner]);
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  // The strip's short question goes into the box once, after the restore, and only into an empty box: a draft kept in
+  // the tab, a confirm card's message brought back and the home page's question all win over it, and so does the
+  // sign-in gate (there is no box behind it). It is never sent by itself.
+  const prefillText = subject === null ? null : prefillFor(subject, translate);
+  useEffect(() => {
+    if (!ready || prefillTried.current) return;
+    prefillTried.current = true;
+    if (prefillText === null || gate || homeAsked.current || draft.trim() !== "") return;
+    if (typeof keptMessage?.["message"] === "string") return;
+    prefilled.current = prefillText;
+    /* eslint-disable react-hooks/set-state-in-effect -- whether the box is empty is only known after the tab's restore */
+    setDraft(prefillText);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [ready, prefillText, gate, draft, keptMessage]);
 
   // The watch that scrolls to the newest words once a phone's keyboard has closed (see `keyboard.ts`).
   const keyboardWatch = useRef<(() => void) | null>(null);
@@ -652,7 +695,7 @@ export function ChatIsland({
           body: JSON.stringify({
             chat: (chatId.current ??= newChatId()),
             messages: buildHistory(before, text),
-            ...contextField(context, tickedRef.current, shownRecords(before)),
+            ...contextField(pageContext, tickedRef.current, shownRecords(before)),
             ...(chatState.current === undefined ? {} : { state: chatState.current }),
             // The Show more button asks for the next page of the same search, served without the model (ADR-206).
             ...(more ? { more: true } : {}),
@@ -753,7 +796,7 @@ export function ChatIsland({
         refused({ state: "error" });
       }
     },
-    [context],
+    [pageContext],
   );
 
   // Send the home page's question as the next message of the conversation in this tab (ADR-150); an empty one only
@@ -853,6 +896,22 @@ export function ChatIsland({
     setFillIn((current) => ({ ...blank, seq: (current?.seq ?? 0) + 1 }));
   }
 
+  /**
+   * ✕ on the strip: the chat forgets the page it was opened from. Later messages carry no home, project or compare (what
+   * the last answer showed still travels), and the address loses them without a new history entry, so a refresh does
+   * not bring them back. The pre-typed question goes too while it is untouched; anything the visitor wrote stays.
+   */
+  function dropSubject() {
+    setSubject(null);
+    setPageContext(null);
+    const address = new URL(window.location.href);
+    for (const name of Object.values(CONTEXT_PARAMS)) address.searchParams.delete(name);
+    window.history.replaceState(null, "", `${address.pathname}${address.search}${address.hash}`);
+    if (prefilled.current !== null && draft === prefilled.current) setDraft("");
+    prefilled.current = null;
+    focusComposer();
+  }
+
   function pickExample(text: string) {
     setDraft(text.slice(0, MAX_INPUT_CHARACTERS));
     focusComposer();
@@ -904,6 +963,9 @@ export function ChatIsland({
                 busy={busy}
                 disabled={composerOff || !ready}
                 {...(offReason ? { disabledReason: offReason } : {})}
+                {...(subject === null
+                  ? {}
+                  : { above: <ChatContextStrip item={subject} onRemove={dropSubject} /> })}
               />
             )}
           </>
@@ -1099,6 +1161,26 @@ export function ChatIsland({
     />
   );
 }
+
+/** The short question typed into the box for the strip's subject (approved 12 Dec 2026); sale or rent from the home's card. */
+function prefillFor(item: ChatContextItem, translate: (key: PrefillKey) => string): string {
+  switch (item.kind) {
+    case "home":
+      return item.home.listingType === "rent"
+        ? translate("context.prefill.rent")
+        : translate("context.prefill.sale");
+    case "project":
+      return translate("context.prefill.project");
+    case "compare":
+      return translate("context.prefill.compare");
+  }
+}
+
+type PrefillKey =
+  | "context.prefill.sale"
+  | "context.prefill.rent"
+  | "context.prefill.project"
+  | "context.prefill.compare";
 
 /** One answer of the assistant, finished or still streaming: the same element either way, so nothing in it restarts when it ends. */
 function Answer({

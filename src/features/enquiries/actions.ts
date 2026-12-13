@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { notifyEnquiryMail } from "@/features/enquiry-mail";
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
+import { sendMetaConversion } from "@/server/meta-capi";
 import { sendEnquiryConfig, setEnquiryStatusConfig } from "./action-config";
 import { submitEnquiry } from "./enquiry-service";
 import { createEnquiryMailFinder, createEnquiryWriteStore } from "./service";
@@ -15,7 +16,8 @@ import { createEnquiryStatusStore } from "./status-store";
  * the sender is that account, and nothing in the form says who is sending (BR-50, R-BE-03). It answers
  * only that the enquiry was received. Once it is stored, the mails about it (to the owner, and a confirmation to the
  * sender who typed an email) are handed over after the answer, by id only (ADR-188); a failure there is logged and
- * never changes the answer.
+ * never changes the answer. When the visitor accepted the cookie question, Meta's Conversions API gets the same `Lead` the
+ * browser sends, with the form's key as the event id (ADR-245), also after the answer.
  */
 export const sendEnquiry = defineAction({
   ...sendEnquiryConfig,
@@ -35,6 +37,15 @@ export const sendEnquiry = defineAction({
         ),
     });
     log.info("enquiry stored", { enquiryId });
+    await sendMetaConversion({
+      consent: input.adsConsent,
+      eventName: "Lead",
+      eventId: input.idempotencyKey,
+      contentType: "property",
+      contentId: input.shortId,
+      requestId,
+      route: "sendEnquiry",
+    });
     return { received: true as const };
   },
 });

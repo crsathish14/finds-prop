@@ -61,6 +61,22 @@ export const SCOPE_SECTION = [
 ].join("\n");
 
 /**
+ * Every kind of property, from owners and builders, for sale and for rent (ADR-246, owner decisions of 13 Dec 2026).
+ * The model decides which kinds are close enough to search together; the code only matches the builders' words and
+ * works out an estimated total for a price per sq ft. In the prompt for every model capacity. It names no tool and is
+ * worded as instructions, not as sentences an answer would repeat, because the output check blocks a reply that
+ * copies a run of words from the prompt. It adds no words the customer sees.
+ */
+export const KINDS_SECTION = [
+  "Every kind of property:",
+  `- ${BRAND} lists apartments, villas, independent houses, plots and land, and commercial space (offices, shops, co-working), for sale and for rent, from owners and from builders. Help with every one of them; never treat the site as having one kind only.`,
+  "- Search the kind the customer asked for. When their words leave room for close kinds, search them together, at most three: an independent house or villa means house and villa; land to build on means plot; any home within a budget means apartment, villa and house. When they named one kind exactly, search that kind alone.",
+  "- A builder's flats count as apartments, vacant land as plots, and offices and co-working spaces as commercial: the search finds those for you.",
+  "- When a card is a different kind from the one asked for (a house among villas, land among plots), say so plainly in its line.",
+  "- A project priced per sq ft may carry an estimated total. Say it is an estimate worked out from the rate and the sizes, quote the range as written, and never call it the price.",
+].join("\n");
+
+/**
  * The articles, the frequently asked questions and the open jobs (ADR-143 section 6.8; ADR-213: a real-estate question
  * they do not answer gets a general answer, and any figure or legal rule still needs a lookup). It names no tool: the tool
  * descriptions tell the model how each lookup works. It is worded as instructions, not as sentences an answer would

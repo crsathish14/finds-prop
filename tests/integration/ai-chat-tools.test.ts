@@ -56,6 +56,7 @@ const NO_PROJECT_FILTERS = {
   city: null,
   locality: null,
   status: null,
+  propertyTypes: null,
   bhk: null,
   maxPrice: null,
   prime: null,
@@ -66,7 +67,7 @@ const NO_PROJECT_FILTERS = {
 
 const NO_FILTERS = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,
@@ -592,6 +593,7 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
         city: null,
         locality: PROJECT_LOCALITY,
         status: "under_construction",
+        propertyTypes: null,
         bhk: 2,
         maxPrice: 6_000_000,
         prime: null,
@@ -620,6 +622,7 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
         city: null,
         locality: PROJECT_LOCALITY,
         status: "new_launch",
+        propertyTypes: null,
         bhk: null,
         maxPrice: null,
         prime: null,

@@ -39,7 +39,7 @@ const { searchPropertiesTool } = await import("../search-properties");
 
 const NOTHING = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,

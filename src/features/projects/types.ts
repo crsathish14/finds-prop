@@ -89,6 +89,8 @@ export type ProjectData = {
   possessionDate: string | null;
   contactPhone: string | null;
   locality: string;
+  /** The city's name as stored with the project (public, like the locality), when the read gives it (ADR-244). */
+  city?: string | null;
   advantages: string[];
   nearby: string[];
   reraApplicable: boolean;

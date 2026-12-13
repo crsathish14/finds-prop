@@ -162,3 +162,42 @@ describe("UT-csp: Google Analytics (ADR-230)", () => {
     expect(without).not.toContain("google");
   });
 });
+
+describe("UT-csp: the Meta Pixel (ADR-243)", () => {
+  const withPixel = buildContentSecurityPolicy({ ...PRODUCTION, metaPixel: true });
+  const without = buildContentSecurityPolicy(PRODUCTION);
+
+  it("adds Meta's script host and its reporting host only when a Pixel id is set", () => {
+    expect(directive(withPixel, "script-src")).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "https://challenges.cloudflare.com",
+      "https://connect.facebook.net",
+    ]);
+    expect(directive(withPixel, "connect-src")).toEqual([
+      "'self'",
+      "https://*.supabase.co",
+      "wss://*.supabase.co",
+      "https://www.facebook.com",
+    ]);
+    expect(directive(withPixel, "img-src")).toContain("https://www.facebook.com");
+    expect(directive(withPixel, "frame-src")).toEqual(["https://challenges.cloudflare.com"]);
+    expect(without).not.toContain("facebook");
+  });
+
+  it("names exact hosts, never a Facebook wildcard", () => {
+    expect(withPixel).not.toContain("*.facebook");
+    expect(withPixel).not.toContain("*.facebook.net");
+  });
+
+  it("sits next to Google Analytics when both ids are set", () => {
+    const both = buildContentSecurityPolicy({ ...PRODUCTION, analytics: true, metaPixel: true });
+    expect(directive(both, "script-src")).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "https://challenges.cloudflare.com",
+      "https://*.googletagmanager.com",
+      "https://connect.facebook.net",
+    ]);
+  });
+});

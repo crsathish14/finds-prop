@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { Link } from "@/components/ui/link";
+import { metaContactAttributes } from "@/features/analytics";
 import { cn } from "@/lib/cn";
 import type { ContactLinks } from "./view";
 
@@ -29,9 +30,12 @@ export function ProjectMobileEnquire() {
  */
 export function ProjectMobileBar({
   contact,
+  slug,
   className,
 }: {
   contact: ContactLinks;
+  /** The project's slug, for the Meta `Contact` a press counts (ADR-244). */
+  slug?: string | undefined;
   /** Added to the bar: the Design Lab draws it in the page instead of pinned to the screen. */
   className?: string;
 }) {
@@ -49,7 +53,11 @@ export function ProjectMobileBar({
       <div className="flex items-center gap-3 px-gutter py-3">
         {contact.call === null ? null : (
           <IconButton asChild aria-label={translate("actions.call")}>
-            <Link href={contact.call} className="text-ink no-underline hover:text-ink">
+            <Link
+              href={contact.call}
+              className="text-ink no-underline hover:text-ink"
+              {...metaContactAttributes("call", "project", slug)}
+            >
               <Icon icon={Phone} />
             </Link>
           </IconButton>
@@ -61,6 +69,7 @@ export function ProjectMobileBar({
               external
               newTabLabel={newTab}
               className="text-ink no-underline hover:text-ink"
+              {...metaContactAttributes("whatsapp", "project", slug)}
             >
               <Icon icon={MessageCircle} />
             </Link>

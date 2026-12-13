@@ -265,6 +265,19 @@ describe("UT-project-queries: one project by its slug", () => {
     expect(result.readAt).toBe(NOW.toISOString());
   });
 
+  it("gives the project's city name, for the page's Meta event (ADR-244)", async () => {
+    arrange({ project: projectRow({ city: "Madurai" }) });
+    const result = await getProject("kadal-vista");
+    expect(result.status === "found" && result.project.city).toBe("Madurai");
+  });
+
+  it("has no city, not a failure, when the read does not give one (before 20261212150000)", async () => {
+    arrange();
+    const result = await getProject("kadal-vista");
+    expect(result.status).toBe("found");
+    expect(result.status === "found" && result.project.city).toBeNull();
+  });
+
   it("is missing when no approved, published project has this slug", async () => {
     arrange({ answer: { data: null, error: null } });
     expect(await getProject("nobody-here")).toEqual({

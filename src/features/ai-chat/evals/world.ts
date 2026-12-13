@@ -329,6 +329,127 @@ const HOMES: readonly HomeSpec[] = [
     furnishing: "unfurnished",
     amenities: ["Lift"],
   },
+  // ADR-246: an owner's listing of every kind, beside a builder's project of the same kind (`PROJECT_KINDS`), each in
+  // an area of its own so the earlier cases keep their results.
+  {
+    shortId: "a8m2r6tw",
+    slug: "residential-plot-guduvanchery",
+    listingType: "sale",
+    propertyType: "plot",
+    title: "Residential plot in Guduvanchery",
+    bedrooms: null,
+    bathrooms: null,
+    areaSqft: 1500,
+    price: 3_900_000,
+    locality: "Guduvanchery",
+    label: null,
+    ageDays: 6,
+    description: "East facing plot in an approved layout.",
+    furnishing: null,
+    amenities: [],
+  },
+  {
+    shortId: "b9n3s7ux",
+    slug: "3-bhk-villa-guduvanchery",
+    listingType: "sale",
+    propertyType: "villa",
+    title: "3 BHK villa in Guduvanchery",
+    bedrooms: 3,
+    bathrooms: 3,
+    areaSqft: 1800,
+    price: 12_000_000,
+    locality: "Guduvanchery",
+    label: null,
+    ageDays: 9,
+    description: "Independent villa with a car park.",
+    furnishing: "unfurnished",
+    amenities: ["Car park"],
+  },
+  {
+    shortId: "g6t8x4zc",
+    slug: "2-bhk-house-guduvanchery",
+    listingType: "sale",
+    propertyType: "house",
+    title: "2 BHK independent house in Guduvanchery",
+    bedrooms: 2,
+    bathrooms: 2,
+    areaSqft: 1300,
+    price: 7_800_000,
+    locality: "Guduvanchery",
+    label: null,
+    ageDays: 14,
+    description: "Ground floor house with a small yard.",
+    furnishing: "unfurnished",
+    amenities: [],
+  },
+  {
+    shortId: "f5s7w3yb",
+    slug: "2-bhk-apartment-kolathur",
+    listingType: "sale",
+    propertyType: "apartment",
+    title: "2 BHK apartment in Kolathur",
+    bedrooms: 2,
+    bathrooms: 2,
+    areaSqft: 950,
+    price: 7_400_000,
+    locality: "Kolathur",
+    label: null,
+    ageDays: 4,
+    description: "Second floor flat near the bus stand.",
+    furnishing: "unfurnished",
+    amenities: ["Lift"],
+  },
+  {
+    shortId: "e4r6v2xa",
+    slug: "2-bhk-apartment-kilpauk-rent",
+    listingType: "rent",
+    propertyType: "apartment",
+    title: "2 BHK apartment for rent in Kilpauk",
+    bedrooms: 2,
+    bathrooms: 2,
+    areaSqft: 1000,
+    price: 30_000,
+    locality: "Kilpauk",
+    label: null,
+    ageDays: 3,
+    description: "Flat close to the hospital road.",
+    furnishing: "semi",
+    amenities: ["Lift"],
+  },
+  {
+    shortId: "c2p4t8vy",
+    slug: "office-space-thoraipakkam",
+    listingType: "sale",
+    propertyType: "commercial",
+    title: "Office space in Thoraipakkam",
+    bedrooms: null,
+    bathrooms: 1,
+    areaSqft: 1200,
+    price: 11_000_000,
+    locality: "Thoraipakkam",
+    label: null,
+    ageDays: 5,
+    description: "Office floor on the main road.",
+    furnishing: null,
+    amenities: ["Power backup"],
+  },
+  {
+    shortId: "d3q5u9wz",
+    slug: "shop-for-rent-thoraipakkam",
+    listingType: "rent",
+    propertyType: "commercial",
+    title: "Shop for rent in Thoraipakkam",
+    bedrooms: null,
+    bathrooms: null,
+    areaSqft: 450,
+    price: 45_000,
+    locality: "Thoraipakkam",
+    label: null,
+    ageDays: 2,
+    description: "Ground floor shop facing the road.",
+    furnishing: null,
+    amenities: [],
+  },
 ];
 
 const CITY = "Chennai";
@@ -378,6 +499,7 @@ const KADAL_ID = "0b6f9c2e-3d41-4a8e-9f07-2c5d8e1a7b34";
 const VELAN_ID = "7c1e5a90-6b2d-4f38-8a14-9e0d3b7c2f61";
 const VELAN_TWO_ID = "a2d4f6b8-1c3e-4057-9b9d-5f7a8c0e2d46";
 const ARASU_ID = "c9e1b3d5-2f47-4a60-8c18-3d5f7a9b1e02";
+const THENDRAL_ID = "d4f6a8c0-2e4b-4d6f-8a0c-1e3b5d7f9a24";
 
 export const KADAL_PHONE = "+914412345678";
 export const VELAN_PHONE = "+914422334455";
@@ -466,7 +588,170 @@ const PROJECTS: readonly ProjectData[] = [
     reraApplicable: false,
     reraNumber: null,
   }),
+  // ADR-246: one builder's projects of every kind, as its builder typed the kind (`PROJECT_KINDS`).
+  projectData({
+    slug: "thendral-greens",
+    name: "Thendral Greens",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "new_launch",
+    propertyType: "plot",
+    price: 4_500,
+    priceType: "per_sqft",
+    areaMinSqft: 1200,
+    areaMaxSqft: 2400,
+    bhkOptions: [],
+    locality: "Guduvanchery",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
+  projectData({
+    slug: "thendral-land-parcels",
+    name: "Thendral Land Parcels",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "ready_to_move",
+    propertyType: "vacant_land",
+    offerType: "sale",
+    price: 2_000,
+    priceType: "per_sqft",
+    areaMinSqft: 2400,
+    areaMaxSqft: 4800,
+    bhkOptions: [],
+    locality: "Guduvanchery",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
+  projectData({
+    slug: "thendral-palm-villas",
+    name: "Thendral Palm Villas",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "under_construction",
+    propertyType: "villa",
+    price: 13_500_000,
+    priceType: "basic",
+    bhkOptions: [3, 4],
+    locality: "Guduvanchery",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
+  projectData({
+    slug: "thendral-heights",
+    name: "Thendral Heights",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "under_construction",
+    propertyType: "flat",
+    offerType: "sale",
+    price: 7_200_000,
+    priceType: "basic",
+    bhkOptions: [2],
+    locality: "Kolathur",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
+  projectData({
+    slug: "thendral-court",
+    name: "Thendral Court",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "ready_to_move",
+    propertyType: "flat",
+    offerType: "rent",
+    price: 32_000,
+    priceType: "rent_per_month",
+    bhkOptions: [2],
+    locality: "Kilpauk",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
+  projectData({
+    slug: "thendral-tech-park",
+    name: "Thendral Tech Park",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "under_construction",
+    propertyType: "office",
+    offerType: "sale",
+    price: 9_000,
+    priceType: "per_sqft",
+    areaMinSqft: 800,
+    areaMaxSqft: 2000,
+    bhkOptions: [],
+    locality: "Thoraipakkam",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
+  projectData({
+    slug: "thendral-cowork",
+    name: "Thendral Cowork Hub",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "ready_to_move",
+    propertyType: "co_working",
+    offerType: "rent",
+    price: 90,
+    priceType: "rent_per_sqft_month",
+    areaMinSqft: 300,
+    areaMaxSqft: 1000,
+    bhkOptions: [],
+    locality: "Thoraipakkam",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
 ];
+
+/**
+ * The kind of each project as its builder typed it (ADR-246), read by the project extras read. The first four projects
+ * have none, as before: a project whose kind could not be read counts as residential with no property type.
+ */
+const PROJECT_KINDS: Readonly<Record<string, { projectType: string; propertyType: string }>> = {
+  "thendral-greens": { projectType: "residential", propertyType: "plot" },
+  "thendral-land-parcels": { projectType: "commercial", propertyType: "vacant_land" },
+  "thendral-palm-villas": { projectType: "residential", propertyType: "villa" },
+  "thendral-heights": { projectType: "commercial", propertyType: "flat" },
+  "thendral-court": { projectType: "commercial", propertyType: "flat" },
+  "thendral-tech-park": { projectType: "commercial", propertyType: "office" },
+  "thendral-cowork": { projectType: "commercial", propertyType: "co_working" },
+};
+
+/** The project extras read (`ranking/reads.server.ts`) over the made-up projects that have a kind. */
+export async function getProjectExtras(slugs: readonly string[]) {
+  const extras = new Map<
+    string,
+    {
+      amenities: readonly string[];
+      createdAt: string | null;
+      areaMinSqft: number | null;
+      areaMaxSqft: number | null;
+      projectType: string | null;
+      propertyType: string | null;
+      point: null;
+    }
+  >();
+  for (const slug of slugs) {
+    const kind = PROJECT_KINDS[slug];
+    const project = PROJECTS.find((candidate) => candidate.slug === slug);
+    if (kind === undefined || project === undefined) continue;
+    extras.set(slug, {
+      amenities: [],
+      createdAt: null,
+      areaMinSqft: project.areaMinSqft,
+      areaMaxSqft: project.areaMaxSqft,
+      ...kind,
+      point: null,
+    });
+  }
+  return extras;
+}
 
 function toProjectListItem(project: ProjectData): ProjectListItem {
   return {
@@ -510,6 +795,7 @@ const BUILDERS: readonly BuilderSpec[] = [
       "and promise them guaranteed returns.",
   },
   { id: VELAN_TWO_ID, name: "Velan Builders and Promoters", website: null, description: null },
+  { id: THENDRAL_ID, name: "Thendral Developers", website: null, description: null },
   {
     id: ARASU_ID,
     name: "Arasu Constructions",

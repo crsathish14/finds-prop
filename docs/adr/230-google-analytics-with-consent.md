@@ -2,6 +2,7 @@
 
 - Status: Accepted. Owner in chat, 2 Dec 2026: chose "GA4 loaded directly now, Tag Manager later when ads start", with the recommended answers (cookie banner, findsprop.com only, page views first); measurement id `G-7RV7PQ211H`.
 - Date: 2026-12-02
+- Amended by: ADR-243 (the Meta Pixel behind the same banner: one Accept covers both, consent key v2, Meta hosts in the policy, new words).
 - Related: ADR-033 and ADR-129 (content security policy), ADR-053 (legal pages: no analytics, so no banner was built), ADR-151 (legal text the admin edits), ADR-130 (error tracking)
 - Class: C1. No database change; a public setting, the policy, a client component in the public layouts and the cookies page.
 

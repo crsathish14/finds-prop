@@ -51,7 +51,7 @@ const { createTurnMemory } = await import("../../state/memory");
 /** An input with nothing asked for: every field is required, so "not asked" is null. */
 const NOTHING = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,
@@ -92,9 +92,9 @@ describe("UT-ai-tool-search: the input", () => {
     expect(schema.required).toEqual(Object.keys(NOTHING));
     expect(schema.properties).toMatchObject({
       listingType: { type: ["string", "null"], enum: ["sale", "rent", null] },
-      propertyType: {
-        type: ["string", "null"],
-        enum: ["apartment", "villa", "house", "plot", "commercial", null],
+      propertyTypes: {
+        type: ["array", "null"],
+        items: { type: "string", enum: ["apartment", "villa", "house", "plot", "commercial"] },
       },
       bhk: { type: ["integer", "null"] },
       minPrice: { type: ["integer", "null"] },
@@ -116,7 +116,18 @@ describe("UT-ai-tool-search: the input", () => {
 
   it.each([
     ["a listing type this site does not have", { listingType: "lease" }, "listingType"],
-    ["a kind of property this site does not have", { propertyType: "castle" }, "propertyType"],
+    [
+      "a kind of property this site does not have",
+      { propertyTypes: ["castle"] },
+      "propertyTypes.0",
+    ],
+    ["one kind on its own, not in a list", { propertyTypes: "villa" }, "propertyTypes"],
+    ["an empty list of kinds", { propertyTypes: [] }, "propertyTypes"],
+    [
+      "more kinds than one search reads (ADR-246)",
+      { propertyTypes: ["apartment", "villa", "house", "plot"] },
+      "propertyTypes",
+    ],
     ["no bedrooms", { bhk: 0 }, "bhk"],
     ["more bedrooms than the filter offers", { bhk: 5 }, "bhk"],
     ["half a bedroom", { bhk: 2.5 }, "bhk"],
@@ -145,6 +156,7 @@ describe("UT-ai-tool-search: the input", () => {
 
   it.each([
     ["the most bedrooms the filter offers", { bhk: 4 }],
+    ["three kinds at once (ADR-246)", { propertyTypes: ["villa", "house", "plot"] }],
     ["a free home", { minPrice: 0, maxPrice: 0 }],
     ["the highest price the address reads", { maxPrice: 999_999_999_999 }],
     ["a locality of exactly 80 characters", { locality: "v".repeat(80) }],
@@ -168,10 +180,50 @@ describe("UT-ai-tool-search: the read", () => {
     );
   });
 
+  it("reads each of several kinds on its own, together, and gives the homes merged in the order asked (ADR-246)", async () => {
+    getSearchResults.mockImplementation(async (params: { propertyType?: string }) =>
+      params.propertyType === "villa"
+        ? found([listingRow({ short_id: "v2kkav2k", property_type: "villa", price: 9_000_000 })], 4)
+        : found(
+            [
+              listingRow({ short_id: "h2use2h2", property_type: "house", price: 6_000_000 }),
+              listingRow({ short_id: "h3use3h3", property_type: "house", price: 12_000_000 }),
+            ],
+            7,
+          ),
+    );
+    const outcome = await search({
+      ...NOTHING,
+      propertyTypes: ["villa", "house", "villa"],
+      sort: "price_asc",
+    });
+    expect(getSearchResults).toHaveBeenCalledTimes(2);
+    expect(getSearchResults.mock.calls.map(([params]) => params.propertyType)).toEqual([
+      "villa",
+      "house",
+    ]);
+    expect(outcome).toMatchObject({
+      status: "ok",
+      output: {
+        total: 11,
+        homes: [{ homeId: "h2use2h2" }, { homeId: "v2kkav2k" }, { homeId: "h3use3h3" }],
+      },
+    });
+  });
+
+  it("answers unavailable when the read of any one kind fails, as one read would", async () => {
+    getSearchResults.mockImplementation(async (params: { propertyType?: string }) =>
+      params.propertyType === "plot" ? { status: "failed" } : found(),
+    );
+    expect(await search({ ...NOTHING, propertyTypes: ["villa", "plot"] })).toMatchObject({
+      status: "error",
+    });
+  });
+
   it("passes every filter on as the search address names it", async () => {
     await search({
       listingType: "rent",
-      propertyType: "villa",
+      propertyTypes: ["villa"],
       bhk: 3,
       minPrice: 20_000,
       maxPrice: 60_000,

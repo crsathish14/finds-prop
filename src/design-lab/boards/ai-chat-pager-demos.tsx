@@ -1,12 +1,14 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AiCardsPage, AiCardsPageList } from "@/components/domain/ai-cards-page.client";
 import { AiChatPager, type AiChatPane } from "@/components/domain/ai-chat-pager.client";
 import { ChatAssistantMessage } from "@/components/domain/chat-assistant-message";
 import { ChatCardsLine } from "@/components/domain/chat-cards-line.client";
 import { ChatComposer } from "@/components/domain/chat-composer.client";
+import { ChatContextStrip } from "@/components/domain/chat-context-strip";
 import { ChatThread } from "@/components/domain/chat-thread";
 import { ChatUserBubble } from "@/components/domain/chat-user-bubble";
 import { ProjectCard } from "@/components/domain/project-card";
@@ -73,9 +75,20 @@ function Conversation({ onShow, mode }: { onShow: () => void; mode: LineMode }) 
 }
 
 /** The pager the visitor can swipe (a touch screen, or the mouse dragging sideways) and the line and the back button drive. */
-function Playground({ start = 0, mode = "swipe" }: { start?: AiChatPane; mode?: LineMode }) {
+function Playground({
+  start = 0,
+  mode = "swipe",
+  asking = false,
+}: {
+  start?: AiChatPane;
+  mode?: LineMode;
+  /** Opened from "Ask about this home": the strip in the dock above the box, and its question typed in. */
+  asking?: boolean;
+}) {
+  const translate = useTranslations("ai.context");
   const [pane, setPane] = useState<AiChatPane>(start);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(asking ? translate("prefill.sale") : "");
+  const [strip, setStrip] = useState(asking);
   return (
     <AiChatPager
       className={FRAME}
@@ -93,6 +106,16 @@ function Playground({ start = 0, mode = "swipe" }: { start?: AiChatPane; mode?: 
             onChange={setDraft}
             onSend={NOTHING}
             maxLength={2000}
+            {...(strip
+              ? {
+                  above: (
+                    <ChatContextStrip
+                      item={{ kind: "home", home: SALE_FEATURED }}
+                      onRemove={() => setStrip(false)}
+                    />
+                  ),
+                }
+              : {})}
           />
         )
       }
@@ -108,6 +131,9 @@ export function AiChatPagerDemo() {
       </Specimen>
       <Specimen label="After the first swipe the line only says to see the cards (the visitor has learned to swipe)">
         <Playground mode="see" />
+      </Specimen>
+      <Specimen label="Below lg, opened from Ask about this home: the Asking about strip sits in the dock just above the box and stays while chatting; the box holds the pre-typed question, sent only with Send; ✕ takes the strip away">
+        <Playground asking />
       </Specimen>
       <Specimen label="Below lg, the cards pane: mini cards two to a row, the way back and the answer dots in one row above them, and no message box (from lg the same two panes are columns and there is no back button)">
         <Playground start={1} />

@@ -25,6 +25,15 @@ describe("UT-conversational-hero: the Conversational homepage hero (ADR-177)", (
     expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("id", "home-hero-title");
   });
 
+  it("puts the headline slot in the h1 in place of the title, and the search stays outside it", () => {
+    renderWithMessages(
+      hero({ title: undefined, headline: <span data-testid="words">Homes in Madurai</span> }),
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Homes in Madurai" });
+    expect(heading).toContainElement(screen.getByTestId("words"));
+    expect(heading).not.toContainElement(screen.getByRole("search", { name: "Search card" }));
+  });
+
   it("puts the prompt first, then the headline, the line, the search, the trust lines and the strip", () => {
     renderWithMessages(
       hero({

@@ -321,6 +321,35 @@ if (flagOn) {
       await expect(page.getByRole("textbox", { name: words.composer.label })).toHaveValue(MESSAGE);
       expect(actions).toHaveLength(1);
     });
+
+    // "Ask about this home" (ASK_ABOUT plan, PR 2): a link whose home is not listed (here: no database at all, so
+    // nothing is listed) opens the plain chat: no "Asking about" strip, an empty box, nothing sent. The strip with a
+    // listed home is drawn in the Design Lab (AI chat pager, Asking about strip) and tested in chat-context-strip.test.tsx.
+    for (const [name, viewport] of [
+      ["phone", { width: 390, height: 844 }],
+      ["desktop", { width: 1440, height: 900 }],
+    ] as const) {
+      test.describe(`on a ${name}`, () => {
+        test.use({ viewport });
+
+        test("a link to a home that is not listed opens the chat with no strip and no question", async ({
+          page,
+        }, testInfo) => {
+          const sent = await stubEndpoint(page, []);
+          await page.goto("/ai-search?home=k3x9a2bd");
+          const box = page.getByRole("textbox", { name: words.composer.label });
+          await expect(box).toBeEnabled();
+          await expect(page.getByRole("group", { name: words.context.label })).toHaveCount(0);
+          await expect(box).toHaveValue("");
+          expect(sent).toHaveLength(0);
+          await expectNoSeriousAccessibilityViolations(page);
+          await testInfo.attach(`ai-search-home-${name}`, {
+            body: await page.screenshot({ fullPage: true }),
+            contentType: "image/png",
+          });
+        });
+      });
+    }
   });
 } else {
   test.describe("@smoke AI chat page, flag off", () => {

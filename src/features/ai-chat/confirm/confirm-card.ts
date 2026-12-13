@@ -54,6 +54,8 @@ export type ConfirmCard = z.infer<typeof confirmCardSchema>;
 export const confirmProposalInputSchema = z.object({
   proposal: z.string({ error: "validation.invalid" }).min(1).max(PROPOSAL_TOKEN_MAX_LENGTH),
   idempotencyKey: z.uuid({ error: "validation.invalid" }),
+  /** The visitor's cookie answer, from their browser: true only after Accept. The server tells Meta only then (ADR-245). */
+  adsConsent: z.boolean().optional(),
 });
 
 export type ConfirmProposalInput = z.infer<typeof confirmProposalInputSchema>;

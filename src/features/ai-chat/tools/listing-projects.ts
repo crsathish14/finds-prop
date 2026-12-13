@@ -15,7 +15,9 @@ import {
 import type { NarrowItem } from "../narrow";
 import { carriesFeatured, projectTier, type PromotionLists } from "../ranking/promotions";
 import type { RankFeatures } from "../ranking/rank";
-import { isTotalPrice } from "./project-facts";
+import { fitsBudget, priceSpan, type PriceSpan } from "./project-facts";
+import { kindFits, kindsOf } from "./property-kinds";
+import type { PropertyType } from "@/config/search-options";
 import { projectFeatures } from "./search-projects";
 import { liveProjects } from "./live-projects";
 import type { ToolContext } from "./types";
@@ -31,7 +33,7 @@ import type { ToolContext } from "./types";
 /** The home search's filters a project is matched on. */
 export interface ProjectMatchFilters {
   readonly listingType: "sale" | "rent" | null;
-  readonly propertyType: string | null;
+  readonly propertyTypes: readonly PropertyType[] | null;
   readonly bhk: number | null;
   readonly minPrice: number | null;
   readonly maxPrice: number | null;
@@ -57,19 +59,20 @@ export interface ListedProjects {
    * smaller home: with bedrooms asked for, only a project of that one size has a known price).
    */
   readonly sortPriceOf?: (project: ProjectListItem, bhk: number | null) => number | null;
+  /** Its price span (ADR-246), for the estimated total of a project priced per sq ft; null when it has none. */
+  readonly spanOf?: (project: ProjectListItem) => PriceSpan | null;
 }
 
 /**
- * The price of a project that compares with a home search's budget: a monthly rent for a project for rent (rent per
- * month only), a total price (basic or all inclusive) for a project for sale; null for anything else (a rate per sq
- * ft, a rent per sq ft), which then never meets a budget.
+ * The price of a project that compares with a home search's budget: a monthly rent for a project for rent, a total for
+ * a project for sale. A rate per sq ft (or a rent per sq ft per month) counts by the estimated total of its smallest
+ * home when the builder gave the sizes (ADR-246); without them it is null and never meets a budget.
  */
-export function comparablePrice(project: ProjectListItem): number | null {
-  if (project.price === null) return null;
-  if (project.offerType === "rent") {
-    return project.priceType === "rent_per_month" ? project.price : null;
-  }
-  return isTotalPrice(project.priceType) ? project.price : null;
+export function comparablePrice(
+  project: ProjectListItem,
+  sizes?: Pick<ProjectExtras, "areaMinSqft" | "areaMaxSqft">,
+): number | null {
+  return priceSpan(project, sizes)?.low ?? null;
 }
 
 /** Whether the offer fits: rent for a rent search, anything but rent for a buy search. */
@@ -79,20 +82,10 @@ function offerFits(project: ProjectListItem, listingType: "sale" | "rent" | null
 }
 
 /**
- * Whether the kind fits. A home search with no property type reads residential projects only; "commercial" reads the
- * commercial ones; apartment, villa and plot read the residential projects of that kind; a house has no project kind.
- * A project whose kind could not be read counts as residential with an unknown property type.
+ * Every filter but the kind and the budget, which need the extra read: the kind is the builder's own word, and a price
+ * per sq ft meets a budget by the sizes (ADR-246).
  */
-function kindFits(extra: ProjectExtras | undefined, propertyType: string | null): boolean {
-  const projectType = extra?.projectType ?? "residential";
-  if (propertyType === null) return projectType === "residential";
-  if (propertyType === "commercial") return projectType === "commercial";
-  if (propertyType === "house") return false;
-  return projectType === "residential" && extra?.propertyType === propertyType;
-}
-
-/** Every filter but the kind, which needs the extra read. */
-function matchesWithoutKind(
+function matchesBeforeExtras(
   project: ProjectListItem,
   filters: ProjectMatchFilters,
   zone: Zone | null,
@@ -107,12 +100,6 @@ function matchesWithoutKind(
   }
   if (!offerFits(project, filters.listingType)) return false;
   if (filters.bhk !== null && !bhkSizes(project.bhkOptions).includes(filters.bhk)) return false;
-  if (filters.minPrice !== null || filters.maxPrice !== null) {
-    const price = comparablePrice(project);
-    if (price === null) return false;
-    if (filters.minPrice !== null && price < filters.minPrice) return false;
-    if (filters.maxPrice !== null && price > filters.maxPrice) return false;
-  }
   return true;
 }
 
@@ -123,6 +110,7 @@ function matchesWithoutKind(
  */
 function labelFits(
   project: ProjectListItem,
+  extra: ProjectExtras | undefined,
   label: string | null,
   promotions: PromotionLists,
   primeRules: ProjectPrimeRules,
@@ -137,7 +125,7 @@ function labelFits(
   }
   if (label === "prime") return isPrimeProject(primeRules, project);
   if (label === "budget") {
-    const price = comparablePrice(project);
+    const price = comparablePrice(project, extra);
     if (price === null) return false;
     return (
       price <= (project.offerType === "rent" ? AI_BUDGET_LABEL_MAX.rent : AI_BUDGET_LABEL_MAX.sale)
@@ -163,7 +151,7 @@ export async function projectsForHomeSearch(
     getPrimeRules(),
   ]);
   if (list === null || list.status === "failed") return null;
-  const candidates = list.projects.filter((project) => matchesWithoutKind(project, filters, zone));
+  const candidates = list.projects.filter((project) => matchesBeforeExtras(project, filters, zone));
   const [promotions, extras] = await Promise.all([
     getPromotionLists(),
     getProjectExtras(
@@ -171,26 +159,32 @@ export async function projectsForHomeSearch(
       !context.signedIn,
     ),
   ]);
-  const projects = candidates.filter(
-    (project) =>
-      kindFits(extras.get(project.slug), filters.propertyType) &&
-      labelFits(project, filters.label, promotions, primeRules),
-  );
+  const kinds = kindsOf(filters.propertyTypes);
+  const projects = candidates.filter((project) => {
+    const extra = extras.get(project.slug);
+    return (
+      kindFits(extra, kinds) &&
+      fitsBudget(priceSpan(project, extra), filters) &&
+      labelFits(project, extra, filters.label, promotions, primeRules)
+    );
+  });
   const now = Date.now();
   return {
     projects,
     primeRules,
     featuresOf: (project) => ({
       ...projectFeatures(project, extras, promotions, now),
-      price: comparablePrice(project),
+      price: comparablePrice(project, extras.get(project.slug)),
     }),
     pointOf: (project) => extras.get(project.slug)?.point ?? null,
     areaOf: (project) => extras.get(project.slug)?.areaMaxSqft ?? null,
     sortPriceOf: (project, bhk) => {
-      if (bhk === null) return comparablePrice(project);
+      const price = comparablePrice(project, extras.get(project.slug));
+      if (bhk === null) return price;
       const sizes = bhkSizes(project.bhkOptions);
-      return sizes.length === 1 && sizes[0] === bhk ? comparablePrice(project) : null;
+      return sizes.length === 1 && sizes[0] === bhk ? price : null;
     },
+    spanOf: (project) => priceSpan(project, extras.get(project.slug)),
   };
 }
 

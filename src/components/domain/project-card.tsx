@@ -122,6 +122,23 @@ const OFFER_KEYS = {
   rent: "domain.projectCard.offer.rent",
 } as const;
 
+/**
+ * A project's one price with what it means ("₹8,500 per sq ft"), the price alone when its type is not
+ * known, or null when the developer gave none. Shared with the AI chat's "Asking about" strip, so the
+ * two never show a project's price differently.
+ */
+function projectPriceText(
+  translate: Translate,
+  locale: string,
+  project: Pick<ProjectCardData, "priceRupees" | "priceType">,
+): string | null {
+  if (!project.priceRupees) return null;
+  const amount = formatPrice(translate, locale, project.priceRupees);
+  return project.priceType
+    ? translate(PRICE_TYPE_KEYS[project.priceType], { price: amount })
+    : amount;
+}
+
 const DEFAULT_SIZES = "(min-width: 1100px) 33vw, (min-width: 640px) 50vw, 100vw";
 /** The compact card's picture is a fixed 5 rem square (80 px), whatever the screen. */
 const COMPACT_SIZES = "80px";
@@ -138,17 +155,10 @@ function ProjectCard({
 }: ProjectCardProps) {
   const translate = useTranslations() as unknown as Translate;
   const locale = useLocale();
-  const { priceRupees } = project;
   const sizesOnOffer = [...new Set(project.bedrooms ?? [])].filter((size) => size > 0);
   sizesOnOffer.sort((smaller, larger) => smaller - larger);
 
-  let price: string | null = null;
-  if (priceRupees) {
-    const amount = formatPrice(translate, locale, priceRupees);
-    price = project.priceType
-      ? translate(PRICE_TYPE_KEYS[project.priceType], { price: amount })
-      : amount;
-  }
+  const price = projectPriceText(translate, locale, project);
 
   if (layout === "compact" || layout === "mini") {
     // One badge: the strongest of Prime, the status and For sale or For rent. The blue tick is separate.
@@ -439,5 +449,5 @@ function ProjectCardSkeleton({
   );
 }
 
-export { BlueTick, ProjectCard, ProjectCardSkeleton };
+export { BlueTick, ProjectCard, ProjectCardSkeleton, projectPriceText };
 export type { ProjectCardData, ProjectCardLayout, ProjectStatus };

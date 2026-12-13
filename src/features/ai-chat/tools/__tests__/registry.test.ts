@@ -273,7 +273,7 @@ const CONTENT_ID = "a1000000-0000-4000-8000-000000000001";
 const VALID_INPUTS: Record<string, unknown> = {
   search_properties: {
     listingType: null,
-    propertyType: null,
+    propertyTypes: null,
     bhk: null,
     minPrice: null,
     maxPrice: null,
@@ -294,6 +294,7 @@ const VALID_INPUTS: Record<string, unknown> = {
     city: null,
     locality: null,
     status: null,
+    propertyTypes: null,
     bhk: null,
     maxPrice: null,
     prime: null,

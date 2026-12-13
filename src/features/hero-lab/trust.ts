@@ -7,6 +7,8 @@ export type HeroVariantProps = {
   title: string;
   emphasis?: string | undefined;
   subtitle?: string | undefined;
+  /** The headline's content as a slot in place of title and emphasis (the page's city headline, in words). */
+  headline?: ReactNode;
   /** The site content's small line above the headline (B shows it with a pin). */
   eyebrow?: string | undefined;
   /** The search bar the page uses (AI or keyword), already rendered. */

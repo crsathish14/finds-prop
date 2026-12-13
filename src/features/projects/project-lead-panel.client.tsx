@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { adsConsentGiven, trackMetaLead, trackMetaSchedule } from "@/features/analytics";
 import { fieldErrorText, type Translator } from "@/i18n/failure-text";
 import { dropDraft, saveDraft } from "@/lib/form-draft";
 import { isSessionEnded, sessionEndedHref } from "@/lib/session-ended";
@@ -93,6 +94,8 @@ export function ProjectLeadPanel({
       message: values.message,
       ...(kind === "site_visit" ? { visitDate: values.visitDate } : {}),
       idempotencyKey: key,
+      // The cookie answer, so the server's copy for Meta goes only after Accept (ADR-245).
+      adsConsent: adsConsentGiven(),
     };
 
     const checked = submitProjectLeadSchema.safeParse(input);
@@ -115,6 +118,9 @@ export function ProjectLeadPanel({
         if (result.ok) {
           dropDraft(DRAFT_NAME, window.location.pathname);
           setSent(true);
+          // Meta `Schedule` or `Lead` (ADR-244), with the idempotency key as the event's id for the server's copy later.
+          const track = kind === "site_visit" ? trackMetaSchedule : trackMetaLead;
+          track({ type: "project", id: slug, eventID: key });
           return;
         }
         if (isSessionEnded(result)) {

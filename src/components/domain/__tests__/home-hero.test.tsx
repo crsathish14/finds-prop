@@ -20,6 +20,18 @@ describe("HomeHero: the top of the homepage (S4-T06)", () => {
     expect(within(section).getByRole("form", { name: "Search card" })).toBeInTheDocument();
   });
 
+  it("puts the headline slot in the h1 in place of the title, and the card stays outside it (the words may swap, the card never reloads)", () => {
+    renderWithMessages(
+      <HomeHero headline={<span data-testid="words">Homes in Madurai</span>} subtitle="Line">
+        <form aria-label="Search card">fields</form>
+      </HomeHero>,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Homes in Madurai" });
+    expect(heading).toContainElement(screen.getByTestId("words"));
+    expect(heading).not.toContainElement(screen.getByRole("form", { name: "Search card" }));
+    expect(screen.getByRole("region", { name: "Homes in Madurai" })).toBeInTheDocument();
+  });
+
   it("shows the line under the headline, and leaves it out when there is none", () => {
     const view = renderWithMessages(
       <HomeHero title="Headline" subtitle="Shortlist, compare and enquire directly.">

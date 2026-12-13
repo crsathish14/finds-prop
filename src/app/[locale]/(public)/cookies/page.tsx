@@ -19,8 +19,8 @@ export default async function Page() {
   return (
     <main id="main" className="flex-1">
       <LegalPage kind="cookies" document={document} />
-      {/* Where Google Analytics runs (ADR-230), the visitor can change their answer here. */}
-      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (
+      {/* Where Google Analytics (ADR-230) or the Meta Pixel (ADR-243) runs, the visitor can change their answer here. */}
+      {publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID || publicEnv.NEXT_PUBLIC_META_PIXEL_ID ? (
         <Container className="pb-8">
           <AnalyticsChoiceControl />
         </Container>

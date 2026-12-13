@@ -14,7 +14,8 @@
  *   reached or the gate is shown: the box and Send are off and the typed text is kept), disabledReason
  *   (already-translated text shown beside the note, tied to the box with aria-describedby, saying why it is off), sendTone ("accent" copper default |
  *   "primary" forest, used while a confirm card waits so the card's Send is the one copper button),
- *   docked (wraps the box in the sticky dock), id (the textarea's id, so the page can move focus to it
+ *   docked (wraps the box in the sticky dock), above (drawn inside the dock just above the box, such as the
+ *   chat page's "Asking about" strip; only with docked), id (the textarea's id, so the page can move focus to it
  *   after a prompt is chosen or the visitor returns from signing in), className.
  * Responsive: Send is a 48 px square with an icon only on phones, and shows the word "Send" from
  *   768 px. The dock sits directly above the bottom bar on phones and at the bottom of the screen
@@ -31,7 +32,7 @@
  */
 import { SendHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Label } from "@/components/ui/label";
@@ -48,6 +49,7 @@ type ChatComposerProps = {
   disabledReason?: string;
   sendTone?: "accent" | "primary";
   docked?: boolean;
+  above?: ReactNode;
   id?: string;
   className?: string;
 };
@@ -62,6 +64,7 @@ function ChatComposer({
   disabledReason,
   sendTone = "accent",
   docked = false,
+  above,
   id,
   className,
 }: ChatComposerProps) {
@@ -139,7 +142,8 @@ function ChatComposer({
 
   if (!docked) return box;
   return (
-    <div className="sticky bottom-(--bottombar-h) z-sticky mt-2 border-t border-line bg-canvas py-3 md:bottom-0 md:pb-4">
+    <div className="sticky bottom-(--bottombar-h) z-sticky mt-2 grid gap-2 border-t border-line bg-canvas py-3 md:bottom-0 md:pb-4">
+      {above}
       {box}
     </div>
   );

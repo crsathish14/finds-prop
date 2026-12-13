@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
+import { metaContactAttributes } from "@/features/analytics";
 import type { ActionResult } from "@/types/action";
 
 /** The reveal action, as the page hands it over (the server action `revealAgentContact`). */
@@ -67,6 +68,7 @@ export function RevealContact({
         <Link
           href={dialHref(outcome.phone)}
           className="text-inherit no-underline hover:text-inherit"
+          {...metaContactAttributes("call", "agent")}
         >
           <Icon icon={Phone} />
           {outcome.phone}

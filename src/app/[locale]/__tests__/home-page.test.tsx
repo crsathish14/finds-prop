@@ -100,12 +100,14 @@ vi.mock("@/features/hero-lab", () => ({
     sponsor?: ReactNode;
     sponsorBare?: boolean;
     subtitle?: string;
+    headline?: ReactNode;
   }) => (
     <section
       data-slot="home-hero"
       data-layout="conversational"
       data-sponsor-bare={props.sponsorBare ? "yes" : "no"}
     >
+      <h1>{props.headline}</h1>
       <div data-testid="search" data-mode={props.aiSearch ? "ai" : "keyword"} />
       <p>home.hero.trust.ai</p>
       {props.sponsor}
@@ -124,10 +126,11 @@ vi.mock("@/features/home", () => ({
   CityBrowseSection: (props: { siteRegion?: string }) => (
     <section data-testid="browse" data-region={state.city ?? props.siteRegion ?? ""} />
   ),
-  // The hero reads the city behind its own boundary; here the stand-in hands the page the chosen city,
-  // or the site's region when no city is chosen (the fallback the shell holds).
-  CityHero: (props: { siteRegion?: string; render: (regionName?: string) => ReactNode }) =>
-    props.render(state.city ?? props.siteRegion),
+  // The headline's words are read behind their own boundary; here the stand-in marks that boundary and hands
+  // the page the chosen city, or the site's region when no city is chosen (the fallback the shell holds).
+  CityHeadline: (props: { siteRegion?: string; render: (regionName?: string) => ReactNode }) => (
+    <span data-testid="city-boundary">{props.render(state.city ?? props.siteRegion)}</span>
+  ),
   WhySection: (props: { brandName: string }) => (
     <section data-testid="why" data-brand={props.brandName} />
   ),
@@ -367,6 +370,55 @@ describe("the homepage (S4-T06)", () => {
     render(await HomePage());
     expect(screen.getAllByTestId("search")).toHaveLength(1);
     expect(screen.getByTestId("search")).toHaveAttribute("data-mode", "ai");
+  });
+});
+
+describe("the hero does not reload when the city is read (owner, 9 Dec)", () => {
+  const insideBoundary = () => screen.getByTestId("city-boundary");
+
+  it("keeps only the headline's words inside the boundary that swaps per city: the search bar and the strip stay outside it (Search Desk)", async () => {
+    state.region = { name: "Chennai" };
+    state.city = "Madurai";
+    state.ads = [STYLED_AD_A];
+    render(await HomePage());
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toContainElement(insideBoundary());
+    expect(insideBoundary()).toHaveTextContent("Headline in Madurai");
+    expect(insideBoundary()).not.toContainElement(screen.getByTestId("search"));
+    expect(insideBoundary()).not.toContainElement(screen.getByTestId("styled-ads"));
+    expect(insideBoundary().querySelectorAll("[data-slot=home-hero]")).toHaveLength(0);
+    // one boundary only: nothing else of the hero is read per city
+    expect(screen.getAllByTestId("city-boundary")).toHaveLength(1);
+  });
+
+  it("does the same in Split: the bar and the panel are outside the boundary", async () => {
+    state.layout = "split";
+    state.ads = [SAMPLE_AD_A];
+    state.city = "Madurai";
+    render(await HomePage());
+    expect(screen.getByRole("heading", { level: 1 })).toContainElement(insideBoundary());
+    expect(insideBoundary()).not.toContainElement(screen.getByTestId("search"));
+    expect(insideBoundary()).not.toContainElement(screen.getByTestId("sponsor"));
+  });
+
+  it("does the same in Conversational: the bar and the strip are outside the boundary", async () => {
+    state.layout = "conversational";
+    state.ads = [STYLED_AD_A];
+    state.city = "Madurai";
+    render(await HomePage());
+    expect(screen.getByRole("heading", { level: 1 })).toContainElement(insideBoundary());
+    expect(insideBoundary()).not.toContainElement(screen.getByTestId("search"));
+    expect(insideBoundary()).not.toContainElement(screen.getByTestId("styled-ads"));
+  });
+
+  it("keeps the line under the headline the same whichever city is chosen, so the box does not change", async () => {
+    state.city = "Madurai";
+    const view = render(await HomePage());
+    const withCity = screen.getByText("Line").tagName;
+    view.unmount();
+    state.city = undefined;
+    render(await HomePage());
+    expect(screen.getByText("Line").tagName).toBe(withCity);
   });
 });
 

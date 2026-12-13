@@ -32,6 +32,7 @@ export async function LayeredHero({
   title,
   emphasis,
   subtitle,
+  headline,
   eyebrow,
   search,
   strip,
@@ -68,7 +69,7 @@ export async function LayeredHero({
                 id={HERO_TITLE_ID}
                 className="lg:text-h1 xl:text-display"
               >
-                <WordReveal title={title} emphasis={emphasis} />
+                {headline ?? <WordReveal title={title} emphasis={emphasis} />}
               </Heading>
               {subtitle ? (
                 <p

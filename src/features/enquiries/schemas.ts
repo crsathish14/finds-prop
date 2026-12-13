@@ -49,6 +49,8 @@ export const sendEnquirySchema = z.object({
   message: z.string().trim().max(ENQUIRY_MESSAGE_MAX).optional().transform(blankIsNothing),
   /** One per form, made in the browser, so a double click or a retry stores one enquiry. */
   idempotencyKey: z.uuid({ error: "validation.invalid" }),
+  /** The visitor's cookie answer, from their browser: true only after Accept. The server tells Meta only then (ADR-245). */
+  adsConsent: z.boolean().optional(),
 });
 
 export type SendEnquiryInput = z.infer<typeof sendEnquirySchema>;

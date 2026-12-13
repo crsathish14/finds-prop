@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { FeaturedProjectCard } from "@/components/domain/featured-project-card";
 import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
 import { ProjectCard } from "@/components/domain/project-card";
+import { MetaSearch } from "@/features/analytics";
 import { isSignedOut, LoginWallScreen, loginWallMetadata } from "@/features/login-wall";
 import { getProjects, PROJECTS_PATH, ProjectsScreen, toProjectCard } from "@/features/projects";
 import { getSelectedCity } from "@/features/cities";
@@ -60,6 +61,7 @@ export default async function ProjectsPage() {
   ));
   return (
     <main id="main" className="flex-1">
+      <MetaSearch type="project" city={city.name} />
       <ProjectsScreen
         status={list.status}
         regionName={settings.region.name}

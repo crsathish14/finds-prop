@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { projectData, propertyData } from "../tools/__tests__/fixtures";
 
-const reads = vi.hoisted(() => ({ property: vi.fn(), project: vi.fn() }));
+const reads = vi.hoisted(() => ({ property: vi.fn(), project: vi.fn(), compared: vi.fn() }));
 
 vi.mock("@/features/property", () => ({ getProperty: reads.property }));
 vi.mock("@/features/projects", async () => ({
   getProject: reads.project,
   toProjectCard: (await import("../../projects/cards")).toProjectCard,
+}));
+vi.mock("@/features/compare", async () => ({
+  getComparedHomes: reads.compared,
+  compareHref: (await import("../../compare/store")).compareHref,
+  COMPARE_MIN: 2,
 }));
 vi.mock("@/features/saved", async () => ({
   toSavedCard: (await import("../../saved/cards")).toSavedCard,
@@ -27,7 +32,7 @@ vi.mock("next/root-params", () => ({
   },
 }));
 
-const { readChatCards } = await import("../chat-cards");
+const { readChatCards, readContextStrip } = await import("../chat-cards");
 const { readChatCardsInputSchema } = await import("../schemas");
 
 describe("the cards under an answer (AI-P5-T02)", () => {
@@ -133,5 +138,72 @@ describe("the card request (AI-P5-T02)", () => {
     expect(refused([{ ...home, homeId: "not-an-id" }])).toBe(true);
     expect(refused([{ kind: "project", slug: "Has Spaces" }])).toBe(true);
     expect(refused([{ kind: "builder", slug: "kadal-homes" }])).toBe(true);
+  });
+});
+
+describe("the 'Asking about' strip's facts (ASK_ABOUT plan, PR 2)", () => {
+  const READ_AT = "2026-12-12T00:00:00.000Z";
+
+  it("gives a home's strip only the facts the public card shows, with the card's own link", async () => {
+    reads.property.mockResolvedValue({
+      status: "found",
+      property: propertyData({ shortId: "k3x9a2bd", slug: "two-bhk", title: "Two bedroom flat" }),
+      readAt: READ_AT,
+    });
+    const item = await readContextStrip({ home: "k3x9a2bd" });
+    expect(item?.kind).toBe("home");
+    if (item?.kind !== "home") return;
+    expect(item.home.href).toBe("/resale-and-rent/two-bhk-k3x9a2bd");
+    expect(item.home.title).toBe("Two bedroom flat");
+    expect(Object.keys(item.home).sort()).toEqual(
+      expect.arrayContaining(["city", "href", "listingType", "locality", "rupees", "title"]),
+    );
+    expect(
+      Object.keys(item.home).every((key) =>
+        ["city", "cover", "href", "listingType", "locality", "rupees", "title"].includes(key),
+      ),
+    ).toBe(true);
+  });
+
+  it("gives a project's strip its name and link", async () => {
+    reads.project.mockResolvedValue({
+      status: "found",
+      project: projectData({ slug: "kadal-vista", name: "Kadal Vista" }),
+      readAt: READ_AT,
+    });
+    const item = await readContextStrip({ project: "kadal-vista" });
+    expect(item?.kind === "project" && item.project.href).toBe("/projects/kadal-vista");
+    expect(item?.kind === "project" && item.project.name).toBe("Kadal Vista");
+  });
+
+  it("gives the compared homes' strip their titles and the comparison's link", async () => {
+    reads.compared.mockResolvedValue({
+      properties: [
+        propertyData({ shortId: "k3x9a2bd", title: "Two bedroom flat" }),
+        propertyData({ shortId: "m4y8b3ce", title: "Three bedroom villa" }),
+      ],
+      readAt: READ_AT,
+    });
+    const item = await readContextStrip({ compare: ["k3x9a2bd", "m4y8b3ce"] });
+    expect(item?.kind === "compare" && item.compare.href).toBe("/compare?ids=k3x9a2bd,m4y8b3ce");
+    expect(item?.kind === "compare" && item.compare.homes.map((home) => home.title)).toEqual([
+      "Two bedroom flat",
+      "Three bedroom villa",
+    ]);
+  });
+
+  it("gives no strip for no context, or for a home, project or comparison that is not listed any more", async () => {
+    expect(await readContextStrip(null)).toBeNull();
+    reads.property.mockResolvedValue({ status: "missing", readAt: READ_AT });
+    expect(await readContextStrip({ home: "k3x9a2bd" })).toBeNull();
+    reads.project.mockResolvedValue({ status: "missing", readAt: READ_AT });
+    expect(await readContextStrip({ project: "kadal-vista" })).toBeNull();
+    reads.compared.mockResolvedValue({
+      properties: [propertyData({ shortId: "k3x9a2bd" })],
+      readAt: READ_AT,
+    });
+    expect(await readContextStrip({ compare: ["k3x9a2bd", "m4y8b3ce"] })).toBeNull();
+    // Only what the last answer showed is not a subject of the strip.
+    expect(await readContextStrip({ shownHomes: ["k3x9a2bd"] })).toBeNull();
   });
 });

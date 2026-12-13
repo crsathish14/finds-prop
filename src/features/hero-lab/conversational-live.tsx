@@ -41,9 +41,11 @@ export function sampleRequests(
 }
 
 type ConversationalLiveProps = {
-  title: string;
+  title?: string | undefined;
   emphasis?: string | undefined;
   subtitle?: string | undefined;
+  /** The headline's content as a slot, in place of `title` and `emphasis` (the page's city headline). */
+  headline?: ReactNode;
   /** FLAG_AI_SEARCH: the AI search bar while on, the keyword bar otherwise (as every hero). */
   aiSearch: boolean;
   localities: readonly CuratedLocality[];
@@ -63,6 +65,7 @@ export async function ConversationalLive({
   title,
   emphasis,
   subtitle,
+  headline,
   aiSearch,
   localities,
   sponsor,
@@ -81,6 +84,7 @@ export async function ConversationalLive({
         title={title}
         emphasis={emphasis}
         subtitle={subtitle}
+        headline={headline}
         prompt={translate("heroLab.conversational.prompt")}
         trust={trustPoints(translate).map((point) => point.line)}
         sponsor={sponsor}

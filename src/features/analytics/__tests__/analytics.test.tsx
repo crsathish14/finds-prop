@@ -1,25 +1,51 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/messages/en.json";
 import { renderWithMessages } from "../../../../tests/render-intl";
-import { AnalyticsChoiceControl, AnalyticsHost } from "../analytics.client";
-import { MEASUREMENT_ID, readChoice, resetChoiceForTests, writeChoice } from "../consent";
+import { AnalyticsChoiceControl, AnalyticsHost, resetPixelPageForTests } from "../analytics.client";
+import { MEASUREMENT_ID, PIXEL_ID, readChoice, resetChoiceForTests, writeChoice } from "../consent";
 
 vi.mock("next/script", () => ({
-  default: ({ id, src }: { id?: string; src?: string }) => (
-    <span data-testid="script" data-id={id ?? ""} data-src={src ?? ""} />
+  default: ({ id, src, children }: { id?: string; src?: string; children?: ReactNode }) => (
+    <span data-testid="script" data-id={id ?? ""} data-src={src ?? ""}>
+      {children}
+    </span>
   ),
 }));
 
+const router = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => router.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
 const ID = "G-7RV7PQ211H";
+const PIXEL = "29733642186261131";
+const FBEVENTS = "https://connect.facebook.net/en_US/fbevents.js";
 const words = en.analytics;
+
+type PixelWindow = Window & { fbq?: unknown };
 
 beforeEach(() => {
   window.localStorage.clear();
   resetChoiceForTests();
+  resetPixelPageForTests();
+  window.history.replaceState(null, "", "/");
+  router.pathname = "/";
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete (window as PixelWindow).fbq;
+});
+
+const sources = () =>
+  screen.queryAllByTestId("script").map((node) => node.getAttribute("data-src"));
+const pixelSetup = () =>
+  screen
+    .queryAllByTestId("script")
+    .find((node) => node.getAttribute("data-id") === "meta-pixel-setup")?.textContent ?? null;
 
 describe("UT-analytics: the measurement id", () => {
   it("accepts a GA4 id only", () => {
@@ -70,6 +96,136 @@ describe("UT-analytics: the cookie question and the tag", () => {
     });
     writeChoice("rejected");
     expect(readChoice()).toBe("rejected");
+  });
+});
+
+describe("UT-analytics: the Meta Pixel id (ADR-243)", () => {
+  it("accepts digits only", () => {
+    expect(PIXEL_ID.test(PIXEL)).toBe(true);
+    for (const bad of [
+      "",
+      "12345",
+      "2973364218626113a",
+      "29733642186261131 ",
+      "1'+alert(1)+'",
+      "G-7RV7PQ211H",
+    ]) {
+      expect(PIXEL_ID.test(bad)).toBe(false);
+    }
+  });
+});
+
+describe("UT-analytics: the Meta Pixel behind the same cookie question (ADR-243)", () => {
+  it("asks first and loads nothing from Meta until the visitor answers", () => {
+    renderWithMessages(<AnalyticsHost pixelId={PIXEL} />);
+    expect(screen.getByRole("region", { name: words.banner.label })).toBeInTheDocument();
+    expect(screen.queryByTestId("script")).toBeNull();
+  });
+
+  it("loads both tags after one Accept", () => {
+    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId={PIXEL} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.accept }));
+    });
+    expect(sources()).toContain(`https://www.googletagmanager.com/gtag/js?id=${ID}`);
+    expect(sources()).toContain(FBEVENTS);
+    expect(pixelSetup()).toContain(`fbq('init','${PIXEL}')`);
+  });
+
+  it("loads nothing from Meta after Reject", () => {
+    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId={PIXEL} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.reject }));
+    });
+    expect(screen.queryByTestId("script")).toBeNull();
+  });
+
+  it("switches advanced matching off before init and passes no user data", () => {
+    writeChoice("accepted");
+    renderWithMessages(<AnalyticsHost pixelId={PIXEL} />);
+    const setup = pixelSetup() ?? "";
+    const autoConfig = setup.indexOf(`fbq('set','autoConfig',false,'${PIXEL}')`);
+    const init = setup.indexOf(`fbq('init','${PIXEL}')`);
+    expect(autoConfig).toBeGreaterThanOrEqual(0);
+    expect(init).toBeGreaterThan(autoConfig);
+    // init gets the id only: no third argument with email, phone or name.
+    expect(setup).toContain(`fbq('init','${PIXEL}');`);
+    expect(setup).toContain("fbq.disablePushState=true");
+    expect(setup).not.toMatch(/\bem\b|\bph\b|email|phone|noscript|<img/);
+    expect(setup.match(/'PageView'/g)).toHaveLength(1);
+  });
+
+  it("leaves a Pixel id that is not digits out, and keeps GA4", () => {
+    writeChoice("accepted");
+    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId="2973'+alert(1)+'" />);
+    expect(sources()).not.toContain(FBEVENTS);
+    expect(pixelSetup()).toBeNull();
+    expect(sources()).toContain(`https://www.googletagmanager.com/gtag/js?id=${ID}`);
+  });
+
+  it("renders nothing when neither id looks right", () => {
+    renderWithMessages(<AnalyticsHost measurementId="GTM-5SVQQZSR" pixelId="abc" />);
+    expect(screen.queryByRole("region", { name: words.banner.label })).toBeNull();
+    expect(screen.queryByTestId("script")).toBeNull();
+  });
+});
+
+describe("UT-analytics: Meta page views on client-side page changes (ADR-243)", () => {
+  function navigate(to: string) {
+    window.history.pushState(null, "", to);
+    router.pathname = to.split("?")[0] ?? to;
+  }
+
+  it("counts every page change once, and not the first page twice", () => {
+    const fbq = vi.fn();
+    (window as PixelWindow).fbq = fbq;
+    writeChoice("accepted");
+    const view = renderWithMessages(<AnalyticsHost pixelId={PIXEL} />);
+    // The setup script counts the first page; the watcher must not count it again.
+    expect(fbq).not.toHaveBeenCalled();
+
+    navigate("/resale-and-rent");
+    view.rerender(<AnalyticsHost pixelId={PIXEL} />);
+    expect(fbq).toHaveBeenCalledTimes(1);
+    expect(fbq).toHaveBeenLastCalledWith("track", "PageView");
+
+    view.rerender(<AnalyticsHost pixelId={PIXEL} />);
+    expect(fbq).toHaveBeenCalledTimes(1);
+
+    navigate("/resale-and-rent?city=chennai");
+    view.rerender(<AnalyticsHost pixelId={PIXEL} />);
+    expect(fbq).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts the page reached through another layout (the watcher mounts again)", () => {
+    const fbq = vi.fn();
+    (window as PixelWindow).fbq = fbq;
+    writeChoice("accepted");
+    const first = renderWithMessages(<AnalyticsHost pixelId={PIXEL} />);
+    first.unmount();
+    navigate("/ai-search");
+    renderWithMessages(<AnalyticsHost pixelId={PIXEL} />);
+    expect(fbq).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("UT-analytics: the consent version (ADR-243)", () => {
+  it("asks again a visitor who accepted under the Google-only words", () => {
+    window.localStorage.setItem("findsprop:analytics-consent:v1", "accepted");
+    expect(readChoice()).toBeNull();
+    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId={PIXEL} />);
+    expect(screen.getByRole("region", { name: words.banner.label })).toBeInTheDocument();
+    expect(screen.queryByTestId("script")).toBeNull();
+  });
+
+  it("keeps an earlier Reject, so that visitor is not asked about more", () => {
+    window.localStorage.setItem("findsprop:analytics-consent:v1", "rejected");
+    expect(readChoice()).toBe("rejected");
+  });
+
+  it("stores a new answer under the new version", () => {
+    writeChoice("accepted");
+    expect(window.localStorage.getItem("findsprop:analytics-consent:v2")).toBe("accepted");
   });
 });
 

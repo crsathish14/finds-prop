@@ -3,6 +3,7 @@
 import { logger } from "@/server/logger";
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
+import { sendMetaConversion } from "@/server/meta-capi";
 import { confirmProposalConfig, readChatCardsConfig } from "./action-config";
 import { readChatCards } from "./chat-cards";
 import { realSendDeps, sendConfirmedProposal } from "./confirm/send";
@@ -26,15 +27,29 @@ export const readChatCardsAction = defineAction({
 
 /**
  * The confirm card's Send button: checks the signed proposal for the signed-in customer and runs the existing
- * `sendEnquiry` or `submitProjectLead` (AI-P6-T02). It answers only that the request was received.
+ * `sendEnquiry` or `submitProjectLead` (AI-P6-T02). It answers only that the request was received. When the visitor
+ * accepted the cookie question, Meta's Conversions API gets the same `Lead` or `Schedule` the card sends, keyed by the
+ * card's key like the browser's (ADR-245). The inner actions are called without the consent flag, so they send nothing.
  */
 export const confirmChatProposal = defineAction({
   ...confirmProposalConfig,
-  handler: async ({ input, session }) => {
+  handler: async ({ input, session, requestId }) => {
     // defineAction has already refused a visitor with no verified phone; this keeps the type honest.
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     return sendConfirmedProposal(
-      { proposal: input.proposal, userId: session.userId },
+      {
+        proposal: input.proposal,
+        userId: session.userId,
+        onSent: (kind) =>
+          sendMetaConversion({
+            consent: input.adsConsent,
+            eventName: kind === "site_visit" ? "Schedule" : "Lead",
+            eventId: input.idempotencyKey,
+            contentType: kind === "enquiry" ? "property" : "project",
+            requestId,
+            route: "confirmChatProposal",
+          }),
+      },
       realSendDeps,
     );
   },

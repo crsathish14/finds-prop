@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { EnquiryCardSkeleton } from "@/components/domain/enquiry-card";
 import { AskAboutButton } from "@/features/ai-chat";
+import { MetaViewContent } from "@/features/analytics";
 import { InterestTracker } from "@/features/buyer-interest";
 import { CompareButton } from "@/features/compare";
 import { SaveHomeAction } from "@/features/saved";
@@ -84,6 +85,14 @@ export default async function PropertyPage({ params }: PageProps) {
   // `pb-24` leaves room under the last section for the phone's sticky bar (hidden from 1024 px).
   return (
     <main id="main" className="flex-1 pb-24 lg:pb-0">
+      <MetaViewContent
+        type="property"
+        id={property.shortId}
+        category={property.listingType}
+        propertyType={property.propertyType}
+        price={property.price}
+        city={property.city}
+      />
       {getFeatureFlags().buyerInterest ? (
         <InterestTracker item={{ kind: "home", key: property.shortId, action: "page_view" }} />
       ) : null}

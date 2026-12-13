@@ -55,7 +55,7 @@ const SIGNED_OUT = { ...TOOL_CONTEXT, signedIn: false };
 
 const NO_FILTERS = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,
@@ -74,6 +74,7 @@ const PROJECT_FILTERS = {
   city: null,
   locality: null,
   status: null,
+  propertyTypes: null,
   bhk: null,
   maxPrice: null,
   prime: null,

@@ -151,3 +151,36 @@ describe("UT-env: enquiry mail settings (ADR-181)", () => {
     expect(() => parseServerEnv({ MAIL_FROM: "not an address" })).toThrow(/MAIL_FROM/);
   });
 });
+
+describe("UT-env: Meta Conversions API (ADR-245)", () => {
+  it("is off by default: no token, no test code", () => {
+    const env = parseServerEnv({});
+    expect(env.META_CAPI_ACCESS_TOKEN).toBeUndefined();
+    expect(env.META_CAPI_TEST_EVENT_CODE).toBeUndefined();
+    expect(parseServerEnv({ META_CAPI_ACCESS_TOKEN: "" }).META_CAPI_ACCESS_TOKEN).toBeUndefined();
+  });
+
+  it("takes a token and a test code, and refuses a short token without printing it", () => {
+    const token = "test-capi-token-not-real-0123456789";
+    const env = parseServerEnv({
+      META_CAPI_ACCESS_TOKEN: token,
+      META_CAPI_TEST_EVENT_CODE: "TEST12345",
+    });
+    expect(env.META_CAPI_ACCESS_TOKEN).toBe(token);
+    expect(env.META_CAPI_TEST_EVENT_CODE).toBe("TEST12345");
+    expect(() => parseServerEnv({ META_CAPI_ACCESS_TOKEN: "short" })).toThrow(
+      /META_CAPI_ACCESS_TOKEN/,
+    );
+    try {
+      parseServerEnv({ META_CAPI_ACCESS_TOKEN: "short" });
+    } catch (error) {
+      expect(String(error)).not.toContain("short");
+    }
+  });
+
+  it("refuses a test code that is not letters and digits", () => {
+    expect(() => parseServerEnv({ META_CAPI_TEST_EVENT_CODE: "TEST 1;" })).toThrow(
+      /META_CAPI_TEST_EVENT_CODE/,
+    );
+  });
+});
