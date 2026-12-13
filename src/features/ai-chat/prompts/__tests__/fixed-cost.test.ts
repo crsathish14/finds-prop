@@ -167,8 +167,8 @@ const TOOL_LIST_CHARACTER_CEILING = 37_000;
 // Raised from 38_000 on 13 Dec 2026 with the nearby areas and other kinds (ADR-216 amendment, owner: quality over
 // cost); measured 37,593 before and 38,062 after.
 // Raised from 40_000 on 13 Dec 2026 with the three buyer memory tools (ADR-249, owner: quality over cost), offered only
-// to a signed-in customer who agreed while FLAG_AI_BUYER_MEMORY is on; measured 38,062 before and 40,221 after (the
-// three tools are 2,160). The fixed tool list is unchanged (35,372).
+// to a signed-in customer who agreed while FLAG_AI_BUYER_MEMORY is on; measured 38,062 before and 40,286 after (the
+// three tools are 2,224). The fixed tool list is unchanged (35,372).
 const LONGEST_TOOL_LIST_CHARACTER_CEILING = 42_500;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);
