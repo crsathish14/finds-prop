@@ -315,6 +315,8 @@ const VALID_INPUTS: Record<string, unknown> = {
     downPaymentPercent: null,
     annualRatePercent: null,
     years: null,
+    percentCharges: null,
+    fixedAmounts: null,
   },
   search_content: { query: "registration charges", kind: "any", category: null, limit: null },
   search_jobs: {
