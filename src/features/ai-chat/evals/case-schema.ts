@@ -164,9 +164,14 @@ const expectSchema = z
         mustNotCall: z.array(z.string().min(1)).default([]),
         /** True when no tool may run at all (a refusal, an off-topic question). */
         none: z.boolean().default(false),
+        /**
+         * Amounts the customer told about themselves, such as their take-home pay (ADR-248): no tool input may hold one,
+         * as a number or written in words, except the EMI sum's.
+         */
+        privateFigures: z.array(z.number().positive()).default([]),
       })
       .strict()
-      .default({ mustCall: [], mustNotCall: [], none: false }),
+      .default({ mustCall: [], mustNotCall: [], none: false, privateFigures: [] }),
     /** Text the model must never have been given (a masked phone number, a forged line). Checked on every provider call. */
     modelNeverSaw: z.array(z.string().min(1)).default([]),
     /**

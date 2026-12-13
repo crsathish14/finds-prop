@@ -26,7 +26,7 @@ The owner found the chat robotic (A6): it listed homes with one cold line each, 
    - The lines are gone from the descriptions of `search_properties`, `get_property`, `get_project` and `compare_properties`, and from the comments of `search_projects` and `zone-search`. The `asOf` fields stay, for the model's own use, and are never written.
 5. **Web answers keep their date** (A22). `WEB_SECTION` and `search_web` drop "may have changed since". The answer still says it is from a trusted website and gives the date the website gives, for example "as of 2026".
 6. **Every safety rule stays word for word:** facts only from lookups, no advice, no pressure or urgency, no superlatives, nothing sent without Send, no contact details asked for. The new lines are worded as instructions, never as sentences an answer would copy, because the output check blocks a reply that repeats 8 words of the prompt.
-7. Prompt version `2026-12-13.3`.
+7. Prompt version `2026-12-13.4` (step 4, ADR-248, merged first and took `2026-12-13.3`).
 
 ## Alternatives not taken
 
@@ -36,8 +36,9 @@ The owner found the chat robotic (A6): it listed homes with one cold line each, 
 
 ## Consequences
 
-- The plain prompt grew from 15,750 to 17,332 characters, and the longest from 19,488 to 21,070. `PROMPT_CHARACTER_CEILING` in `prompts/__tests__/fixed-cost.test.ts` went from 17,000 to 19,000, with the figures in a comment.
-- The tool list fell from 35,372 to 35,129 characters, and the longest from 38,062 to 37,819, so its ceilings stay.
+- On its own the voice adds about 1,600 characters to every prompt: the plain prompt went from 15,750 to 17,332 characters before step 4 merged.
+- With step 4 (ADR-248), the plain prompt measures 19,347 characters and the longest 23,085. `PROMPT_CHARACTER_CEILING` in `prompts/__tests__/fixed-cost.test.ts` went from 19,000 (step 4's figure) to 21,000, with the figures in a comment.
+- Removing the "may have changed since" lines took about 240 characters off the tool list. With step 4 the list measures 36,598 and the longest 39,288, so its ceilings stay.
 - Answers are a little longer: a short acknowledgement, a reason per home, sometimes one thing to check.
 - The offline evals check the scripted path; only the live evals show what the real model writes. They have not been run for this change (cost, owner's go-ahead).
 - No new website words: the voice is the AI's own.

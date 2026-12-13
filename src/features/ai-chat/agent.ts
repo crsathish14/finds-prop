@@ -21,6 +21,7 @@ import { toolDefinitions } from "./tools/run";
 import {
   referenceKey,
   type CardReference,
+  type EarlierOutput,
   type StatusMessageKey,
   type ToolReference,
 } from "./tools/types";
@@ -54,6 +55,8 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
   const toolsRan = new Set<string>();
   // The tools that gave a result (not an error) in the rounds so far: the web search looks here (ADR-218).
   const toolsAnswered = new Set<string>();
+  // Those results with their tool's name: the total-cost sum checks a charge rate against them (ADR-248).
+  const earlierOutputs: EarlierOutput[] = [];
   const groupCalls: Record<string, number> = {};
   let rounds = 0;
   let callsUsed = 0;
@@ -161,6 +164,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
           // A home or project a tool returned earlier in this message counts as shown too (ADR-228).
           shown: (key) => references.has(key) || (context.shown?.(key) ?? false),
           earlierResults: [...toolsAnswered],
+          earlierOutputs: [...earlierOutputs],
           spend: (spent) => {
             usage.inputTokens += spent.inputTokens;
             usage.cachedInputTokens += spent.cachedInputTokens;
@@ -220,6 +224,8 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent, v
         usefulResults = true;
         if (toolName !== undefined) toolsAnswered.add(toolName);
         toolResults.push(outcome.content);
+        if (toolName !== undefined)
+          earlierOutputs.push({ tool: toolName, content: outcome.content });
         const offer = toolName === undefined ? null : offerFromOutput(toolName, outcome.output);
         if (offer !== null) offers.push(offer);
         if (toolName !== undefined) {
