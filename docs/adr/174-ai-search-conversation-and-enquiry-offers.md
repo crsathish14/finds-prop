@@ -50,3 +50,7 @@ What this pull request does:
 - Answers are a little longer: one plus point for each home and a closing question.
 - The live evaluation (`evals/live-run.ts`) has not been run for this change; it costs money against the daily budget and waits for the owner's go-ahead.
 - **Draft customer-facing wording, awaiting approval.** The assistant writes its own sentences, so the exact words are the model's. The example lines in the new test cases show the intended tone, for example: "Shall I prepare an enquiry for it?", "Which area or city are you looking in, and what is your budget?", "Would you like to book a site visit? Tell me which day suits you.", "Shall I try a nearby locality or a different type of home?". The Tamil and Tanglish lines in the cases are the model's own wording as well (decision D12 still open).
+
+## Amendment, 13 Dec 2026 (ADR-247)
+
+The voice becomes a calm, caring local advisor: the assistant acknowledges the need before the results, says why each home fits what the customer said and one thing to check, keeps search answers short enough for a phone but explained, and never opens two answers the same way. The rules on offers, facts, advice and Send are unchanged. See ADR-247.

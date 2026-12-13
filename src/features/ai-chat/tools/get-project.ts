@@ -112,7 +112,7 @@ const projectDetailSchema = z.object({
   }),
 });
 
-/** `asOf` is when the project was read, in India time. The read is cached for minutes, so it may have changed since. */
+/** `asOf` is when the project was read, in India time. For the model's own use only; never written in an answer. */
 export const getProjectOutputSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("found"), asOf: z.string().min(1), project: projectDetailSchema }),
   z.object({ status: z.literal("not_found"), asOf: z.string().min(1) }),
@@ -224,7 +224,7 @@ export const getProjectTool: AiChatTool<GetProjectInput, GetProjectOutput> = {
   kind: "read",
   description: [
     `Get the public details of one new-build project listed on ${ASSISTANT_BRAND_NAME}, by the slug a search result gave.`,
-    "`status` is `found`, or `not_found` (unpublished, or a wrong slug). `asOf` is when it was read: it is for you only, so never write it in your answer; when availability matters say it may have changed since.",
+    "`status` is `found`, or `not_found` (unpublished, or a wrong slug). `asOf` is when it was read: it is for you only, so never write it in your answer.",
     "`unitsByBhk` counts units by BHK and state over the first `unitsGrouped` of `unitCount`: when fewer, say the counts are partial. `unitsAvailable` counts every unit.",
     "`possession` is the month homes are handed over. `reraApplicable` says whether the project is under RERA; the number, when there is one, is `untrustedText.reraNumber`, and why it is not under RERA, when the developer said, is `untrustedText.reraNotApplicableReason`. `propertyType` and the area range (`areaMinSqft` to `areaMaxSqft`, in square feet) say what kind of property it is and how big. `pricePerSqftByMonth` is the last months of price per sq ft, oldest first.",
     "Quote `priceText` exactly as written: it says what the price means (a rate per sq ft, a basic price, an all inclusive price, or a rent per month). The prices in whole rupees are for comparing, and only prices of the same type compare.",
