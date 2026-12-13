@@ -97,6 +97,21 @@ const searchOutput = z.object({
   priceRange: z.object({ homesThere: z.number() }).nullable().catch(null).optional(),
   narrowBy: narrow.optional(),
   slightlyAboveBudget: z.unknown().optional(),
+  // A search that found nothing (ADR-216 amendment of 13 Dec 2026): real areas nearby, and other kinds in the area asked.
+  nearbyAreas: z
+    .array(
+      z.object({
+        count: z.number(),
+        propertyTypes: kindList,
+        untrustedText: z.object({ name: z.string() }),
+      }),
+    )
+    .catch([])
+    .optional(),
+  otherKinds: z
+    .array(z.object({ propertyType: z.enum(PROPERTY_TYPES), count: z.number() }))
+    .catch([])
+    .optional(),
 });
 const localitiesOutput = z.object({
   localities: z.array(
@@ -163,11 +178,11 @@ export function createListedStock(chosenCity?: string) {
     const city = nameOf(asked.data.city) ?? nameOf(chosenCity);
     const what = tool === "search_projects" ? "projects" : "homes";
     const found = result.data;
-    if (searches.length < LISTED_SEARCHES_MAX) {
-      searches.push({ what, area, city, kinds, total: found.total });
-    }
-    // A widened search found its homes around the area, not in it: only its cards say where.
+    // A widened search found its homes around the area, not in it: only its cards say where, and none matched there.
     const inArea = found.widened === null || found.widened === undefined;
+    if (searches.length < LISTED_SEARCHES_MAX) {
+      searches.push({ what, area, city, kinds, total: inArea ? found.total : 0 });
+    }
     if (inArea) add(totalCounts, area, city, told, found.total);
     if (inArea && found.priceRange != null) {
       add(totalCounts, area, city, told, found.priceRange.homesThere);
@@ -190,6 +205,14 @@ export function createListedStock(chosenCity?: string) {
     }
     for (const split of found.narrowBy?.areas ?? []) {
       add(totalCounts, nameOf(split.untrustedText.name), city, told, split.count);
+    }
+    // The nearby areas have what was asked; the other kinds are in the area asked, even when its search was widened.
+    for (const near of found.nearbyAreas ?? []) {
+      const there = kindsOf(near.propertyTypes) ?? told;
+      add(totalCounts, nameOf(near.untrustedText.name), city, there, near.count);
+    }
+    for (const other of found.otherKinds ?? []) {
+      add(totalCounts, area, city, [other.propertyType], other.count);
     }
     for (const split of found.narrowBy?.bedrooms ?? []) addCounts(bedrooms, split.bhk, split.count);
     for (const split of found.narrowBy?.statuses ?? []) {
@@ -290,6 +313,73 @@ const KIND_WORDS: Readonly<Record<PropertyType, readonly string[]>> = {
   commercial: ["commercial", "office", "offices", "co working", "coworking"],
 };
 
+/**
+ * The words of a general question (what to check, how it works) that does not ask for listings: it starts like a
+ * question or ends with a question mark, and none of the `LISTING_ASK` words is in it.
+ */
+const QUESTION_STARTS = new Set([
+  "what",
+  "how",
+  "why",
+  "when",
+  "which",
+  "who",
+  "should",
+  "is",
+  "are",
+  "can",
+  "could",
+  "do",
+  "does",
+  "will",
+  "would",
+  "tell",
+  "explain",
+]);
+/** Words and phrases that ask to see or find listings ("show me plots", "any plots under 40 lakh?", "do you have"). */
+const LISTING_ASK = [
+  "show",
+  "find",
+  "search",
+  "list",
+  "listed",
+  "listing",
+  "listings",
+  "available",
+  "any",
+  "see",
+  "look",
+  "looking",
+  "browse",
+  "options",
+  "do you have",
+  "have you got",
+  "is there",
+  "are there",
+  "under",
+  "below",
+  "within",
+  "budget",
+  "lakh",
+  "lakhs",
+  "crore",
+  "crores",
+  "bhk",
+];
+
+/**
+ * Whether a button asks for listings, rather than a general real-estate question ("What should I check before buying a
+ * plot?", owner, 13 Dec 2026, AI first-time buyer plan step 2): a question is not a search. Anything that is not
+ * plainly such a question counts as asking, so a bare "Plots under 40 L" is still checked.
+ */
+export function asksForListings(words: string): boolean {
+  const key = localityKey(words);
+  const padded = ` ${key} `;
+  const [first = ""] = key.split(" ");
+  const question = words.trim().endsWith("?") || QUESTION_STARTS.has(first);
+  return !question || LISTING_ASK.some((ask) => padded.includes(` ${ask} `));
+}
+
 /** Zone names that are only a direction ("South"): not a place on their own in a button. */
 const DIRECTION_ONLY = new Set(["south", "north", "east", "west", "central"]);
 
@@ -365,8 +455,9 @@ function entryIn(entry: ListedEntry, place: string, zones: readonly Zone[]): boo
 /**
  * Whether a button names only places and kinds that are listed (the fact check of `checkSuggestions`). A button that
  * names no place and no kind (a question, an EMI, a detail of a home) is always fine, and so is every button when no
- * search ran. Otherwise each place it names must have a listing of a kind it names (any kind when it names none), and
- * each kind it names must be listed in a place it names (anywhere when it names none).
+ * search ran. So is a general question that names a kind but no place and asks for no listings (`asksForListings`).
+ * Otherwise each place it names must have a listing of a kind it names (any kind when it names none), and each kind it
+ * names must be listed in a place it names (anywhere when it names none).
  */
 export function namesOnlyListed(
   words: string,
@@ -377,6 +468,8 @@ export function namesOnlyListed(
   const places = placesNamed(words, stock, zones);
   const kinds = kindsNamed(words);
   if (places.length === 0 && kinds.length === 0) return true;
+  // A question about a kind is not a search: the check is for buttons that ask for listings or name a place.
+  if (places.length === 0 && !asksForListings(words)) return true;
   const kindFits = (entry: ListedEntry) =>
     kinds.length === 0 || entry.kinds.some((kind) => kinds.includes(kind));
   const placeFits = (entry: ListedEntry) =>

@@ -67,6 +67,24 @@ describe("UT-ai-locality-centre", () => {
     expect(query.pattern).toBe("%50\\%\\_off%");
   });
 
+  it("for a guest, takes the mean of the points given in place of the table read (ADR-216 amendment)", async () => {
+    query.rows = [{ locality: "Velachery", latitude: 50, longitude: 50 }];
+    const centre = await getLocalityCentre("Velachery", isVelachery, [
+      { locality: "Velachery", lat: 12.9, lng: 80.2 },
+      { locality: "Velachery Main Road", lat: 13.1, lng: 80.4 },
+      { locality: "Adyar", lat: 40, lng: 40 },
+    ]);
+    expect(centre?.lat).toBeCloseTo(13.0);
+    expect(centre?.lng).toBeCloseTo(80.3);
+    expect(query.pattern).toBe("");
+    expect(await getLocalityCentre("Velachery", isVelachery, [])).toBeNull();
+    settings.localities = [{ label: "Velachery", lat: 12.98, lng: 80.22, radiusKm: 3 }];
+    expect(await getLocalityCentre("Velachery", isVelachery, [])).toEqual({
+      lat: 12.98,
+      lng: 80.22,
+    });
+  });
+
   it("is none when nothing holds a point, and when the read fails", async () => {
     expect(await getLocalityCentre("Velachery", isVelachery)).toBeNull();
     query.error = { code: "42501" };

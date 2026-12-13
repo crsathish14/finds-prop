@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CITY_ZONES } from "@/config/zones";
 import {
+  asksForListings,
   createListedStock,
   kindsNamed,
   LISTED_ENTRIES_MAX,
@@ -164,6 +165,110 @@ describe("UT-ai-listed-stock: what the searches found listed", () => {
       kinds: ["plot"],
       count: 1,
     });
+  });
+});
+
+describe("UT-ai-listed-stock: a search that found nothing (ADR-216 amendment, step 2)", () => {
+  const nothingInNungambakkam = (fields: Record<string, unknown> = {}) => {
+    const listed = createListedStock("Chennai");
+    listed.add(
+      "search_properties",
+      askPlots,
+      homesResult({
+        nearbyAreas: [
+          {
+            count: 3,
+            distanceKm: 4,
+            propertyTypes: ["plot"],
+            untrustedText: { name: "Ashok Nagar" },
+          },
+          {
+            count: 2,
+            distanceKm: 7.8,
+            propertyTypes: ["plot"],
+            untrustedText: { name: "Valasaravakkam" },
+          },
+        ],
+        otherKinds: [
+          { propertyType: "apartment", count: 2 },
+          { propertyType: "commercial", count: 1 },
+        ],
+        ...fields,
+      }),
+    );
+    return listed.stock();
+  };
+
+  it("lists each nearby area with its kinds and count, and the other kinds in the area asked", () => {
+    expect(nothingInNungambakkam().entries).toEqual([
+      { area: "Ashok Nagar", city: "Chennai", kinds: ["plot"], count: 3 },
+      { area: "Valasaravakkam", city: "Chennai", kinds: ["plot"], count: 2 },
+      { area: "Nungambakkam", city: "Chennai", kinds: ["apartment"], count: 2 },
+      { area: "Nungambakkam", city: "Chennai", kinds: ["commercial"], count: 1 },
+    ]);
+  });
+
+  it("keeps the other kinds in the area asked when its search was widened", () => {
+    expect(nothingInNungambakkam({ widened: { radiusKm: 5 } }).entries).toContainEqual({
+      area: "Nungambakkam",
+      city: "Chennai",
+      kinds: ["apartment"],
+      count: 2,
+    });
+  });
+
+  it("lets the buttons offer them, and still drops an area or kind it does not give", () => {
+    const fits = (text: string) => namesOnlyListed(text, nothingInNungambakkam(), CITY_ZONES);
+    expect(fits("Show plots in Ashok Nagar")).toBe(true);
+    expect(fits("Plots in Valasaravakkam under ___")).toBe(true);
+    expect(fits("Flats in Nungambakkam")).toBe(true);
+    expect(fits("Any offices in Nungambakkam?")).toBe(true);
+    expect(fits("Plots in Nungambakkam")).toBe(false);
+    expect(fits("Villas in Nungambakkam")).toBe(false);
+    expect(fits("Plots in Adyar")).toBe(false);
+    expect(fits("Flats in Ashok Nagar")).toBe(false);
+  });
+
+  it("skips nearby areas and other kinds that do not fit, never throwing", () => {
+    const listed = createListedStock("Chennai");
+    listed.add(
+      "search_properties",
+      askPlots,
+      homesResult({
+        nearbyAreas: "not a list",
+        otherKinds: [{ propertyType: "castle", count: 1 }],
+      }),
+    );
+    expect(listed.stock().entries).toEqual([]);
+  });
+});
+
+describe("UT-ai-listed-stock: a general question is not a search (step 2)", () => {
+  it("tells a general question about a kind from a button that asks for listings", () => {
+    expect(asksForListings("What should I check before buying a plot?")).toBe(false);
+    expect(asksForListings("How do I check a plot's approval")).toBe(false);
+    expect(asksForListings("Is a plot or a flat easier to resell?")).toBe(false);
+    expect(asksForListings("Explain DTCP approval for plots")).toBe(false);
+    expect(asksForListings("Show me plots")).toBe(true);
+    expect(asksForListings("Any plots under 40 lakh?")).toBe(true);
+    expect(asksForListings("Are there plots for sale?")).toBe(true);
+    expect(asksForListings("Do you have villas?")).toBe(true);
+    expect(asksForListings("Plots under ___")).toBe(true);
+    expect(asksForListings("Villas instead")).toBe(true);
+    expect(asksForListings("Can I see 2 BHK flats?")).toBe(true);
+  });
+
+  it("keeps a general question about a kind found none of, and still drops a search for it", () => {
+    const listed = createListedStock("Chennai");
+    listed.add("search_properties", askPlots, homesResult());
+    const fits = (text: string) => namesOnlyListed(text, listed.stock(), CITY_ZONES);
+    expect(fits("What should I check before buying a plot?")).toBe(true);
+    expect(fits("How is a plot's guideline value worked out?")).toBe(true);
+    expect(fits("Show me plots")).toBe(false);
+    expect(fits("Any plots under ___ lakh?")).toBe(false);
+    expect(fits("Plots in Adyar?")).toBe(false);
+    // A question that names a place is still checked against what is listed there.
+    expect(fits("What should I check before buying a plot in Adyar?")).toBe(false);
   });
 });
 

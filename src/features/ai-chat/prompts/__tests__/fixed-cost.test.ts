@@ -122,11 +122,16 @@ const PROMPT_CHARACTER_CEILING = 17_000;
 // the other tools keep their full descriptions; measured 29,417.
 // Raised from 32_000 on 30 Nov 2026 (ADR-228, SAVED_AND_ENQUIRIES_PLAN.md PR 3): get_saved and save_listing are the
 // eighteenth and nineteenth tools and carry the saved-list rules instead of the system prompt; measured 33,625.
-const TOOL_LIST_CHARACTER_CEILING = 35_000;
+// Raised from 35_000 on 13 Dec 2026 (ADR-216 amendment, AI first-time buyer plan step 2, owner: quality over cost): a
+// search that found nothing now gives the real nearby areas and the other kinds, and search_properties and
+// search_projects say how to offer them; measured 34,903 before and 35,372 after.
+const TOOL_LIST_CHARACTER_CEILING = 37_000;
 // The longest list a message can carry: the place-aware search (ADR-142, ADR-221) and nearby_places (ADR-222), both
 // behind their flags. Measured 32,997 on 29 Nov 2026; first set here, about 6% above.
 // Raised from 35_000 on 30 Nov 2026 with the two saved-list tools (ADR-228); measured 36,315.
-const LONGEST_TOOL_LIST_CHARACTER_CEILING = 38_000;
+// Raised from 38_000 on 13 Dec 2026 with the nearby areas and other kinds (ADR-216 amendment, owner: quality over
+// cost); measured 37,593 before and 38,062 after.
+const LONGEST_TOOL_LIST_CHARACTER_CEILING = 40_000;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);
 const toolListCharacters = JSON.stringify(definitions).length;

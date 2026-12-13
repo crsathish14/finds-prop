@@ -10,12 +10,14 @@ const error = vi.fn();
 const getPromotionLists = vi.fn();
 const getProjectExtras = vi.fn();
 const getPrimeRules = vi.fn();
+const getLocalityCentre = vi.fn();
 
 // The ranking's own reads (ADR-205): the admin's promotion lists and the projects' amenities, stood in for here.
 vi.mock("../../ranking/reads.server", () => ({
   getPromotionLists,
   getProjectExtras,
   getPrimeRules,
+  getLocalityCentre,
   getHomeExtras: vi.fn(),
 }));
 
@@ -126,6 +128,7 @@ beforeEach(() => {
   getPromotionLists.mockResolvedValue(NO_PROMOTIONS);
   getProjectExtras.mockResolvedValue(new Map());
   getPrimeRules.mockResolvedValue(PRIME_RULES);
+  getLocalityCentre.mockResolvedValue(null);
 });
 
 describe("UT-ai-tool-projects-search: the input", () => {
@@ -383,6 +386,8 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
         ],
         slightlyAboveBudget: null,
         narrowBy: null,
+        nearbyAreas: [],
+        otherKinds: [],
       },
       references: [{ kind: "project", slug: "kadal-vista" }],
       content: expect.any(String),
@@ -539,6 +544,82 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
       name: injected("name"),
       developerName: injected("developer"),
       locality: injected("locality"),
+    });
+  });
+});
+
+describe("UT-ai-tool-projects-search: nothing found (ADR-216 amendment, step 2)", () => {
+  const extra = (propertyType: string, point: { lat: number; lng: number } | null) => ({
+    amenities: [],
+    createdAt: null,
+    areaMinSqft: 1_000,
+    areaMaxSqft: 2_000,
+    projectType: "residential",
+    propertyType,
+    point,
+  });
+  beforeEach(() => {
+    getProjects.mockResolvedValue({
+      status: "ok",
+      projects: [
+        projectListItem({
+          slug: "ashok-plots",
+          locality: "Ashok Nagar",
+          price: 4_000,
+          priceType: "per_sqft",
+        }),
+        projectListItem({
+          slug: "far-plots",
+          locality: "Tambaram",
+          price: 3_000,
+          priceType: "per_sqft",
+        }),
+        projectListItem({ slug: "nung-flats", locality: "Nungambakkam" }),
+      ],
+      readAt: READ_AT,
+    });
+    getProjectExtras.mockImplementation(
+      async (slugs: string[]) =>
+        new Map(
+          Object.entries({
+            "ashok-plots": extra("plot", { lat: 13.0368, lng: 80.2121 }),
+            "far-plots": extra("plot", { lat: 12.9291, lng: 80.1141 }),
+            "nung-flats": extra("apartment", { lat: 13.0569, lng: 80.2425 }),
+          }).filter(([slug]) => slugs.includes(slug)),
+        ),
+    );
+    getLocalityCentre.mockResolvedValue({ lat: 13.0569, lng: 80.2425 });
+  });
+
+  it("gives the areas within 15 km with such projects, then the other kinds in the area asked", async () => {
+    const outcome = await search({ locality: "Nungambakkam", propertyTypes: ["plot"] });
+    if (outcome.status !== "ok") throw new Error("the search failed");
+    expect(outcome.output).toMatchObject({
+      total: 0,
+      nearbyAreas: [
+        {
+          count: 1,
+          distanceKm: 4,
+          propertyTypes: ["plot"],
+          untrustedText: { name: "Ashok Nagar" },
+        },
+      ],
+      otherKinds: [{ propertyType: "apartment", count: 1 }],
+    });
+  });
+
+  it("keeps the budget for the nearby areas, and gives neither when something matched", async () => {
+    const outcome = await search({
+      locality: "Nungambakkam",
+      propertyTypes: ["plot"],
+      maxPrice: 1_000_000,
+    });
+    expect(outcome.status === "ok" && outcome.output).toMatchObject({ nearbyAreas: [] });
+    const found = await search({ locality: "Ashok Nagar", propertyTypes: ["plot"] });
+    expect(found.status === "ok" && found.output).toMatchObject({
+      total: 1,
+      nearbyAreas: [],
+      otherKinds: [],
     });
   });
 });
