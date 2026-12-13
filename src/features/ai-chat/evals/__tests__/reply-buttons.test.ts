@@ -6,8 +6,9 @@ import type { ChatDeps } from "../../endpoint/types";
 // UT-ai-eval-reply-buttons (ADR-175 amendment, 13 Dec 2026; AI first-time buyer plan step 1): the owner's report, played
 // through the real endpoint, the real home search over the made-up eval world and the real reply-button call with a
 // scripted model. "Plots in Nungambakkam" finds none there, and no reply button may offer plots in an area that has
-// none listed, even when the answer or the button model names one. The world has plots in Tambaram and Guduvanchery
-// only. Every home and word is made up.
+// none listed, even when the answer or the button model names one. The world has plots in Tambaram and Guduvanchery,
+// and (ADR-216 amendment, step 2) in Nanganallur and Pallikaranai, the two within 15 km of Nungambakkam, which the
+// search now gives as nearby areas, for a guest too. Every home and word is made up.
 
 vi.mock(import("@/server/logger"), async (importOriginal) => {
   const actual = await importOriginal();
@@ -114,7 +115,7 @@ const PLOTS_IN_NUNGAMBAKKAM = {
 };
 
 describe("UT-ai-eval-reply-buttons: plots in Nungambakkam, where none are listed", () => {
-  it("a guest whose search found nothing gets no button for an area, even one the answer named", async () => {
+  it("a guest whose search found nothing gets buttons only for the nearby areas it gives, even when the answer named others", async () => {
     const { replies, listed } = await play({
       signedIn: false,
       script: [
@@ -123,12 +124,20 @@ describe("UT-ai-eval-reply-buttons: plots in Nungambakkam, where none are listed
           text: "I couldn't find any plots listed in Nungambakkam right now. You could try Adyar or Porur.",
         },
       ],
-      buttons: ["Plots in Adyar?", "plots in porur under ___", "What budget should I plan for?"],
+      buttons: [
+        "Plots in Adyar?",
+        "plots in porur under ___",
+        "Show plots in Nanganallur",
+        "What budget should I plan for?",
+      ],
     });
-    expect(listed).toContain("plot in Nungambakkam");
-    expect(listed).toContain("Listed: nothing.");
+    expect(listed).toContain("Searched homes: plot in Nungambakkam: 0 matched.");
+    expect(listed).toContain("plot in Nanganallur");
+    expect(listed).toContain("plot in Pallikaranai");
     expect(replies.filter(offersEmptyArea)).toEqual([]);
-    expect(replies).toContain("What budget should I plan for?");
+    expect(replies).toEqual(
+      expect.arrayContaining(["Show plots in Nanganallur", "What budget should I plan for?"]),
+    );
   });
 
   it("a customer whose second search found plots elsewhere gets buttons only for the areas with plots", async () => {

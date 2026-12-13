@@ -59,3 +59,12 @@ AI first-time buyer plan, step 1 (owner, 13 Dec 2026). On dev, "plots in Nungamb
 Consequences: a suggestion about a kind that this message found none of is dropped even when it is a general question ("what should I check before buying a plot?" after plots found none); the prompt steers the model to other questions first. A project's kind is taken from the kinds asked, so a search for apartments or villas lists its projects under both.
 
 Tests: `UT-ai-listed-stock`, `UT-ai-suggested-replies` (only what is listed, the third text), `UT-ai-listed-buttons` (the facts reach the call through the endpoint), `UT-ai-eval-reply-buttons` (plots in Nungambakkam over the eval world: no button for an area without plots, for a guest and for a signed-in customer), `UT-ai-endpoint-deps` (the real deps pass the text on).
+
+## Amendment, 13 Dec 2026: nearby areas and other kinds, and a question is not a search
+
+AI first-time buyer plan, step 2 (ADR-216 amendment of the same day).
+
+- **The collector takes the new facts.** A search that found nothing gives `nearbyAreas` (each an area with the asked kinds found there and a count) and `otherKinds` (each a kind with its count in the area asked); both become entries of What is listed, so a button may offer them and the fact check accepts them with no further change. The other kinds count in the area asked even when the search was widened. A widened search's "Searched" line now says 0 matched: its homes are around the area, not in it.
+- **The kind check applies only to a suggestion that asks for listings or names a place** (`asksForListings`). A general question that names a kind but no place, starts like a question or ends with a question mark, and has none of the listing words (show, find, search, list, available, any, see, look, browse, options, do you have, is there, are there, under, below, within, budget, lakh, crore, BHK and the like) is kept: "What should I check before buying a plot?" after plots found none. Anything else that names a kind is still checked, so a bare "Plots under ___" or "Any plots under 40 lakh?" is dropped when no plot is listed. This replaces the consequence noted in the amendment above.
+
+Tests: `UT-ai-listed-stock` (nearby areas and other kinds as entries, a widened search's other kinds, the general question kept and the listing ask dropped), `UT-ai-eval-reply-buttons` (a guest's buttons may now offer the nearby areas with plots, never one without).

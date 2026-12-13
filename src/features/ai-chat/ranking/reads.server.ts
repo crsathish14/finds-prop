@@ -72,15 +72,35 @@ function containsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 }
 
+/** A live project's point, with its locality, as a guest's chat search already holds it (`projectStock`). */
+export interface LocalityPoint extends CentrePoint {
+  readonly locality: string;
+}
+
+/** The mean of some points, or null when there are none. */
+function meanPoint(points: readonly CentrePoint[]): CentrePoint | null {
+  if (points.length === 0) return null;
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return {
+    lat: mean(points.map((point) => point.lat)),
+    lng: mean(points.map((point) => point.lng)),
+  };
+}
+
 /**
  * The centre of a locality from what we already hold (ADR-216), never from a paid map lookup: the admin's curated
  * localities first (the homepage list, each with its point), else the mean of the exact points of the live projects in
  * that locality (public columns, read as the signed-in customer). `matches` decides whether a name is the locality, so the
  * caller's spelling-proof rule is used. Null when neither holds one; a failed read is null too, never an error.
+ *
+ * A guest's session may not read the projects table (the login wall), so a guest's search passes `projectPoints`: the
+ * points of the live projects it already read through the server-only guest read (ADR-216 amendment of 13 Dec 2026).
+ * They are used in place of the table read, and nothing more is read.
  */
 export async function getLocalityCentre(
   locality: string,
   matches: (name: string) => boolean,
+  projectPoints?: readonly LocalityPoint[],
 ): Promise<CentrePoint | null> {
   try {
     const { getSiteSettings } = await import("@/features/site");
@@ -88,6 +108,9 @@ export async function getLocalityCentre(
       matches(place.label),
     );
     if (curated !== undefined) return { lat: curated.lat, lng: curated.lng };
+    if (projectPoints !== undefined) {
+      return meanPoint(projectPoints.filter((point) => matches(point.locality)));
+    }
     const { data, error } = await (
       await createServerSupabase()
     )
@@ -107,13 +130,7 @@ export async function getLocalityCentre(
       const { latitude, longitude } = parsed.data;
       return latitude === null || longitude === null ? [] : [{ lat: latitude, lng: longitude }];
     });
-    if (points.length === 0) return null;
-    const mean = (values: number[]) =>
-      values.reduce((sum, value) => sum + value, 0) / values.length;
-    return {
-      lat: mean(points.map((point) => point.lat)),
-      lng: mean(points.map((point) => point.lng)),
-    };
+    return meanPoint(points);
   } catch (error) {
     unstable_rethrow(error);
     logger.warn("locality centre could not be read", {});

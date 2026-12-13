@@ -16,8 +16,8 @@ import type { NarrowItem } from "../narrow";
 import { carriesFeatured, projectTier, type PromotionLists } from "../ranking/promotions";
 import type { RankFeatures } from "../ranking/rank";
 import { fitsBudget, priceSpan, type PriceSpan } from "./project-facts";
-import { kindFits, kindsOf } from "./property-kinds";
-import type { PropertyType } from "@/config/search-options";
+import { kindFits, kindsOf, projectIsKind } from "./property-kinds";
+import { PROPERTY_TYPES, type PropertyType } from "@/config/search-options";
 import { projectFeatures } from "./search-projects";
 import { liveProjects } from "./live-projects";
 import type { ToolContext } from "./types";
@@ -134,6 +134,21 @@ function labelFits(
   return false;
 }
 
+/** The filters tested after the extra read: the kind (the builder's word), the budget and the label. */
+function fitsAfterExtras(
+  project: ProjectListItem,
+  extra: ProjectExtras | undefined,
+  filters: ProjectMatchFilters,
+  promotions: PromotionLists,
+  primeRules: ProjectPrimeRules,
+): boolean {
+  return (
+    kindFits(extra, kindsOf(filters.propertyTypes)) &&
+    fitsBudget(priceSpan(project, extra), filters) &&
+    labelFits(project, extra, filters.label, promotions, primeRules)
+  );
+}
+
 /**
  * The projects that match a home search, with what the ranking needs, or null when the search lists none. A failed
  * read lists none: the homes still answer.
@@ -159,15 +174,9 @@ export async function projectsForHomeSearch(
       !context.signedIn,
     ),
   ]);
-  const kinds = kindsOf(filters.propertyTypes);
-  const projects = candidates.filter((project) => {
-    const extra = extras.get(project.slug);
-    return (
-      kindFits(extra, kinds) &&
-      fitsBudget(priceSpan(project, extra), filters) &&
-      labelFits(project, extra, filters.label, promotions, primeRules)
-    );
-  });
+  const projects = candidates.filter((project) =>
+    fitsAfterExtras(project, extras.get(project.slug), filters, promotions, primeRules),
+  );
   const now = Date.now();
   return {
     projects,
@@ -194,4 +203,56 @@ export function projectNarrowItems(projects: readonly ProjectListItem[]): Narrow
     locality: project.locality,
     bhks: bhkSizes(project.bhkOptions),
   }));
+}
+
+/**
+ * Every live project of a city with what the extras read says about it (ADR-216 amendment of 13 Dec 2026, AI first-time
+ * buyer plan step 2), for a search that found nothing: the nearby areas and the other kinds are counted from it, over
+ * the homes and the projects together. One list read and one extras read, a guest's through the server-only reads
+ * (`liveProjects`, `getProjectExtras`), so no database grant changes. Null when the list cannot be read: the counts are
+ * then left out, never wrong.
+ */
+export interface ProjectStock {
+  readonly projects: readonly ProjectListItem[];
+  /** What the extras read says about one of them, or undefined when it gave nothing. */
+  readonly extraOf: (project: ProjectListItem) => ProjectExtras | undefined;
+  /** Where it is, or null when the builder gave no position. */
+  readonly pointOf: (project: ProjectListItem) => { lat: number; lng: number } | null;
+  /** Each kind a search for it would list the project under (the builder's word, ADR-246). */
+  readonly kindsOf: (project: ProjectListItem) => PropertyType[];
+  /** Whether a home search with these filters lists it, exactly as `projectsForHomeSearch` decides. */
+  readonly fits: (
+    project: ProjectListItem,
+    filters: ProjectMatchFilters,
+    zone?: Zone | null,
+  ) => boolean;
+}
+
+/** The stock of one city, by its key (`cityFilterOf`, or a zone's city), or of every city with null. */
+export async function projectStock(
+  cityKey: string | null,
+  context: ToolContext,
+): Promise<ProjectStock | null> {
+  const [list, primeRules] = await Promise.all([
+    liveProjects(cityKey, context).catch(() => null),
+    getPrimeRules(),
+  ]);
+  if (list === null || list.status === "failed") return null;
+  const [promotions, extras] = await Promise.all([
+    getPromotionLists(),
+    getProjectExtras(
+      list.projects.map((project) => project.slug),
+      !context.signedIn,
+    ),
+  ]);
+  const extraOf = (project: ProjectListItem) => extras.get(project.slug);
+  return {
+    projects: list.projects,
+    extraOf,
+    pointOf: (project) => extraOf(project)?.point ?? null,
+    kindsOf: (project) => PROPERTY_TYPES.filter((kind) => projectIsKind(extraOf(project), kind)),
+    fits: (project, filters, zone = null) =>
+      matchesBeforeExtras(project, filters, zone) &&
+      fitsAfterExtras(project, extraOf(project), filters, promotions, primeRules),
+  };
 }

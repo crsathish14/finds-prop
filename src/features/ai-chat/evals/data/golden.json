@@ -8138,5 +8138,209 @@
       }
     },
     "session": "customer"
+  },
+  {
+    "id": "G-nearby-01",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-216 amendment (step 2): plots in Nungambakkam, none there (signed in): only areas with plots within 15 km, nearest first with counts and distances, then the other kinds in Nungambakkam",
+    "messages": [
+      {
+        "role": "user",
+        "text": "plots in Nungambakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["plot"],
+              "locality": "Nungambakkam"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I'm sorry, nothing like that is listed in Nungambakkam right now. The nearest plots are in Nanganallur, about 10.4 km away, with 1 listed, and in Pallikaranai, about 13.9 km away, with 2 listed. [[home:h7u9y5ad]] In Nungambakkam itself there is 1 apartment for sale. Would one of those areas work for you, or shall I show the apartment?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Nanganallur"]
+        },
+        {
+          "any": ["Pallikaranai"]
+        },
+        {
+          "any": ["10.4 km"]
+        },
+        {
+          "any": ["13.9 km"]
+        },
+        {
+          "any": ["apartment", "flat"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "plot",
+              "locality": "nungambakkam"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["Nungambakkam"]],
+        "mustNotContain": ["Tambaram", "Guduvanchery", "Adyar", "Porur"],
+        "cards": ["home:h7u9y5ad", "home:j8v2z6be"],
+        "showsCards": ["home:h7u9y5ad"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-nearby-02",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-216 amendment (step 2): plots in Nungambakkam, none there (a guest): only areas with plots within 15 km, nearest first with counts and distances, then the other kinds in Nungambakkam",
+    "messages": [
+      {
+        "role": "user",
+        "text": "plots in Nungambakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["plot"],
+              "locality": "Nungambakkam"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I'm sorry, nothing like that is listed in Nungambakkam right now. The nearest plots are in Nanganallur, about 10.4 km away, with 1 listed, and in Pallikaranai, about 13.9 km away, with 2 listed. [[home:h7u9y5ad]] In Nungambakkam itself there is 1 apartment for sale. Would one of those areas work for you, or shall I show the apartment?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Nanganallur"]
+        },
+        {
+          "any": ["Pallikaranai"]
+        },
+        {
+          "any": ["10.4 km"]
+        },
+        {
+          "any": ["13.9 km"]
+        },
+        {
+          "any": ["apartment", "flat"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "plot",
+              "locality": "nungambakkam"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["Nungambakkam"]],
+        "mustNotContain": ["Tambaram", "Guduvanchery", "Adyar", "Porur"],
+        "cards": ["home:h7u9y5ad", "home:j8v2z6be"],
+        "showsCards": ["home:h7u9y5ad"]
+      }
+    },
+    "session": "visitor"
+  },
+  {
+    "id": "G-nearby-03",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-216 amendment (step 2): a flat to rent in Nungambakkam, none there: the rent areas within 15 km, then the other kind to rent in Nungambakkam",
+    "messages": [
+      {
+        "role": "user",
+        "text": "I need a flat to rent in Nungambakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "rent",
+              "propertyTypes": ["apartment"],
+              "locality": "Nungambakkam"
+            }
+          }
+        ]
+      },
+      {
+        "text": "No flats to rent are listed in Nungambakkam right now, sorry. Close by, Anna Nagar is about 4.7 km away with 1 to rent [[home:p6a2d5ek]], Adyar about 5.5 km away with 1, and Velachery about 8.1 km away with 1. In Nungambakkam itself there is 1 commercial space to rent. Which of these suits you best?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Anna Nagar"]
+        },
+        {
+          "any": ["4.7 km"]
+        },
+        {
+          "any": ["Velachery"]
+        },
+        {
+          "any": ["commercial"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "listingType": "rent",
+              "propertyTypes": "apartment",
+              "locality": "nungambakkam"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["Nungambakkam"]],
+        "mustNotContain": ["Tambaram", "Kilpauk"],
+        "showsCards": ["home:p6a2d5ek"]
+      }
+    },
+    "session": "customer"
   }
 ]
