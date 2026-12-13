@@ -71,7 +71,7 @@ const reads = await import("../../ranking/reads.server");
 
 const NOTHING = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,
@@ -189,7 +189,7 @@ describe("UT-ai-tool-one-list: homes and projects in one list (ADR-215)", () => 
     const commercial = await search({
       ...NOTHING,
       listingType: "sale",
-      propertyType: "commercial",
+      propertyTypes: ["commercial"],
     });
     if (homes.status !== "ok" || commercial.status !== "ok") throw new Error("the search failed");
     expect(
@@ -354,7 +354,223 @@ describe("UT-ai-tool-one-list: homes and projects in one list (ADR-215)", () => 
   });
 });
 
+/** A builder's project of one kind, priced as given, with the sizes the builder gave (ADR-246). */
+const KIND_PROJECTS = [
+  projectListItem({
+    slug: "flat-sale",
+    locality: "Velachery",
+    price: 7_000_000,
+    priceType: "basic",
+  }),
+  projectListItem({
+    slug: "apartment-sale",
+    locality: "Velachery",
+    price: 6_800_000,
+    priceType: "basic",
+  }),
+  projectListItem({
+    slug: "layout",
+    locality: "Velachery",
+    price: 4_500,
+    priceType: "per_sqft",
+    bhkOptions: [],
+  }),
+  projectListItem({
+    slug: "land",
+    locality: "Velachery",
+    offerType: "sale",
+    price: 2_000,
+    priceType: "per_sqft",
+    bhkOptions: [],
+  }),
+  projectListItem({
+    slug: "no-sizes",
+    locality: "Velachery",
+    price: 5_000,
+    priceType: "per_sqft",
+    bhkOptions: [],
+  }),
+  projectListItem({ slug: "villas", locality: "Velachery", price: 15_000_000, priceType: "basic" }),
+  projectListItem({
+    slug: "offices",
+    locality: "Velachery",
+    offerType: "sale",
+    price: 9_000,
+    priceType: "per_sqft",
+    bhkOptions: [],
+  }),
+  projectListItem({
+    slug: "cowork",
+    locality: "Velachery",
+    offerType: "rent",
+    price: 90,
+    priceType: "rent_per_sqft_month",
+    bhkOptions: [],
+  }),
+];
+
+const sized = (
+  projectType: string,
+  propertyType: string,
+  areaMinSqft: number | null = null,
+  areaMaxSqft: number | null = null,
+) => ({ ...kind(projectType, propertyType), areaMinSqft, areaMaxSqft });
+
+const KIND_EXTRAS = new Map([
+  ["flat-sale", sized("commercial", "flat")],
+  ["apartment-sale", sized("residential", "apartment")],
+  ["layout", sized("residential", "plot", 1200, 2400)],
+  ["land", sized("commercial", "vacant_land", 2400, 4800)],
+  ["no-sizes", sized("residential", "plot")],
+  ["villas", sized("residential", "villa")],
+  ["offices", sized("commercial", "office", 800, 2000)],
+  ["cowork", sized("commercial", "co_working", 300, 1000)],
+]);
+
+type KindOutput = {
+  projects: { slug: string; estimatedTotalText: string | null }[];
+  order: string[];
+};
+
+async function kindSearch(filters: Record<string, unknown>): Promise<KindOutput> {
+  getProjects.mockResolvedValue({ status: "ok", projects: KIND_PROJECTS, readAt: READ_AT });
+  getProjectExtras.mockImplementation(
+    async (slugs: string[]) => new Map([...KIND_EXTRAS].filter(([slug]) => slugs.includes(slug))),
+  );
+  const result = await search({ ...NOTHING, locality: "Velachery", ...filters });
+  if (result.status !== "ok") throw new Error("the search failed");
+  return result.output as KindOutput;
+}
+
+const slugsOf = (output: KindOutput) => output.projects.map((project) => project.slug).sort();
+
+describe("UT-ai-tool-one-list: every kind, as the builder typed it (ADR-246)", () => {
+  it("finds a flat for an apartment search, whatever kind of project holds it", async () => {
+    expect(
+      slugsOf(await kindSearch({ listingType: "sale", propertyTypes: ["apartment"] })),
+    ).toEqual(["apartment-sale", "flat-sale"]);
+  });
+
+  it("finds a plotted layout and vacant land for a plot search", async () => {
+    expect(slugsOf(await kindSearch({ listingType: "sale", propertyTypes: ["plot"] }))).toEqual([
+      "land",
+      "layout",
+      "no-sizes",
+    ]);
+  });
+
+  it("finds offices and co-working spaces for a commercial search, for sale and for rent", async () => {
+    expect(slugsOf(await kindSearch({ propertyTypes: ["commercial"] }))).toEqual([
+      "cowork",
+      "flat-sale",
+      "land",
+      "offices",
+    ]);
+    expect(
+      slugsOf(await kindSearch({ listingType: "rent", propertyTypes: ["commercial"] })),
+    ).toEqual(["cowork"]);
+  });
+
+  it("finds no project for a house, and the villa projects only when villas are searched too", async () => {
+    expect(slugsOf(await kindSearch({ listingType: "sale", propertyTypes: ["house"] }))).toEqual(
+      [],
+    );
+    expect(
+      slugsOf(await kindSearch({ listingType: "sale", propertyTypes: ["house", "villa"] })),
+    ).toEqual(["villas"]);
+  });
+
+  it("lists each project once when two kinds asked for both fit it", async () => {
+    const output = await kindSearch({
+      listingType: "sale",
+      propertyTypes: ["apartment", "commercial"],
+    });
+    expect(output.order.filter((key) => key === "project:flat-sale")).toHaveLength(1);
+  });
+});
+
+describe("UT-ai-tool-one-list: a project priced per sq ft meets a budget by its estimate (ADR-246)", () => {
+  it("matches a maximum when its smallest size at the rate fits, and gives the estimated total", async () => {
+    const output = await kindSearch({
+      listingType: "sale",
+      propertyTypes: ["plot"],
+      maxPrice: 6_000_000,
+    });
+    expect(slugsOf(output)).toEqual(["land", "layout"]);
+    expect(output.projects.find((project) => project.slug === "layout")?.estimatedTotalText).toBe(
+      "about ₹54 L to ₹1.08 Cr for 1,200 sq.ft to 2,400 sq.ft",
+    );
+  });
+
+  it("leaves it out when even its smallest size is over the maximum", async () => {
+    expect(
+      slugsOf(
+        await kindSearch({ listingType: "sale", propertyTypes: ["plot"], maxPrice: 4_000_000 }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("matches a minimum only when its largest size reaches it", async () => {
+    expect(
+      slugsOf(
+        await kindSearch({ listingType: "sale", propertyTypes: ["plot"], minPrice: 10_000_000 }),
+      ),
+    ).toEqual(["layout"]);
+    expect(
+      slugsOf(
+        await kindSearch({ listingType: "sale", propertyTypes: ["plot"], minPrice: 11_000_000 }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("never matches a budget with no size given, as before, and still lists it without one", async () => {
+    const withBudget = await kindSearch({
+      listingType: "sale",
+      propertyTypes: ["plot"],
+      maxPrice: 900_000_000,
+    });
+    expect(slugsOf(withBudget)).not.toContain("no-sizes");
+    const open = await kindSearch({ listingType: "sale", propertyTypes: ["plot"] });
+    expect(
+      open.projects.find((project) => project.slug === "no-sizes")?.estimatedTotalText,
+    ).toBeNull();
+  });
+
+  it("works out a rent per sq ft per month against a monthly rent", async () => {
+    const output = await kindSearch({
+      listingType: "rent",
+      propertyTypes: ["commercial"],
+      maxPrice: 50_000,
+    });
+    expect(slugsOf(output)).toEqual(["cowork"]);
+    expect(output.projects[0]?.estimatedTotalText).toBe(
+      "about ₹27,000 to ₹90,000 a month for 300 sq.ft to 1,000 sq.ft",
+    );
+    expect(
+      slugsOf(
+        await kindSearch({ listingType: "rent", propertyTypes: ["commercial"], maxPrice: 20_000 }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("puts it in a cheapest-first order by its smallest estimated total", async () => {
+    getSearchResults.mockResolvedValue({ status: "ok", homes: [], total: 0, readAt: READ_AT });
+    const output = await kindSearch({
+      listingType: "sale",
+      propertyTypes: ["plot"],
+      sort: "price_asc",
+    });
+    expect(output.order).toEqual(["project:land", "project:layout", "project:no-sizes"]);
+  });
+});
+
 describe("UT-ai-tool-one-list: the price a project compares by", () => {
+  it("is the smallest estimated total of a rate, when the sizes are given (ADR-246)", () => {
+    const layout = projectListItem({ price: 4_500, priceType: "per_sqft" });
+    expect(comparablePrice(layout, { areaMinSqft: 1200, areaMaxSqft: 2400 })).toBe(5_400_000);
+    expect(comparablePrice(layout, { areaMinSqft: null, areaMaxSqft: 2000 })).toBe(9_000_000);
+  });
+
   it("is the monthly rent for rent, a total for sale, and none for a rate", () => {
     expect(comparablePrice(PROJECTS[1] ?? projectListItem())).toBe(28_000);
     expect(comparablePrice(PROJECTS[0] ?? projectListItem())).toBe(6_500_000);

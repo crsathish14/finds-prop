@@ -42,7 +42,7 @@ const POINT = { lat: 13.041599, lng: 80.199811 };
 
 const NOTHING = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,
@@ -348,6 +348,7 @@ describe("UT-ai-tool-search-place: projects near one place (owner, 29 Nov 2026: 
           priceType: null,
           offerType: null,
           prime: false,
+          estimatedTotalText: null,
           matchReasons: [],
           missedPreferences: [],
           lowestPriceOfMatches: false,

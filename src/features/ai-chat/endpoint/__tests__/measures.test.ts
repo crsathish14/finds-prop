@@ -69,6 +69,18 @@ describe("UT-ai-measures: a search that found nothing", () => {
     expect(noMatchOf(null)).toBeNull();
   });
 
+  it("counts the kinds of a search under the one kind key, joined (ADR-246)", () => {
+    expect(
+      noMatchOf({
+        tool: "search_properties",
+        filters: { propertyTypes: ["villa", "house"], locality: "Adyar" },
+      }),
+    ).toEqual({ tool: "search_properties", locality: "Adyar", propertyType: "villa or house" });
+    expect(noMatchOf({ tool: "search_properties", filters: { propertyTypes: null } })).toEqual({
+      tool: "search_properties",
+    });
+  });
+
   it("is the last search of the message only when it found nothing", () => {
     const memory = createTurnMemory(null);
     const page = {

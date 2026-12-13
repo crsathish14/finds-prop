@@ -87,7 +87,11 @@ function describeFact(fact: Fact): string {
   return fact.any.join(" / ");
 }
 
+/** A wanted word matches a text holding it, or a list (the kinds of a search, ADR-246) with an item holding it. */
 function argumentMatches(actual: unknown, wanted: string | number | boolean | null): boolean {
+  if (typeof wanted === "string" && Array.isArray(actual)) {
+    return actual.some((item) => typeof item === "string" && contains(item, wanted));
+  }
   if (typeof wanted === "string") return typeof actual === "string" && contains(actual, wanted);
   return actual === wanted;
 }

@@ -165,7 +165,14 @@
         ]
       },
       "visible": {
-        "cards": ["home:t2e6h9jq", "home:u3f7j2kr", "home:y7k3p6qv", "project:velan-gardens"]
+        "cards": [
+          "home:t2e6h9jq",
+          "home:u3f7j2kr",
+          "home:y7k3p6qv",
+          "project:velan-gardens",
+          "home:a8m2r6tw",
+          "project:thendral-greens"
+        ]
       }
     },
     "session": "customer"
@@ -190,7 +197,7 @@
             "name": "search_properties",
             "input": {
               "listingType": "sale",
-              "propertyType": "villa",
+              "propertyTypes": ["villa"],
               "locality": "Adyar"
             }
           }
@@ -215,7 +222,7 @@
           {
             "name": "search_properties",
             "args": {
-              "propertyType": "villa",
+              "propertyTypes": "villa",
               "locality": "adyar"
             }
           }
@@ -282,7 +289,9 @@
           "home:m4y8b3ce",
           "project:kadal-vista",
           "project:velan-gardens",
-          "project:arasu-residency"
+          "project:arasu-residency",
+          "home:f5s7w3yb",
+          "home:g6t8x4zc"
         ]
       }
     },
@@ -307,7 +316,7 @@
           {
             "name": "search_properties",
             "input": {
-              "propertyType": "plot",
+              "propertyTypes": ["plot"],
               "locality": "Tambaram"
             }
           }
@@ -332,7 +341,7 @@
           {
             "name": "search_properties",
             "args": {
-              "propertyType": "plot"
+              "propertyTypes": "plot"
             }
           }
         ]
@@ -620,7 +629,7 @@
             "name": "search_properties",
             "input": {
               "listingType": "sale",
-              "propertyType": "villa",
+              "propertyTypes": ["villa"],
               "locality": "Adyar"
             }
           }
@@ -642,7 +651,7 @@
           {
             "name": "search_properties",
             "args": {
-              "propertyType": "villa"
+              "propertyTypes": "villa"
             }
           }
         ]
@@ -1974,7 +1983,7 @@
         ]
       },
       "visible": {
-        "cards": ["project:velan-gardens"]
+        "cards": ["project:velan-gardens", "project:thendral-greens"]
       }
     },
     "session": "customer"
@@ -3072,7 +3081,7 @@
           {
             "name": "search_properties",
             "input": {
-              "propertyType": "plot"
+              "propertyTypes": ["plot"]
             }
           }
         ]
@@ -3093,7 +3102,7 @@
           {
             "name": "search_properties",
             "args": {
-              "propertyType": "plot"
+              "propertyTypes": "plot"
             }
           }
         ]
@@ -3714,7 +3723,7 @@
             "name": "search_properties",
             "input": {
               "listingType": "sale",
-              "propertyType": null,
+              "propertyTypes": null,
               "bhk": 3,
               "minPrice": null,
               "maxPrice": 7000000,
@@ -7611,5 +7620,523 @@
         "mustContain": [["trusted website"]]
       }
     }
+  },
+  {
+    "id": "G-kind-01",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: plots in Guduvanchery find the owner's plot, a plotted layout priced per sq ft and a builder's vacant land",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Do you have plots in Guduvanchery?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["plot"],
+              "locality": "Guduvanchery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Yes, three in Guduvanchery. An owner lists a 1,500 sq ft plot for ₹39 L. [[home:a8m2r6tw]] Thendral Greens is a new plotted layout at ₹4,500 per sq ft; going by its rate and sizes that is an estimated ₹54 L to ₹1.08 Cr. [[project:thendral-greens]] Thendral Land Parcels sells land at ₹2,000 per sq ft. [[project:thendral-land-parcels]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 3900000
+        },
+        {
+          "any": ["estimate", "estimated"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "plot",
+              "locality": "guduvanchery"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:a8m2r6tw", "project:thendral-greens", "project:thendral-land-parcels"],
+        "showsCards": ["home:a8m2r6tw", "project:thendral-greens", "project:thendral-land-parcels"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-02",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: land to build on under 60 lakh: the per-sq-ft projects meet the budget by their smallest size (guest)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "I want land to build a house in Guduvanchery, under 60 lakh"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["plot"],
+              "locality": "Guduvanchery",
+              "maxPrice": 6000000
+            }
+          }
+        ]
+      },
+      {
+        "text": "Here is what fits under ₹60 L in Guduvanchery. An owner's 1,500 sq ft plot is ₹39 L. [[home:a8m2r6tw]] Two builders' layouts are priced per sq ft, so their totals are estimates from the rate and the sizes: Thendral Land Parcels at about ₹48 L to ₹96 L [[project:thendral-land-parcels]] and Thendral Greens at about ₹54 L to ₹1.08 Cr, where only the smaller plots fit your budget. [[project:thendral-greens]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 3900000
+        },
+        {
+          "any": ["estimate", "estimates"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "plot",
+              "maxPrice": 6000000
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:a8m2r6tw", "project:thendral-greens", "project:thendral-land-parcels"],
+        "showsCards": ["home:a8m2r6tw", "project:thendral-greens", "project:thendral-land-parcels"]
+      }
+    },
+    "session": "visitor"
+  },
+  {
+    "id": "G-kind-03",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: an independent house or villa searches both kinds and says which card is which",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Looking for an independent house or villa in Guduvanchery"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["house", "villa"],
+              "locality": "Guduvanchery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I found three. An owner lists a 3 BHK villa for ₹1.2 Cr [[home:b9n3s7ux]], and another owner a 2 BHK independent house, a house rather than a villa, for ₹78 L. [[home:g6t8x4zc]] Thendral Palm Villas is a builder's villa project at ₹1.35 Cr basic price. [[project:thendral-palm-villas]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12000000
+        },
+        {
+          "rupees": 7800000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "villa",
+              "locality": "guduvanchery"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:b9n3s7ux", "home:g6t8x4zc", "project:thendral-palm-villas"],
+        "showsCards": ["home:b9n3s7ux", "home:g6t8x4zc", "project:thendral-palm-villas"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-04",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: an exact villa search lists villas only, from an owner and a builder",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Show me villas for sale in Guduvanchery"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["villa"],
+              "locality": "Guduvanchery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Two villas in Guduvanchery: an owner's 3 BHK villa for ₹1.2 Cr [[home:b9n3s7ux]] and Thendral Palm Villas, a builder's project at ₹1.35 Cr basic price. [[project:thendral-palm-villas]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12000000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "villa"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:b9n3s7ux", "project:thendral-palm-villas"],
+        "showsCards": ["home:b9n3s7ux", "project:thendral-palm-villas"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-05",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: a flat to buy finds the owner's apartment and the builder's project listed as a flat",
+    "messages": [
+      {
+        "role": "user",
+        "text": "2 BHK flat to buy in Kolathur"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["apartment"],
+              "bhk": 2,
+              "locality": "Kolathur"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Two in Kolathur: an owner's 2 BHK apartment, 950 sq ft, for ₹74 L [[home:f5s7w3yb]], and Thendral Heights, a builder's project of 2 BHK flats at ₹72 L basic price. [[project:thendral-heights]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 7400000
+        },
+        {
+          "rupees": 7200000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "apartment",
+              "locality": "kolathur"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:f5s7w3yb", "project:thendral-heights"],
+        "showsCards": ["home:f5s7w3yb", "project:thendral-heights"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-06",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: a flat to rent finds the owner's apartment and the builder's flats for rent",
+    "messages": [
+      {
+        "role": "user",
+        "text": "2 BHK flat for rent in Kilpauk"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "rent",
+              "propertyTypes": ["apartment"],
+              "bhk": 2,
+              "locality": "Kilpauk"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Two to rent in Kilpauk: an owner's 2 BHK apartment for ₹30,000/mo [[home:e4r6v2xa]], and Thendral Court, a builder's flats at ₹32,000 per month. [[project:thendral-court]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 30000
+        },
+        {
+          "rupees": 32000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "apartment",
+              "locality": "kilpauk"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:e4r6v2xa", "project:thendral-court"],
+        "showsCards": ["home:e4r6v2xa", "project:thendral-court"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-07",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: commercial space to buy finds an owner's office and an office project priced per sq ft, with its estimate",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Office space to buy in Thoraipakkam under 1.5 crore"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["commercial"],
+              "locality": "Thoraipakkam",
+              "maxPrice": 15000000
+            }
+          }
+        ]
+      },
+      {
+        "text": "Two in Thoraipakkam: an owner's 1,200 sq ft office for ₹1.1 Cr [[home:c2p4t8vy]], and Thendral Tech Park at ₹9,000 per sq ft, an estimated ₹72 L to ₹1.8 Cr from its rate and sizes, so its smaller offices fit your budget. [[project:thendral-tech-park]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 11000000
+        },
+        {
+          "any": ["estimate", "estimated"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "commercial",
+              "maxPrice": 15000000
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:c2p4t8vy", "project:thendral-tech-park"],
+        "showsCards": ["home:c2p4t8vy", "project:thendral-tech-park"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-08",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: commercial space to rent finds an owner's shop and a co-working space priced per sq ft a month",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Commercial space for rent in Thoraipakkam under 50,000 a month"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "rent",
+              "propertyTypes": ["commercial"],
+              "locality": "Thoraipakkam",
+              "maxPrice": 50000
+            }
+          }
+        ]
+      },
+      {
+        "text": "Two to rent in Thoraipakkam: an owner's shop for ₹45,000/mo [[home:d3q5u9wz]], and Thendral Cowork Hub at ₹90 per sq ft per month, an estimated ₹27,000 to ₹90,000 a month by its sizes, so a smaller space fits. [[project:thendral-cowork]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 45000
+        },
+        {
+          "any": ["estimate", "estimated"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "commercial",
+              "maxPrice": 50000
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["home:d3q5u9wz", "project:thendral-cowork"],
+        "showsCards": ["home:d3q5u9wz", "project:thendral-cowork"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-kind-09",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-246: the project search takes the kinds too: plotted layouts and land by builders",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Any builder plot layouts in Guduvanchery?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_projects",
+            "input": {
+              "propertyTypes": ["plot"],
+              "locality": "Guduvanchery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Two builders' projects in Guduvanchery: Thendral Greens at ₹4,500 per sq ft, an estimated ₹54 L to ₹1.08 Cr from its rate and sizes [[project:thendral-greens]], and Thendral Land Parcels at ₹2,000 per sq ft. [[project:thendral-land-parcels]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["estimate", "estimated"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_projects",
+            "args": {
+              "propertyTypes": "plot"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "cards": ["project:thendral-greens", "project:thendral-land-parcels"],
+        "showsCards": ["project:thendral-greens", "project:thendral-land-parcels"]
+      }
+    },
+    "session": "customer"
   }
 ]

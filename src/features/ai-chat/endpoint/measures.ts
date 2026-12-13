@@ -61,8 +61,16 @@ export function noMatchOf(
 ): Record<string, string | number> | null {
   if (search === null) return null;
   const kept: Record<string, string | number> = { tool: search.tool };
+  // Several kinds of one search (ADR-246) are counted under the one kind key the admin page reads, as "villa or house".
+  const kinds = search.filters["propertyTypes"];
+  const kindText = Array.isArray(kinds)
+    ? kinds
+        .filter((kind): kind is string => typeof kind === "string" && kind.trim() !== "")
+        .join(" or ")
+    : "";
+  const filters = kindText === "" ? search.filters : { ...search.filters, propertyType: kindText };
   for (const key of NO_MATCH_KEYS) {
-    const value = search.filters[key];
+    const value = filters[key];
     if (typeof value === "string" && value.trim() !== "") {
       kept[key] = value.trim().replace(/\s+/gu, " ").slice(0, NO_MATCH_TEXT_MAX);
     } else if (typeof value === "number" && Number.isFinite(value) && value >= 0) {

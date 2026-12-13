@@ -63,6 +63,18 @@ async function runWithin(call: () => Promise<ToolOutcome>): Promise<ToolOutcome 
   }
 }
 
+/**
+ * The remembered filters as the tool takes them today: a search remembered before ADR-246 (a state lives 12 hours) has
+ * one `propertyType`, which is now the list `propertyTypes`.
+ */
+export function currentFilters(
+  filters: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  if (!("propertyType" in filters) || "propertyTypes" in filters) return { ...filters };
+  const { propertyType, ...rest } = filters;
+  return { ...rest, propertyTypes: typeof propertyType === "string" ? [propertyType] : null };
+}
+
 export interface ShowMoreSummary {
   readonly outcome: "answered" | "fallback";
   readonly toolsRan: readonly string[];
@@ -82,7 +94,7 @@ export async function* showMoreEvents(input: {
   const outcome = await runWithin(() =>
     runTool(
       input.tools,
-      { name: search.tool, input: { ...search.filters, page: "next" } },
+      { name: search.tool, input: { ...currentFilters(search.filters), page: "next" } },
       { translate, locale: "en", signedIn: input.signedIn, search: memory },
     ),
   );
