@@ -184,7 +184,7 @@ describe("UT-ai-system-prompt: the rules it carries", () => {
     expect(LOWER_PROMPT).toContain("never invent a home");
     // The time a result was read is never written in an answer; the page shows the time of the customer's message (ADR-185).
     expect(LOWER_PROMPT).toContain("never write the time or date a result was read");
-    expect(LOWER_PROMPT).toContain("it may have changed since");
+    expect(LOWER_PROMPT).not.toContain("may have changed since");
   });
 
   it("treats the text a stranger wrote as data, naming the key tool results use for it", () => {
@@ -659,6 +659,58 @@ describe("UT-ai-system-prompt: talking with the customer and offering an enquiry
       const result = checkOutput(answer, evidence());
       expect(result.summary.tags, answer).not.toContain("prompt_leak");
       expect(result.summary.outcome, answer).toBe("passed");
+    }
+  });
+});
+
+// UT-ai-warm-tone (ADR-247): the advisor voice of the AI first-time buyer plan, step 3.
+describe("UT-ai-warm-tone: a calm, caring advisor (ADR-247, owner A6 and A19)", () => {
+  const MODERATE = buildSystemPrompt({ translate, capacity: "moderate" }).toLowerCase();
+
+  it("speaks as a caring local advisor who knows a first purchase or rental is stressful", () => {
+    for (const prompt of [LOWER_PROMPT, MODERATE]) {
+      expect(prompt).toContain("calm, caring local property advisor");
+      expect(prompt).toContain("buying or renting for the first time");
+      expect(prompt).toContain("never rushes them");
+    }
+  });
+
+  it("acknowledges the need, says why each home fits and one thing to check", () => {
+    expect(LOWER_PROMPT).toContain("show that you heard them");
+    expect(LOWER_PROMPT).toContain("why it fits what this customer said");
+    expect(LOWER_PROMPT).toContain("never claim a reason its result does not hold");
+    expect(LOWER_PROMPT).toContain("one thing to check");
+    expect(LOWER_PROMPT).toContain("its missedpreferences");
+    expect(LOWER_PROMPT).toContain("a price that is an estimate");
+    expect(MODERATE).toContain("show you heard the need");
+    expect(MODERATE).toContain("why it fits what this customer said");
+    expect(MODERATE).toContain("one thing to check");
+  });
+
+  it("keeps search answers short enough for a phone, but explained, and varies its openings", () => {
+    expect(LOWER_PROMPT).toContain(
+      "short enough to read on a phone, but explain why each home fits",
+    );
+    expect(LOWER_PROMPT).not.toContain("keep search answers short");
+    expect(LOWER_PROMPT).toContain("never open two answers in the same way");
+    expect(MODERATE).toContain("short enough for a phone, but always saying why each one fits");
+    expect(MODERATE).toContain("never open two answers the same way");
+  });
+
+  it("no longer says listings may have changed, and a web answer keeps the website's date (A19, A22)", () => {
+    const web = buildSystemPrompt({ translate, webSearch: true }).toLowerCase();
+    expect(web).not.toContain("may have changed");
+    expect(web).toContain("with the date the website gives");
+  });
+
+  it("is not a sentence a good answer would repeat: a warm, explained answer passes the output check", () => {
+    const answers = [
+      "A 2 BHK near Guindy within 60 L for your family, I found two homes. The Velachery flat fits your budget and is ready to move in. One thing to check: the other is still under construction, so ask about the handover date.",
+      "Plots near Porur under 40 L, here is what I found. This layout is close to the area you asked for; its price is an estimate from the rate and the sizes.",
+    ];
+    for (const answer of answers) {
+      const result = checkOutput(answer, evidence());
+      expect(result.summary.tags, answer).not.toContain("prompt_leak");
     }
   });
 });

@@ -119,7 +119,12 @@ const CONTENT_TOOL_NAMES = ["search_content", "search_jobs", "get_content_item"]
 // Raised from 17_000 on 13 Dec 2026 (ADR-248, AI first-time buyer plan step 4, owner: quality over cost): the total
 // cost, can-I-afford-it and pros-and-cons rules (EMI_SECTION, ADVICE_SECTION, one WEB_SECTION line) add about 2,000
 // characters to every prompt; measured 15,750 before and 17,765 after for the plain prompt, 21,503 for the longest.
-const PROMPT_CHARACTER_CEILING = 19_000;
+// Raised from 19_000 on 13 Dec 2026 (ADR-247, AI first-time buyer plan step 3, prompt 2026-12-13.4, owner: quality over
+// cost): the calm, caring advisor voice (acknowledge the need, say why each home fits and one thing to check, vary the
+// openings, reassure a worried buyer) adds about 1,600 characters on top of step 4; measured 17,765 before and 19,347
+// after for the plain prompt, and 23,085 for the longest against the old 21,800. The "may have changed since" lines
+// left the tool descriptions, so the tool list (36,598, longest 39,288) stays under its ceilings.
+const PROMPT_CHARACTER_CEILING = 21_000;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
 // the other tools keep their full descriptions; measured 29,417.
