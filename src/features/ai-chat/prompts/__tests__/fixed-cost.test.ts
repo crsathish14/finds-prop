@@ -113,7 +113,10 @@ const CONTENT_TOOL_NAMES = ["search_content", "search_jobs", "get_content_item"]
 // Raised from 15_000 on 5 Dec 2026 (prompt 2026-12-05.1): a question about a place must also search the articles
 // about it (the chat had answered "no homes in Thiruvallur" while a Thiruvallur guide was published); the rule adds
 // about 270 characters, and the longest prompt measured 18,048 against the old 17,800.
-const PROMPT_CHARACTER_CEILING = 15_500;
+// Raised from 15_500 on 13 Dec 2026 (ADR-246, prompt 2026-12-13.1, owner: quality over cost): the every-kind section
+// (close kinds searched together, a different kind said plainly, an estimated total said to be an estimate) adds about
+// 960 characters to every prompt; measured 15,364 for the plain prompt and 19,102 for the longest against the old 18,300.
+const PROMPT_CHARACTER_CEILING = 17_000;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
 // the other tools keep their full descriptions; measured 29,417.
@@ -149,7 +152,7 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
           tool: "search_properties",
           filters: {
             listingType: "sale",
-            propertyType: "apartment",
+            propertyTypes: ["apartment"],
             bhk: 3,
             minPrice: 5_000_000,
             maxPrice: 8_000_000,

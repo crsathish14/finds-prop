@@ -24,7 +24,7 @@ const translate = createTranslator({ locale: "en", messages }) as unknown as Tra
 
 const HOME_FILTERS = {
   listingType: "sale",
-  propertyType: "apartment",
+  propertyTypes: ["apartment"],
   bhk: 3,
   minPrice: null,
   maxPrice: 8_000_000,
@@ -158,7 +158,7 @@ describe("UT-ai-chat-state: the Current search section of the prompt", () => {
   it("says the filters given, how many were shown and what was offered, and nothing else", () => {
     const section = requirementsSection(STATE) ?? "";
     expect(section).toContain(
-      'search_properties {"listingType":"sale","propertyType":"apartment","bhk":3,"maxPrice":8000000,"locality":"Velachery","preferAmenities":["pool"]}: 2 of 45 shown.',
+      'search_properties {"listingType":"sale","propertyTypes":["apartment"],"bhk":3,"maxPrice":8000000,"locality":"Velachery","preferAmenities":["pool"]}: 2 of 45 shown.',
     );
     expect(section).toContain('page "next"');
     expect(section).toContain("project kadal-vista");
@@ -202,6 +202,16 @@ describe("UT-ai-chat-see-all: the link to the results page", () => {
     expect(seeAllLink({ ...STATE.search, tool: "search_projects" }, translate)).toBeNull();
     expect(seeAllLink({ ...STATE.search, place: true }, translate)).toBeNull();
     expect(seeAllLink({ ...STATE.search, total: 2 }, translate)).toBeNull();
+  });
+
+  it("gives no link for a search of several kinds, which the results page cannot show (ADR-246)", () => {
+    const filters = { ...HOME_FILTERS, propertyTypes: ["villa", "house"] };
+    expect(seeAllLink({ ...STATE.search, filters }, translate)).toBeNull();
+    const anyKind = seeAllLink(
+      { ...STATE.search, filters: { ...HOME_FILTERS, propertyTypes: null } },
+      translate,
+    );
+    expect(anyKind?.href).not.toContain("propertyType");
   });
 });
 

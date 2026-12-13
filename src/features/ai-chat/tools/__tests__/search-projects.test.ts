@@ -61,6 +61,7 @@ const NO_FILTERS = {
   city: null,
   locality: null,
   status: null,
+  propertyTypes: null,
   bhk: null,
   maxPrice: null,
   prime: null,
@@ -128,7 +129,7 @@ beforeEach(() => {
 });
 
 describe("UT-ai-tool-projects-search: the input", () => {
-  it("is called search_projects, is a read tool, and takes the seven filters and two preferences, each required", () => {
+  it("is called search_projects, is a read tool, and takes the eight filters and two preferences, each required", () => {
     expect(searchProjectsTool.name).toBe("search_projects");
     expect(searchProjectsTool.kind).toBe("read");
     const schema = toPortableJsonSchema(searchProjectsInputSchema) as {
@@ -145,6 +146,7 @@ describe("UT-ai-tool-projects-search: the input", () => {
         "preferAmenities",
         "prime",
         "preferLocalities",
+        "propertyTypes",
         "status",
       ].sort(),
     );
@@ -236,7 +238,7 @@ describe("UT-ai-tool-projects-search: the filters", () => {
     expect(await slugsFor({ maxPrice: 1_000_000 })).toEqual([]);
   });
 
-  it("leaves a project priced per sq ft, or for rent, out of a maximum price, even a very high one", async () => {
+  it("leaves a project priced per sq ft with no size given, or for rent, out of a maximum price, even a very high one", async () => {
     getProjects.mockResolvedValue({
       status: "ok",
       projects: [
@@ -254,6 +256,71 @@ describe("UT-ai-tool-projects-search: the filters", () => {
     expect(await slugsFor({ maxPrice: 999_999_999_999 })).toEqual(["a-total"]);
     expect(await slugsFor({ maxPrice: 3_000 })).toEqual([]);
     expect((await slugsFor({})).sort()).toEqual(["a-total", "by-the-sqft", "office-for-rent"]);
+  });
+
+  it("matches a project priced per sq ft by its smallest size at the rate, and says the total is an estimate (ADR-246)", async () => {
+    getProjects.mockResolvedValue({
+      status: "ok",
+      projects: [
+        projectListItem({ slug: "layout", price: 4_500, priceType: "per_sqft", bhkOptions: [] }),
+        projectListItem({ slug: "a-total", price: 9_000_000, priceType: "basic" }),
+      ],
+      readAt: READ_AT,
+    });
+    getProjectExtras.mockResolvedValue(
+      new Map([
+        [
+          "layout",
+          {
+            amenities: [],
+            createdAt: null,
+            areaMinSqft: 1200,
+            areaMaxSqft: 2400,
+            projectType: "residential",
+            propertyType: "plot",
+          },
+        ],
+      ]),
+    );
+    const projects = await projectsFor({ maxPrice: 6_000_000 });
+    expect(projects.map((project) => project.slug)).toEqual(["layout"]);
+    expect(projects[0]?.estimatedTotalText).toBe(
+      "about ₹54 L to ₹1.08 Cr for 1,200 sq.ft to 2,400 sq.ft",
+    );
+    expect(await slugsFor({ maxPrice: 5_000_000 })).toEqual([]);
+  });
+
+  it("filters by the kinds asked for, on the builder's words, and searches every kind with none (ADR-246)", async () => {
+    getProjects.mockResolvedValue({
+      status: "ok",
+      projects: [
+        projectListItem({ slug: "layout" }),
+        projectListItem({ slug: "land" }),
+        projectListItem({ slug: "flats" }),
+        projectListItem({ slug: "offices" }),
+      ],
+      readAt: READ_AT,
+    });
+    const kind = (projectType: string, propertyType: string) => ({
+      amenities: [],
+      createdAt: null,
+      areaMinSqft: null,
+      areaMaxSqft: null,
+      projectType,
+      propertyType,
+    });
+    getProjectExtras.mockResolvedValue(
+      new Map([
+        ["layout", kind("residential", "plot")],
+        ["land", kind("commercial", "vacant_land")],
+        ["flats", kind("commercial", "flat")],
+        ["offices", kind("commercial", "office")],
+      ]),
+    );
+    expect((await slugsFor({ propertyTypes: ["plot"] })).sort()).toEqual(["land", "layout"]);
+    expect(await slugsFor({ propertyTypes: ["apartment"] })).toEqual(["flats"]);
+    expect(await slugsFor({ propertyTypes: ["house"] })).toEqual([]);
+    expect((await slugsFor({})).sort()).toEqual(["flats", "land", "layout", "offices"]);
   });
 
   it("keeps only the Prime projects on true, and only the others on false, under the admin's current amounts (ADR-208)", async () => {
@@ -302,6 +369,7 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
             priceType: "basic",
             offerType: null,
             prime: true,
+            estimatedTotalText: null,
             matchReasons: [],
             missedPreferences: [],
             lowestPriceOfMatches: true,

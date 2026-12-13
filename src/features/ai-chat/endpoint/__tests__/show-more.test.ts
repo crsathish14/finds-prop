@@ -265,3 +265,18 @@ describe("UT-ai-endpoint-show-more: the state and the next page", () => {
     expect(cardIds(answer)).toEqual([]);
   });
 });
+
+describe("UT-ai-endpoint-show-more: a search remembered before ADR-246", () => {
+  it("turns the one kind into the list of kinds, and leaves a current search as it is", async () => {
+    const { currentFilters } = await import("../show-more");
+    expect(currentFilters({ propertyType: "villa", bhk: 3 })).toEqual({
+      propertyTypes: ["villa"],
+      bhk: 3,
+    });
+    expect(currentFilters({ propertyType: null })).toEqual({ propertyTypes: null });
+    expect(currentFilters({ propertyTypes: ["plot"], bhk: null })).toEqual({
+      propertyTypes: ["plot"],
+      bhk: null,
+    });
+  });
+});

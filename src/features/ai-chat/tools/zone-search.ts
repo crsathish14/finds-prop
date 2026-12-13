@@ -39,8 +39,11 @@ export function zoneKeywords(zone: Zone): string[] {
 
 type Home = Extract<SearchResults, { status: "ok" }>["homes"][number];
 
-/** The order of the page's sorts, the short id breaking ties as the search does. */
-function compareFor(sort: SearchParams["sort"]): (left: Home, right: Home) => number {
+/**
+ * The order of the page's sorts, the short id breaking ties as the search does; also used to merge the reads of
+ * several kinds (`kind-reads.ts`), which may be near a place (nearest first).
+ */
+export function compareFor(sort: SearchParams["sort"]): (left: Home, right: Home) => number {
   const byId = (left: Home, right: Home) =>
     left.short_id < right.short_id ? -1 : left.short_id > right.short_id ? 1 : 0;
   const nullsLast = (left: number | null, right: number | null, descending: boolean) => {
@@ -52,7 +55,9 @@ function compareFor(sort: SearchParams["sort"]): (left: Home, right: Home) => nu
     if (sort === "price_asc") difference = left.price - right.price;
     else if (sort === "price_desc") difference = right.price - left.price;
     else if (sort === "area_desc") difference = nullsLast(left.area_sqft, right.area_sqft, true);
-    else {
+    else if (sort === "distance") {
+      difference = nullsLast(left.distance_km ?? null, right.distance_km ?? null, false);
+    } else {
       const time = (home: Home) =>
         home.published_at === null ? null : Date.parse(home.published_at);
       difference = nullsLast(time(left), time(right), true);

@@ -16,6 +16,7 @@ import {
   getLocalityCounts,
   getOpenJobById,
   getProject,
+  getProjectExtras,
   getProjects,
   getProperty,
   getPublicFaqs,
@@ -80,6 +81,14 @@ export async function projectsModule() {
     visitDateProblem,
     PROJECT_LIST_LIMIT: 60,
   };
+}
+
+/**
+ * `../ranking/reads.server` of the feature: the real module, with the project extras read (each project's kind and
+ * sizes, ADR-246) over the made-up world. The other reads stay real and find nothing, as before.
+ */
+export function rankingReadsModule<Actual extends object>(actual: Actual) {
+  return { ...actual, getProjectExtras };
 }
 
 /** `../queries` of the feature: the locality and builder reads, and the ownership check. */

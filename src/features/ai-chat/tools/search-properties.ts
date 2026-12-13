@@ -45,7 +45,9 @@ import {
   listedAgoText,
   LISTING_TYPES,
 } from "./home-facts";
+import { readKinds } from "./kind-reads";
 import { cutPage, filtersOf, pageInput, seenBefore } from "./paging";
+import { kindsOf, propertyTypesInput } from "./property-kinds";
 import {
   distanceKm,
   nearestPlace,
@@ -113,7 +115,9 @@ const baseInputShape = {
     .enum(LISTING_TYPES)
     .nullable()
     .describe("sale for homes to buy, rent for homes to rent, null for both."),
-  propertyType: z.enum(PROPERTY_TYPES).nullable().describe("The kind of property, or null."),
+  propertyTypes: propertyTypesInput(
+    "Homes and projects together; a project matches on its builder's word (a flat is an apartment, vacant land a plot, an office or co-working space commercial; a house matches no project).",
+  ),
   bhk: z
     .int()
     .nullable()
@@ -234,6 +238,8 @@ const listedProjectSchema = z.object({
   priceType: z.string().nullable(),
   offerType: z.string().nullable(),
   prime: z.boolean(),
+  /** An estimate from a rate per sq ft and the sizes (ADR-246), never a quoted price; null otherwise. */
+  estimatedTotalText: z.string().min(1).nullable(),
   matchReasons: z.array(z.string()),
   missedPreferences: z.array(z.string()),
   lowestPriceOfMatches: z.boolean(),
@@ -386,8 +392,13 @@ function given(text: string | null): string | null {
 async function searchHomes(input: SearchPropertiesInput, context: ToolContext) {
   const guest = !context.signedIn;
   const city = cityFilterOf(input.city);
+  // Several kinds are read one by one and merged (ADR-246).
   const read = (filters: SearchPropertiesInput, cityKey: string | null) =>
-    readHomes(toSearchParams(filters), cityKey === null ? { guest } : { guest, city: cityKey });
+    readKinds(
+      (params) => readHomes(params, cityKey === null ? { guest } : { guest, city: cityKey }),
+      toSearchParams(filters),
+      kindsOf(filters.propertyTypes),
+    );
   const first = await read(input, city);
   if (first.status === "failed" || first.total > 0) return first;
   if (given(input.keyword) !== null) return first;
@@ -406,7 +417,7 @@ async function searchHomes(input: SearchPropertiesInput, context: ToolContext) {
 /**
  * The search the results page would run for these filters, asked for every candidate the ranking takes
  * (`AI_RANKING_CANDIDATE_LIMIT`, ADR-205; a guest's read gives at most ten); `view` is how the page draws the
- * list and changes nothing here.
+ * list and changes nothing here. The kinds are not in it: `readKinds` adds one kind to each read (ADR-246).
  */
 function toSearchParams(input: SearchPropertiesInput): SearchParams {
   const locality = given(input.locality);
@@ -416,7 +427,6 @@ function toSearchParams(input: SearchPropertiesInput): SearchParams {
     show: AI_RANKING_CANDIDATE_LIMIT,
     view: DEFAULT_VIEW,
     ...(input.listingType === null ? {} : { listingType: input.listingType }),
-    ...(input.propertyType === null ? {} : { propertyType: input.propertyType }),
     ...(input.bhk === null ? {} : { bhk: input.bhk }),
     ...(input.minPrice === null ? {} : { minPrice: input.minPrice }),
     ...(input.maxPrice === null ? {} : { maxPrice: input.maxPrice }),
@@ -553,9 +563,11 @@ async function nearMissHome(
     label: "featured",
     sort: "price_asc",
   });
-  const results = await readHomes(
+  const results = await readKinds(
+    (kindParams) =>
+      readHomes(kindParams, city === null ? { guest: false } : { guest: false, city }),
     params,
-    city === null ? { guest: false } : { guest: false, city },
+    kindsOf(input.propertyTypes),
   ).catch(() => null);
   if (results === null || results.status === "failed") return null;
   return pickNearMiss(results.homes, (home) => homeFeatures(home, null), input.maxPrice);
@@ -585,8 +597,16 @@ interface NothingMatched {
 const NOTHING_TRIED: NothingMatched = { widened: null, alternative: null, priceRange: null };
 
 /** A read that may fail quietly: a fallback is extra, so a failure means no fallback, never an error. */
-async function quietly(params: SearchParams, options: { guest: boolean; city?: string }) {
-  const results = await readHomes(params, options).catch(() => null);
+async function quietly(
+  params: SearchParams,
+  options: { guest: boolean; city?: string },
+  kinds: ReturnType<typeof kindsOf>,
+) {
+  const results = await readKinds(
+    (kindParams) => readHomes(kindParams, options),
+    params,
+    kinds,
+  ).catch(() => null);
   return results === null || results.status === "failed" ? null : results;
 }
 
@@ -615,6 +635,8 @@ async function whenNothingMatches(
   const city = cityFilterOf(input.city);
   const options = city === null ? { guest } : { guest, city };
   const locality = given(input.locality);
+  // Every fallback keeps the kinds asked for (ADR-246).
+  const kinds = kindsOf(input.propertyTypes);
 
   const widening = async (): Promise<NothingMatched["widened"]> => {
     if (guest || locality === null || given(input.keyword) !== null) return null;
@@ -635,6 +657,7 @@ async function whenNothingMatches(
             sort: input.sort ?? DISTANCE_SORT,
           },
           options,
+          kinds,
         ),
       })),
     );
@@ -661,7 +684,7 @@ async function whenNothingMatches(
     const reads = await Promise.all(
       counts.map(async (bhk) => ({
         bhk,
-        results: await quietly(toSearchParams({ ...input, bhk }), options),
+        results: await quietly(toSearchParams({ ...input, bhk }), options, kinds),
       })),
     );
     const first = reads.find(({ results }) => results !== null && results.total > 0);
@@ -679,8 +702,8 @@ async function whenNothingMatches(
       return null;
     const open = { ...input, minPrice: null, maxPrice: null };
     const [lowest, highest] = await Promise.all([
-      quietly(toSearchParams({ ...open, sort: "price_asc" }), options),
-      quietly(toSearchParams({ ...open, sort: "price_desc" }), options),
+      quietly(toSearchParams({ ...open, sort: "price_asc" }), options, kinds),
+      quietly(toSearchParams({ ...open, sort: "price_desc" }), options, kinds),
     ]);
     const low = lowest?.homes[0];
     const high = highest?.homes[0];
@@ -976,6 +999,7 @@ async function homesPage(asked: SearchPropertiesInput, context: ToolContext) {
             context,
             listed.primeRules,
             entry.assessment,
+            listed.spanOf?.(entry.project) ?? null,
           ),
         ],
   );
@@ -1116,14 +1140,17 @@ async function searchAround(
     radiusKm,
     sort: input.sort ?? DISTANCE_SORT,
   };
-  const results = await getSearchResults(params);
+  const kinds = kindsOf(input.propertyTypes);
+  const results = await readKinds(getSearchResults, params, kinds);
   if (results.status === "failed") throw new Error("search results could not be read");
 
   // The wider read is the results page's own "also near" rule (ADR-137). If it fails the main answer stands.
   let extra: ListingRow[] = [];
   const wideRead = wantsNearby(params, results.total);
   if (wideRead) {
-    const wide = await getSearchResults(nearbySearchParams(params)).catch(() => null);
+    const wide = await readKinds(getSearchResults, nearbySearchParams(params), kinds).catch(
+      () => null,
+    );
     if (wide !== null && wide.status !== "failed") {
       extra = nearbyHomesToShow({ main: results.homes, wide: wide.homes, radiusKm });
     }
@@ -1226,6 +1253,7 @@ async function searchAround(
               context,
               nearListed.primeRules,
               entry.assessment,
+              nearListed.spanOf?.(entry.project) ?? null,
             ),
           ),
     order: cut.items.map(({ entry }) => entryKey(entry)),
@@ -1304,10 +1332,15 @@ async function searchAroundPlaces(
   const homes = new Map<string, ListingRow>();
   let truncated = false;
   let readAt: string | null = null;
+  const kinds = kindsOf(input.propertyTypes);
   const readAround = async (radius: number, nearby: boolean) => {
     const reads = await Promise.all(
       places.map((place) =>
-        getSearchResults({ ...base, lat: place.lat, lng: place.lng, radiusKm: radius }),
+        readKinds(
+          getSearchResults,
+          { ...base, lat: place.lat, lng: place.lng, radiusKm: radius },
+          kinds,
+        ),
       ),
     );
     reads.forEach((results, place) => {
@@ -1404,6 +1437,7 @@ async function searchAroundPlaces(
               context,
               listed.primeRules,
               entry.assessment,
+              listed.spanOf?.(entry.project) ?? null,
             ),
           ),
     order: cut.items.map(entryKey),

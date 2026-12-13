@@ -56,6 +56,7 @@ const NO_PROJECT_FILTERS = {
   city: null,
   locality: null,
   status: null,
+  propertyTypes: null,
   bhk: null,
   maxPrice: null,
   prime: null,
@@ -66,7 +67,7 @@ const NO_PROJECT_FILTERS = {
 
 const NO_FILTERS = {
   listingType: null,
-  propertyType: null,
+  propertyTypes: null,
   bhk: null,
   minPrice: null,
   maxPrice: null,
