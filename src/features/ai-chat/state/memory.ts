@@ -68,6 +68,10 @@ export interface TurnMemory extends SearchMemory {
   aboutBefore(): string | null;
   /** What the chat is about after this message; a text that is not a record key is remembered as none. */
   rememberAbout(key: string | null): void;
+  /** Whether this chat already showed the question whether to remember the buyer (ADR-249). */
+  askedMemory(): boolean;
+  /** Remembers that it was shown, so it is shown once per chat. */
+  markMemoryAsked(): void;
   /** The state to sign for the next message. */
   next(): ChatState;
 }
@@ -82,6 +86,7 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
   const offered = [...before.offered];
   const aboutBefore = before.about ?? null;
   let about = aboutBefore;
+  let askedMemory = before.askedMemory === true;
   return {
     shownBefore(tool, filters) {
       if (search === null || search.tool !== tool || !sameFilters(search.filters, filters)) {
@@ -122,11 +127,16 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
     rememberAbout(key) {
       about = key !== null && isRecordKey(key) ? key : null;
     },
+    askedMemory: () => askedMemory,
+    markMemoryAsked() {
+      askedMemory = true;
+    },
     next: () => ({
       search,
       seen: [...seen],
       offered: [...offered],
       ...(about === null ? {} : { about }),
+      ...(askedMemory ? { askedMemory: true as const } : {}),
     }),
   };
 }

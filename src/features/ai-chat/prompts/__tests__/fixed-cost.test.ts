@@ -96,6 +96,36 @@ vi.mock("../../chat-screen", () => ({
 }));
 
 const { AI_CHAT_TOOLS, toolDefinitions } = await import("@/features/ai-chat");
+const { createBuyerMemoryTools } = await import("@/features/ai-chat/buyer-memory/tools");
+
+/** The three buyer memory tools (ADR-249), offered only to a customer who agreed; the store is never reached here. */
+const MEMORY_TOOLS = createBuyerMemoryTools(async () => {
+  throw new Error("no store in this test");
+});
+
+/** A full memory (ADR-249): every need known, the longest note and both lists full. */
+const FULL_MEMORY = {
+  needs: {
+    areas: ["Valasaravakkam", "Porur", "Virugambakkam", "Ramapuram", "Alapakkam"],
+    city: "Chennai",
+    kinds: ["plot", "villa", "house"] as ("plot" | "villa" | "house")[],
+    bedrooms: 3,
+    budgetMin: 4_000_000,
+    budgetMax: 9_500_000,
+    deal: "sale" as const,
+    status: "ready_to_move" as const,
+    moveIn: "within_6_months" as const,
+    note: "Family of four with two school-going children and grandparents; both work in Guindy, near the metro".slice(
+      0,
+      120,
+    ),
+  },
+  liked: Array.from({ length: 30 }, (_, index) => `home:k3x9a2b${index}`),
+  likedKinds: ["plot", "villa"] as ("plot" | "villa")[],
+  skipped: Array.from({ length: 30 }, (_, index) => `home:m4y8b3c${index}`),
+  consentedAt: "2026-12-13T10:00:00Z",
+  declinedAt: null,
+};
 
 const translate = createTranslator({ locale: "en", messages: en }) as unknown as Translate;
 
@@ -117,6 +147,11 @@ const CONTENT_TOOL_NAMES = ["search_content", "search_jobs", "get_content_item"]
 // (close kinds searched together, a different kind said plainly, an estimated total said to be an estimate) adds about
 // 960 characters to every prompt; measured 15,364 for the plain prompt and 19,102 for the longest against the old 18,300.
 const PROMPT_CHARACTER_CEILING = 17_000;
+// How much longer the longest prompt may be, with every optional section on. Raised from 2,800 on 13 Dec 2026 (ADR-249,
+// AI first-time buyer plan step 5a, owner: quality over cost): the buyer memory section, behind FLAG_AI_BUYER_MEMORY and
+// only for a signed-in customer, adds the remembered needs and the rules for greeting back, forgetting and the memory
+// tools; measured 19,488 before and 20,894 after. The plain prompt is unchanged (15,750).
+const LONGEST_PROMPT_EXTRA = 4_300;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
 // the other tools keep their full descriptions; measured 29,417.
@@ -131,7 +166,10 @@ const TOOL_LIST_CHARACTER_CEILING = 37_000;
 // Raised from 35_000 on 30 Nov 2026 with the two saved-list tools (ADR-228); measured 36,315.
 // Raised from 38_000 on 13 Dec 2026 with the nearby areas and other kinds (ADR-216 amendment, owner: quality over
 // cost); measured 37,593 before and 38,062 after.
-const LONGEST_TOOL_LIST_CHARACTER_CEILING = 40_000;
+// Raised from 40_000 on 13 Dec 2026 with the three buyer memory tools (ADR-249, owner: quality over cost), offered only
+// to a signed-in customer who agreed while FLAG_AI_BUYER_MEMORY is on; measured 38,062 before and 40,221 after (the
+// three tools are 2,160). The fixed tool list is unchanged (35,372).
+const LONGEST_TOOL_LIST_CHARACTER_CEILING = 42_500;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);
 const toolListCharacters = JSON.stringify(definitions).length;
@@ -148,6 +186,8 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
   it("keeps the system prompt under its ceiling, with every optional section on", () => {
     const longest = buildSystemPrompt({
       translate,
+      // The buyer memory section (ADR-249) with every need known and a new visit.
+      buyerMemory: { memory: FULL_MEMORY, newVisit: true, translate },
       placeSearch: true,
       addInjectionReminder: true,
       pageContext: { home: "k3x9a2bd", project: "kadal-vista", compare: ["a1", "b2", "c3"] },
@@ -179,20 +219,35 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
       },
     });
     expect(promptCharacters).toBeLessThan(PROMPT_CHARACTER_CEILING);
-    expect(longest.length).toBeLessThan(PROMPT_CHARACTER_CEILING + 2_800);
+    expect(longest.length).toBeLessThan(PROMPT_CHARACTER_CEILING + LONGEST_PROMPT_EXTRA);
+  });
+
+  it("adds the three buyer memory tools (ADR-249) only beside the fixed list, never in it", () => {
+    expect(MEMORY_TOOLS.map((tool) => tool.name)).toEqual([
+      "note_not_for_me",
+      "note_buyer_need",
+      "forget_me",
+    ]);
+    for (const tool of MEMORY_TOOLS) {
+      expect(definitions.map((definition) => definition.name)).not.toContain(tool.name);
+    }
   });
 
   it("keeps the tool list under its ceiling", () => {
     expect(toolListCharacters).toBeLessThan(TOOL_LIST_CHARACTER_CEILING);
   });
 
-  it("keeps the longest tool list under the ceiling too: places and what is near a listing (ADR-221, ADR-222)", async () => {
+  it("keeps the longest tool list under the ceiling too: places, what is near a listing and the memory tools (ADR-221, ADR-222, ADR-249)", async () => {
     const { createAiChatTools } = await import("@/features/ai-chat/tools/registry");
-    const longest = createAiChatTools(async () => ({ status: "not_found" }), {
-      homePoint: async () => null,
-      projectPoint: async () => null,
-      lookup: async () => ({ status: "unavailable" }),
-    });
+    const longest = [
+      ...createAiChatTools(async () => ({ status: "not_found" }), {
+        homePoint: async () => null,
+        projectPoint: async () => null,
+        lookup: async () => ({ status: "unavailable" }),
+      }),
+      // The three buyer memory tools (ADR-249), for a signed-in customer who agreed.
+      ...MEMORY_TOOLS,
+    ];
     expect(longest.map((tool) => tool.name)).toContain("nearby_places");
     expect(JSON.stringify(toolDefinitions(longest)).length).toBeLessThan(
       LONGEST_TOOL_LIST_CHARACTER_CEILING,

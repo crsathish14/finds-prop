@@ -514,16 +514,23 @@ function homeFeatures(
     amenities: extra === undefined ? null : extra.amenities,
     furnishing: extra?.furnishing ?? null,
     completeness: completenessOf(home),
+    key: `home:${home.short_id}`,
+    kinds: [home.property_type],
   };
 }
 
-function wantsOf(input: SearchPropertiesInput, radiusKm: number | null): RankWants {
+function wantsOf(
+  input: SearchPropertiesInput,
+  radiusKm: number | null,
+  context: Pick<ToolContext, "buyer">,
+): RankWants {
   return {
     maxPrice: input.maxPrice,
     radiusKm,
     preferLocalities: trimmedList(input.preferLocalities),
     preferAmenities: trimmedList(input.preferAmenities),
     preferFurnishing: input.preferFurnishing,
+    buyer: context.buyer ?? null,
   };
 }
 
@@ -538,7 +545,7 @@ async function assessHomes(
   context: ToolContext,
   options: { reorder: boolean; radiusKm: number | null },
 ): Promise<{ home: ListingRow; assessment: HomeAssessment }[]> {
-  const wants = wantsOf(input, options.radiusKm);
+  const wants = wantsOf(input, options.radiusKm, context);
   const needsExtras =
     context.signedIn && (wants.preferAmenities.length > 0 || wants.preferFurnishing !== null);
   const extras = needsExtras ? await getHomeExtras(homes.map((home) => home.short_id)) : null;
@@ -906,7 +913,7 @@ async function assessTogether(
     readonly projectKm?: (project: ProjectListItem) => number | null;
   } = { radiusKm: null },
 ): Promise<ListEntry[]> {
-  const wants = wantsOf(input, near.radiusKm);
+  const wants = wantsOf(input, near.radiusKm, context);
   const needsExtras =
     context.signedIn && (wants.preferAmenities.length > 0 || wants.preferFurnishing !== null);
   const extras = needsExtras ? await getHomeExtras(homes.map((home) => home.short_id)) : null;

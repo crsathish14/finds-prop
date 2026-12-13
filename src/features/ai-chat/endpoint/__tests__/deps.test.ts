@@ -10,6 +10,7 @@ const envFake = {
   FLAG_AI_WEB_SEARCH: true,
   FLAG_AI_NEARBY_PLACES: false,
   FLAG_BUYER_INTEREST: false,
+  FLAG_AI_BUYER_MEMORY: false,
   AI_PROVIDER: "openai",
 };
 const createRealPlaceLookup = vi.fn();
@@ -45,6 +46,12 @@ vi.mock("../../confirm/build-card", () => ({
 }));
 vi.mock("../../real-place-lookup", () => ({ createRealPlaceLookup, lookUpNearby: vi.fn() }));
 vi.mock("../../listing-points", () => ({ getHomePoint: vi.fn(), getProjectPoint: vi.fn() }));
+// The buyer memory (ADR-249): its store reads the customer's own row and its reads the saved list; stand-ins here.
+vi.mock("../../buyer-memory/store", () => ({ buyerMemoryStore: vi.fn() }));
+vi.mock("@/features/projects", () => ({ isProjectSlug: vi.fn() }));
+vi.mock("../../buyer-memory/reads", () => ({
+  REAL_LEARN_READS: { savedKeys: vi.fn(), kindsOf: vi.fn() },
+}));
 // The tools themselves are not under test: the registry is a stand-in whose search tool takes a place only when it is
 // given a lookup, as the real one does (the registry tests hold the real one to that).
 vi.mock("../../tools/registry", async () => {
@@ -78,6 +85,7 @@ beforeEach(() => {
   envFake.FLAG_AI_PLACE_SEARCH = true;
   envFake.FLAG_AI_NEARBY_PLACES = false;
   envFake.FLAG_BUYER_INTEREST = false;
+  envFake.FLAG_AI_BUYER_MEMORY = false;
 });
 
 async function searchToolFields(): Promise<{ fields: string[]; placeSearch: boolean | undefined }> {
@@ -212,5 +220,32 @@ describe("UT-buyer-interest-chat-unchanged: the deps with the flag on and off", 
     expect(shape(on)).toEqual(shape(off));
     expect(off.recordInterest).toBeUndefined();
     expect(on.recordInterest).toBeTypeOf("function");
+  });
+});
+
+// UT-ai-buyer-memory-flag, the real deps (ADR-249): FLAG_AI_BUYER_MEMORY adds only the buyer memory (its store, its three
+// tools, offered per message to a customer who agreed, and its reads). The fixed tools and everything the system prompt
+// is built from are the same with it on and off, so with it off the chat is exactly as before.
+describe("UT-ai-buyer-memory-flag: the deps with the flag on and off", () => {
+  it("adds only the buyer memory, with its three tools, and leaves the fixed tools as they are", async () => {
+    const { createChatDeps } = await import("../deps");
+    const shape = (deps: ReturnType<typeof createChatDeps>) => ({
+      tools: deps.tools.map((tool) => tool.name),
+      placeSearch: deps.placeSearch,
+      capacity: deps.capacity,
+      webSearch: deps.webSearch?.tool.name,
+    });
+    envFake.FLAG_AI_BUYER_MEMORY = false;
+    const off = createChatDeps();
+    envFake.FLAG_AI_BUYER_MEMORY = true;
+    const on = createChatDeps();
+    expect(shape(on)).toEqual(shape(off));
+    expect(off.buyerMemory).toBeUndefined();
+    expect(on.buyerMemory?.tools.map((tool) => tool.name)).toEqual([
+      "note_not_for_me",
+      "note_buyer_need",
+      "forget_me",
+    ]);
+    expect(on.buyerMemory?.store).toBeTypeOf("function");
   });
 });

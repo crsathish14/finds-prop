@@ -20,6 +20,8 @@ import { sourceHref } from "../source-links";
 import { askedForLink } from "./link-request";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import { aboutAfter } from "../interest-points";
+import { consentReplies, MEMORY_MESSAGE_KEYS } from "../buyer-memory/consent";
+import type { BuyerNudge } from "../buyer-memory/needs";
 import { signChatState } from "../state/chat-state";
 import type { TurnMemory } from "../state/memory";
 import { offerKey, offeredByReplies } from "../state/offers";
@@ -95,6 +97,13 @@ export interface TurnInput {
    * remembers, they are what `save_listing` may act on (ADR-228).
    */
   readonly shown?: readonly string[];
+  /**
+   * The buyer memory (ADR-249), only while `FLAG_AI_BUYER_MEMORY` is on and the customer is signed in. `ask`: the
+   * customer may be asked whether to be remembered (no answer yet, or a no older than 90 days); the question shows after
+   * the first answer of this chat that ran a search, once per chat. `nudge`: what the searches' order uses, for a
+   * customer who agreed. Absent: nothing is asked and the searches are as before.
+   */
+  readonly buyerMemory?: { readonly ask: boolean; readonly nudge: BuyerNudge | null };
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -108,6 +117,8 @@ export interface TurnSummary {
 
 /** The write tool whose success tells the page to read its hearts again. */
 const SAVE_LISTING_TOOL = "save_listing";
+/** The memory tool whose success shows the fixed "I've forgotten" line (ADR-249). */
+const FORGET_TOOL = "forget_me";
 
 /**
  * Whether a home or project was shown in this chat (ADR-228): named by the page context, or a search page, an offer
@@ -220,6 +231,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   const capacity = input.capacity ?? "weak";
   const deltas: string[] = [];
   let agent: AgentDone | null = null;
+  const nudge = input.buyerMemory?.nudge ?? null;
 
   for await (const event of runAgent({
     provider: input.provider,
@@ -233,6 +245,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       ...(input.memory === undefined ? {} : { search: input.memory }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
       shown: shownCheck(input),
+      ...(nudge === null ? {} : { buyer: nudge }),
     },
     signal: input.signal,
     timeLimit: input.timeLimit,
@@ -331,6 +344,34 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     }
   }
 
+  // "Forget it" (ADR-249): the fixed line, after the answer, once the memory was really deleted.
+  if (agent.toolUses.some((use) => use.tool === FORGET_TOOL)) {
+    yield {
+      type: "notice",
+      key: MEMORY_MESSAGE_KEYS.forgotten,
+      text: translate(MEMORY_MESSAGE_KEYS.forgotten),
+    };
+  }
+
+  // The question whether to remember the buyer (ADR-249): after the first full answer of this chat that ran a search,
+  // never beside a confirm card. Its two buttons take the place of the others on this answer.
+  const askMemory =
+    input.buyerMemory?.ask === true &&
+    memory !== undefined &&
+    memory.searched() &&
+    !memory.askedMemory() &&
+    agent.outcome === "answered" &&
+    agent.offers.length === 0 &&
+    !agent.toolsRan.includes(FORGET_TOOL);
+  if (askMemory) {
+    memory.markMemoryAsked();
+    yield {
+      type: "notice",
+      key: MEMORY_MESSAGE_KEYS.ask,
+      text: translate(MEMORY_MESSAGE_KEYS.ask),
+    };
+  }
+
   // The reply buttons come last, only after an answer that was let through, and never beside a confirm card. They
   // follow what the chat remembers (ADR-206): the areas that narrow a big result, an offer once per record.
   const current = memory?.searched() === true ? memory.current() : null;
@@ -342,6 +383,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // fixed buttons show as before.
   const answer = answerParts.join("").trim();
   const suggested =
+    !askMemory &&
     input.suggest !== undefined &&
     agent.outcome === "answered" &&
     agent.offers.length === 0 &&
@@ -365,7 +407,9 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
           listed: agent.listed,
           zones: agent.listed.searched ? await getZones() : [],
         });
-  const replies = withSuggestions(fixed, suggestions, capacity);
+  const replies = askMemory
+    ? consentReplies(translate)
+    : withSuggestions(fixed, suggestions, capacity);
   if (replies.length > 0) yield { type: "replies", items: replies };
   const cards = agent.references.filter(
     (reference): reference is CardReference =>

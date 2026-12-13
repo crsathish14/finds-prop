@@ -106,6 +106,24 @@ describe("UT-ai-chat-state: the signed token", () => {
   });
 });
 
+describe("UT-ai-chat-state: the buyer memory question (ADR-249)", () => {
+  it("remembers that the question was asked, and signs that alone", () => {
+    const token = signChatState({ ...EMPTY_CHAT_STATE, askedMemory: true });
+    expect(token).not.toBeNull();
+    expect(readChatState(token)?.askedMemory).toBe(true);
+    const memory = createTurnMemory(readChatState(token) ?? EMPTY_CHAT_STATE);
+    expect(memory.askedMemory()).toBe(true);
+  });
+
+  it("leaves it out until the question is shown, then keeps it", () => {
+    const memory = createTurnMemory(EMPTY_CHAT_STATE);
+    expect(memory.askedMemory()).toBe(false);
+    expect(memory.next().askedMemory).toBeUndefined();
+    memory.markMemoryAsked();
+    expect(memory.next().askedMemory).toBe(true);
+  });
+});
+
 describe("UT-ai-chat-state: the memory of one message", () => {
   it("compares filters without case, outer spaces or the order of a list", () => {
     expect(
