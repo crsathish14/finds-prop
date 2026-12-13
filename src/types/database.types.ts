@@ -329,6 +329,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"customer_search_needs": {
+                  Row: {
+                    "areas": (string)[],"bedrooms": number | null,"budget_max": number | null,"budget_min": number | null,"city": string | null,"consented_at": string | null,"declined_at": string | null,"deal": string | null,"email_matches": boolean,"kinds": (string)[],"liked": (string)[],"liked_kinds": (string)[],"move_in": string | null,"note": string | null,"skipped": (string)[],"status": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"declined_at"?: string | null,"deal"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"declined_at"?: string | null,"deal"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"enquiries": {
                   Row: {
                     "created_at": string,"email": string | null,"id": string,"message": string | null,"name": string,"phone": string,"property_id": string,"referral_kind": string | null,"status": string,"status_changed_at": string,"user_id": string | null
@@ -1208,6 +1222,15 @@ isOneToOne: false
                            },
 "builder_listings":
 { Args: { "p_id": string }; Returns: Json
+                           },
+"buyer_memory_answer":
+{ Args: { "p_remember": boolean }; Returns: undefined
+                           },
+"buyer_memory_forget":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"buyer_memory_learn":
+{ Args: { "p_areas"?: (string)[],"p_bedrooms"?: number,"p_budget_max"?: number,"p_budget_min"?: number,"p_city"?: string,"p_deal"?: string,"p_kinds"?: (string)[],"p_liked"?: (string)[],"p_liked_kinds"?: (string)[],"p_move_in"?: string,"p_note"?: string,"p_skipped"?: (string)[],"p_status"?: string }; Returns: boolean
                            },
 "changed_columns":
 { Args: { "new_row": Json,"old_row": Json }; Returns: Json
