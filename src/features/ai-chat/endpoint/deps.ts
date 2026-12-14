@@ -30,6 +30,8 @@ import { createAiChatTools } from "../tools/registry";
 import { createSearchWebTool } from "../tools/search-web";
 import { REAL_LEARN_READS } from "../buyer-memory/reads";
 import { buyerMemoryStore } from "../buyer-memory/store";
+import { matchEmailsChatStore } from "../match-emails/store";
+import { matchEmailsEnabled } from "../match-emails/switches";
 import { createBuyerMemoryTools } from "../buyer-memory/tools";
 import type { AgentDone } from "../agent-types";
 import type { ChatDeps, ChatUsageRecord } from "./types";
@@ -133,6 +135,8 @@ export function createChatDeps(): ChatDeps {
           },
         }
       : {}),
+    // The daily match emails (ADR-250): only with FLAG_AI_MATCH_EMAILS, FLAG_AI_BUYER_MEMORY and FLAG_CUSTOMER_EMAIL on.
+    ...(matchEmailsEnabled() ? { matchEmails: { store: matchEmailsChatStore } } : {}),
     visitorHash: requestVisitorHash,
     keepAlive,
     reportError,

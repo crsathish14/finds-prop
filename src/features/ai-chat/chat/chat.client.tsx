@@ -31,6 +31,7 @@ import { Heading } from "@/components/ui/heading";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
 import { memoryAnswerOf, type MemoryAnswer } from "../buyer-memory/consent";
+import { emailsAnswerOf, type EmailsAnswer } from "../match-emails/consent";
 import { isSiteLinkPath } from "../site-links";
 import { isSourcePath } from "../source-links";
 import { findTrustedHomes } from "../trusted-sites";
@@ -337,6 +338,19 @@ function answerParts(
  * same conversation and presses Send themself (nothing is sent automatically). What it keeps carries the viewer's
  * owner tag (AI-BUG-003), so it is shown again only to the same account, or to a guest's own sign-in.
  */
+
+/** What a consent button carries with its words (ADR-249, ADR-250); nothing for any other button. */
+interface ButtonPress {
+  readonly memory?: MemoryAnswer;
+  readonly emails?: EmailsAnswer;
+}
+
+function pressOf(replyKey: string): ButtonPress | undefined {
+  const memory = memoryAnswerOf(replyKey);
+  if (memory !== undefined) return { memory };
+  const emails = emailsAnswerOf(replyKey);
+  return emails === undefined ? undefined : { emails };
+}
 export function ChatIsland({
   owner,
   controls,
@@ -656,7 +670,7 @@ export function ChatIsland({
       before: readonly ChatEntry[],
       userId: string,
       more = false,
-      memory?: MemoryAnswer,
+      press?: ButtonPress,
     ) => {
       abort.current?.abort();
       const controller = new AbortController();
@@ -706,8 +720,10 @@ export function ChatIsland({
             ...(chatState.current === undefined ? {} : { state: chatState.current }),
             // The Show more button asks for the next page of the same search, served without the model (ADR-206).
             ...(more ? { more: true } : {}),
-            // "Yes, remember" or "No, thanks" (ADR-249): the server records the answer from the press itself.
-            ...(memory === undefined ? {} : { memory }),
+            // "Yes, remember" or "No, thanks" (ADR-249), and the two match email buttons (ADR-250): the server records
+            // the answer from the press itself.
+            ...(press?.memory === undefined ? {} : { memory: press.memory }),
+            ...(press?.emails === undefined ? {} : { emails: press.emails }),
           }),
           signal: controller.signal,
         });
@@ -830,7 +846,7 @@ export function ChatIsland({
   }, [ready, run, focusComposer]);
 
   /** Sends a message: the box's own words, or the words of a reply button (which are the same as typing them). */
-  function sendText(text: string, keepDraft = false, more = false, memory?: MemoryAnswer) {
+  function sendText(text: string, keepDraft = false, more = false, press?: ButtonPress) {
     if (text === "" || busy || limited || gate) return;
     const userId = newId();
     const before = entries;
@@ -851,7 +867,7 @@ export function ChatIsland({
       // Pressing the Send button must not leave focus on a button that turns off (handoff section 6).
       focusComposer();
     }
-    void run(text, before, userId, more, memory);
+    void run(text, before, userId, more, press);
   }
 
   function send() {
@@ -898,7 +914,7 @@ export function ChatIsland({
   function pickReply(reply: { key: string; text: string }) {
     const blank = blankIn(reply.text);
     if (blank === null || blank.end > MAX_INPUT_CHARACTERS) {
-      sendText(reply.text, true, reply.key === "showMore", memoryAnswerOf(reply.key));
+      sendText(reply.text, true, reply.key === "showMore", pressOf(reply.key));
       return;
     }
     setDraft(reply.text.slice(0, MAX_INPUT_CHARACTERS));

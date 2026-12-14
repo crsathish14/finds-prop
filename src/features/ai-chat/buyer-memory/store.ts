@@ -22,7 +22,7 @@ export interface BuyerMemoryStore {
 }
 
 const COLUMNS =
-  "areas, city, kinds, bedrooms, budget_min, budget_max, deal, status, move_in, note, liked, liked_kinds, skipped, consented_at, declined_at";
+  "areas, city, kinds, bedrooms, budget_min, budget_max, deal, status, move_in, note, liked, liked_kinds, skipped, consented_at, declined_at, email_matches, match_emails_declined_at";
 
 const kindsSchema = z.array(z.string()).transform((kinds) =>
   kinds.flatMap((kind) => {
@@ -54,6 +54,8 @@ const rowSchema = z.object({
   skipped: z.array(z.string()),
   consented_at: z.string().nullable(),
   declined_at: z.string().nullable(),
+  email_matches: z.boolean().optional(),
+  match_emails_declined_at: z.string().nullable().optional(),
 });
 
 export function memoryFromRow(row: unknown): BuyerMemory | null {
@@ -78,6 +80,10 @@ export function memoryFromRow(row: unknown): BuyerMemory | null {
     skipped: data.skipped,
     consentedAt: data.consented_at,
     declinedAt: data.declined_at,
+    emails: {
+      on: data.email_matches === true,
+      declinedAt: data.match_emails_declined_at ?? null,
+    },
   };
 }
 

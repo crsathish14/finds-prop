@@ -11,6 +11,13 @@ import { readMemoryAnswer, type MemoryAnswer } from "../buyer-memory/consent";
 import { learnAfterTurn, type LearnReads } from "../buyer-memory/learn";
 import { buyerNudgeOf, mayAskConsent, type BuyerMemory } from "../buyer-memory/needs";
 import type { BuyerMemoryStore } from "../buyer-memory/store";
+import {
+  mayOfferEmails,
+  readEmailsAnswer,
+  type EmailsAnswerResult,
+  type EmailsStanding,
+} from "../match-emails/consent";
+import type { MatchEmailsChatStore } from "../match-emails/store";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ChatContext } from "../context/page-context";
 import { resolveContext } from "../context/resolve";
@@ -49,6 +56,8 @@ import type { ChatDeps, ChatUsageRecord } from "./types";
  *
  * With `FLAG_AI_BUYER_MEMORY` on (ADR-249), a signed-in customer's answer to the memory question is recorded after the
  * limits, from the button press, and what the message taught is kept after the last event, both in their own row only.
+ * With `FLAG_AI_MATCH_EMAILS` on as well (ADR-250), a remembered buyer's press of the match email buttons is recorded the
+ * same way, in their own row.
  */
 
 const ROUTE = "ai-chat";
@@ -176,6 +185,8 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
 
     // The buyer memory (ADR-249): a signed-in customer's own row, after their button press when this message is one.
     const buyer = session === null ? null : await readBuyerMemory(deps, parsed.request.memory);
+    // The match emails (ADR-250): for a remembered buyer, after their press of one of the two buttons.
+    const emails = await readMatchEmails(deps, buyer, parsed.request.emails);
 
     // 6 to 9: the agent loop, the output check, the stream, usage
     const pageContext = await readPageContext(deps, parsed.request.context, session !== null);
@@ -206,6 +217,14 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
               ...(buyer.answered === null ? {} : { answered: buyer.answered }),
               newVisit: history.length === 0,
               translate: deps.translate,
+              ...(emails === null
+                ? {}
+                : {
+                    emails: {
+                      on: emails.standing.on,
+                      ...(emails.answered === null ? {} : { answered: emails.answered }),
+                    },
+                  }),
             },
           }),
     });
@@ -230,6 +249,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
         chosenCity: city?.name,
         shown: shownKeys(pageContext),
         buyer,
+        emails,
       }),
     );
   } catch (error) {
@@ -418,6 +438,8 @@ interface AnswerInput {
   readonly shown: readonly string[];
   /** The buyer memory of this message (ADR-249), or null (a guest, the flag off, a read that failed). */
   readonly buyer: BuyerMemoryTurn | null;
+  /** The match emails of this message (ADR-250), or null (not remembered, the switches off, a read that failed). */
+  readonly emails: MatchEmailsTurn | null;
 }
 
 /** The confirm card for an offer; a failure gives no card (the answer stands alone) and never an error. */
@@ -487,6 +509,14 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       ...(input.buyer === null
         ? {}
         : { buyerMemory: { ask: input.buyer.ask, nudge: buyerNudgeOf(input.buyer.memory) } }),
+      ...(input.emails === null
+        ? {}
+        : {
+            matchEmails: {
+              offer: input.emails.offer,
+              hasEmail: () => input.emails?.store.hasVerifiedEmail() ?? Promise.resolve(false),
+            },
+          }),
       signal,
       timeLimit,
       ...(deps.confirmCard === undefined
@@ -582,6 +612,55 @@ async function readBuyerMemory(deps: ChatDeps, pressed: unknown): Promise<BuyerM
     };
   } catch (error) {
     logger.error("ai buyer memory could not be read", { error });
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------- the match emails
+
+/** The match emails of one message (ADR-250): the store, where the buyer stands, the press and whether to offer. */
+interface MatchEmailsTurn {
+  readonly store: MatchEmailsChatStore;
+  readonly standing: EmailsStanding;
+  /** What the database did with a press on this message, or null when there was none. */
+  readonly answered: EmailsAnswerResult | null;
+  /** The offer may be made on this message (the turn still waits for a search answer, once per chat). */
+  readonly offer: boolean;
+}
+
+/**
+ * For a remembered buyer with the switches on (the dependency is present): a press of "Yes, email me" or "No, thanks"
+ * (`emails` in the request) is recorded first, from the press itself, through the database function that checks the
+ * memory consent and the verified email. A failure is logged and gives nothing: no offer, no press recorded, the answer
+ * as before.
+ */
+async function readMatchEmails(
+  deps: ChatDeps,
+  buyer: BuyerMemoryTurn | null,
+  pressed: unknown,
+): Promise<MatchEmailsTurn | null> {
+  const memory = buyer?.memory ?? null;
+  if (deps.matchEmails === undefined || memory === null || memory.consentedAt === null) return null;
+  const press = readEmailsAnswer(pressed);
+  try {
+    const store = await deps.matchEmails.store();
+    let standing: EmailsStanding = {
+      remembered: true,
+      on: memory.emails?.on ?? false,
+      declinedAt: memory.emails?.declinedAt ?? null,
+    };
+    let answered: EmailsAnswerResult | null = null;
+    if (press !== null) {
+      answered = await store.answer(press === "yes");
+      // What the database did, never the address.
+      logger.info("ai match emails answered", { result: answered });
+      if (answered === "on") standing = { ...standing, on: true, declinedAt: null };
+      if (answered === "off")
+        standing = { ...standing, on: false, declinedAt: new Date().toISOString() };
+    }
+    return { store, standing, answered, offer: mayOfferEmails(standing, press) };
+  } catch (error) {
+    logger.error("ai match emails could not be read", { error });
     return null;
   }
 }

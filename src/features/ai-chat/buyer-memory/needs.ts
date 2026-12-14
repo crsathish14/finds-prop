@@ -69,6 +69,11 @@ export interface BuyerMemory {
   readonly skipped: readonly string[];
   readonly consentedAt: string | null;
   readonly declinedAt: string | null;
+  /**
+   * The daily match emails (ADR-250): on or off, and the day the buyer last said no to them. Absent where the row was
+   * made by hand (a test) or read before the columns existed: the emails are then off.
+   */
+  readonly emails?: { readonly on: boolean; readonly declinedAt: string | null };
 }
 
 /** What one message learned: a need that is absent keeps what was there; listed keys join the front of their list. */

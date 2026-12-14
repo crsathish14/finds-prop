@@ -72,6 +72,10 @@ export interface TurnMemory extends SearchMemory {
   askedMemory(): boolean;
   /** Remembers that it was shown, so it is shown once per chat. */
   markMemoryAsked(): void;
+  /** Whether this chat already showed the match emails offer or the line about adding an email (ADR-250). */
+  askedEmails(): boolean;
+  /** Remembers that one was shown, so it is shown once per chat. */
+  markEmailsAsked(): void;
   /** The state to sign for the next message. */
   next(): ChatState;
 }
@@ -87,6 +91,7 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
   const aboutBefore = before.about ?? null;
   let about = aboutBefore;
   let askedMemory = before.askedMemory === true;
+  let askedEmails = before.askedEmails === true;
   return {
     shownBefore(tool, filters) {
       if (search === null || search.tool !== tool || !sameFilters(search.filters, filters)) {
@@ -131,12 +136,17 @@ export function createTurnMemory(start: ChatState | null): TurnMemory {
     markMemoryAsked() {
       askedMemory = true;
     },
+    askedEmails: () => askedEmails,
+    markEmailsAsked() {
+      askedEmails = true;
+    },
     next: () => ({
       search,
       seen: [...seen],
       offered: [...offered],
       ...(about === null ? {} : { about }),
       ...(askedMemory ? { askedMemory: true as const } : {}),
+      ...(askedEmails ? { askedEmails: true as const } : {}),
     }),
   };
 }

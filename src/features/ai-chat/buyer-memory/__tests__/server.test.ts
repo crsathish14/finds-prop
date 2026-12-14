@@ -157,6 +157,41 @@ describe("UT-ai-buyer-memory-store: the row", () => {
     expect(memoryFromRow({ areas: "Adyar" })).toBeNull();
   });
 
+  it("reads where the buyer stands on the match emails, off when the columns are absent (ADR-250)", () => {
+    const base = {
+      areas: [],
+      city: null,
+      kinds: [],
+      bedrooms: null,
+      budget_min: null,
+      budget_max: null,
+      deal: null,
+      status: null,
+      move_in: null,
+      note: null,
+      liked: [],
+      liked_kinds: [],
+      skipped: [],
+      consented_at: "2026-12-01T10:00:00.000Z",
+      declined_at: null,
+    };
+    expect(memoryFromRow(base)?.emails).toEqual({ on: false, declinedAt: null });
+    expect(
+      memoryFromRow({
+        ...base,
+        email_matches: true,
+        match_emails_declined_at: null,
+      })?.emails,
+    ).toEqual({ on: true, declinedAt: null });
+    expect(
+      memoryFromRow({
+        ...base,
+        email_matches: false,
+        match_emails_declined_at: "2026-12-10T10:00:00.000Z",
+      })?.emails,
+    ).toEqual({ on: false, declinedAt: "2026-12-10T10:00:00.000Z" });
+  });
+
   it("sends only what a message learned", () => {
     expect(learnArguments({})).toEqual({});
     expect(
