@@ -90,6 +90,15 @@ vi.mock("../../content-queries", () => ({
   searchJobs: vi.fn(),
 }));
 vi.mock("../../ask-about-button", () => ({ AskAboutButton: () => null }));
+// The match emails' page and service-role handlers (ADR-250) are not part of what this test measures.
+vi.mock("../../match-emails/stop-screen", () => ({
+  MatchEmailsStopScreen: () => null,
+  matchEmailsStopTitle: async () => "",
+}));
+vi.mock("../../match-emails/service", () => ({
+  handleMatchEmails: vi.fn(),
+  handleStopMatchEmails: vi.fn(),
+}));
 vi.mock("../../chat-screen", () => ({
   AiChatScreen: () => null,
   AiChatScreenSkeleton: () => null,
@@ -159,7 +168,8 @@ const PROMPT_CHARACTER_CEILING = 21_000;
 // AI first-time buyer plan step 5a, owner: quality over cost): the buyer memory section, behind FLAG_AI_BUYER_MEMORY and
 // only for a signed-in customer, adds the remembered needs and the rules for greeting back, forgetting and the memory
 // tools; measured 23,085 before and 24,491 after, after steps 3 and 4 (ADR-247, ADR-248). The plain prompt is unchanged
-// (19,347).
+// (19,347). On 14 Dec 2026 the match email lines (ADR-250, step 5b, behind FLAG_AI_MATCH_EMAILS) made it 24,767, still
+// under; no raise was needed.
 const LONGEST_PROMPT_EXTRA = 4_300;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
@@ -195,8 +205,14 @@ describe("UT-ai-fixed-cost: what every model call carries", () => {
   it("keeps the system prompt under its ceiling, with every optional section on", () => {
     const longest = buildSystemPrompt({
       translate,
-      // The buyer memory section (ADR-249) with every need known and a new visit.
-      buyerMemory: { memory: FULL_MEMORY, newVisit: true, translate },
+      // The buyer memory section (ADR-249) with every need known and a new visit, and the match email lines (ADR-250)
+      // at their longest: the emails off, and a press of "Yes, email me" with no confirmed email.
+      buyerMemory: {
+        memory: FULL_MEMORY,
+        newVisit: true,
+        translate,
+        emails: { on: false, answered: "no_email" },
+      },
       placeSearch: true,
       addInjectionReminder: true,
       pageContext: { home: "k3x9a2bd", project: "kadal-vista", compare: ["a1", "b2", "c3"] },

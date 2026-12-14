@@ -21,6 +21,7 @@ import { askedForLink } from "./link-request";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import { aboutAfter } from "../interest-points";
 import { consentReplies, MEMORY_MESSAGE_KEYS } from "../buyer-memory/consent";
+import { emailsReplies, MATCH_EMAIL_MESSAGE_KEYS, type EmailsOffer } from "../match-emails/consent";
 import type { BuyerNudge } from "../buyer-memory/needs";
 import { signChatState } from "../state/chat-state";
 import type { TurnMemory } from "../state/memory";
@@ -104,6 +105,13 @@ export interface TurnInput {
    * customer who agreed. Absent: nothing is asked and the searches are as before.
    */
   readonly buyerMemory?: { readonly ask: boolean; readonly nudge: BuyerNudge | null };
+  /**
+   * The daily match emails (ADR-250), only with the switches on, for a remembered buyer whose emails are off and who did
+   * not say no in the last 90 days. `offer`: they may be offered on this message; after the first answer of this chat
+   * that ran a search, once per chat, `hasEmail` decides between the offer with its buttons and the line about adding an
+   * email. Absent: nothing is offered.
+   */
+  readonly matchEmails?: { readonly offer: boolean; readonly hasEmail: () => Promise<boolean> };
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -135,6 +143,16 @@ export function shownCheck(input: Pick<TurnInput, "shown" | "memory">): (key: st
     if (key.startsWith("project:")) return memory.seenBefore("search_projects", key.slice(8));
     return false;
   };
+}
+
+/** Whether the account has a verified email decides what is shown; a failed read shows nothing (null). */
+async function emailsOfferFor(hasEmail: () => Promise<boolean>): Promise<EmailsOffer | null> {
+  try {
+    return (await hasEmail()) ? "ask" : "no_email";
+  } catch {
+    logger.error("ai match emails: the email state could not be read");
+    return null;
+  }
 }
 
 function fallbackReplace(translate: Translate): ChatStreamEvent {
@@ -372,6 +390,28 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     };
   }
 
+  // The offer of daily match emails (ADR-250): the same rules as the memory question, for a remembered buyer, never on the
+  // message that asked that question. With a verified email, the offer and its two buttons in place of the others;
+  // without one, the line about adding an email, and the buttons as usual.
+  const emailsOffer: EmailsOffer | null =
+    !askMemory &&
+    input.matchEmails?.offer === true &&
+    memory !== undefined &&
+    memory.searched() &&
+    !memory.askedEmails() &&
+    agent.outcome === "answered" &&
+    agent.offers.length === 0 &&
+    !agent.toolsRan.includes(FORGET_TOOL)
+      ? await emailsOfferFor(input.matchEmails.hasEmail)
+      : null;
+  if (emailsOffer !== null && memory !== undefined) {
+    memory.markEmailsAsked();
+    const key =
+      emailsOffer === "ask" ? MATCH_EMAIL_MESSAGE_KEYS.ask : MATCH_EMAIL_MESSAGE_KEYS.noEmail;
+    yield { type: "notice", key, text: translate(key) };
+  }
+  const fixedButtons = askMemory || emailsOffer === "ask";
+
   // The reply buttons come last, only after an answer that was let through, and never beside a confirm card. They
   // follow what the chat remembers (ADR-206): the areas that narrow a big result, an offer once per record.
   const current = memory?.searched() === true ? memory.current() : null;
@@ -383,7 +423,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // fixed buttons show as before.
   const answer = answerParts.join("").trim();
   const suggested =
-    !askMemory &&
+    !fixedButtons &&
     input.suggest !== undefined &&
     agent.outcome === "answered" &&
     agent.offers.length === 0 &&
@@ -409,7 +449,9 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
         });
   const replies = askMemory
     ? consentReplies(translate)
-    : withSuggestions(fixed, suggestions, capacity);
+    : emailsOffer === "ask"
+      ? emailsReplies(translate)
+      : withSuggestions(fixed, suggestions, capacity);
   if (replies.length > 0) yield { type: "replies", items: replies };
   const cards = agent.references.filter(
     (reference): reference is CardReference =>

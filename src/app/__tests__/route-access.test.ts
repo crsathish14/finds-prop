@@ -102,6 +102,11 @@ describe.each([
     "/api/internal/sweep-media",
     () => import("@/app/api/internal/sweep-media/route"),
   ],
+  [
+    "match-emails",
+    "/api/internal/match-emails",
+    () => import("@/app/api/internal/match-emails/route"),
+  ],
 ])("UT-route-access: /api/internal/%s answers only to the job's token", (_name, path, load) => {
   it("exports POST only, so every other method is refused by the framework", async () => {
     expect(Object.keys(await load()).sort()).toEqual(["POST"]);
@@ -144,6 +149,39 @@ describe("UT-route-access: /api/internal/sweep-media with the right token (the c
       "rpc:orphan_blog_files",
     ]);
   });
+});
+
+describe("UT-route-access: /api/match-emails/stop acts only on a signed link (ADR-250)", () => {
+  it("exports GET and POST only (the link, and the mail app's one-click unsubscribe)", async () => {
+    expect(Object.keys(await import("@/app/api/match-emails/stop/route")).sort()).toEqual([
+      "GET",
+      "POST",
+    ]);
+  });
+
+  it.each([
+    ["no token", ""],
+    ["a made-up token", "?token=00000000-0000-4000-8000-0000000000c1.forged"],
+    ["a session cookie and no token", ""],
+  ])(
+    "sends %s to the page that says the link did not work, touching no database",
+    async (_what, query) => {
+      const { GET, POST } = await import("@/app/api/match-emails/stop/route");
+      const response = await GET(
+        new Request(`https://findprop.example/api/match-emails/stop${query}`, {
+          headers: { cookie: "sb-access-token=anything" },
+        }),
+      );
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toMatch(/\/match-emails\/not-stopped$/u);
+      const posted = await POST(
+        new Request(`https://findprop.example/api/match-emails/stop${query}`, { method: "POST" }),
+      );
+      expect(posted.status).toBe(400);
+      expect(state.adminCalls).toEqual([]);
+      expect(state.calls).toEqual([]);
+    },
+  );
 });
 
 describe("UT-route-access: /api/health is public by design and shows nothing", () => {

@@ -13,6 +13,7 @@ import type { ProposalOffer } from "../tools/proposal-offer";
 import type { AnyAiChatTool } from "../tools/types";
 import type { LearnReads } from "../buyer-memory/learn";
 import type { BuyerMemoryStore } from "../buyer-memory/store";
+import type { MatchEmailsChatStore } from "../match-emails/store";
 import type { ChatOutcome } from "./events";
 import type { SuggestedReplies } from "./suggestions";
 
@@ -150,6 +151,12 @@ export interface ChatDeps {
     readonly tools: readonly AnyAiChatTool[];
     readonly reads: LearnReads;
   };
+  /**
+   * The daily match emails (ADR-250), present only when `FLAG_AI_MATCH_EMAILS`, `FLAG_AI_BUYER_MEMORY` and
+   * `FLAG_CUSTOMER_EMAIL` are all on, and used only for a remembered buyer: the store of their own answer (their own
+   * session). Absent: nothing is offered or recorded, and the prompt says nothing about emails.
+   */
+  readonly matchEmails?: { readonly store: () => Promise<MatchEmailsChatStore> };
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */
   visitorHash?(headers: Headers): string | null;
   /**

@@ -55,3 +55,5 @@ export { chatContextHref } from "./context/page-context";
 export type { ChatContext, ContextSubject } from "./context/page-context";
 export { AiChatScreen, AiChatScreenSkeleton } from "./chat-screen";
 export { HomeAiSearch } from "./home-ai-search.client";
+export { handleMatchEmails, handleStopMatchEmails } from "./match-emails/service";
+export { MatchEmailsStopScreen, matchEmailsStopTitle } from "./match-emails/stop-screen";

@@ -122,6 +122,19 @@ describe("UT-ai-chat-state: the buyer memory question (ADR-249)", () => {
     memory.markMemoryAsked();
     expect(memory.next().askedMemory).toBe(true);
   });
+
+  it("remembers the match emails offer the same way, apart from the memory question (ADR-250)", () => {
+    const token = signChatState({ ...EMPTY_CHAT_STATE, askedEmails: true });
+    expect(token).not.toBeNull();
+    expect(readChatState(token)).toMatchObject({ askedEmails: true });
+    expect(readChatState(token)?.askedMemory).toBeUndefined();
+    const memory = createTurnMemory(EMPTY_CHAT_STATE);
+    expect(memory.askedEmails()).toBe(false);
+    expect(memory.next().askedEmails).toBeUndefined();
+    memory.markEmailsAsked();
+    expect(memory.askedEmails()).toBe(true);
+    expect(memory.next().askedEmails).toBe(true);
+  });
 });
 
 describe("UT-ai-chat-state: the memory of one message", () => {

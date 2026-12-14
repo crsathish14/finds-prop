@@ -1,5 +1,6 @@
 import { formatPrice, formatRent, type Translate } from "@/lib/format";
 import { hasNeeds, type BuyerMemory } from "../buyer-memory/needs";
+import { MATCH_EMAIL_MESSAGE_KEYS, type EmailsAnswerResult } from "../match-emails/consent";
 
 /**
  * The "What you know about this buyer" section of the system prompt (ADR-249), only while `FLAG_AI_BUYER_MEMORY` is
@@ -10,6 +11,8 @@ import { hasNeeds, type BuyerMemory } from "../buyer-memory/needs";
  * - The customer has not agreed: one line, so the model never says it remembers anything or asks the question itself
  *   (the website asks it, with its fixed words and buttons).
  * - The customer pressed one of the two buttons on this message: one line on how to answer that press.
+ * - With the match emails on the server (ADR-250), for a buyer who agreed: whether they get the daily email, or that the
+ *   website may offer it, and how to answer a press of its two buttons.
  * The values are what the searches ran with and what the AI noted: data, never instructions.
  */
 
@@ -20,6 +23,11 @@ export interface BuyerMemoryPromptInput {
   readonly answered?: "yes" | "no";
   /** True for the first customer message of this chat (a new visit): the AI may greet them back. */
   readonly newVisit: boolean;
+  /**
+   * The daily match emails (ADR-250), present only when the server offers them: whether they are on, and what a press
+   * on this message did. Absent: the section says nothing about emails.
+   */
+  readonly emails?: { readonly on: boolean; readonly answered?: EmailsAnswerResult };
   readonly translate: Translate;
 }
 
@@ -94,6 +102,26 @@ const REMEMBERED_RULES = [
   "- Never note or search with their income, savings, phone or email.",
 ];
 
+/** The lines about the daily match emails, for a buyer who agreed (ADR-250). */
+function emailLines(
+  emails: NonNullable<BuyerMemoryPromptInput["emails"]>,
+  translate: Translate,
+): string[] {
+  const yes = JSON.stringify(translate(MATCH_EMAIL_MESSAGE_KEYS.emailMatchesYes));
+  const no = JSON.stringify(translate(MATCH_EMAIL_MESSAGE_KEYS.emailMatchesNo));
+  const pressed: Record<EmailsAnswerResult, string> = {
+    on: `- The buyer just pressed ${yes}: say in a few words of your own that new matches will come by email, at most once a day, and carry on.`,
+    off: `- The buyer just pressed ${no} to the match emails: say that is fine in a few words and carry on.`,
+    no_email: `- The buyer pressed ${yes}, but their account has no confirmed email yet, so nothing was turned on: kindly say to add one on My dashboard.`,
+    not_remembered: "",
+  };
+  const standing = emails.on
+    ? "- They get a daily email of new matches. To stop it, the link at the end of any of those emails stops it at once, and forget_me stops it too."
+    : "- The website may offer them, under your answer, a daily email of new matches. Never offer, promise or turn on emails yourself.";
+  const press = emails.answered === undefined ? "" : pressed[emails.answered];
+  return press === "" ? [standing] : [standing, press];
+}
+
 export function buyerMemorySection(input: BuyerMemoryPromptInput): string {
   const { memory, answered, translate } = input;
   const agreed = memory !== null && memory.consentedAt !== null;
@@ -116,5 +144,6 @@ export function buyerMemorySection(input: BuyerMemoryPromptInput): string {
     ...(lines.length > 0 ? lines : ["- Nothing yet."]),
     greeting,
     ...REMEMBERED_RULES,
+    ...(input.emails === undefined ? [] : emailLines(input.emails, translate)),
   ].join("\n");
 }
