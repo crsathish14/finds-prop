@@ -28,6 +28,9 @@ import { createRealPlaceLookup, lookUpNearby } from "../real-place-lookup";
 import { chatInterestItems } from "../interest-points";
 import { createAiChatTools } from "../tools/registry";
 import { createSearchWebTool } from "../tools/search-web";
+import { REAL_LEARN_READS } from "../buyer-memory/reads";
+import { buyerMemoryStore } from "../buyer-memory/store";
+import { createBuyerMemoryTools } from "../buyer-memory/tools";
 import type { AgentDone } from "../agent-types";
 import type { ChatDeps, ChatUsageRecord } from "./types";
 
@@ -118,6 +121,16 @@ export function createChatDeps(): ChatDeps {
             requestId: string,
             aboutBefore: string | null,
           ) => writeBuyerInterest(userId, chatInterestItems(agent, aboutBefore), requestId),
+        }
+      : {}),
+    // The buyer memory (ADR-249): only with FLAG_AI_BUYER_MEMORY on. Off, the prompt and tools are exactly as before.
+    ...(env.FLAG_AI_BUYER_MEMORY
+      ? {
+          buyerMemory: {
+            store: buyerMemoryStore,
+            tools: createBuyerMemoryTools(buyerMemoryStore),
+            reads: REAL_LEARN_READS,
+          },
         }
       : {}),
     visitorHash: requestVisitorHash,

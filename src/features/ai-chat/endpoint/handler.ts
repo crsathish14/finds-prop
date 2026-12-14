@@ -7,6 +7,10 @@ import { AI_CHAT_RATE_LIMIT_SCOPES } from "@/server/rate-limit/limits";
 import type { AiChatRateLimitScope } from "@/server/rate-limit/rate-limit";
 import { readRequestId } from "@/server/request-id";
 import type { AgentDone } from "../agent-types";
+import { readMemoryAnswer, type MemoryAnswer } from "../buyer-memory/consent";
+import { learnAfterTurn, type LearnReads } from "../buyer-memory/learn";
+import { buyerNudgeOf, mayAskConsent, type BuyerMemory } from "../buyer-memory/needs";
+import type { BuyerMemoryStore } from "../buyer-memory/store";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ChatContext } from "../context/page-context";
 import { resolveContext } from "../context/resolve";
@@ -42,6 +46,9 @@ import type { ChatDeps, ChatUsageRecord } from "./types";
  * Steps 1 to 5 end in a plain JSON answer (404, 400/403/413/415, 401/429 with the screen to show, 500). From step 6 the
  * answer is a stream of events (`events.ts`). The message text is never logged, stored or put in an error; every log
  * line carries the request id (`withLogContext`, so the loop, the tools and the guards carry it too).
+ *
+ * With `FLAG_AI_BUYER_MEMORY` on (ADR-249), a signed-in customer's answer to the memory question is recorded after the
+ * limits, from the button press, and what the message taught is kept after the last event, both in their own row only.
  */
 
 const ROUTE = "ai-chat";
@@ -167,13 +174,19 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
     const limited = await spend();
     if (limited !== null) return limited;
 
+    // The buyer memory (ADR-249): a signed-in customer's own row, after their button press when this message is one.
+    const buyer = session === null ? null : await readBuyerMemory(deps, parsed.request.memory);
+
     // 6 to 9: the agent loop, the output check, the stream, usage
     const pageContext = await readPageContext(deps, parsed.request.context, session !== null);
     const city = await readChosenCity(deps);
     // The web search (ADR-218): for a signed-in customer only, when the server has it (FLAG_AI_WEB_SEARCH).
     const webTool = session === null ? undefined : deps.webSearch?.tool;
     const webSearch = webTool !== undefined;
-    const tools = webTool === undefined ? deps.tools : [...deps.tools, webTool];
+    // The three memory tools only for a customer who agreed (ADR-249).
+    const agreed = (buyer?.memory?.consentedAt ?? null) !== null;
+    const memoryTools = agreed ? (deps.buyerMemory?.tools ?? []) : [];
+    const tools = [...deps.tools, ...(webTool === undefined ? [] : [webTool]), ...memoryTools];
     const system = buildSystemPrompt({
       translate: deps.translate,
       addInjectionReminder: latest.addReminder,
@@ -185,6 +198,16 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
       requirements: state,
       today: todayFor(new Date()),
       ...(deps.capacity === undefined ? {} : { capacity: deps.capacity }),
+      ...(buyer === null
+        ? {}
+        : {
+            buyerMemory: {
+              memory: buyer.memory,
+              ...(buyer.answered === null ? {} : { answered: buyer.answered }),
+              newVisit: history.length === 0,
+              translate: deps.translate,
+            },
+          }),
     });
     const memory = createTurnMemory(state);
     const conversation = [...history, { role: "user" as const, text: latest.text }];
@@ -206,6 +229,7 @@ async function handle(request: Request, deps: ChatDeps, requestId: string): Prom
         owner,
         chosenCity: city?.name,
         shown: shownKeys(pageContext),
+        buyer,
       }),
     );
   } catch (error) {
@@ -392,6 +416,8 @@ interface AnswerInput {
   readonly chosenCity: string | undefined;
   /** The homes and projects the page context names as shown (ADR-228). */
   readonly shown: readonly string[];
+  /** The buyer memory of this message (ADR-249), or null (a guest, the flag off, a read that failed). */
+  readonly buyer: BuyerMemoryTurn | null;
 }
 
 /** The confirm card for an offer; a failure gives no card (the answer stands alone) and never an error. */
@@ -458,6 +484,9 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
           }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
       shown: input.shown,
+      ...(input.buyer === null
+        ? {}
+        : { buyerMemory: { ask: input.buyer.ask, nudge: buyerNudgeOf(input.buyer.memory) } }),
       signal,
       timeLimit,
       ...(deps.confirmCard === undefined
@@ -511,7 +540,67 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
       noMatch: noMatchOf(input.memory.noMatch()),
     });
     await saveInterest(deps, input.session, agent, input.requestId, input.memory.aboutBefore());
+    await saveBuyerMemory(input.buyer, agent, input.memory);
   }
+}
+
+// ---------------------------------------------------------------- the buyer memory
+
+/** The buyer memory of one message (ADR-249): the store, the row, the button pressed and whether to ask. */
+interface BuyerMemoryTurn {
+  readonly store: BuyerMemoryStore;
+  readonly memory: BuyerMemory | null;
+  readonly answered: MemoryAnswer | null;
+  /** The question may be shown on this message: no answer yet, or a no older than 90 days, and no press just now. */
+  readonly ask: boolean;
+  readonly reads: LearnReads;
+}
+
+/**
+ * The customer's own row, with the flag on (the dependency is present). A press of "Yes, remember" or "No, thanks"
+ * (`memory` in the request) is recorded first, from the press itself. A failure is logged and gives no memory: nothing
+ * is asked, read or kept for this message, and the answer is as before.
+ */
+async function readBuyerMemory(deps: ChatDeps, pressed: unknown): Promise<BuyerMemoryTurn | null> {
+  const memoryDeps = deps.buyerMemory;
+  if (memoryDeps === undefined) return null;
+  const answered = readMemoryAnswer(pressed);
+  try {
+    const store = await memoryDeps.store();
+    if (answered !== null) {
+      await store.answer(answered === "yes");
+      // A yes or a no only, never a need.
+      logger.info("ai buyer memory answered", { remember: answered === "yes" });
+    }
+    const memory = await store.read();
+    return {
+      store,
+      memory,
+      answered,
+      ask: answered === null && mayAskConsent(memory),
+      reads: memoryDeps.reads,
+    };
+  } catch (error) {
+    logger.error("ai buyer memory could not be read", { error });
+    return null;
+  }
+}
+
+/** What the message taught, after the last event, for a customer who agreed; it never changes the answer. */
+async function saveBuyerMemory(
+  buyer: BuyerMemoryTurn | null,
+  agent: AgentDone | null,
+  memory: TurnMemory,
+): Promise<void> {
+  if (buyer === null || agent === null) return;
+  if (agent.outcome !== "answered" && agent.outcome !== "limit") return;
+  await learnAfterTurn({
+    store: buyer.store,
+    memory: buyer.memory,
+    search: memory.current(),
+    agent,
+    reads: buyer.reads,
+  });
 }
 
 /**

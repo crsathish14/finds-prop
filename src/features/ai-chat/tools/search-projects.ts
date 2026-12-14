@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { AI_SEARCH_PAGE_SIZE, ASSISTANT_BRAND_NAME } from "@/config/ai";
-import { BEDROOM_CHOICES } from "@/config/search-options";
+import { BEDROOM_CHOICES, PROPERTY_TYPES } from "@/config/search-options";
 import {
   bhkSizes,
   PROJECT_LIST_LIMIT,
@@ -303,6 +303,8 @@ export function projectFeatures(
     amenities: extra === undefined ? null : extra.amenities,
     furnishing: null,
     completeness: completenessOf(project, extra),
+    key: `project:${project.slug}`,
+    kinds: PROPERTY_TYPES.filter((kind) => projectIsKind(extra, kind)),
   };
 }
 
@@ -413,6 +415,7 @@ export const searchProjectsTool: AiChatTool<SearchProjectsInput, SearchProjectsO
       preferLocalities: trimmedList(input.preferLocalities),
       preferAmenities: trimmedList(input.preferAmenities),
       preferFurnishing: null,
+      buyer: context.buyer ?? null,
     };
     const ranked = rankCandidates(found, featuresOf, wants);
     // One page of the ranking (ADR-206): the next one of the chat's current search, or the first.

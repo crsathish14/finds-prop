@@ -34,6 +34,7 @@ import {
   SITE_LINKS_SECTION,
 } from "./sections";
 import type { ChatState } from "../state/chat-state";
+import { buyerMemorySection, type BuyerMemoryPromptInput } from "./buyer-memory";
 import { requirementsSection } from "./requirements";
 import { SYSTEM_PROMPT_CANARY, SYSTEM_PROMPT_VERSION } from "./version";
 
@@ -73,6 +74,11 @@ export interface SystemPromptOptions {
   readonly capacity?: AiCapacityMode;
   /** The time now and the site-visit window, for today's date in India time; absent leaves the date out. */
   readonly today?: Parameters<typeof todaySection>[0];
+  /**
+   * What the chat remembers about a signed-in buyer (ADR-249), present only while `FLAG_AI_BUYER_MEMORY` is on and the
+   * customer is signed in. Absent leaves the prompt as it was.
+   */
+  readonly buyerMemory?: BuyerMemoryPromptInput;
 }
 
 /** The version a usage row records: the prompt's own, with the capacity when it is not the default. */
@@ -111,6 +117,9 @@ export function buildSystemPrompt(options: SystemPromptOptions): string {
   if (where !== null) sections.splice(sections.length - 2, 0, where);
   const current = requirementsSection(options.requirements ?? null);
   if (current !== null) sections.splice(sections.length - 2, 0, current);
+  if (options.buyerMemory !== undefined) {
+    sections.splice(sections.length - 2, 0, buyerMemorySection(options.buyerMemory));
+  }
   if (options.addInjectionReminder === true) sections.push(INJECTION_REMINDER_INSTRUCTION);
   return sections.join("\n\n");
 }

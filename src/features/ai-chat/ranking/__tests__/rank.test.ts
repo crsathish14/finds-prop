@@ -245,3 +245,43 @@ describe("UT-ai-ranking: the reasons", () => {
     expect(JSON.stringify(reasons)).not.toMatch(/sponsor|featured|spotlight|promot|top/iu);
   });
 });
+
+// UT-ai-ranking-buyer-nudge (ADR-249): what the chat remembers about a buyer who agreed nudges the order inside the
+// paid-first order (ADR-205), never across it.
+describe("UT-ai-ranking-buyer-nudge: skipped lower, liked kinds a little higher", () => {
+  const buyer = (skipped: string[], likedKinds: string[] = []) => ({
+    ...NO_WANTS,
+    buyer: { skipped: new Set(skipped), likedKinds: new Set(likedKinds) },
+  });
+
+  it("puts a home the buyer turned down after the others of its tier", () => {
+    const first = candidate({ id: "first", key: "home:first", ageDays: 1 });
+    const second = candidate({ id: "second", key: "home:second", ageDays: 30 });
+    expect(order([first, second])).toEqual(["first", "second"]);
+    expect(order([first, second], buyer(["home:first"]))).toEqual(["second", "first"]);
+  });
+
+  it("never moves a turned-down paid listing below an unpaid one", () => {
+    const paid = candidate({ id: "paid", key: "home:paid", tier: "featured" });
+    const free = candidate({ id: "free", key: "home:free" });
+    expect(order([free, paid], buyer(["home:paid"]))).toEqual(["paid", "free"]);
+  });
+
+  it("gives a liked kind a small bonus, still inside its tier", () => {
+    const flat = candidate({ id: "flat", kinds: ["apartment"], completeness: 0.9 });
+    const villa = candidate({ id: "villa", kinds: ["villa"], completeness: 0.9 });
+    const liked = buyer([], ["villa"]);
+    expect(relevanceOf(villa, liked).relevance).toBeGreaterThan(relevanceOf(flat, liked).relevance);
+    expect(relevanceOf(villa, NO_WANTS).relevance).toBe(relevanceOf(flat, NO_WANTS).relevance);
+    const paidFlat = { ...flat, id: "paid-flat", tier: "spotlight" as const };
+    expect(order([villa, paidFlat], liked)).toEqual(["paid-flat", "villa"]);
+  });
+
+  it("changes nothing without a buyer", () => {
+    const items = [
+      candidate({ id: "a", key: "home:a", ageDays: 5 }),
+      candidate({ id: "b", key: "home:b", ageDays: 1 }),
+    ];
+    expect(order(items, { ...NO_WANTS, buyer: null })).toEqual(order(items));
+  });
+});

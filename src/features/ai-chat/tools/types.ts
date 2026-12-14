@@ -65,6 +65,15 @@ export interface ToolContext {
    `save_listing` acts only on those. Absent means nothing counts as shown. Listing ids only, never a person.
    */
   readonly shown?: (key: string) => boolean;
+  /**
+   * What the chat remembers about a signed-in buyer who agreed (ADR-249), for the searches' order only: the listing keys
+   * they said are not for them and the kinds they liked. Absent means none (a guest, no consent, the flag off). Listing
+   * keys and kinds only, never a person.
+   */
+  readonly buyer?: {
+    readonly skipped: ReadonlySet<string>;
+    readonly likedKinds: ReadonlySet<string>;
+  };
 }
 
 /** One result a tool gave earlier in this customer message: the tool's name and the text the model received. */

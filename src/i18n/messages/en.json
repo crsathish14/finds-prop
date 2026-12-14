@@ -5059,7 +5059,13 @@
       "similarHomes": "Show similar homes",
       "compareHomes": "Compare these homes",
       "enquireProject": "Enquire about this project",
-      "siteVisit": "Book a site visit"
+      "siteVisit": "Book a site visit",
+      "rememberYes": "Yes, remember",
+      "rememberNo": "No, thanks"
+    },
+    "memory": {
+      "ask": "Shall I remember what you're looking for, so next time we can carry on from here? You can ask me to forget it any time.",
+      "forgotten": "I've forgotten what you were looking for."
     },
     "more": {
       "homes": "{count, plural, one {Here is one more home} other {Here are # more homes}} that match your search ({shown} of {total} shown so far).",

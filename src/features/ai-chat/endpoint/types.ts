@@ -11,6 +11,8 @@ import type { ContextReads } from "../context/resolve";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import type { AnyAiChatTool } from "../tools/types";
+import type { LearnReads } from "../buyer-memory/learn";
+import type { BuyerMemoryStore } from "../buyer-memory/store";
 import type { ChatOutcome } from "./events";
 import type { SuggestedReplies } from "./suggestions";
 
@@ -137,6 +139,17 @@ export interface ChatDeps {
     requestId: string,
     aboutBefore: string | null,
   ): Promise<void>;
+  /**
+   * The buyer memory (ADR-249), present only with `FLAG_AI_BUYER_MEMORY` on, and used only for a signed-in customer:
+   * the store of their own row (their own session), the three memory tools (offered only once they agreed) and the
+   * reads that learn their likes after the answer. Absent: the prompt and tools are as before and nothing is asked,
+   * read or kept.
+   */
+  readonly buyerMemory?: {
+    readonly store: () => Promise<BuyerMemoryStore>;
+    readonly tools: readonly AnyAiChatTool[];
+    readonly reads: LearnReads;
+  };
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */
   visitorHash?(headers: Headers): string | null;
   /**

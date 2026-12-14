@@ -30,6 +30,7 @@ import { Chip } from "@/components/ui/chip";
 import { Heading } from "@/components/ui/heading";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
+import { memoryAnswerOf, type MemoryAnswer } from "../buyer-memory/consent";
 import { isSiteLinkPath } from "../site-links";
 import { isSourcePath } from "../source-links";
 import { findTrustedHomes } from "../trusted-sites";
@@ -650,7 +651,13 @@ export function ChatIsland({
       : null;
 
   const run = useCallback(
-    async (text: string, before: readonly ChatEntry[], userId: string, more = false) => {
+    async (
+      text: string,
+      before: readonly ChatEntry[],
+      userId: string,
+      more = false,
+      memory?: MemoryAnswer,
+    ) => {
       abort.current?.abort();
       const controller = new AbortController();
       abort.current = controller;
@@ -699,6 +706,8 @@ export function ChatIsland({
             ...(chatState.current === undefined ? {} : { state: chatState.current }),
             // The Show more button asks for the next page of the same search, served without the model (ADR-206).
             ...(more ? { more: true } : {}),
+            // "Yes, remember" or "No, thanks" (ADR-249): the server records the answer from the press itself.
+            ...(memory === undefined ? {} : { memory }),
           }),
           signal: controller.signal,
         });
@@ -821,7 +830,7 @@ export function ChatIsland({
   }, [ready, run, focusComposer]);
 
   /** Sends a message: the box's own words, or the words of a reply button (which are the same as typing them). */
-  function sendText(text: string, keepDraft = false, more = false) {
+  function sendText(text: string, keepDraft = false, more = false, memory?: MemoryAnswer) {
     if (text === "" || busy || limited || gate) return;
     const userId = newId();
     const before = entries;
@@ -842,7 +851,7 @@ export function ChatIsland({
       // Pressing the Send button must not leave focus on a button that turns off (handoff section 6).
       focusComposer();
     }
-    void run(text, before, userId, more);
+    void run(text, before, userId, more, memory);
   }
 
   function send() {
@@ -889,7 +898,7 @@ export function ChatIsland({
   function pickReply(reply: { key: string; text: string }) {
     const blank = blankIn(reply.text);
     if (blank === null || blank.end > MAX_INPUT_CHARACTERS) {
-      sendText(reply.text, true, reply.key === "showMore");
+      sendText(reply.text, true, reply.key === "showMore", memoryAnswerOf(reply.key));
       return;
     }
     setDraft(reply.text.slice(0, MAX_INPUT_CHARACTERS));

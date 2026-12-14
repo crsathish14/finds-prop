@@ -16,6 +16,8 @@ import {
  * `state` and `more` (ADR-206) are the other two: the requirements state the server signed for this chat, sent back as
  * it came (checked by its signature, ignored when it does not verify), and `more: true` when the customer pressed the
  * Show more button (the next page is then served from the state, without the model, when the state allows it).
+ * `memory` (ADR-249) is "yes" or "no" when the customer pressed one of the two buttons under the question whether to
+ * remember them; anything else is no press.
  */
 
 const customerMessage = z.strictObject({
@@ -38,6 +40,8 @@ export const chatRequestSchema = z
     state: z.unknown().optional(),
     // Anything but true is no Show more press: the message is then answered as any other.
     more: z.unknown().optional(),
+    // Anything but "yes" or "no" is no press of the memory buttons (ADR-249).
+    memory: z.unknown().optional(),
     // The conversation's random id (piece E); anything but a UUID is no id, never a refusal.
     chat: z.unknown().optional(),
     messages: z
