@@ -30,3 +30,7 @@ The owner wants the chat to feel like a real-estate helper, not only a home find
 ## Tests
 
 `UT-ai-system-prompt` (greeting, answer-first, general knowledge without figures, the new off-topic line, the guest order; the example answers pass the prompt-copy check); `UT-ai-fixed-cost` (new ceiling); golden cases `G-conversation-01` to `G-conversation-05` (English, Tamil, Tanglish; visitor and signed-in) and the changed `G-guest-01` (asks for the area, not buy or rent).
+
+## Amendment, 13 Dec 2026 (ADR-247)
+
+The voice becomes a calm, caring local advisor: the assistant acknowledges the need before the results, says why each home fits what the customer said and one thing to check, keeps search answers short enough for a phone but explained, and never opens two answers the same way. The rules on offers, facts, advice and Send are unchanged. See ADR-247.

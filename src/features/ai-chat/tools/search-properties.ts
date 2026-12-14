@@ -296,7 +296,7 @@ const fallbackShape = {
 };
 
 export const searchPropertiesOutputSchema = z.object({
-  /** When the homes were read, in India time. The read is cached for minutes, so a home may have changed since. */
+  /** When the homes were read, in India time. For the model's own use only; never written in an answer. */
   asOf: z.string().min(1),
   /** How many homes and projects match in all, which can be more than the ones given. */
   total: z.number().nonnegative(),
@@ -1170,7 +1170,7 @@ function toReferences(homes: readonly ListingRow[]) {
 
 const DESCRIPTION_START = `Search the homes listed on ${ASSISTANT_BRAND_NAME}, for sale or to rent.`;
 const DESCRIPTION_END = [
-  "The result holds one page of at most 6 homes, `total` (how many match in all), `shownSoFar` and `asOf` (when read: for you only, never write it). A home may have changed since: say so when availability matters.",
+  "The result holds one page of at most 6 homes, `total` (how many match in all), `shownSoFar` and `asOf` (when read: for you only, never write it).",
   "Refer to a home by its `homeId`. Quote `priceText` exactly as written; `priceRupees` is the same price in whole rupees, for sums.",
   "`seenBefore`: shown earlier in this chat. `matchReasons` and `missedPreferences` are true facts to say in your own words. Say cheapest or largest only when `lowestPriceOfMatches` or `largestOfMatches`, and `rankedAll`, are true. Never call a home sponsored, featured or promoted.",
   "`slightlyAboveBudget`: a home a little over the budget; mention it at most once, after the matches, never as a match.",

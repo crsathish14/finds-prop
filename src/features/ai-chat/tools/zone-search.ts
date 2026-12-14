@@ -104,7 +104,7 @@ async function readZone(
     status: "ok",
     homes: homes.slice(0, params.show),
     total: Math.max(total, homes.length),
-    // The oldest read: what the answer says may have changed since.
+    // The oldest read, for the model's own use (`asOf`, never written in an answer).
     readAt: readTimes.sort()[0] ?? new Date().toISOString(),
   };
 }

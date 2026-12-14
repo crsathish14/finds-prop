@@ -149,11 +149,17 @@ const CONTENT_TOOL_NAMES = ["search_content", "search_jobs", "get_content_item"]
 // Raised from 17_000 on 13 Dec 2026 (ADR-248, AI first-time buyer plan step 4, owner: quality over cost): the total
 // cost, can-I-afford-it and pros-and-cons rules (EMI_SECTION, ADVICE_SECTION, one WEB_SECTION line) add about 2,000
 // characters to every prompt; measured 15,750 before and 17,765 after for the plain prompt, 21,503 for the longest.
-const PROMPT_CHARACTER_CEILING = 19_000;
+// Raised from 19_000 on 13 Dec 2026 (ADR-247, AI first-time buyer plan step 3, prompt 2026-12-13.4, owner: quality over
+// cost): the calm, caring advisor voice (acknowledge the need, say why each home fits and one thing to check, vary the
+// openings, reassure a worried buyer) adds about 1,600 characters on top of step 4; measured 17,765 before and 19,347
+// after for the plain prompt, and 23,085 for the longest against the old 21,800. The "may have changed since" lines
+// left the tool descriptions, so the tool list (36,598, longest 39,288) stays under its ceilings.
+const PROMPT_CHARACTER_CEILING = 21_000;
 // How much longer the longest prompt may be, with every optional section on. Raised from 2,800 on 13 Dec 2026 (ADR-249,
 // AI first-time buyer plan step 5a, owner: quality over cost): the buyer memory section, behind FLAG_AI_BUYER_MEMORY and
 // only for a signed-in customer, adds the remembered needs and the rules for greeting back, forgetting and the memory
-// tools; measured 21,503 before and 22,909 after, after step 4 (ADR-248). The plain prompt is unchanged (17,765).
+// tools; measured 23,085 before and 24,491 after, after steps 3 and 4 (ADR-247, ADR-248). The plain prompt is unchanged
+// (19,347).
 const LONGEST_PROMPT_EXTRA = 4_300;
 // Raised from 25_000 on 23 Nov 2026 (ADR-176): the plain project enquiry is a fourteenth tool.
 // Raised from 28_000 on 27 Nov 2026 (ADR-212, owner: quality over cost): research_builder is a sixteenth tool and
@@ -170,8 +176,8 @@ const TOOL_LIST_CHARACTER_CEILING = 37_000;
 // Raised from 38_000 on 13 Dec 2026 with the nearby areas and other kinds (ADR-216 amendment, owner: quality over
 // cost); measured 37,593 before and 38,062 after.
 // Raised from 40_000 on 13 Dec 2026 with the three buyer memory tools (ADR-249, owner: quality over cost), offered only
-// to a signed-in customer who agreed while FLAG_AI_BUYER_MEMORY is on; measured 39,531 before and 41,755 after (the
-// three tools are 2,224), after step 4 (ADR-248). The fixed tool list is unchanged (36,841).
+// to a signed-in customer who agreed while FLAG_AI_BUYER_MEMORY is on; measured 39,288 before and 41,512 after (the
+// three tools are 2,224), after steps 3 and 4. The fixed tool list is unchanged (36,598).
 const LONGEST_TOOL_LIST_CHARACTER_CEILING = 42_500;
 
 const definitions = toolDefinitions(AI_CHAT_TOOLS);

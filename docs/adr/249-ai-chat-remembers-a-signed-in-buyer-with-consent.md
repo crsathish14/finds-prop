@@ -52,9 +52,9 @@ The owner's decisions (13 Dec 2026):
 
 - No service role and no new server action: the store uses the customer's own session, so `security.md`'s allow-list and `action-access.test.ts` are unchanged. Logs record only whether a button said yes, never a need value.
 - The longest system prompt grows by about 1,400 characters, and the tool list by about 2,200 for a customer who agreed. The ceilings in `prompts/__tests__/fixed-cost.test.ts` are raised (owner rule: quality over cost):
-  - `LONGEST_PROMPT_EXTRA`: 2,800 to 4,300 (longest prompt measured 22,909 against 23,300, after step 4);
-  - the longest tool list: 40,000 to 42,500 (measured 41,755).
-  - The plain prompt (17,765) and the fixed list (36,841) are unchanged. Prompt version `2026-12-13.4`.
+  - `LONGEST_PROMPT_EXTRA`: 2,800 to 4,300 (longest prompt measured 24,491 against 25,300, after steps 3 and 4);
+  - the longest tool list: 40,000 to 42,500 (measured 41,512).
+  - The plain prompt (19,347) and the fixed list (36,598) are unchanged. Prompt version `2026-12-13.5`.
 - One more read of the customer's own row per signed-in message while the flag is on, and one write after an answer that learned something.
 - The privacy policy needs a paragraph before the flag is turned on. The draft is in the handover, for the owner's lawyer.
 - Step 5b (daily match emails) can use `email_matches` and the needs. It needs its own consent words and its own decision.

@@ -145,7 +145,7 @@ export const projectSummarySchema = z.object({
 });
 
 export const searchProjectsOutputSchema = z.object({
-  /** When the projects were read, in India time. The read is cached for minutes, so a project may have changed since. */
+  /** When the projects were read, in India time. For the model's own use only; never written in an answer. */
   asOf: z.string().min(1),
   /** How many projects match in all, which can be more than the projects given. */
   total: z.number().nonnegative(),
