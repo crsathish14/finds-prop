@@ -501,6 +501,7 @@ insert into exp_write (label, who, stmt, expected) values
   -- customer_search_needs (ADR-249): the customer alone reads and deletes their row; changes go through the functions
   ('customer_search_needs: a customer cannot change their row directly', 'ca', $q$update public.customer_search_needs set city = 'Madurai' where user_id = '{uC1}'$q$, 'no'),
   ('customer_search_needs: a customer cannot turn the match emails on directly (ADR-250)', 'ca', $q$update public.customer_search_needs set email_matches = true where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: a customer cannot mark the no-email line as shown directly (ADR-250)', 'ca', $q$update public.customer_search_needs set match_emails_no_email_shown_at = now() where user_id = '{uC1}'$q$, 'no'),
   ('customer_search_needs: a customer cannot write a row directly', 'cb', $q$insert into public.customer_search_needs (user_id) values ('{uC2}')$q$, 'no'),
   ('customer_search_needs: another customer cannot delete it', 'cb', $q$delete from public.customer_search_needs where user_id = '{uC1}'$q$, 'no'),
   ('customer_search_needs: the admin cannot delete it', 'ad', $q$delete from public.customer_search_needs where user_id = '{uC1}'$q$, 'no'),
