@@ -6,7 +6,7 @@ import type { Translate } from "@/lib/format";
  * every other fixed line and button uses, and a press sends `emails: "yes"` or `"no"` with the message, so the server
  * records the answer from the press itself and never from what the model reads.
  *
- * The words are drafts until the owner approves them; `FLAG_AI_MATCH_EMAILS` stays off until then.
+ * The owner approved the words on 14 Dec 2026, and asked for the line about adding an email to show once ever.
  */
 
 /** The `en.json` keys, written out as literals so the message check finds each one in use. */
@@ -61,6 +61,8 @@ export interface EmailsStanding {
   readonly on: boolean;
   /** The day they last said no, or null. */
   readonly declinedAt: string | null;
+  /** The line about adding an email was shown to them before, in any chat: it never shows again. */
+  readonly noEmailShown: boolean;
 }
 
 /**

@@ -515,6 +515,11 @@ async function* answerEvents(input: AnswerInput): AsyncGenerator<ChatStreamEvent
             matchEmails: {
               offer: input.emails.offer,
               hasEmail: () => input.emails?.store.hasVerifiedEmail() ?? Promise.resolve(false),
+              // Shown before, in any chat: never again, with no call. Otherwise the database says whether this is the once.
+              claimNoEmailLine: () =>
+                input.emails === null || input.emails.standing.noEmailShown
+                  ? Promise.resolve(false)
+                  : input.emails.store.claimNoEmailLine(),
             },
           }),
       signal,
@@ -648,6 +653,7 @@ async function readMatchEmails(
       remembered: true,
       on: memory.emails?.on ?? false,
       declinedAt: memory.emails?.declinedAt ?? null,
+      noEmailShown: memory.emails?.noEmailShown ?? false,
     };
     let answered: EmailsAnswerResult | null = null;
     if (press !== null) {

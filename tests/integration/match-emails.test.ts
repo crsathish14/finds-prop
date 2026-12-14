@@ -92,6 +92,17 @@ describe("IT-match-emails: the daily match emails against a real database (ADR-2
     expect(await listed()).toEqual([]);
   });
 
+  it("lets the chat show the line about adding an email once ever (owner, 14 Dec 2026)", async () => {
+    const first = await customer.client.rpc("buyer_match_emails_no_email_shown");
+    expect(first.error).toBeNull();
+    expect(first.data).toBe(true);
+    const again = await customer.client.rpc("buyer_match_emails_no_email_shown");
+    expect(again.error).toBeNull();
+    expect(again.data).toBe(false);
+    const { error } = await visitorClient().rpc("buyer_match_emails_no_email_shown");
+    expect(error).not.toBeNull();
+  });
+
   it("turns the emails on once the email is verified, and lists the customer for the job", async () => {
     const updated = await service.auth.admin.updateUserById(customer.userId, {
       email: EMAIL,
