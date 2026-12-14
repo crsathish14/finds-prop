@@ -11,6 +11,11 @@ export interface MatchEmailsChatStore {
   answer(on: boolean): Promise<EmailsAnswerResult>;
   /** Whether the customer's account has a confirmed email address. */
   hasVerifiedEmail(): Promise<boolean>;
+  /**
+   * The chat is about to show the line about adding an email: true the first time ever (it is then kept as shown),
+   * false after, so the line shows once ever per customer, even with two chats open.
+   */
+  claimNoEmailLine(): Promise<boolean>;
 }
 
 export async function matchEmailsChatStore(): Promise<MatchEmailsChatStore> {
@@ -25,6 +30,11 @@ export async function matchEmailsChatStore(): Promise<MatchEmailsChatStore> {
     },
     async hasVerifiedEmail() {
       const { data, error } = await supabase.rpc("has_verified_email");
+      if (error) throw error;
+      return data === true;
+    },
+    async claimNoEmailLine() {
+      const { data, error } = await supabase.rpc("buyer_match_emails_no_email_shown");
       if (error) throw error;
       return data === true;
     },

@@ -7,7 +7,7 @@ import { getTranslate } from "@/features/site";
 /**
  * Where the stop link of a match email lands (ADR-250): the shared empty-state pattern saying the emails stopped, or that
  * the link did not work, with one way back to the assistant. Nothing is read here: the route handler did the stopping
- * and chose the page. The words are drafts in `en.json` until the owner approves them.
+ * and chose the page. The words are in `en.json`, approved by the owner on 14 Dec 2026.
  */
 const WORDS = {
   stopped: {

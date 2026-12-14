@@ -4,9 +4,9 @@ A signed-in customer who let the assistant remember what they look for (ADR-249)
 
 ## Turn it on (once per environment, the owner)
 
-Only after the owner approved the words (listed in the handover) and the privacy policy mentions the emails.
+The owner approved the words on 14 Dec 2026. Turn it on only once the privacy policy mentions the emails.
 
-1. Apply the migration `20261214120000_match_emails.sql` (dev is automatic; production by the release, `prod-database-deploy.md`).
+1. Apply the migrations `20261214120000_match_emails.sql` and `20261214130000_match_emails_no_email_once.sql` (dev is automatic; production by the release, `prod-database-deploy.md`).
 2. Set the switches in Vercel: `FLAG_AI_MATCH_EMAILS=1`, together with `FLAG_AI_BUYER_MEMORY=1` and `FLAG_CUSTOMER_EMAIL=1`. The emails need `RESEND_API_KEY`, `MAIL_FROM` and a verified sending domain in Resend; the stop link needs `RATE_LIMIT_HMAC_SECRET` (already set where rate limits work). Redeploy.
 3. In the project's **SQL Editor**, the address the job calls, if it is not set yet (the media sweep and the CRM retries use the same setting), with no trailing slash:
 

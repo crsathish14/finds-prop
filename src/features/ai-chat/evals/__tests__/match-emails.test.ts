@@ -73,10 +73,11 @@ function createWorld(start: { remembered: boolean; verifiedEmail: boolean }) {
         skipped: [],
         consentedAt: "2026-12-01T10:00:00.000Z",
         declinedAt: null,
-        emails: { on: false, declinedAt: null },
+        emails: { on: false, declinedAt: null, noEmailShown: false },
       }
     : null;
   const answers: boolean[] = [];
+  let noEmailClaims = 0;
   const memoryStore: BuyerMemoryStore = {
     read: async () => row,
     answer: async () => undefined,
@@ -94,16 +95,31 @@ function createWorld(start: { remembered: boolean; verifiedEmail: boolean }) {
       if (on && !start.verifiedEmail) return "no_email";
       row = {
         ...row,
-        emails: { on, declinedAt: on ? null : new Date().toISOString() },
+        emails: {
+          on,
+          declinedAt: on ? null : new Date().toISOString(),
+          noEmailShown: row.emails?.noEmailShown ?? false,
+        },
       };
       return on ? "on" : "off";
     },
     hasVerifiedEmail: async () => start.verifiedEmail,
+    // As the database does: true only the first time, for a remembered buyer, and then kept on the row.
+    claimNoEmailLine: async () => {
+      noEmailClaims += 1;
+      if (row === null || row.consentedAt === null || row.emails?.noEmailShown === true)
+        return false;
+      row = { ...row, emails: { on: false, declinedAt: null, ...row.emails, noEmailShown: true } };
+      return true;
+    },
   };
   return {
     memoryStore,
     emailsStore,
     answers,
+    get noEmailClaims() {
+      return noEmailClaims;
+    },
     get row() {
       return row;
     },
@@ -191,7 +207,7 @@ describe("UT-ai-eval-match-emails: the offer of daily match emails (ADR-250)", (
     world = createWorld({ remembered: true, verifiedEmail: true });
   });
 
-  it("offers once per chat, after a search, with the draft words and the two buttons", async () => {
+  it("offers once per chat, after a search, with the approved words and the two buttons", async () => {
     const first = await play({ world, script: SEARCH_THEN_ANSWER });
     expect(first.offered).toBe(true);
     expect(first.notices.find((notice) => notice.key === OFFER)?.text).toBe(
@@ -247,6 +263,28 @@ describe("UT-ai-eval-match-emails: the offer of daily match emails (ADR-250)", (
       ...(first.state === undefined ? {} : { state: first.state }),
     });
     expect(second.noEmail).toBe(false);
+  });
+
+  it("shows the line about adding an email once ever: never again in a new chat (owner, 14 Dec 2026)", async () => {
+    const noEmail = createWorld({ remembered: true, verifiedEmail: false });
+    const first = await play({ world: noEmail, script: SEARCH_THEN_ANSWER });
+    expect(first.noEmail).toBe(true);
+    expect(noEmail.row?.emails?.noEmailShown).toBe(true);
+    expect(noEmail.noEmailClaims).toBe(1);
+    // A new chat (no state), and another after it: no line, and no call to the database, as the row says it was shown.
+    for (let chat = 0; chat < 2; chat += 1) {
+      const later = await play({ world: noEmail, script: SEARCH_THEN_ANSWER });
+      expect(later.noEmail).toBe(false);
+      expect(later.offered).toBe(false);
+    }
+    expect(noEmail.noEmailClaims).toBe(1);
+  });
+
+  it("still offers the emails once per chat to a buyer with an email, in each new chat", async () => {
+    const withEmail = createWorld({ remembered: true, verifiedEmail: true });
+    expect((await play({ world: withEmail, script: SEARCH_THEN_ANSWER })).offered).toBe(true);
+    expect((await play({ world: withEmail, script: SEARCH_THEN_ANSWER })).offered).toBe(true);
+    expect(withEmail.noEmailClaims).toBe(0);
   });
 
   it("a press of Yes is recorded by the server before the model runs, and the model is told", async () => {

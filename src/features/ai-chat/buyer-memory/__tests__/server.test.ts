@@ -175,21 +175,29 @@ describe("UT-ai-buyer-memory-store: the row", () => {
       consented_at: "2026-12-01T10:00:00.000Z",
       declined_at: null,
     };
-    expect(memoryFromRow(base)?.emails).toEqual({ on: false, declinedAt: null });
+    expect(memoryFromRow(base)?.emails).toEqual({
+      on: false,
+      declinedAt: null,
+      noEmailShown: false,
+    });
     expect(
       memoryFromRow({
         ...base,
         email_matches: true,
         match_emails_declined_at: null,
       })?.emails,
-    ).toEqual({ on: true, declinedAt: null });
+    ).toEqual({ on: true, declinedAt: null, noEmailShown: false });
     expect(
       memoryFromRow({
         ...base,
         email_matches: false,
         match_emails_declined_at: "2026-12-10T10:00:00.000Z",
       })?.emails,
-    ).toEqual({ on: false, declinedAt: "2026-12-10T10:00:00.000Z" });
+    ).toEqual({ on: false, declinedAt: "2026-12-10T10:00:00.000Z", noEmailShown: false });
+    expect(
+      memoryFromRow({ ...base, match_emails_no_email_shown_at: "2026-12-14T10:00:00.000Z" })?.emails
+        ?.noEmailShown,
+    ).toBe(true);
   });
 
   it("sends only what a message learned", () => {

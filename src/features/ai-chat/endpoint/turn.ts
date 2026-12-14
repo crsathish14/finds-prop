@@ -109,9 +109,14 @@ export interface TurnInput {
    * The daily match emails (ADR-250), only with the switches on, for a remembered buyer whose emails are off and who did
    * not say no in the last 90 days. `offer`: they may be offered on this message; after the first answer of this chat
    * that ran a search, once per chat, `hasEmail` decides between the offer with its buttons and the line about adding an
-   * email. Absent: nothing is offered.
+   * email. The line shows once ever per customer: `claimNoEmailLine` says whether this is that once (owner, 14 Dec
+   * 2026). Absent: nothing is offered.
    */
-  readonly matchEmails?: { readonly offer: boolean; readonly hasEmail: () => Promise<boolean> };
+  readonly matchEmails?: {
+    readonly offer: boolean;
+    readonly hasEmail: () => Promise<boolean>;
+    readonly claimNoEmailLine: () => Promise<boolean>;
+  };
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -145,10 +150,16 @@ export function shownCheck(input: Pick<TurnInput, "shown" | "memory">): (key: st
   };
 }
 
-/** Whether the account has a verified email decides what is shown; a failed read shows nothing (null). */
-async function emailsOfferFor(hasEmail: () => Promise<boolean>): Promise<EmailsOffer | null> {
+/**
+ * Whether the account has a verified email decides what is shown: the offer, or the line about adding an email, which
+ * shows once ever. A line shown before, or a failed read, shows nothing (null).
+ */
+async function emailsOfferFor(
+  emails: NonNullable<TurnInput["matchEmails"]>,
+): Promise<EmailsOffer | null> {
   try {
-    return (await hasEmail()) ? "ask" : "no_email";
+    if (await emails.hasEmail()) return "ask";
+    return (await emails.claimNoEmailLine()) ? "no_email" : null;
   } catch {
     logger.error("ai match emails: the email state could not be read");
     return null;
@@ -392,7 +403,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
 
   // The offer of daily match emails (ADR-250): the same rules as the memory question, for a remembered buyer, never on the
   // message that asked that question. With a verified email, the offer and its two buttons in place of the others;
-  // without one, the line about adding an email, and the buttons as usual.
+  // without one, the line about adding an email (once ever per customer), and the buttons as usual.
   const emailsOffer: EmailsOffer | null =
     !askMemory &&
     input.matchEmails?.offer === true &&
@@ -402,7 +413,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     agent.outcome === "answered" &&
     agent.offers.length === 0 &&
     !agent.toolsRan.includes(FORGET_TOOL)
-      ? await emailsOfferFor(input.matchEmails.hasEmail)
+      ? await emailsOfferFor(input.matchEmails)
       : null;
   if (emailsOffer !== null && memory !== undefined) {
     memory.markEmailsAsked();

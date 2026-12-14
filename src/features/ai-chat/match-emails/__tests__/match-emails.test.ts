@@ -167,7 +167,7 @@ describe("UT-ai-match-emails-token: the one-click stop link (ADR-250)", () => {
 });
 
 describe("UT-ai-match-emails-consent: the offer's buttons and when it may show (ADR-250)", () => {
-  const standing = { remembered: true, on: false, declinedAt: null };
+  const standing = { remembered: true, on: false, declinedAt: null, noEmailShown: false };
 
   it("knows its two buttons and reads only yes or no", () => {
     expect(emailsAnswerOf("emailMatchesYes")).toBe("yes");

@@ -4,7 +4,7 @@ import type { MatchCandidate } from "./matching";
 
 /**
  * The match email (ADR-250): plain text, like every mail the site sends (ADR-181), in the words of `en.json`
- * (`ai.matchEmails.email.*`, drafts until the owner approves them). Each home or project is one line of its title, its
+ * (`ai.matchEmails.email.*`, approved by the owner on 14 Dec 2026). Each home or project is one line of its title, its
  * place and its price, then its link; the email ends with the assistant's link, why it was sent and the one-click stop
  * link, which also goes in the unsubscribe header. It holds no need, no name and no message text.
  */
