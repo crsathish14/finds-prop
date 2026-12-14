@@ -331,14 +331,14 @@ isOneToOne: true
                   ]
                 },"customer_search_needs": {
                   Row: {
-                    "areas": (string)[],"bedrooms": number | null,"budget_max": number | null,"budget_min": number | null,"city": string | null,"consented_at": string | null,"deal": string | null,"declined_at": string | null,"email_matches": boolean,"kinds": (string)[],"liked": (string)[],"liked_kinds": (string)[],"move_in": string | null,"note": string | null,"skipped": (string)[],"status": string | null,"updated_at": string,"user_id": string
+                    "areas": (string)[],"bedrooms": number | null,"budget_max": number | null,"budget_min": number | null,"city": string | null,"consented_at": string | null,"deal": string | null,"declined_at": string | null,"email_matches": boolean,"kinds": (string)[],"liked": (string)[],"liked_kinds": (string)[],"match_emails_declined_at": string | null,"match_emails_sent_at": string | null,"move_in": string | null,"note": string | null,"skipped": (string)[],"status": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"deal"?: string | null,"declined_at"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id": string
+                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"deal"?: string | null,"declined_at"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"match_emails_declined_at"?: string | null,"match_emails_sent_at"?: string | null,"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"deal"?: string | null,"declined_at"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"deal"?: string | null,"declined_at"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"match_emails_declined_at"?: string | null,"match_emails_sent_at"?: string | null,"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1173,6 +1173,9 @@ isOneToOne: false
 "arm_crm_retry":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"arm_match_emails":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "arm_media_sweep":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -1223,6 +1226,9 @@ isOneToOne: false
 "builder_listings":
 { Args: { "p_id": string }; Returns: Json
                            },
+"buyer_match_emails_answer":
+{ Args: { "p_on": boolean }; Returns: string
+                           },
 "buyer_memory_answer":
 { Args: { "p_remember": boolean }; Returns: undefined
                            },
@@ -1255,6 +1261,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "disarm_crm_retry":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"disarm_match_emails":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "disarm_media_sweep":
@@ -1348,6 +1357,17 @@ isOneToOne: false
                            },
 "live_project_list":
 { Args: { "p_city"?: string,"p_limit"?: number }; Returns: Json
+                           },
+"match_email_recipients":
+{ Args: { "p_after"?: string,"p_limit"?: number }; Returns: {
+              "areas": (string)[],"bedrooms": number,"budget_max": number,"budget_min": number,"city": string,"deal": string,"email": string,"kinds": (string)[],"leave_out": (string)[],"since": string,"status": string,"user_id": string
+            }[]
+                           },
+"match_emails_sent":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"match_emails_stop":
+{ Args: { "p_user_id": string }; Returns: boolean
                            },
 "moderate_listing":
 { Args: { "p_action": string,"p_featured_from"?: string,"p_featured_until"?: string,"p_listing": string,"p_reason"?: string }; Returns: {

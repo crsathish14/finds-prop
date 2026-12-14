@@ -35,7 +35,7 @@ select is(
   || 'admin_listing_localities, admin_listing_queue, admin_overview, admin_places_usage, admin_project_elevation, admin_project_overview, '
   || 'admin_projects, '
   || 'admin_properties, admin_save_inbox_lead, admin_send_inbox_lead, admin_set_feedback_reviewed, admin_set_project_elevation, admin_share_interest, admin_sponsor_report, admin_undo_project_elevation, adopt_verified_email_as_contact, agent_contact, agent_listings, answer_interest_notice, assert_open_listing_room, blog_block_is_valid, blog_body_is_valid, blog_body_text, '
-  || 'blog_read_minutes, blog_search_text, blog_tags_are_valid, builder_contact, builder_insights, builder_listings, buyer_memory_answer, buyer_memory_forget, buyer_memory_learn, city_key, close_listing, current_builder_id, '
+  || 'blog_read_minutes, blog_search_text, blog_tags_are_valid, builder_contact, builder_insights, builder_listings, buyer_match_emails_answer, buyer_memory_answer, buyer_memory_forget, buyer_memory_learn, city_key, close_listing, current_builder_id, '
   || 'explore_builder, explore_city, explore_floors, has_role, '
   || 'has_verified_email, has_verified_phone, home_developers, home_projects, home_properties, is_reserved_admin_email, is_super_admin, json_compact_bytes, listed_cities, '
   || 'listing_is_editable, listing_is_public, '
@@ -72,7 +72,8 @@ select is(
        'claim_crm_deliveries', 'finalize_listing_media', 'orphan_listing_photos', 'arm_crm_retry',
        'disarm_crm_retry', 'arm_media_sweep', 'disarm_media_sweep', 'record_places_call', 'orphan_blog_files',
        'guest_search_properties', 'poster_mail_address', 'apply_featured_dates',
-       'record_builder_research_read', 'record_interest', 'record_ad_lead'
+       'record_builder_research_read', 'record_interest', 'record_ad_lead', 'match_email_recipients',
+       'match_emails_sent', 'match_emails_stop', 'arm_match_emails', 'disarm_match_emails'
      )
      and not has_function_privilege('service_role', proc.oid, 'execute')),
   '',
@@ -90,7 +91,8 @@ select is(
        'claim_crm_deliveries', 'finalize_listing_media', 'orphan_listing_photos', 'arm_crm_retry',
        'disarm_crm_retry', 'arm_media_sweep', 'disarm_media_sweep', 'record_places_call', 'orphan_blog_files',
        'guest_search_properties', 'poster_mail_address', 'apply_featured_dates',
-       'record_builder_research_read', 'record_interest', 'record_ad_lead'
+       'record_builder_research_read', 'record_interest', 'record_ad_lead', 'match_email_recipients',
+       'match_emails_sent', 'match_emails_stop', 'arm_match_emails', 'disarm_match_emails'
      )
      and (has_function_privilege('anon', proc.oid, 'execute')
           or has_function_privilege('authenticated', proc.oid, 'execute'))),
