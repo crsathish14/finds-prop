@@ -331,14 +331,14 @@ isOneToOne: true
                   ]
                 },"customer_search_needs": {
                   Row: {
-                    "areas": (string)[],"bedrooms": number | null,"budget_max": number | null,"budget_min": number | null,"city": string | null,"consented_at": string | null,"declined_at": string | null,"deal": string | null,"email_matches": boolean,"kinds": (string)[],"liked": (string)[],"liked_kinds": (string)[],"move_in": string | null,"note": string | null,"skipped": (string)[],"status": string | null,"updated_at": string,"user_id": string
+                    "areas": (string)[],"bedrooms": number | null,"budget_max": number | null,"budget_min": number | null,"city": string | null,"consented_at": string | null,"deal": string | null,"declined_at": string | null,"email_matches": boolean,"kinds": (string)[],"liked": (string)[],"liked_kinds": (string)[],"move_in": string | null,"note": string | null,"skipped": (string)[],"status": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"declined_at"?: string | null,"deal"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id": string
+                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"deal"?: string | null,"declined_at"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"declined_at"?: string | null,"deal"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "areas"?: (string)[],"bedrooms"?: number | null,"budget_max"?: number | null,"budget_min"?: number | null,"city"?: string | null,"consented_at"?: string | null,"deal"?: string | null,"declined_at"?: string | null,"email_matches"?: boolean,"kinds"?: (string)[],"liked"?: (string)[],"liked_kinds"?: (string)[],"move_in"?: string | null,"note"?: string | null,"skipped"?: (string)[],"status"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
