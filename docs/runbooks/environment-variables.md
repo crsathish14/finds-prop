@@ -163,6 +163,14 @@ The server sends an event only when the visitor pressed Accept: each enquiry and
 
 To check it: put the code from Test events in `META_CAPI_TEST_EVENT_CODE` on Production, redeploy, accept the cookie question on the live site, send an enquiry or book a visit, and watch Test events: the same event shows from the browser and from the server, marked as deduplicated. Then delete `META_CAPI_TEST_EVENT_CODE` and redeploy. A failed send is in the Vercel logs as "meta capi send failed" (and in Sentry when it is on).
 
+## Microsoft Clarity (optional; owner decision, 15 Dec 2026)
+
+| Variable                         | What it is                                                                                                                          | Where the value comes from                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLARITY_PROJECT_ID` | The Clarity project id: 8 to 16 lowercase letters or digits. Any other value is ignored (nothing renders and the build still works) | Clarity, Settings, Overview (Project ID). Not secret: it is in the page |
+
+Unset (every environment until the owner sets it on dev), the public pages have no Clarity script, no consent call and no Clarity host in the content security policy. Set, every public page loads Clarity's tag, and the consent call follows the visitor's answer to the cookie question. It is read when the site is built, so a change needs a new deployment. The steps and the consent behaviour are in `clarity.md`.
+
 ## AI chat (optional while `FLAG_AI_SEARCH` is off)
 
 The first three are server-only (read in `src/server/env.ts`, never `NEXT_PUBLIC_`) and optional. `chooseAiProvider("openai")` in `src/server/ai/` reads `OPENAI_API_KEY` and `AI_MODEL`, and refuses (naming the variable, never a value) if either is missing. Leave them unset until the chat is switched on.
