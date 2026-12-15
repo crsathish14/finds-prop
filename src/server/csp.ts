@@ -5,8 +5,8 @@
  * Script policy: `'unsafe-inline'` stays (DEC-37 option A: Next.js writes small inline scripts and
  * a per-request nonce would make every page dynamic). The rest of the policy is strict: our own
  * origin, the project's Supabase storage, one third-party host (Cloudflare Turnstile, sign-in only), Google
- * Analytics only where its measurement id is set (ADR-230, production), and the Meta Pixel only where its id is set
- * (ADR-243, production).
+ * Analytics only where its measurement id is set (ADR-230, production), the Meta Pixel only where its id is set
+ * (ADR-243, production), and Microsoft Clarity only where its project id is set (owner decision, 15 Dec 2026).
  */
 
 export type CspSettings = {
@@ -22,6 +22,8 @@ export type CspSettings = {
   analytics?: boolean;
   /** The Meta Pixel (ADR-243): only when a Pixel id is set, which is production only. */
   metaPixel?: boolean;
+  /** Microsoft Clarity (owner decision, 15 Dec 2026): only when a project id is set. */
+  clarity?: boolean;
 };
 
 const TURNSTILE = "https://challenges.cloudflare.com";
@@ -46,6 +48,14 @@ const META_SCRIPT = "https://connect.facebook.net";
 const META_COLLECT = "https://www.facebook.com";
 
 /**
+ * What the Microsoft Clarity tag loads and reports to (owner decision, 15 Dec 2026). Clarity's setup documentation
+ * names only https://www.clarity.ms/collect. The other two hosts are not named in the pages we could read: they are
+ * a best guess and are NOT confirmed. The owner checks the browser console on dev for policy errors
+ * (docs/runbooks/clarity.md).
+ */
+const CLARITY_HOSTS = ["https://www.clarity.ms", "https://*.clarity.ms", "https://c.bing.com"];
+
+/**
  * The origin browser error reports are sent to, taken from the tracker's address (DSN), for example
  * `https://o1.ingest.de.sentry.io`. Only an https address on Sentry's own domain is accepted, so a
  * mistyped or hostile setting can never open the policy to another host.
@@ -63,10 +73,18 @@ export function errorTrackingOriginOf(dsn: string | undefined): string | undefin
 }
 
 export function buildContentSecurityPolicy(settings: CspSettings): string {
-  const { development, localSupabase, previewToolbar, errorTrackingOrigin, analytics, metaPixel } =
-    settings;
+  const {
+    development,
+    localSupabase,
+    previewToolbar,
+    errorTrackingOrigin,
+    analytics,
+    metaPixel,
+    clarity,
+  } = settings;
   const ga = (...hosts: string[]) => (analytics ? hosts : []);
   const meta = (...hosts: string[]) => (metaPixel ? hosts : []);
+  const microsoftClarity = clarity ? CLARITY_HOSTS : [];
   const toolbar = (...extra: string[]) => (previewToolbar ? [TOOLBAR, ...extra] : []);
   const local = (...hosts: string[]) => (localSupabase ? hosts : []);
 
@@ -84,6 +102,7 @@ export function buildContentSecurityPolicy(settings: CspSettings): string {
       ...local(LOCAL_SUPABASE_HTTP),
       ...ga(...GA_COLLECT, GA_SCRIPT),
       ...meta(META_COLLECT),
+      ...microsoftClarity,
       ...toolbar("https://vercel.com"),
     ],
     "font-src": ["'self'", ...toolbar("https://assets.vercel.com")],
@@ -95,6 +114,7 @@ export function buildContentSecurityPolicy(settings: CspSettings): string {
       TURNSTILE,
       ...ga(GA_SCRIPT),
       ...meta(META_SCRIPT),
+      ...microsoftClarity,
       ...toolbar(),
     ],
     "frame-src": [TURNSTILE, ...toolbar()],
@@ -106,6 +126,7 @@ export function buildContentSecurityPolicy(settings: CspSettings): string {
       ...(errorTrackingOrigin ? [errorTrackingOrigin] : []),
       ...ga(...GA_COLLECT, GA_SCRIPT),
       ...meta(META_COLLECT),
+      ...microsoftClarity,
       ...toolbar(...(previewToolbar ? [TOOLBAR_SOCKET] : [])),
     ],
   };

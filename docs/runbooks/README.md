@@ -27,4 +27,5 @@ Stubs are written in Stage 1; each is completed in the stage shown (plan 09 sect
 | Moderation backlog                                                | S6                        |
 | Domain and DNS                                                    | S9                        |
 | Data export and erasure request                                   | S9                        |
+| Microsoft Clarity (`clarity.md`)                                  | PR A (15 Dec 2026)        |
 | Harness: when a gate breaks, how to rotate guard patterns         | S9                        |

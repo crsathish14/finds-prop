@@ -23,6 +23,13 @@ const publicEnvSchema = z.object({
     .string()
     .regex(/^[0-9]{6,20}$/)
     .optional(),
+  // Microsoft Clarity (owner decision, 15 Dec 2026). An id in the wrong shape is ignored rather than refused,
+  // so a typo renders nothing and never breaks the build.
+  NEXT_PUBLIC_CLARITY_PROJECT_ID: z
+    .string()
+    .regex(/^[a-z0-9]{8,16}$/)
+    .optional()
+    .catch(undefined),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -56,4 +63,5 @@ export const publicEnv: PublicEnv = parsePublicEnv({
   NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
   NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID,
   NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
+  NEXT_PUBLIC_CLARITY_PROJECT_ID: process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
 });
