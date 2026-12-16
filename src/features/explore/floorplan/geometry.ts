@@ -1,7 +1,7 @@
 import { SAME_LINE } from "./parts";
 
 /**
- * Plain geometry for floor layouts (ADR-247), in feet on the page: `across` grows to the right, `down` grows down the
+ * Plain geometry for floor layouts (ADR-251), in feet on the page: `across` grows to the right, `down` grows down the
  * page. Rectangles are axis-aligned and walls run along one axis, so everything here is intervals and boxes. No
  * framework; shared by the rules, the check picture and, later, the live floor's kits.
  */

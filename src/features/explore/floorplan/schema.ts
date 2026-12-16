@@ -15,7 +15,7 @@ import {
 import { layoutProblems } from "./rules";
 
 /**
- * The rules of a floor layout (ADR-247): one JSON text per typical floor of a project, written by a Claude chat from
+ * The rules of a floor layout (ADR-251): one JSON text per typical floor of a project, written by a Claude chat from
  * the builder's floor plan. It holds the floor's flats (by slot: F1, F2…), their rooms, the walls with their
  * openings, the furniture, and the lobby, stairs and lift. The same file drives the live 3D floor in /explore and the
  * Blender room pictures, so one check (`checkFloorLayout`) is used by the check command now and by the admin box and

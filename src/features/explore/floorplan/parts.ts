@@ -1,5 +1,5 @@
 /**
- * The fixed lists and limits of a floor layout (ADR-247): room kinds, opening kinds, furniture kinds, compass
+ * The fixed lists and limits of a floor layout (ADR-251): room kinds, opening kinds, furniture kinds, compass
  * directions and the tolerances of the check rules. Plain constants with no framework, shared by the rules
  * (schema.ts, rules.ts), the check picture (svg.ts) and, later, the live floor's kits and the Blender script. A new
  * kind is added here first, then wherever it is drawn.
