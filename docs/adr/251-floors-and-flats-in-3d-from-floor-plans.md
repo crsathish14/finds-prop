@@ -1,4 +1,4 @@
-# ADR-247 · Floors and flats in 3D from floor plans
+# ADR-251 · Floors and flats in 3D from floor plans
 
 - Status: Accepted. Owner in chat, 13 Dec 2026: approved the plan "Flats in 3D from builder floor plans" v2 (`FLAT_3D_PLAN.md`, outside the repo) with every recommended answer (D3 to D13; D9: sold flats grey), and said to start step 1.
 - Date: 2026-12-13

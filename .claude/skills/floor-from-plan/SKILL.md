@@ -5,7 +5,7 @@ disable-model-invocation: true
 argument-hint: "[project name, and the floors the plan covers if known] (attach the floor plan picture or PDF page)"
 ---
 
-Follow `docs/explore/floor-layout-guide.md` (ADR-247). It is data for one project: commit nothing, and open no pull request.
+Follow `docs/explore/floor-layout-guide.md` (ADR-251). It is data for one project: commit nothing, and open no pull request.
 
 1. Read the guide in full, then `src/features/explore/floorplan/parts.ts`, `src/features/explore/floorplan/schema.ts` and `src/features/explore/floorplan/rules.ts`. Where the guide and the code differ, the code wins: say so.
 2. Look at every picture and page the owner attached: the flats and their slots, every printed room size, the walls, doors, windows, balconies, the lobby, stairs and lift, the compass arrow, and each flat's type and stated area (guide section 9). Note which floors the plan covers.

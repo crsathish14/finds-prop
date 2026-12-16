@@ -44,7 +44,7 @@ import {
 import type { FloorFurniture, FloorLayout, FloorOpening, FloorRoom } from "./schema";
 
 /**
- * The check rules of a floor layout (ADR-247, plan section 5), run once every field has passed the schema. Each
+ * The check rules of a floor layout (ADR-251, plan section 5), run once every field has passed the schema. Each
  * answers plain sentences that name the room, wall or piece of furniture, so the owner can find it on the check
  * picture. The rules, in the plan's order:
  *

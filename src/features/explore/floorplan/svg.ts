@@ -4,7 +4,7 @@ import type { RoomKind } from "./parts";
 import type { FloorLayout, FloorOpening } from "./schema";
 
 /**
- * The check picture of a floor layout (ADR-247): a flat SVG plan drawn from the layout alone, for the owner to put
+ * The check picture of a floor layout (ADR-251): a flat SVG plan drawn from the layout alone, for the owner to put
  * next to the builder's floor plan and spot mistakes. It shows the rooms (by kind) with their names, labels and ids,
  * the walls with their openings (doors brown, main doors red, glass doors blue, windows as thin blue lines, open sides
  * as gaps), the furniture as outlines, each flat's slot and the numbered dots.

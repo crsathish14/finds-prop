@@ -13,7 +13,7 @@ import {
 import type { FloorFurniture, FloorLayout, FloorRoom, FloorWall } from "./schema";
 
 /**
- * Readings of a floor layout (ADR-247) shared by the rules, the check picture, the check command and, later, the live
+ * Readings of a floor layout (ADR-251) shared by the rules, the check picture, the check command and, later, the live
  * floor: a room's rectangles, its cut-outs, its dot, a piece of furniture's ground, each flat's room area.
  */
 

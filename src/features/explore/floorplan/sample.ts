@@ -1,7 +1,7 @@
 import type { FloorLayoutInput } from "./schema";
 
 /**
- * The example floor layout (ADR-247): BC Crown, first floor, from the builder’s typical floor plan. Flat F2 (the top
+ * The example floor layout (ADR-251): BC Crown, first floor, from the builder’s typical floor plan. Flat F2 (the top
  * of the brochure page, 2 BHK) was measured at about 18.5 px per ft; flat F1 (the bottom, 3 BHK), the lobby, the
  * stairs and the lift were read by eye at about 16.3 px per ft, so their walls may be half a foot out. The check
  * command, the tests and (from step 2) the Design Lab’s live floor use it.

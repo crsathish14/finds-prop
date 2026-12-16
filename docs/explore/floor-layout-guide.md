@@ -1,6 +1,6 @@
 # Guide: a floor layout from a builder's floor plan
 
-This guide is for a Claude chat in this repo. The owner attaches a builder's **typical floor plan** (a picture, or a page of the brochure PDF) and names the project. The chat writes the floor's **floor layout**: a JSON text that says where every flat, room, wall, door, window and piece of furniture on that floor is (ADR-247, `docs/adr/247-floors-and-flats-in-3d-from-floor-plans.md`). The same file will drive the live 3D floor in /explore and the Blender room pictures. Nothing in the repo changes, and there is no pull request.
+This guide is for a Claude chat in this repo. The owner attaches a builder's **typical floor plan** (a picture, or a page of the brochure PDF) and names the project. The chat writes the floor's **floor layout**: a JSON text that says where every flat, room, wall, door, window and piece of furniture on that floor is (ADR-251, `docs/adr/247-floors-and-flats-in-3d-from-floor-plans.md`). The same file will drive the live 3D floor in /explore and the Blender room pictures. Nothing in the repo changes, and there is no pull request.
 
 The skill `.claude/skills/floor-from-plan/SKILL.md` runs these steps. Typing `/floor-from-plan` with the plan attached starts it.
 

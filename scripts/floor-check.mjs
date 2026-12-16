@@ -1,4 +1,4 @@
-// Checks a floor layout (ADR-247) with the same rules as the site will use, and prints "OK" with each flat's room area,
+// Checks a floor layout (ADR-251) with the same rules as the site will use, and prints "OK" with each flat's room area,
 // or the problems in plain words; with --svg it also draws the plan. No browser, no site. Guide: docs/explore/floor-layout-guide.md.
 // Usage: npm run floor:check -- <file> [--svg out.svg]
 //

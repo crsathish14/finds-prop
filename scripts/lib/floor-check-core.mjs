@@ -1,4 +1,4 @@
-// The work of `npm run floor:check` (scripts/floor-check.mjs): checks a floor layout (ADR-247) with the SAME rules the
+// The work of `npm run floor:check` (scripts/floor-check.mjs): checks a floor layout (ADR-251) with the SAME rules the
 // admin box and the server will use (`checkFloorLayout`), and prints "OK" with each flat's room area against its stated
 // area, or the problem list in plain words. With --svg it also draws the plan (`floorLayoutSvg`) for the owner to put
 // next to the builder's floor plan. Text only: it never opens a browser or the site. The guide for writing a layout
