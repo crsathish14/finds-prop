@@ -44,3 +44,40 @@ describe("UT-env: the Meta Pixel id (ADR-243)", () => {
     ).toThrow(/NEXT_PUBLIC_META_PIXEL_ID/);
   });
 });
+
+describe("UT-env: the Microsoft Clarity project id (owner decision, 15 Dec 2026)", () => {
+  it("is optional, and blank means not set", () => {
+    expect(parsePublicEnv(BASE).NEXT_PUBLIC_CLARITY_PROJECT_ID).toBeUndefined();
+    expect(
+      parsePublicEnv({ ...BASE, NEXT_PUBLIC_CLARITY_PROJECT_ID: "" })
+        .NEXT_PUBLIC_CLARITY_PROJECT_ID,
+    ).toBeUndefined();
+  });
+
+  it("takes an id of 8 to 16 lowercase letters or digits", () => {
+    for (const good of ["zpu9nje40l", "abcdefgh", "a1b2c3d4e5f6g7h8"]) {
+      expect(
+        parsePublicEnv({ ...BASE, NEXT_PUBLIC_CLARITY_PROJECT_ID: good })
+          .NEXT_PUBLIC_CLARITY_PROJECT_ID,
+      ).toBe(good);
+    }
+  });
+
+  it("ignores an id in the wrong shape instead of breaking the build", () => {
+    const badIds = [
+      "ZPU9NJE40L",
+      "zpu9nje",
+      "abcdefghijklmnopq",
+      "zpu9-je40l",
+      "zpu9nje40l'+alert(1)+'",
+      "G-7RV7PQ211H",
+    ];
+    for (const bad of badIds) {
+      expect(() => parsePublicEnv({ ...BASE, NEXT_PUBLIC_CLARITY_PROJECT_ID: bad })).not.toThrow();
+      expect(
+        parsePublicEnv({ ...BASE, NEXT_PUBLIC_CLARITY_PROJECT_ID: bad })
+          .NEXT_PUBLIC_CLARITY_PROJECT_ID,
+      ).toBeUndefined();
+    }
+  });
+});

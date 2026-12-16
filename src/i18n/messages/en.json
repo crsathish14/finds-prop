@@ -5059,7 +5059,40 @@
       "similarHomes": "Show similar homes",
       "compareHomes": "Compare these homes",
       "enquireProject": "Enquire about this project",
-      "siteVisit": "Book a site visit"
+      "siteVisit": "Book a site visit",
+      "rememberYes": "Yes, remember",
+      "rememberNo": "No, thanks",
+      "emailMatchesYes": "Yes, email me",
+      "emailMatchesNo": "No, thanks"
+    },
+    "memory": {
+      "ask": "Shall I remember what you're looking for, so next time we can carry on from here? You can ask me to forget it any time.",
+      "forgotten": "I've forgotten what you were looking for."
+    },
+    "matchEmails": {
+      "ask": "Would you like me to email you when new homes like these are listed? At most one email a day, and you can stop it with one click.",
+      "noEmail": "I can email you new homes like these as they are listed. To get them, first add your email on My dashboard.",
+      "email": {
+        "subject": "{count, plural, one {A new home} other {# new homes}} for what you're looking for",
+        "greeting": "Hello,",
+        "intro": "{count, plural, one {Here is a home} other {Here are # homes}} listed on findsprop since yesterday that match what you're looking for:",
+        "assistant": "Questions about any of them? Our assistant is happy to help: {link}",
+        "signOff": "Warm wishes,\nThe findsprop team",
+        "why": "You're getting this because you asked our assistant to email you new matches. We send at most one email a day, and only when something new matches.",
+        "stop": "Stop these emails with one click: {link}"
+      },
+      "stopped": {
+        "metaTitle": "Match emails stopped",
+        "title": "You won't get match emails any more",
+        "body": "We've stopped the daily emails of new homes. Our assistant still remembers what you're looking for, and you can ask it to forget that at any time.",
+        "action": "Back to the assistant"
+      },
+      "notStopped": {
+        "metaTitle": "Stop link not working",
+        "title": "This link didn't work",
+        "body": "It may have been cut short. Open the stop link again from the latest email, and we'll stop the emails.",
+        "action": "Back to the assistant"
+      }
     },
     "more": {
       "homes": "{count, plural, one {Here is one more home} other {Here are # more homes}} that match your search ({shown} of {total} shown so far).",

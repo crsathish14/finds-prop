@@ -3,7 +3,8 @@ import { MAIL_TIMEOUT_MS, type MailSender } from "./types";
 
 /**
  * Resend through its HTTP API (ADR-181): one POST to /emails with the account key in the Authorization header,
- * the sender, one recipient, the subject, the plain text and the reply-to address. No package is used.
+ * the sender, one recipient, the subject, the plain text and the reply-to address, and for a mail with a stop link the
+ * one-click unsubscribe headers (RFC 8058, ADR-250). No package is used.
  *
  * What the service answers (its documented behaviour): HTTP 200 with `{ "id": "..." }` when it took the mail,
  * and an error status with `{ "name": "...", "message": "..." }` when it did not. The `message` can repeat the
@@ -54,6 +55,14 @@ export function createResendSender(options: ResendOptions): MailSender {
             subject: message.subject,
             text: message.text,
             ...(options.replyTo ? { reply_to: options.replyTo } : {}),
+            ...(message.unsubscribeUrl
+              ? {
+                  headers: {
+                    "List-Unsubscribe": `<${message.unsubscribeUrl}>`,
+                    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                  },
+                }
+              : {}),
           }),
         });
         status = response.status;

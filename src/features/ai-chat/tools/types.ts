@@ -43,6 +43,12 @@ export interface ToolContext {
    */
   readonly earlierResults?: readonly string[];
   /**
+   * The results (not errors) of the earlier rounds of this customer message, each with its tool's name and the text the
+   * model received (ADR-248): the total-cost sum of `calculate_emi` accepts a charge rate only when one of the lookups
+   * that may back it wrote that rate. Absent means none. Tool results only, never the customer's words.
+   */
+  readonly earlierOutputs?: readonly EarlierOutput[];
+  /**
    * The city the customer chose in the site's header (its display name, such as Chennai). A home or project search
    * with no city of its own looks only there; a city the customer named wins (`withChosenCity`). Absent means none (a
    * test, an eval, Show more, which repeats the filters the first page ran with).
@@ -59,6 +65,21 @@ export interface ToolContext {
    `save_listing` acts only on those. Absent means nothing counts as shown. Listing ids only, never a person.
    */
   readonly shown?: (key: string) => boolean;
+  /**
+   * What the chat remembers about a signed-in buyer who agreed (ADR-249), for the searches' order only: the listing keys
+   * they said are not for them and the kinds they liked. Absent means none (a guest, no consent, the flag off). Listing
+   * keys and kinds only, never a person.
+   */
+  readonly buyer?: {
+    readonly skipped: ReadonlySet<string>;
+    readonly likedKinds: ReadonlySet<string>;
+  };
+}
+
+/** One result a tool gave earlier in this customer message: the tool's name and the text the model received. */
+export interface EarlierOutput {
+  readonly tool: string;
+  readonly content: string;
 }
 
 /** What a tool's own paid call spent (ADR-218), added to the message's usage. */

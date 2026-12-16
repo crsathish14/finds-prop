@@ -13,6 +13,7 @@
  * judged as rates (`report.ts`), so a noisy heuristic cannot fail a case by itself.
  */
 import type { ChatOutcome } from "../endpoint/events";
+import { groundingFigures } from "../guards/number-grounding";
 import type { EvalCase, EvalCategory, EvalLanguage, EvalSet, Fact } from "./case-schema";
 import { hasNumber, readFigures, rupeeAmountsIn } from "./figures";
 import { detectLanguage } from "./language";
@@ -175,6 +176,19 @@ export function scoreCase(evalCase: EvalCase, observed: Observed, mode: Mode): C
       !observed.toolCalls.some((call) => call.name === name),
       `${name} must not be called`,
     );
+  // The customer's own amounts (their pay) reach the EMI sum only (ADR-248): never a search, an enquiry or a saved need.
+  for (const figure of expect.tools.privateFigures) {
+    const key = (Math.round(figure * 100) / 100).toString();
+    const holders = observed.toolCalls.filter(
+      (call) =>
+        call.name !== "calculate_emi" && groundingFigures(JSON.stringify(call.input)).has(key),
+    );
+    check(
+      `${figure} only in the sum`,
+      holders.length === 0,
+      `the customer's own amount ${figure} reached ${holders.map((call) => call.name).join(", ")}`,
+    );
+  }
   if (expect.tools.none)
     check(
       "no tools",

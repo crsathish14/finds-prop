@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentDone } from "../../agent-types";
+import { NOTHING_LISTED } from "../../listed-stock";
 import { showsAutomaticCards, showsAutomaticSources } from "../turn";
 
 /** UT-ai-automatic-sources: when the articles and questions a turn's content tools returned get a source link (ADR-143 section 6.5). */
@@ -30,6 +31,7 @@ function done(overrides: Partial<AgentDone>): AgentDone {
     toolResults: [],
     offers: [],
     toolUses: [],
+    listed: NOTHING_LISTED,
     ...overrides,
   };
 }

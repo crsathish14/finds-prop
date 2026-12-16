@@ -464,6 +464,9 @@ describe("IT-ai-tools: what the assistant's tools read, as a visitor (AI-P2-T01)
         homes: [],
         projects: [],
         order: [],
+        // ADR-216 amendment: no kind was asked and words were searched, so no nearby areas and no other kinds.
+        nearbyAreas: [],
+        otherKinds: [],
         widened: null,
         alternative: null,
         priceRange: null,

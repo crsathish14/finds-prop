@@ -14,6 +14,11 @@ export interface MailMessage {
   to: string;
   subject: string;
   text: string;
+  /**
+   * A one-click stop link (RFC 8058), for a mail someone opted in to (the match emails, ADR-250): mail apps show their
+   * own "Unsubscribe" for it and POST to it. Left out for every other mail.
+   */
+  unsubscribeUrl?: string;
 }
 
 export interface MailSender {

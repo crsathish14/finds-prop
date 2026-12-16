@@ -22,8 +22,10 @@ Stubs are written in Stage 1; each is completed in the stage shown (plan 09 sect
 | OTP abuse response                                                | S5                        |
 | CRM outage and manual retry (`crm-retry.md`)                      | S7 (written, 10 Nov 2026) |
 | Ad leads from Google and Meta (`ad-leads.md`)                     | ADR-229 (1 Dec 2026)      |
+| Daily match emails (`ai-match-emails.md`)                         | ADR-250 (14 Dec 2026)     |
 | Staff second-factor lost device                                   | S3                        |
 | Moderation backlog                                                | S6                        |
 | Domain and DNS                                                    | S9                        |
 | Data export and erasure request                                   | S9                        |
+| Microsoft Clarity (`clarity.md`)                                  | PR A (15 Dec 2026)        |
 | Harness: when a gate breaks, how to rotate guard patterns         | S9                        |

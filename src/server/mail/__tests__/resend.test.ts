@@ -49,6 +49,23 @@ describe("UT-resend: the adapter (R-BE-09, ADR-181)", () => {
     });
   });
 
+  it("adds the one-click unsubscribe headers only for a mail with a stop link (RFC 8058, ADR-250)", async () => {
+    const fetchImpl = fetchAnswering(Response.json({ id: "mail-1" }));
+    const sender = createResendSender({ ...options, fetchImpl });
+    await sender.send({
+      ...message,
+      unsubscribeUrl: "https://site.example.test/api/match-emails/stop?token=abc",
+    });
+    await sender.send(message);
+    const [, withLink] = fetchImpl.mock.calls[0] ?? [];
+    const [, without] = fetchImpl.mock.calls[1] ?? [];
+    expect(JSON.parse(String(withLink?.body)).headers).toEqual({
+      "List-Unsubscribe": "<https://site.example.test/api/match-emails/stop?token=abc>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    });
+    expect(JSON.parse(String(without?.body))).not.toHaveProperty("headers");
+  });
+
   it("leaves the reply-to out when none is set", async () => {
     const fetchImpl = fetchAnswering(Response.json({ id: "mail-1" }));
     await createResendSender({ apiKey: options.apiKey, from: options.from, fetchImpl }).send(

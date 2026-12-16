@@ -201,3 +201,48 @@ describe("UT-csp: the Meta Pixel (ADR-243)", () => {
     ]);
   });
 });
+
+describe("UT-csp: Microsoft Clarity (owner decision, 15 Dec 2026)", () => {
+  const clarityHosts = ["https://www.clarity.ms", "https://*.clarity.ms", "https://c.bing.com"];
+  const withClarity = buildContentSecurityPolicy({ ...PRODUCTION, clarity: true });
+
+  it("adds Clarity's hosts to script, picture and connection sources only when a project id is set", () => {
+    expect(directive(withClarity, "script-src")).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "https://challenges.cloudflare.com",
+      ...clarityHosts,
+    ]);
+    expect(directive(withClarity, "connect-src")).toEqual([
+      "'self'",
+      "https://*.supabase.co",
+      "wss://*.supabase.co",
+      ...clarityHosts,
+    ]);
+    expect(directive(withClarity, "img-src")).toEqual([
+      "'self'",
+      "data:",
+      "blob:",
+      "https://*.supabase.co",
+      ...clarityHosts,
+    ]);
+    expect(directive(withClarity, "frame-src")).toEqual(["https://challenges.cloudflare.com"]);
+    const without = buildContentSecurityPolicy(PRODUCTION);
+    expect(without).not.toContain("clarity");
+    expect(without).not.toContain("bing");
+  });
+
+  it("keeps Clarity and Google Analytics as separate additions", () => {
+    const both = buildContentSecurityPolicy({ ...PRODUCTION, analytics: true, clarity: true });
+    expect(directive(both, "script-src")).toEqual([
+      "'self'",
+      "'unsafe-inline'",
+      "https://challenges.cloudflare.com",
+      "https://*.googletagmanager.com",
+      ...clarityHosts,
+    ]);
+    expect(directive(both, "img-src")).toEqual(
+      expect.arrayContaining(["https://*.google-analytics.com", ...clarityHosts]),
+    );
+  });
+});

@@ -126,6 +126,15 @@ vi.mock("@/features/saved", () => ({
 vi.mock("../../content-queries", () => ({ searchContent, readContentItem, searchJobs }));
 // The index also exports the chat page's screen; this test is about the tools, so the screen is a stand-in.
 vi.mock("../../ask-about-button", () => ({ AskAboutButton: () => null }));
+// The match emails' page and service-role handlers (ADR-250) are not part of what this test measures.
+vi.mock("../../match-emails/stop-screen", () => ({
+  MatchEmailsStopScreen: () => null,
+  matchEmailsStopTitle: async () => "",
+}));
+vi.mock("../../match-emails/service", () => ({
+  handleMatchEmails: vi.fn(),
+  handleStopMatchEmails: vi.fn(),
+}));
 vi.mock("../../chat-screen", () => ({
   AiChatScreen: () => null,
   AiChatScreenSkeleton: () => null,
@@ -315,6 +324,8 @@ const VALID_INPUTS: Record<string, unknown> = {
     downPaymentPercent: null,
     annualRatePercent: null,
     years: null,
+    percentCharges: null,
+    fixedAmounts: null,
   },
   search_content: { query: "registration charges", kind: "any", category: null, limit: null },
   search_jobs: {

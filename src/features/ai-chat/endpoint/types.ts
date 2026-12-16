@@ -11,6 +11,9 @@ import type { ContextReads } from "../context/resolve";
 import type { ConfirmCard } from "../confirm/confirm-card";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import type { AnyAiChatTool } from "../tools/types";
+import type { LearnReads } from "../buyer-memory/learn";
+import type { BuyerMemoryStore } from "../buyer-memory/store";
+import type { MatchEmailsChatStore } from "../match-emails/store";
 import type { ChatOutcome } from "./events";
 import type { SuggestedReplies } from "./suggestions";
 
@@ -112,6 +115,8 @@ export interface ChatDeps {
     asked: {
       readonly customerMessage: string;
       readonly answer: string;
+      /** What this message's searches found listed, or null when no search ran (ADR-175 amendment). */
+      readonly listed: string | null;
       readonly signal: AbortSignal;
       readonly most: number;
     },
@@ -135,6 +140,23 @@ export interface ChatDeps {
     requestId: string,
     aboutBefore: string | null,
   ): Promise<void>;
+  /**
+   * The buyer memory (ADR-249), present only with `FLAG_AI_BUYER_MEMORY` on, and used only for a signed-in customer:
+   * the store of their own row (their own session), the three memory tools (offered only once they agreed) and the
+   * reads that learn their likes after the answer. Absent: the prompt and tools are as before and nothing is asked,
+   * read or kept.
+   */
+  readonly buyerMemory?: {
+    readonly store: () => Promise<BuyerMemoryStore>;
+    readonly tools: readonly AnyAiChatTool[];
+    readonly reads: LearnReads;
+  };
+  /**
+   * The daily match emails (ADR-250), present only when `FLAG_AI_MATCH_EMAILS`, `FLAG_AI_BUYER_MEMORY` and
+   * `FLAG_CUSTOMER_EMAIL` are all on, and used only for a remembered buyer: the store of their own answer (their own
+   * session). Absent: nothing is offered or recorded, and the prompt says nothing about emails.
+   */
+  readonly matchEmails?: { readonly store: () => Promise<MatchEmailsChatStore> };
   /** The visitor hash of the request (HMAC, never the address), or null if it cannot be worked out. Must not throw. */
   visitorHash?(headers: Headers): string | null;
   /**

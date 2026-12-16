@@ -16,6 +16,13 @@ export const AI_RANKING_CANDIDATE_LIMIT = 120;
 export const AI_RANKING_STRONG_MATCH = 60;
 
 /**
+ * What the chat remembers about a buyer who agreed (ADR-249): a home or project of a kind they liked gets this many
+ * relevance points more (out of 100), a little higher inside its promotion tier; one they said is not for them goes
+ * after the others of its tier. Neither ever moves a candidate out of its tier (ADR-205 unchanged).
+ */
+export const AI_RANKING_LIKED_KIND_BONUS = 4;
+
+/**
  * How much each part of the fit weighs. A part the customer said nothing about (no budget, no preference, no place)
  * scores full marks for everyone, so it changes no order.
  */

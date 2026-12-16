@@ -13,6 +13,7 @@ import {
   getComparedHomes,
   getContentModuleOn,
   getJobList,
+  getLocalityCentre,
   getLocalityCounts,
   getOpenJobById,
   getProject,
@@ -85,10 +86,11 @@ export async function projectsModule() {
 
 /**
  * `../ranking/reads.server` of the feature: the real module, with the project extras read (each project's kind and
- * sizes, ADR-246) over the made-up world. The other reads stay real and find nothing, as before.
+ * sizes, ADR-246) and the locality centre read (the curated localities, ADR-216 amendment) over the made-up world. The
+ * other reads stay real and find nothing, as before.
  */
 export function rankingReadsModule<Actual extends object>(actual: Actual) {
-  return { ...actual, getProjectExtras };
+  return { ...actual, getProjectExtras, getLocalityCentre };
 }
 
 /** `../queries` of the feature: the locality and builder reads, and the ownership check. */

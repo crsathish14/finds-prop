@@ -4,6 +4,8 @@ import type { Translate } from "@/lib/format";
 import type { AiMessage, AiProvider, AiUsage } from "@/server/ai";
 import { logger } from "@/server/logger";
 import { runAgent } from "../agent";
+import { listedText } from "../listed-stock";
+import { getZones } from "../zones";
 import type { AgentDone } from "../agent-types";
 import {
   createOutputGuard,
@@ -18,6 +20,9 @@ import { sourceHref } from "../source-links";
 import { askedForLink } from "./link-request";
 import type { ProposalOffer } from "../tools/proposal-offer";
 import { aboutAfter } from "../interest-points";
+import { consentReplies, MEMORY_MESSAGE_KEYS } from "../buyer-memory/consent";
+import { emailsReplies, MATCH_EMAIL_MESSAGE_KEYS, type EmailsOffer } from "../match-emails/consent";
+import type { BuyerNudge } from "../buyer-memory/needs";
 import { signChatState } from "../state/chat-state";
 import type { TurnMemory } from "../state/memory";
 import { offerKey, offeredByReplies } from "../state/offers";
@@ -78,6 +83,8 @@ export interface TurnInput {
   readonly suggest?: (input: {
     readonly customerMessage: string;
     readonly answer: string;
+    /** What this message's searches found listed (`listedText`), or null when no search ran (ADR-175 amendment). */
+    readonly listed: string | null;
     readonly signal: AbortSignal;
   }) => Promise<SuggestedReplies>;
   /**
@@ -91,6 +98,25 @@ export interface TurnInput {
    * remembers, they are what `save_listing` may act on (ADR-228).
    */
   readonly shown?: readonly string[];
+  /**
+   * The buyer memory (ADR-249), only while `FLAG_AI_BUYER_MEMORY` is on and the customer is signed in. `ask`: the
+   * customer may be asked whether to be remembered (no answer yet, or a no older than 90 days); the question shows after
+   * the first answer of this chat that ran a search, once per chat. `nudge`: what the searches' order uses, for a
+   * customer who agreed. Absent: nothing is asked and the searches are as before.
+   */
+  readonly buyerMemory?: { readonly ask: boolean; readonly nudge: BuyerNudge | null };
+  /**
+   * The daily match emails (ADR-250), only with the switches on, for a remembered buyer whose emails are off and who did
+   * not say no in the last 90 days. `offer`: they may be offered on this message; after the first answer of this chat
+   * that ran a search, once per chat, `hasEmail` decides between the offer with its buttons and the line about adding an
+   * email. The line shows once ever per customer: `claimNoEmailLine` says whether this is that once (owner, 14 Dec
+   * 2026). Absent: nothing is offered.
+   */
+  readonly matchEmails?: {
+    readonly offer: boolean;
+    readonly hasEmail: () => Promise<boolean>;
+    readonly claimNoEmailLine: () => Promise<boolean>;
+  };
 }
 
 /** What the usage step needs after the turn. `agent` is null only if the loop ended without its `done` event. */
@@ -104,6 +130,8 @@ export interface TurnSummary {
 
 /** The write tool whose success tells the page to read its hearts again. */
 const SAVE_LISTING_TOOL = "save_listing";
+/** The memory tool whose success shows the fixed "I've forgotten" line (ADR-249). */
+const FORGET_TOOL = "forget_me";
 
 /**
  * Whether a home or project was shown in this chat (ADR-228): named by the page context, or a search page, an offer
@@ -120,6 +148,22 @@ export function shownCheck(input: Pick<TurnInput, "shown" | "memory">): (key: st
     if (key.startsWith("project:")) return memory.seenBefore("search_projects", key.slice(8));
     return false;
   };
+}
+
+/**
+ * Whether the account has a verified email decides what is shown: the offer, or the line about adding an email, which
+ * shows once ever. A line shown before, or a failed read, shows nothing (null).
+ */
+async function emailsOfferFor(
+  emails: NonNullable<TurnInput["matchEmails"]>,
+): Promise<EmailsOffer | null> {
+  try {
+    if (await emails.hasEmail()) return "ask";
+    return (await emails.claimNoEmailLine()) ? "no_email" : null;
+  } catch {
+    logger.error("ai match emails: the email state could not be read");
+    return null;
+  }
 }
 
 function fallbackReplace(translate: Translate): ChatStreamEvent {
@@ -216,6 +260,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   const capacity = input.capacity ?? "weak";
   const deltas: string[] = [];
   let agent: AgentDone | null = null;
+  const nudge = input.buyerMemory?.nudge ?? null;
 
   for await (const event of runAgent({
     provider: input.provider,
@@ -229,6 +274,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       ...(input.memory === undefined ? {} : { search: input.memory }),
       ...(input.chosenCity === undefined ? {} : { chosenCity: input.chosenCity }),
       shown: shownCheck(input),
+      ...(nudge === null ? {} : { buyer: nudge }),
     },
     signal: input.signal,
     timeLimit: input.timeLimit,
@@ -327,6 +373,56 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
     }
   }
 
+  // "Forget it" (ADR-249): the fixed line, after the answer, once the memory was really deleted.
+  if (agent.toolUses.some((use) => use.tool === FORGET_TOOL)) {
+    yield {
+      type: "notice",
+      key: MEMORY_MESSAGE_KEYS.forgotten,
+      text: translate(MEMORY_MESSAGE_KEYS.forgotten),
+    };
+  }
+
+  // The question whether to remember the buyer (ADR-249): after the first full answer of this chat that ran a search,
+  // never beside a confirm card. Its two buttons take the place of the others on this answer.
+  const askMemory =
+    input.buyerMemory?.ask === true &&
+    memory !== undefined &&
+    memory.searched() &&
+    !memory.askedMemory() &&
+    agent.outcome === "answered" &&
+    agent.offers.length === 0 &&
+    !agent.toolsRan.includes(FORGET_TOOL);
+  if (askMemory) {
+    memory.markMemoryAsked();
+    yield {
+      type: "notice",
+      key: MEMORY_MESSAGE_KEYS.ask,
+      text: translate(MEMORY_MESSAGE_KEYS.ask),
+    };
+  }
+
+  // The offer of daily match emails (ADR-250): the same rules as the memory question, for a remembered buyer, never on the
+  // message that asked that question. With a verified email, the offer and its two buttons in place of the others;
+  // without one, the line about adding an email (once ever per customer), and the buttons as usual.
+  const emailsOffer: EmailsOffer | null =
+    !askMemory &&
+    input.matchEmails?.offer === true &&
+    memory !== undefined &&
+    memory.searched() &&
+    !memory.askedEmails() &&
+    agent.outcome === "answered" &&
+    agent.offers.length === 0 &&
+    !agent.toolsRan.includes(FORGET_TOOL)
+      ? await emailsOfferFor(input.matchEmails)
+      : null;
+  if (emailsOffer !== null && memory !== undefined) {
+    memory.markEmailsAsked();
+    const key =
+      emailsOffer === "ask" ? MATCH_EMAIL_MESSAGE_KEYS.ask : MATCH_EMAIL_MESSAGE_KEYS.noEmail;
+    yield { type: "notice", key, text: translate(key) };
+  }
+  const fixedButtons = askMemory || emailsOffer === "ask";
+
   // The reply buttons come last, only after an answer that was let through, and never beside a confirm card. They
   // follow what the chat remembers (ADR-206): the areas that narrow a big result, an offer once per record.
   const current = memory?.searched() === true ? memory.current() : null;
@@ -338,6 +434,7 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
   // fixed buttons show as before.
   const answer = answerParts.join("").trim();
   const suggested =
+    !fixedButtons &&
     input.suggest !== undefined &&
     agent.outcome === "answered" &&
     agent.offers.length === 0 &&
@@ -346,9 +443,11 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
       ? await input.suggest({
           customerMessage: input.customerMessage,
           answer,
+          listed: listedText(agent.listed),
           signal: input.signal,
         })
       : null;
+  // A suggestion that names a place or a kind of property must find it in what the searches listed (ADR-175 amendment).
   const suggestions =
     suggested === null
       ? []
@@ -356,8 +455,14 @@ export async function* runTurn(input: TurnInput): AsyncGenerator<ChatStreamEvent
           sources: [input.customerMessage, answer],
           taken: capacity === "moderate" ? [] : fixed.map((reply) => reply.text),
           most: suggestionsMax(capacity),
+          listed: agent.listed,
+          zones: agent.listed.searched ? await getZones() : [],
         });
-  const replies = withSuggestions(fixed, suggestions, capacity);
+  const replies = askMemory
+    ? consentReplies(translate)
+    : emailsOffer === "ask"
+      ? emailsReplies(translate)
+      : withSuggestions(fixed, suggestions, capacity);
   if (replies.length > 0) yield { type: "replies", items: replies };
   const cards = agent.references.filter(
     (reference): reference is CardReference =>

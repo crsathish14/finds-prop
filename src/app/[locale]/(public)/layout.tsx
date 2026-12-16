@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AnalyticsHost } from "@/features/analytics";
+import { AnalyticsHost, ClarityHost } from "@/features/analytics";
 import { CompareBar } from "@/features/compare";
 import { InterestNoticeHost } from "@/features/buyer-interest";
 import { publicEnv } from "@/lib/public-env";
@@ -26,6 +26,10 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           measurementId={publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID}
           pixelId={publicEnv.NEXT_PUBLIC_META_PIXEL_ID}
         />
+      ) : null}
+      {/* Microsoft Clarity (owner decision, 15 Dec 2026): the tag on every public page, only where its project id is set. */}
+      {publicEnv.NEXT_PUBLIC_CLARITY_PROJECT_ID ? (
+        <ClarityHost projectId={publicEnv.NEXT_PUBLIC_CLARITY_PROJECT_ID} />
       ) : null}
     </>
   );

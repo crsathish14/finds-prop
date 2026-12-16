@@ -28,6 +28,11 @@ import { createRealPlaceLookup, lookUpNearby } from "../real-place-lookup";
 import { chatInterestItems } from "../interest-points";
 import { createAiChatTools } from "../tools/registry";
 import { createSearchWebTool } from "../tools/search-web";
+import { REAL_LEARN_READS } from "../buyer-memory/reads";
+import { buyerMemoryStore } from "../buyer-memory/store";
+import { matchEmailsChatStore } from "../match-emails/store";
+import { matchEmailsEnabled } from "../match-emails/switches";
+import { createBuyerMemoryTools } from "../buyer-memory/tools";
 import type { AgentDone } from "../agent-types";
 import type { ChatDeps, ChatUsageRecord } from "./types";
 
@@ -96,7 +101,13 @@ export function createChatDeps(): ChatDeps {
       ? {
           suggestReplies: (
             provider: AiProvider,
-            asked: { customerMessage: string; answer: string; signal: AbortSignal; most: number },
+            asked: {
+              customerMessage: string;
+              answer: string;
+              listed: string | null;
+              signal: AbortSignal;
+              most: number;
+            },
           ) => suggestReplies({ provider, ...asked }),
         }
       : {}),
@@ -114,6 +125,18 @@ export function createChatDeps(): ChatDeps {
           ) => writeBuyerInterest(userId, chatInterestItems(agent, aboutBefore), requestId),
         }
       : {}),
+    // The buyer memory (ADR-249): only with FLAG_AI_BUYER_MEMORY on. Off, the prompt and tools are exactly as before.
+    ...(env.FLAG_AI_BUYER_MEMORY
+      ? {
+          buyerMemory: {
+            store: buyerMemoryStore,
+            tools: createBuyerMemoryTools(buyerMemoryStore),
+            reads: REAL_LEARN_READS,
+          },
+        }
+      : {}),
+    // The daily match emails (ADR-250): only with FLAG_AI_MATCH_EMAILS, FLAG_AI_BUYER_MEMORY and FLAG_CUSTOMER_EMAIL on.
+    ...(matchEmailsEnabled() ? { matchEmails: { store: matchEmailsChatStore } } : {}),
     visitorHash: requestVisitorHash,
     keepAlive,
     reportError,

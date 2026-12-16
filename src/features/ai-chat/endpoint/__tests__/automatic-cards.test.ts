@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentDone } from "../../agent-types";
+import { NOTHING_LISTED } from "../../listed-stock";
 import { showsAutomaticCards } from "../turn";
 
 /** UT-ai-automatic-cards: when the records a turn's tools returned get a card without a marker. */
@@ -23,6 +24,7 @@ function done(overrides: Partial<AgentDone>): AgentDone {
     toolResults: [],
     offers: [],
     toolUses: [],
+    listed: NOTHING_LISTED,
     ...overrides,
   };
 }

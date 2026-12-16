@@ -12,6 +12,7 @@
  */
 import {
   AI_AMENITY_SYNONYMS,
+  AI_RANKING_LIKED_KIND_BONUS,
   AI_NEAR_MISS_OVER_BUDGET_SHARE,
   AI_PROMOTION_TIERS,
   AI_RANKING_BUDGET_FULL_SHARE,
@@ -44,6 +45,10 @@ export interface RankFeatures {
   readonly furnishing: string | null;
   /** How complete the listing is, from 0 to 1 (area, photos, price), worked out by the caller. */
   readonly completeness: number;
+  /** Its listing key (`home:<id>`, `project:<slug>`), for the buyer memory (ADR-249); absent means none is known. */
+  readonly key?: string;
+  /** The kinds it is (a home's own, the kinds a project matches), for the buyer memory; absent means none known. */
+  readonly kinds?: readonly string[];
 }
 
 /** What the customer would like but did not make a filter of, and the limits the fit is measured against. */
@@ -53,6 +58,14 @@ export interface RankWants {
   readonly preferLocalities: readonly string[];
   readonly preferAmenities: readonly string[];
   readonly preferFurnishing: string | null;
+  /**
+   * What the chat remembers about a buyer who agreed (ADR-249): the listings they said are not for them and the kinds
+   * they liked. Absent or null changes nothing.
+   */
+  readonly buyer?: {
+    readonly skipped: ReadonlySet<string>;
+    readonly likedKinds: ReadonlySet<string>;
+  } | null;
 }
 
 /** One preference, met or missed: what kind it is and the words the customer gave. */
@@ -157,6 +170,20 @@ function freshnessScore(ageDays: number | null): number {
   return 1 - (1 - AI_RANKING_FRESH_FLOOR) * ((ageDays - AI_RANKING_FRESH_DAYS) / span);
 }
 
+/** The few points a kind the buyer liked earns (ADR-249); none without the buyer memory. */
+function likedKindBonus(features: RankFeatures, wants: RankWants): number {
+  const likedKinds = wants.buyer?.likedKinds;
+  if (likedKinds === undefined || likedKinds.size === 0) return 0;
+  return (features.kinds ?? []).some((kind) => likedKinds.has(kind))
+    ? AI_RANKING_LIKED_KIND_BONUS
+    : 0;
+}
+
+/** Whether the buyer said this one is not for them (ADR-249). */
+export function isSkipped(features: RankFeatures, wants: RankWants): boolean {
+  return features.key !== undefined && (wants.buyer?.skipped.has(features.key) ?? false);
+}
+
 /** The relevance of one candidate, from 0 to 100, and the preferences it meets and misses. */
 export function relevanceOf(features: RankFeatures, wants: RankWants) {
   const preferences = preferenceScore(features, wants);
@@ -173,7 +200,8 @@ export function relevanceOf(features: RankFeatures, wants: RankWants) {
     total += weight * parts[part as keyof typeof AI_RANKING_WEIGHTS];
     weights += weight;
   }
-  const relevance = Math.round((total / weights) * 1000) / 10;
+  const liked = likedKindBonus(features, wants);
+  const relevance = Math.min(100, Math.round((total / weights) * 1000) / 10 + liked);
   return { relevance, met: preferences.met, missed: preferences.missed };
 }
 
@@ -188,7 +216,15 @@ export function rankCandidates<Item>(
   const scored = items.map((item) => {
     const features = featuresOf(item);
     const { relevance, met, missed } = relevanceOf(features, wants);
-    return { item, features, relevance, met, missed, strong: relevance >= AI_RANKING_STRONG_MATCH };
+    return {
+      item,
+      features,
+      relevance,
+      met,
+      missed,
+      strong: relevance >= AI_RANKING_STRONG_MATCH,
+      skipped: isSkipped(features, wants),
+    };
   });
   const prices = scored.flatMap(({ features }) =>
     features.price === null ? [] : [features.price],
@@ -202,6 +238,8 @@ export function rankCandidates<Item>(
   scored.sort((first, second) => {
     const tiers = tierIndex(first.features.tier) - tierIndex(second.features.tier);
     if (tiers !== 0) return tiers;
+    // Inside its tier, one the buyer said is not for them goes after the others (ADR-249).
+    if (first.skipped !== second.skipped) return first.skipped ? 1 : -1;
     if (first.strong !== second.strong) return first.strong ? -1 : 1;
     if (first.relevance !== second.relevance) return second.relevance - first.relevance;
     const firstDistance = first.features.distanceKm ?? Number.POSITIVE_INFINITY;

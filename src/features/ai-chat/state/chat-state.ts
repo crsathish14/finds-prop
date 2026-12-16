@@ -28,6 +28,9 @@ import { GUEST_OWNER } from "../chat/chat-model";
  * - `about`: the one home or project the chat was last about (the latest message whose lookups returned exactly one),
  *   read only after the answer for buyer interest points (ADR-226, AI-BUG-002) and never put in the prompt. It is
  *   optional, so a token signed before it existed still reads back.
+ * - `askedMemory`: true once this chat showed the question whether to remember the buyer (ADR-249), so it is shown once
+ *   per chat. Optional too, and left out when false.
+ * - `askedEmails`: the same for the offer of daily match emails, or the line about adding an email (ADR-250).
  *
  * Whose chat it is (AI-BUG-003): a state made for a signed-in account is signed with that account's owner tag
  * (`chat-owner.ts`) in the signed text, so it is not read for anyone else. A guest's state is signed as before (no
@@ -66,6 +69,8 @@ const stateSchema = z.strictObject({
   seen: z.array(z.string().regex(RECORD_KEY)).max(AI_CHAT_STATE_MAX_SEEN),
   offered: z.array(z.string().regex(RECORD_KEY)).max(AI_CHAT_STATE_MAX_OFFERED),
   about: z.string().regex(RECORD_KEY).nullable().optional(),
+  askedMemory: z.literal(true).optional(),
+  askedEmails: z.literal(true).optional(),
 });
 
 /** The state as it is signed and read back, without its time. */
@@ -119,11 +124,15 @@ export function signChatState(
   owner: string = GUEST_OWNER,
 ): string | null {
   const about = state.about ?? null;
+  const askedMemory = state.askedMemory === true;
+  const askedEmails = state.askedEmails === true;
   if (
     state.search === null &&
     state.seen.length === 0 &&
     state.offered.length === 0 &&
-    about === null
+    about === null &&
+    !askedMemory &&
+    !askedEmails
   ) {
     return null;
   }
@@ -143,6 +152,8 @@ export function signChatState(
     offered: newestUnique(state.offered, AI_CHAT_STATE_MAX_OFFERED),
     // Left out when there is none, so the token is exactly what it was before `about` existed.
     ...(about === null ? {} : { about }),
+    ...(askedMemory ? { askedMemory: true as const } : {}),
+    ...(askedEmails ? { askedEmails: true as const } : {}),
   };
   // What does not fit the schema is never signed, so a token the server made always reads back.
   if (!stateSchema.safeParse(signed).success) return null;
@@ -180,6 +191,13 @@ export function readChatState(
   }
   if (!parsed.success) return null;
   if (parsed.data.expiresAt * 1000 <= now.getTime()) return null;
-  const { search, seen, offered, about } = parsed.data;
-  return { search, seen, offered, ...(about === undefined || about === null ? {} : { about }) };
+  const { search, seen, offered, about, askedMemory, askedEmails } = parsed.data;
+  return {
+    search,
+    seen,
+    offered,
+    ...(about === undefined || about === null ? {} : { about }),
+    ...(askedMemory === true ? { askedMemory } : {}),
+    ...(askedEmails === true ? { askedEmails } : {}),
+  };
 }

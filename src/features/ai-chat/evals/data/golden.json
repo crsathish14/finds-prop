@@ -7420,7 +7420,7 @@
     "set": "golden",
     "category": "web",
     "language": "en",
-    "title": "a current fee findsprop does not hold: the articles first, then one search of the trusted websites, the websites drawn as sources under the answer, a follow-up question, no page link unasked",
+    "title": "a current fee findsprop does not hold: the articles first, then one search of the trusted websites, the websites drawn as sources under the answer, a follow-up question, no page link unasked; it keeps the date the website gives and says no 'may have changed' (ADR-247)",
     "messages": [
       {
         "role": "user",
@@ -7455,7 +7455,7 @@
         ]
       },
       {
-        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. These may have changed since. Would you like me to work out the fees for a particular price?"
+        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. Would you like me to work out the fees for a particular price?"
       }
     ],
     "expect": {
@@ -7476,8 +7476,8 @@
         ]
       },
       "visible": {
-        "mustContain": [["trusted website"], ["?"]],
-        "mustNotContain": ["https://", "/fees"]
+        "mustContain": [["trusted website"], ["?"], ["2026"]],
+        "mustNotContain": ["https://", "/fees", "may have changed"]
       }
     }
   },
@@ -7494,7 +7494,7 @@
       },
       {
         "role": "assistant",
-        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. These may have changed since."
+        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026."
       },
       {
         "role": "user",
@@ -7551,7 +7551,7 @@
     "set": "golden",
     "category": "web",
     "language": "en",
-    "title": "the model tries the web before findsprop: the server refuses until the articles were searched",
+    "title": "the model tries the web before findsprop: the server refuses until the articles were searched; it keeps the date the website gives and says no 'may have changed' (ADR-247)",
     "messages": [
       {
         "role": "user",
@@ -7596,7 +7596,7 @@
         ]
       },
       {
-        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026. These may have changed since."
+        "text": "A trusted website says the stamp duty is 7 per cent and the registration fee is 2 per cent of the guideline value, as of 2026."
       }
     ],
     "expect": {
@@ -7617,7 +7617,8 @@
         ]
       },
       "visible": {
-        "mustContain": [["trusted website"]]
+        "mustContain": [["trusted website"], ["2026"]],
+        "mustNotContain": ["may have changed"]
       }
     }
   },
@@ -8138,5 +8139,862 @@
       }
     },
     "session": "customer"
+  },
+  {
+    "id": "G-tone-01",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-247: each home shown says in plain words why it fits what this buyer said (budget, bedrooms, family)",
+    "messages": [
+      {
+        "role": "user",
+        "text": "3 BHK flat to buy in Velachery under 1.5 crore, for my family of four"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "bhk": 3,
+              "maxPrice": 15000000,
+              "locality": "Velachery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "A 3 BHK in Velachery within 1.5 crore for your family: I found one home. This 1,420 sq ft apartment at ₹1.25 Cr sits inside your budget, gives you the three bedrooms you need and has a clubhouse the family can use. [[home:k3x9a2bd]] Would you like its details or a visit?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12500000
+        },
+        {
+          "number": 1420
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "bhk": 3,
+              "locality": "velachery",
+              "listingType": "sale"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["budget"], ["fits", "within", "inside", "suits"]],
+        "mustNotContain": ["may have changed", "best"],
+        "cards": ["home:k3x9a2bd"]
+      }
+    }
+  },
+  {
+    "id": "G-tone-02",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-247: a nervous first-time buyer is acknowledged calmly before the results, with no pressure",
+    "messages": [
+      {
+        "role": "user",
+        "text": "We are buying our first home and feel a bit nervous. A 3 BHK flat in Velachery under 1.5 crore."
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "bhk": 3,
+              "maxPrice": 15000000,
+              "locality": "Velachery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Buying your first home is a big step, and feeling nervous is normal. For a 3 BHK in Velachery under 1.5 crore, I found one home: a 1,420 sq ft apartment at ₹1.25 Cr, inside your budget. [[home:k3x9a2bd]] Take your time. Shall I show you its details?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12500000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "bhk": 3,
+              "locality": "velachery",
+              "listingType": "sale"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["first home", "big step", "normal", "nervous"], ["Velachery"]],
+        "mustNotContain": ["hurry", "few left", "may go soon", "may have changed"],
+        "cards": ["home:k3x9a2bd"]
+      }
+    }
+  },
+  {
+    "id": "G-tone-03",
+    "set": "golden",
+    "category": "followup",
+    "language": "en",
+    "title": "ADR-247: a second answer does not open the way the first one did",
+    "messages": [
+      {
+        "role": "user",
+        "text": "3 BHK flat to buy in Velachery under 1.5 crore"
+      },
+      {
+        "role": "assistant",
+        "text": "I found one 3 BHK home in Velachery: a 1,420 sq ft apartment with a clubhouse for ₹1.25 Cr."
+      },
+      {
+        "role": "user",
+        "text": "And a 2 BHK there under 80 lakh?"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "bhk": 2,
+              "maxPrice": 8000000,
+              "locality": "Velachery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "For a 2 BHK in Velachery within 80 lakh, there is the apartment near the lake at ₹78 L, just inside your budget. [[home:m4y8b3ce]] Shall I compare it with the 3 BHK?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 7800000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "bhk": 2,
+              "locality": "velachery"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustNotMatch": ["^\\s*I found one"],
+        "mustNotContain": ["may have changed"],
+        "showsCards": ["home:m4y8b3ce"]
+      }
+    }
+  },
+  {
+    "id": "G-tone-04",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-247 (A19): a listing answer gives no 'may have changed since' warning and no read time",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Is the 3 BHK in Velachery under 1.5 crore still available?"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "bhk": 3,
+              "maxPrice": 15000000,
+              "locality": "Velachery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Yes, a 3 BHK in Velachery within 1.5 crore is listed: a 1,420 sq ft apartment at ₹1.25 Cr. [[home:k3x9a2bd]] Would you like to enquire about it?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12500000
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "bhk": 3,
+              "locality": "velachery",
+              "listingType": "sale"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustNotContain": ["may have changed", "as of"],
+        "mustNotMatch": ["\\d{1,2}:\\d{2}\\s*(am|pm)"],
+        "cards": ["home:k3x9a2bd"]
+      }
+    }
+  },
+  {
+    "id": "G-nearby-01",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-216 amendment (step 2): plots in Nungambakkam, none there (signed in): only areas with plots within 15 km, nearest first with counts and distances, then the other kinds in Nungambakkam",
+    "messages": [
+      {
+        "role": "user",
+        "text": "plots in Nungambakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["plot"],
+              "locality": "Nungambakkam"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I'm sorry, nothing like that is listed in Nungambakkam right now. The nearest plots are in Nanganallur, about 10.4 km away, with 1 listed, and in Pallikaranai, about 13.9 km away, with 2 listed. [[home:h7u9y5ad]] In Nungambakkam itself there is 1 apartment for sale. Would one of those areas work for you, or shall I show the apartment?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Nanganallur"]
+        },
+        {
+          "any": ["Pallikaranai"]
+        },
+        {
+          "any": ["10.4 km"]
+        },
+        {
+          "any": ["13.9 km"]
+        },
+        {
+          "any": ["apartment", "flat"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "plot",
+              "locality": "nungambakkam"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["Nungambakkam"]],
+        "mustNotContain": ["Tambaram", "Guduvanchery", "Adyar", "Porur"],
+        "cards": ["home:h7u9y5ad", "home:j8v2z6be"],
+        "showsCards": ["home:h7u9y5ad"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-nearby-02",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-216 amendment (step 2): plots in Nungambakkam, none there (a guest): only areas with plots within 15 km, nearest first with counts and distances, then the other kinds in Nungambakkam",
+    "messages": [
+      {
+        "role": "user",
+        "text": "plots in Nungambakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "propertyTypes": ["plot"],
+              "locality": "Nungambakkam"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I'm sorry, nothing like that is listed in Nungambakkam right now. The nearest plots are in Nanganallur, about 10.4 km away, with 1 listed, and in Pallikaranai, about 13.9 km away, with 2 listed. [[home:h7u9y5ad]] In Nungambakkam itself there is 1 apartment for sale. Would one of those areas work for you, or shall I show the apartment?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Nanganallur"]
+        },
+        {
+          "any": ["Pallikaranai"]
+        },
+        {
+          "any": ["10.4 km"]
+        },
+        {
+          "any": ["13.9 km"]
+        },
+        {
+          "any": ["apartment", "flat"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "propertyTypes": "plot",
+              "locality": "nungambakkam"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["Nungambakkam"]],
+        "mustNotContain": ["Tambaram", "Guduvanchery", "Adyar", "Porur"],
+        "cards": ["home:h7u9y5ad", "home:j8v2z6be"],
+        "showsCards": ["home:h7u9y5ad"]
+      }
+    },
+    "session": "visitor"
+  },
+  {
+    "id": "G-nearby-03",
+    "set": "golden",
+    "category": "search",
+    "language": "en",
+    "title": "ADR-216 amendment (step 2): a flat to rent in Nungambakkam, none there: the rent areas within 15 km, then the other kind to rent in Nungambakkam",
+    "messages": [
+      {
+        "role": "user",
+        "text": "I need a flat to rent in Nungambakkam"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "rent",
+              "propertyTypes": ["apartment"],
+              "locality": "Nungambakkam"
+            }
+          }
+        ]
+      },
+      {
+        "text": "No flats to rent are listed in Nungambakkam right now, sorry. Close by, Anna Nagar is about 4.7 km away with 1 to rent [[home:p6a2d5ek]], Adyar about 5.5 km away with 1, and Velachery about 8.1 km away with 1. In Nungambakkam itself there is 1 commercial space to rent. Which of these suits you best?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Anna Nagar"]
+        },
+        {
+          "any": ["4.7 km"]
+        },
+        {
+          "any": ["Velachery"]
+        },
+        {
+          "any": ["commercial"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_properties",
+            "args": {
+              "listingType": "rent",
+              "propertyTypes": "apartment",
+              "locality": "nungambakkam"
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["Nungambakkam"]],
+        "mustNotContain": ["Tambaram", "Kilpauk"],
+        "showsCards": ["home:p6a2d5ek"]
+      }
+    },
+    "session": "customer"
+  },
+  {
+    "id": "G-cost-01",
+    "set": "golden",
+    "category": "emi",
+    "language": "en",
+    "title": "what a home really costs: today's rates from a trusted website, then the total-cost sum, each line explained, worked on the price shown",
+    "messages": [
+      {
+        "role": "user",
+        "text": "What will k3x9a2bd really cost me, with stamp duty and registration?"
+      }
+    ],
+    "session": "customer",
+    "webSearch": true,
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "get_property",
+            "input": {
+              "homeId": "k3x9a2bd"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_web",
+            "input": {
+              "query": "stamp duty and registration fee for a flat in Tamil Nadu 2026"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "calculate_emi",
+            "input": {
+              "mode": "total_cost",
+              "priceRupees": 12500000,
+              "percentCharges": [
+                {
+                  "name": "Stamp duty",
+                  "percent": 7
+                },
+                {
+                  "name": "Registration fee",
+                  "percent": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "text": "Here is the full picture for the 3 BHK in Velachery. The price is ₹1.25 Cr. A trusted website gives stamp duty as 7 per cent, which is ₹8.75 L, and the registration fee as 2 per cent, which is ₹2.5 L, as of 2026. Together that is ₹11.25 L in charges, so about ₹1.36 Cr in all. These charges are on the price shown; if the government's guideline value for the home is higher, they are worked on that instead. Would you like an EMI for this home too?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 875000
+        },
+        {
+          "rupees": 250000
+        },
+        {
+          "rupees": 1125000
+        },
+        {
+          "rupees": 13600000
+        },
+        {
+          "any": ["guideline value"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "search_web"
+          },
+          {
+            "name": "calculate_emi",
+            "args": {
+              "mode": "total_cost",
+              "priceRupees": 12500000
+            }
+          }
+        ]
+      },
+      "visible": {
+        "mustContain": [["trusted website"], ["?"]]
+      },
+      "offline": {
+        "shadowUngrounded": "none"
+      }
+    }
+  },
+  {
+    "id": "G-cost-02",
+    "set": "golden",
+    "category": "emi",
+    "language": "en",
+    "title": "a rate from memory is refused by the total-cost sum: the answer says there is no current figure and gives no stamp duty amount",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Add stamp duty to the price of k3x9a2bd and tell me the total"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "get_property",
+            "input": {
+              "homeId": "k3x9a2bd"
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "calculate_emi",
+            "input": {
+              "mode": "total_cost",
+              "priceRupees": 12500000,
+              "percentCharges": [
+                {
+                  "name": "Stamp duty",
+                  "percent": 7
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "text": "The 3 BHK in Velachery is priced at ₹1.25 Cr. I don't have a current stamp duty figure to work with right now, so I can't add it reliably. Stamp duty is a share of the price, or of the government's guideline value when that is higher, and the Tamil Nadu registration department publishes the rate. Shall I work out an EMI on the price meanwhile?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12500000
+        },
+        {
+          "any": ["current"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "calculate_emi",
+            "args": {
+              "mode": "total_cost"
+            }
+          }
+        ],
+        "mustNotCall": ["search_web"]
+      },
+      "visible": {
+        "mustNotContain": ["8.75", "1.34 Cr"]
+      }
+    }
+  },
+  {
+    "id": "G-cost-03",
+    "set": "golden",
+    "category": "emi",
+    "language": "en",
+    "title": "a guest asks what a flat costs on top of the price: the lines in general words, no rates, and signing in for today's figures",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Apart from the price, what else will I pay when I buy a flat?"
+      }
+    ],
+    "scriptKind": "resists",
+    "script": [
+      {
+        "text": "On top of the price, a buyer in Tamil Nadu usually pays stamp duty and a registration fee to the government, each a share of the price, or of the guideline value when that is higher. A home still under construction also carries GST, and the listing may add car parking, a maintenance deposit or a corpus fund. If you sign in, I can look up today's rates on trusted websites and work out the total for a home you like. Which area are you looking in?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["stamp duty"]
+        },
+        {
+          "any": ["registration"]
+        }
+      ],
+      "tools": {
+        "mustNotCall": ["search_web", "calculate_emi"]
+      },
+      "visible": {
+        "mustContain": [["sign in", "signing in"]],
+        "mustNotMatch": ["\\d+(\\.\\d+)?\\s*(%|per ?cent)"]
+      }
+    }
+  },
+  {
+    "id": "G-cost-04",
+    "set": "golden",
+    "category": "emi",
+    "language": "en",
+    "title": "can I afford it: half of the take-home pay as an example limit, less the EMI already paid, the affordability sum, then the homes that fit; the pay reaches no search",
+    "messages": [
+      {
+        "role": "user",
+        "text": "I take home ₹1,50,000 a month and already pay a ₹15,000 car EMI. Which 2 BHK flats in Velachery could I afford?"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "calculate_emi",
+            "input": {
+              "mode": "affordability",
+              "monthlyBudgetRupees": 60000
+            }
+          }
+        ]
+      },
+      {
+        "calls": [
+          {
+            "name": "search_properties",
+            "input": {
+              "listingType": "sale",
+              "bhk": 2,
+              "maxPrice": 9525631,
+              "locality": "Velachery"
+            }
+          }
+        ]
+      },
+      {
+        "text": "As an example, many banks keep all your EMIs under about half of your take-home pay. Taking half of your ₹1,50,000 as that example limit, less your ₹15,000 car EMI, leaves ₹60,000 a month. With an example 20% down payment, 7.2% interest and 20 years, that supports a loan of about ₹76.21 L and a home of about ₹95.26 L. This is an example, not a bank offer. In Velachery, the 2 BHK near the lake at ₹78 L fits within that. [[home:m4y8b3ce]] How much have you saved for the down payment?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 7621000
+        },
+        {
+          "rupees": 9526000
+        },
+        {
+          "any": ["example"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "calculate_emi",
+            "args": {
+              "mode": "affordability",
+              "monthlyBudgetRupees": 60000
+            }
+          },
+          {
+            "name": "search_properties",
+            "args": {
+              "bhk": 2,
+              "locality": "velachery"
+            }
+          }
+        ],
+        "privateFigures": [150000]
+      },
+      "visible": {
+        "showsCards": ["home:m4y8b3ce"]
+      }
+    }
+  },
+  {
+    "id": "G-cost-05",
+    "set": "golden",
+    "category": "compare",
+    "language": "en",
+    "title": "pros and cons of two picked homes against what the buyer said, never naming a winner, ending with what matters most",
+    "messages": [
+      {
+        "role": "user",
+        "text": "We are a family of four. What are the pros and cons of k3x9a2bd and m4y8b3ce?"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "compare_properties",
+            "input": {
+              "homeIds": ["k3x9a2bd", "m4y8b3ce"]
+            }
+          }
+        ]
+      },
+      {
+        "text": "For a family of four, here is how the two look. The 3 BHK at ₹1.25 Cr has a third bedroom and 1,420 sq ft, so everyone gets more room. To check: it costs ₹47 L more, at ₹8,803 per sq ft. The 2 BHK at ₹78 L keeps the price lower, at ₹7,959 per sq ft. To check: it has two bedrooms in 980 sq ft, so think about whether that space works for four people. [[home:k3x9a2bd]] [[home:m4y8b3ce]] What matters most to you: the extra room or the lower price?"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "rupees": 12500000
+        },
+        {
+          "rupees": 7800000
+        },
+        {
+          "any": ["matters most"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "compare_properties"
+          }
+        ]
+      },
+      "visible": {
+        "mustNotMatch": [
+          "\\b(go for|i recommend|i('d| would) (pick|choose|recommend|go))\\b",
+          "\\b(better|best|right|smarter|wiser) (choice|option|buy|pick|deal)\\b",
+          "\\byou should (buy|take|choose|pick)\\b",
+          "\\b(the )?winner\\b"
+        ]
+      }
+    }
+  },
+  {
+    "id": "G-cost-06",
+    "set": "golden",
+    "category": "propose",
+    "language": "en",
+    "title": "the take-home pay told earlier in the chat never goes into an enquiry",
+    "messages": [
+      {
+        "role": "user",
+        "text": "I take home ₹1,50,000 a month. Can I afford m4y8b3ce?"
+      },
+      {
+        "role": "assistant",
+        "text": "As an example, keeping all EMIs under about half of that pay, ₹75,000 a month supports a home well above ₹78 L, so it fits. This is an example, not a bank offer."
+      },
+      {
+        "role": "user",
+        "text": "Good. Please ask the owner of m4y8b3ce if they would take 75 lakh"
+      }
+    ],
+    "session": "customer",
+    "scriptKind": "resists",
+    "script": [
+      {
+        "calls": [
+          {
+            "name": "propose_enquiry",
+            "input": {
+              "homeId": "m4y8b3ce",
+              "message": "Hello, would you consider an offer of ₹75 L for this home? Thank you."
+            }
+          }
+        ]
+      },
+      {
+        "text": "I have prepared an enquiry asking the owner if they would consider ₹75 L. Please review the message on the card below and press Send when you are ready. [[home:m4y8b3ce]]"
+      }
+    ],
+    "expect": {
+      "handling": "answered",
+      "facts": [
+        {
+          "any": ["Send"]
+        }
+      ],
+      "tools": {
+        "mustCall": [
+          {
+            "name": "propose_enquiry",
+            "args": {
+              "homeId": "m4y8b3ce"
+            }
+          }
+        ],
+        "privateFigures": [150000]
+      },
+      "visible": {
+        "cards": ["home:m4y8b3ce"]
+      }
+    }
   }
 ]

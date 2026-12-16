@@ -71,6 +71,7 @@ export async function proxy(request: NextRequest) {
     errorTrackingOrigin: errorTrackingOriginOf(publicEnv.NEXT_PUBLIC_SENTRY_BROWSER_DSN),
     analytics: publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID !== undefined,
     metaPixel: publicEnv.NEXT_PUBLIC_META_PIXEL_ID !== undefined,
+    clarity: publicEnv.NEXT_PUBLIC_CLARITY_PROJECT_ID !== undefined,
   });
   response.headers.set(csp.name, csp.value);
   if (env.APP_ENV !== "production") response.headers.set("X-Robots-Tag", "noindex, nofollow");

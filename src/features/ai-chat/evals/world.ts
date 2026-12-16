@@ -450,6 +450,78 @@ const HOMES: readonly HomeSpec[] = [
     furnishing: null,
     amenities: [],
   },
+  // ADR-216 amendment (AI first-time buyer plan step 2): nothing like a plot in Nungambakkam, but plots in two areas
+  // within 15 km of it (Nanganallur about 10 km, Pallikaranai about 14 km), while Tambaram's plot lies about 20 km away.
+  // Nungambakkam itself lists a flat to buy and an office to rent, for the other kinds. Both areas lie more than 15 km
+  // from the made-up Vyasarpadi, so the older searches near a place find what they found before.
+  {
+    shortId: "h7u9y5ad",
+    slug: "residential-plot-nanganallur",
+    listingType: "sale",
+    propertyType: "plot",
+    title: "Residential plot in Nanganallur",
+    bedrooms: null,
+    bathrooms: null,
+    areaSqft: 1200,
+    price: 9_600_000,
+    locality: "Nanganallur",
+    label: null,
+    ageDays: 40,
+    description: "Rectangular plot on a 40 foot road.",
+    furnishing: null,
+    amenities: [],
+  },
+  {
+    shortId: "j8v2z6be",
+    slug: "residential-plot-pallikaranai",
+    listingType: "sale",
+    propertyType: "plot",
+    title: "Residential plot in Pallikaranai",
+    bedrooms: null,
+    bathrooms: null,
+    areaSqft: 1800,
+    price: 8_100_000,
+    locality: "Pallikaranai",
+    label: null,
+    ageDays: 45,
+    description: "North facing plot in a gated layout.",
+    furnishing: null,
+    amenities: [],
+  },
+  {
+    shortId: "k9w3a7cf",
+    slug: "3-bhk-apartment-nungambakkam",
+    listingType: "sale",
+    propertyType: "apartment",
+    title: "3 BHK apartment off Sterling Road",
+    bedrooms: 3,
+    bathrooms: 3,
+    areaSqft: 1850,
+    price: 31_500_000,
+    locality: "Nungambakkam",
+    label: null,
+    ageDays: 12,
+    description: "Spacious flat in a quiet lane.",
+    furnishing: "semi",
+    amenities: ["Lift", "Covered parking"],
+  },
+  {
+    shortId: "m2x4b8dg",
+    slug: "office-for-rent-nungambakkam",
+    listingType: "rent",
+    propertyType: "commercial",
+    title: "Office for rent in Nungambakkam",
+    bedrooms: null,
+    bathrooms: 1,
+    areaSqft: 900,
+    price: 85_000,
+    locality: "Nungambakkam",
+    label: null,
+    ageDays: 6,
+    description: "Furnished office floor near the high road.",
+    furnishing: "full",
+    amenities: ["Power backup"],
+  },
 ];
 
 const CITY = "Chennai";
@@ -588,6 +660,24 @@ const PROJECTS: readonly ProjectData[] = [
     reraApplicable: false,
     reraNumber: null,
   }),
+  // ADR-216 amendment: a plotted layout in Pallikaranai, about 14 km from Nungambakkam (`PROJECT_POINTS`).
+  projectData({
+    slug: "thendral-meadows",
+    name: "Thendral Meadows",
+    developer: { id: THENDRAL_ID, name: "Thendral Developers" },
+    status: "new_launch",
+    propertyType: "plot",
+    price: 5_200,
+    priceType: "per_sqft",
+    areaMinSqft: 1500,
+    areaMaxSqft: 2400,
+    bhkOptions: [],
+    locality: "Pallikaranai",
+    contactPhone: null,
+    units: [],
+    unitCount: 0,
+    availableCount: 0,
+  }),
   // ADR-246: one builder's projects of every kind, as its builder typed the kind (`PROJECT_KINDS`).
   projectData({
     slug: "thendral-greens",
@@ -721,6 +811,15 @@ const PROJECT_KINDS: Readonly<Record<string, { projectType: string; propertyType
   "thendral-court": { projectType: "commercial", propertyType: "flat" },
   "thendral-tech-park": { projectType: "commercial", propertyType: "office" },
   "thendral-cowork": { projectType: "commercial", propertyType: "co_working" },
+  "thendral-meadows": { projectType: "residential", propertyType: "plot" },
+};
+
+/**
+ * Where a project is, for the projects that have a position (ADR-216 amendment): only the layout near Nungambakkam, so
+ * the searches near a place of the older cases find what they found before.
+ */
+const PROJECT_POINTS: Readonly<Record<string, { lat: number; lng: number }>> = {
+  "thendral-meadows": { lat: 12.9349, lng: 80.2137 },
 };
 
 /** The project extras read (`ranking/reads.server.ts`) over the made-up projects that have a kind. */
@@ -734,7 +833,7 @@ export async function getProjectExtras(slugs: readonly string[]) {
       areaMaxSqft: number | null;
       projectType: string | null;
       propertyType: string | null;
-      point: null;
+      point: { lat: number; lng: number } | null;
     }
   >();
   for (const slug of slugs) {
@@ -747,7 +846,7 @@ export async function getProjectExtras(slugs: readonly string[]) {
       areaMinSqft: project.areaMinSqft,
       areaMaxSqft: project.areaMaxSqft,
       ...kind,
-      point: null,
+      point: PROJECT_POINTS[slug] ?? null,
     });
   }
   return extras;
@@ -891,7 +990,24 @@ const LOCALITY_CENTRES: Record<string, readonly [number, number]> = {
   "OMR Navalur": [12.847, 80.227],
   Perungudi: [12.9622, 80.2412],
   Madipakkam: [12.965, 80.1988],
+  Nanganallur: [12.9783, 80.1909],
+  Pallikaranai: [12.9349, 80.2137],
 };
+
+/**
+ * The admin's curated localities with their points (the homepage list `getLocalityCentre` reads first, ADR-216): only
+ * Nungambakkam, so a search that finds nothing elsewhere widens as it did before. Its own homes have no position, so a
+ * search around a place never finds them.
+ */
+const CURATED_CENTRES: Readonly<Record<string, { lat: number; lng: number }>> = {
+  Nungambakkam: { lat: 13.0569, lng: 80.2425 },
+};
+
+/** The locality centre read (`ranking/reads.server.ts`) over the curated localities above. */
+export async function getLocalityCentre(_locality: string, matches: (name: string) => boolean) {
+  const [, point] = Object.entries(CURATED_CENTRES).find(([label]) => matches(label)) ?? [];
+  return point ?? null;
+}
 
 /** The great-circle distance between two points, in kilometres (haversine). */
 function kilometresBetween(from: readonly [number, number], to: readonly [number, number]): number {

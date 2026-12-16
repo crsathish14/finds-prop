@@ -11,7 +11,12 @@ export function createFakeMailSender(options: { failWith?: Error } = {}): FakeMa
     sent,
     send(message) {
       if (options.failWith) return Promise.reject(options.failWith);
-      sent.push({ to: message.to, subject: message.subject, text: message.text });
+      sent.push({
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        ...(message.unsubscribeUrl === undefined ? {} : { unsubscribeUrl: message.unsubscribeUrl }),
+      });
       return Promise.resolve();
     },
   };

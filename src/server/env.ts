@@ -78,6 +78,10 @@ const serverEnvSchema = z.object({
   FLAG_AI_WEB_SEARCH: flag,
   /** Buyer interest (ADR-226): quiet points, the opt-in, the notice and the admin page. Off until the privacy text is approved. */
   FLAG_BUYER_INTEREST: flag,
+  /** AI chat buyer memory (ADR-249): with consent, the chat remembers a signed-in buyer's needs. Off until the privacy text is approved. */
+  FLAG_AI_BUYER_MEMORY: flag,
+  /** AI chat match emails (ADR-250): opted-in remembered buyers get a daily email of new matches. Needs FLAG_AI_BUYER_MEMORY and FLAG_CUSTOMER_EMAIL; off until the words are approved. */
+  FLAG_AI_MATCH_EMAILS: flag,
   /** Explore in 3D (ADR-235): the /explore page and its "See in 3D" links. Off: no page, no link, the site as before. */
   FLAG_EXPLORE_3D: flag,
   DESIGN_LAB: flag,

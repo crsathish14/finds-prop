@@ -157,6 +157,9 @@ insert into public.project_events (project_id, event_type, visitor_hash) values
 insert into public.saved_projects (user_id, project_id) values
   ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-c000-000000000003'),
   ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-c000-000000000001');
+-- What the chat remembers (ADR-249): customer A agreed and has one need.
+insert into public.customer_search_needs (user_id, consented_at, city) values
+  ('00000000-0000-4000-8000-0000000000c1', now(), 'Chennai');
 
 -- Forms, a CRM connection with a secret, a submission and a log line, a setting, and the service-only tables.
 insert into public.forms (id, name, slug, kind, active) values
@@ -252,6 +255,7 @@ insert into exp_grants values
   ('crm_api_logs', '', 'S', 'S,I,U,D,T'),
   ('crm_integration_secrets', '', '', 'S,I,U,D,T'),
   ('crm_integrations', '', 'S,I,U,D', 'S,I,U,D,T'),
+  ('customer_search_needs', '', 'S,D', 'S,I,U,D,T'),
   ('enquiries', '', 'S,U', 'S,I,U,D,T'),
   ('faqs', 'S', 'S,I,U', 'S,I,U,D,T'),
   ('job_postings', 'S', 'S,I,U', 'S,I,U,D,T'),
@@ -313,6 +317,7 @@ insert into probe values
   ('projects', 'pr4', 'id = ''{pr4}'''), ('projects', 'pr5', 'id = ''{pr5}'''),
   ('saved_projects', 's1', 'user_id = ''{uC1}'' and project_id = ''{pr3}'''),
   ('saved_projects', 's2', 'user_id = ''{uC2}'' and project_id = ''{pr1}'''),
+  ('customer_search_needs', 'n1', 'user_id = ''{uC1}'''),
   ('project_units', 'u1', 'id = ''{u1}'''), ('project_units', 'u2', 'id = ''{u2}'''), ('project_units', 'u3', 'id = ''{u3}'''),
   ('project_price_trends', 't1', 'id = ''{t1}'''), ('project_price_trends', 't2', 'id = ''{t2}'''),
   ('project_leads', 'l1', 'id = ''{l1}'''), ('project_leads', 'l3', 'id = ''{l3}'''),
@@ -384,6 +389,7 @@ from (values
   ('enquiries', array['', 'e1,e2', 'e1,e2,e3', 'e3', '', '', 'e1,e2,e3']),
   ('saved_properties', array['', 's1', 's2', '', '', '', 's1,s2']),
   ('saved_projects', array['', 's1', 's2', '', '', '', 's1,s2']),
+  ('customer_search_needs', array['', 'n1', '', '', '', '', '']),
   ('profiles', array['', 'u1', 'u2', 'u3', '', '', 'u1,u2,u3']),
   ('user_roles', array['', 'r1', 'r2', 'r3', '', '', 'r1,r2,r3']),
   ('builders', array['g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2', 'g1,g2,g3']),
@@ -492,6 +498,15 @@ insert into exp_write (label, who, stmt, expected) values
   ('saved_properties: without a verified phone, no', 'ba', $q$insert into public.saved_properties (property_id) values ('{p1}')$q$, 'no'),
   ('saved_properties: a listing that is not live, no', 'ca', $q$insert into public.saved_properties (property_id) values ('{p2}')$q$, 'no'),
   -- saved_projects: the same rules as saved homes (ADR-227)
+  -- customer_search_needs (ADR-249): the customer alone reads and deletes their row; changes go through the functions
+  ('customer_search_needs: a customer cannot change their row directly', 'ca', $q$update public.customer_search_needs set city = 'Madurai' where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: a customer cannot turn the match emails on directly (ADR-250)', 'ca', $q$update public.customer_search_needs set email_matches = true where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: a customer cannot mark the no-email line as shown directly (ADR-250)', 'ca', $q$update public.customer_search_needs set match_emails_no_email_shown_at = now() where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: a customer cannot write a row directly', 'cb', $q$insert into public.customer_search_needs (user_id) values ('{uC2}')$q$, 'no'),
+  ('customer_search_needs: another customer cannot delete it', 'cb', $q$delete from public.customer_search_needs where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: the admin cannot delete it', 'ad', $q$delete from public.customer_search_needs where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: a visitor cannot delete it', 'anon', $q$delete from public.customer_search_needs where user_id = '{uC1}'$q$, 'no'),
+  ('customer_search_needs: a customer deletes their own row', 'ca', $q$delete from public.customer_search_needs where user_id = '{uC1}'$q$, 'yes'),
   ('saved_projects: a customer removes their own save', 'ca', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'yes'),
   ('saved_projects: another customer removes it', 'cb', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'no'),
   ('saved_projects: a visitor removes it', 'anon', $q$delete from public.saved_projects where project_id = '{pr3}' and user_id = '{uC1}'$q$, 'no'),

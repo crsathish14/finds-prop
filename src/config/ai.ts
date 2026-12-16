@@ -17,9 +17,16 @@ export const MAX_MODEL_ROUNDS = 5;
 
 /**
  * When a home search finds nothing in a locality, the circles around the locality's centre it tries, in order, inside the
- * same call (ADR-216): the first that holds homes answers. Signed-in customers only.
+ * same call (ADR-216): the first that holds homes answers. Guests too since 13 Dec 2026 (owner, A14). The widest circle
+ * is also how far a search that found nothing looks for nearby areas.
  */
 export const AI_WIDEN_RADII_KM = [5, 10, 15] as const;
+
+/**
+ * The most nearby areas a search that found nothing gives (ADR-216 amendment of 13 Dec 2026, AI first-time buyer plan
+ * step 2): real areas within the widest circle that have what was asked, nearest first.
+ */
+export const AI_NEARBY_AREAS_MAX = 3;
 
 /** The price range of an area is given only when at least this many of our homes are there (owner, 27 Nov 2026). */
 export const AI_PRICE_RANGE_MIN_HOMES = 5;
