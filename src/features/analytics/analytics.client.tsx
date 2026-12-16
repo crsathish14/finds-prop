@@ -12,6 +12,7 @@ import {
   MEASUREMENT_ID,
   PIXEL_ID,
   readChoice,
+  rejectForThisTab,
   serverChoice,
   subscribeChoice,
   writeChoice,
@@ -176,8 +177,9 @@ export interface AnalyticsHostProps {
 
 /**
  * What the public layouts render when a measurement id or a Pixel id is set (production only): the banner until the
- * visitor has answered, and the tags once they accepted. One answer covers both (owner, 12 Dec 2026). An id that does
- * not look right is left out; with neither, nothing renders.
+ * visitor has answered, and the tags once they accepted. One answer covers both (owner, 12 Dec 2026). A Reject is kept
+ * in this tab only, so a new tab asks again (owner, 16 Dec 2026). An id that does not look right is left out; with
+ * neither, nothing renders.
  */
 export function AnalyticsHost({
   measurementId,
@@ -201,7 +203,7 @@ export function AnalyticsHost({
     <AnalyticsBannerView
       aboveBottomBar={aboveBottomBar}
       onAccept={() => writeChoice("accepted")}
-      onReject={() => writeChoice("rejected")}
+      onReject={() => rejectForThisTab()}
     />
   );
 }

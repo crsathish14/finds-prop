@@ -10,14 +10,19 @@ Not in this change, and still owner decisions: the ADR, the privacy and cookie w
 | --------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | No answer yet                           | Nothing (no consent call)                                         | Set by Clarity's own Cookies setting (owner step 2); not yet checked on dev |
 | Accept                                  | `consentv2`: `ad_Storage` `denied`, `analytics_Storage` `granted` | Clarity may set its cookies and record sessions, as its consent mode allows |
-| Reject                                  | `consentv2`: `ad_Storage` `denied`, `analytics_Storage` `denied`  | As with no answer                                                           |
+| Reject (this tab only)                  | `consentv2`: `ad_Storage` `denied`, `analytics_Storage` `denied`  | As with no answer                                                           |
 
 - The tag loads on every public page for every visitor (`afterInteractive`), from Clarity's standard snippet with the project id. It is not waiting for the cookie banner.
 - The answer is sent when it is given, and again on every page load while it stands, so a new page load is covered.
 - Advertising is always `denied`, as it is for Google Analytics (ADR-230).
-- The answer is the one the cookie banner records (`findsprop:analytics-consent:v1`, `src/features/analytics/consent.ts`).
+- The answer is the one the cookie banner records (`findsprop:analytics-consent:v2`, `src/features/analytics/consent.ts`). Accept, and the on/off choice on the cookies page, are saved in localStorage and hold across tabs. Reject is saved in sessionStorage only: it holds in that tab across reloads, and a new tab asks again (owner, 16 Dec 2026).
 - The project id is read only from `NEXT_PUBLIC_CLARITY_PROJECT_ID`, never written in the code. A value that is not 8 to 16 lowercase letters or digits is ignored: nothing renders, nothing is sent, and the build still works.
 - Not on sign-in, the dashboard, posting, the builder portal, the admin pages, CRM or lead pages: those layouts do not render it.
+
+## Two limits of the per-tab Reject (owner, 16 Dec 2026)
+
+1. **A tab opened from a link may not ask again.** Browsers copy sessionStorage into a tab opened from a link, such as ctrl+click or a link that opens a new tab, so that tab can inherit a Reject from the tab it came from. A tab opened by typing the address does ask.
+2. **Clarity's cookies belong to the browser, not to a tab.** An Accept in one tab can set Clarity's cookies for the whole browser. A Reject or a turn-off in another tab does not remove them. Nothing in this change erases them.
 
 ## Owner steps
 
@@ -27,8 +32,11 @@ Not in this change, and still owner decisions: the ADR, the privacy and cookie w
 4. **Dev test** (after step 1 is live):
    - Open a public page in a private window. The console shows no `Content Security Policy` errors. An error naming a Clarity host means the host is not yet allowed (see below).
    - In the network list, the request to `https://www.clarity.ms/tag/` loads.
-   - Dev has no cookie banner: it is shown only where the Google Analytics id is set (ADR-230, production). To set the answer on dev, run in the console `localStorage.setItem('findsprop:analytics-consent:v1', 'accepted')` (or `'rejected'`), then reload. To clear it, run `localStorage.removeItem('findsprop:analytics-consent:v1')` and reload.
-   - After Accept, Clarity's cookies appear in the browser's cookie list. After Reject, they do not.
+   - The cookie banner shows on dev only where the Google Analytics id or the Meta Pixel id is set (production, ADR-230 and ADR-243). Where it does not show, set the answer in the console instead:
+     - Accept, saved across tabs: run `localStorage.setItem('findsprop:analytics-consent:v2', 'accepted')`, then reload. To clear it, run `localStorage.removeItem('findsprop:analytics-consent:v2')` and reload.
+     - Reject, this tab only: run `sessionStorage.setItem('findsprop:analytics-consent:v2', 'rejected')`, then reload. The same tab stays quiet. To clear it, run `sessionStorage.removeItem('findsprop:analytics-consent:v2')` and reload.
+   - Reject is per tab. Where the banner shows, press Reject and reload: the banner stays hidden in that tab. Type the address in a new tab: the banner asks again. Accept stays saved in every tab.
+   - After Accept, Clarity's cookies appear in the browser's cookie list. In a browser with no earlier Accept, none appear after Reject.
 5. **Production:** not part of this change. Turn it on only after the owner has approved the wording, the privacy paragraph and the ADR, and the dev test passed.
 
 ## Unconfirmed: the CSP hosts and the install snippet
@@ -43,6 +51,8 @@ The install snippet in `src/features/analytics/clarity.client.tsx` is Clarity's 
 - The privacy policy and the cookie table do not name Clarity yet.
 - No `data-clarity-mask` attributes: enquiry and phone fields are not masked in recordings.
 - An ADR for Clarity (consent mode, masking, retention) is still to be written.
+- The banner has no close (X) control. Its words and look need the owner's approval first.
+- A visitor who accepted before the Meta Pixel was added (the v1 words, Google Analytics only) is asked again (ADR-243). The owner decides whether such an Accept should count.
 
 ## If it does not work
 

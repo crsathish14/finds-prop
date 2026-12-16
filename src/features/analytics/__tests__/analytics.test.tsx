@@ -6,7 +6,14 @@ import en from "@/i18n/messages/en.json";
 import { renderWithMessages } from "../../../../tests/render-intl";
 import { AnalyticsChoiceControl, AnalyticsHost, resetPixelPageForTests } from "../analytics.client";
 import { ClarityHost } from "../clarity.client";
-import { MEASUREMENT_ID, PIXEL_ID, readChoice, resetChoiceForTests, writeChoice } from "../consent";
+import {
+  MEASUREMENT_ID,
+  PIXEL_ID,
+  readChoice,
+  rejectForThisTab,
+  resetChoiceForTests,
+  writeChoice,
+} from "../consent";
 
 vi.mock("next/script", () => ({
   default: ({ id, src, children }: { id?: string; src?: string; children?: ReactNode }) => (
@@ -31,11 +38,15 @@ const ID = "G-7RV7PQ211H";
 const PIXEL = "29733642186261131";
 const FBEVENTS = "https://connect.facebook.net/en_US/fbevents.js";
 const words = en.analytics;
+const CONSENT_KEY = "findsprop:analytics-consent:v2";
+const PREVIOUS_KEY = "findsprop:analytics-consent:v1";
+const GTAG_SOURCE = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
 
 type PixelWindow = Window & { fbq?: unknown };
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   resetChoiceForTests();
   resetPixelPageForTests();
   window.history.replaceState(null, "", "/");
@@ -52,6 +63,20 @@ const pixelSetup = () =>
   screen
     .queryAllByTestId("script")
     .find((node) => node.getAttribute("data-id") === "meta-pixel-setup")?.textContent ?? null;
+
+/** A new tab: the answer saved in localStorage stays; this tab's sessionStorage and copy in memory start empty. */
+function openNewTab(): void {
+  window.sessionStorage.clear();
+  resetChoiceForTests();
+}
+
+/** A reload of the same tab: sessionStorage stays; the copy in memory is lost, as on a page load. */
+function reloadTab(): void {
+  resetChoiceForTests();
+}
+
+const bannerShown = (): boolean =>
+  screen.queryByRole("region", { name: words.banner.label }) !== null;
 
 describe("UT-analytics: the measurement id", () => {
   it("accepts a GA4 id only", () => {
@@ -80,14 +105,19 @@ describe("UT-analytics: the cookie question and the tag", () => {
     expect(readChoice()).toBe("accepted");
   });
 
-  it("loads nothing after Reject and does not ask again", () => {
-    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+  it("loads nothing after Reject, and the same tab stays quiet after a reload", () => {
+    const view = renderWithMessages(<AnalyticsHost measurementId={ID} />);
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: words.banner.reject }));
     });
     expect(screen.queryByRole("region", { name: words.banner.label })).toBeNull();
     expect(screen.queryByTestId("script")).toBeNull();
     expect(readChoice()).toBe("rejected");
+    view.unmount();
+    reloadTab();
+    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    expect(bannerShown()).toBe(false);
+    expect(screen.queryByTestId("script")).toBeNull();
   });
 
   it("renders nothing for an id that is not a GA4 id", () => {
@@ -215,23 +245,121 @@ describe("UT-analytics: Meta page views on client-side page changes (ADR-243)", 
   });
 });
 
-describe("UT-analytics: the consent version (ADR-243)", () => {
-  it("asks again a visitor who accepted under the Google-only words", () => {
-    window.localStorage.setItem("findsprop:analytics-consent:v1", "accepted");
-    expect(readChoice()).toBeNull();
-    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId={PIXEL} />);
-    expect(screen.getByRole("region", { name: words.banner.label })).toBeInTheDocument();
+describe("UT-analytics: where the answer is kept (owner, 16 Dec 2026)", () => {
+  it("saves Accept in localStorage, so it is still there in a new tab", () => {
+    const view = renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.accept }));
+    });
+    expect(window.localStorage.getItem(CONSENT_KEY)).toBe("accepted");
+    expect(window.sessionStorage.getItem(CONSENT_KEY)).toBeNull();
+    view.unmount();
+    openNewTab();
+    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    expect(bannerShown()).toBe(false);
+    expect(sources()).toContain(GTAG_SOURCE);
+  });
+
+  it("saves Reject in sessionStorage only, and a new tab asks again", () => {
+    const view = renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.reject }));
+    });
+    expect(window.sessionStorage.getItem(CONSENT_KEY)).toBe("rejected");
+    expect(window.localStorage.getItem(CONSENT_KEY)).toBeNull();
+    view.unmount();
+    openNewTab();
+    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    expect(bannerShown()).toBe(true);
     expect(screen.queryByTestId("script")).toBeNull();
   });
 
-  it("keeps an earlier Reject, so that visitor is not asked about more", () => {
-    window.localStorage.setItem("findsprop:analytics-consent:v1", "rejected");
+  it("loads GA only once Accept is saved, never after a Reject in this tab", () => {
+    const view = renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.reject }));
+    });
+    expect(sources()).not.toContain(GTAG_SOURCE);
+    view.unmount();
+    openNewTab();
+    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    expect(sources()).not.toContain(GTAG_SOURCE);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.accept }));
+    });
+    expect(sources()).toContain(GTAG_SOURCE);
+  });
+
+  it("saves the cookies page choice in localStorage, so it holds across tabs", () => {
+    renderWithMessages(<AnalyticsChoiceControl />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.choice.turnOn }));
+    });
+    expect(window.localStorage.getItem(CONSENT_KEY)).toBe("accepted");
+    expect(window.sessionStorage.getItem(CONSENT_KEY)).toBeNull();
+    openNewTab();
+    expect(readChoice()).toBe("accepted");
+    // Turn off is the same kind of write. In the browser the page then reloads; jsdom cannot reload, so the write is made here.
+    writeChoice("rejected");
+    openNewTab();
     expect(readChoice()).toBe("rejected");
+  });
+
+  it("keeps an Accept for the visit when storage refuses to save or to answer", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.accept }));
+    });
+    expect(readChoice()).toBe("accepted");
+    expect(bannerShown()).toBe(false);
+    expect(sources()).toContain(GTAG_SOURCE);
+  });
+
+  it("keeps a Reject for the visit when storage refuses to save or to answer", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    renderWithMessages(<AnalyticsHost measurementId={ID} />);
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: words.banner.reject }));
+    });
+    expect(readChoice()).toBe("rejected");
+    expect(bannerShown()).toBe(false);
+    expect(screen.queryByTestId("script")).toBeNull();
+  });
+});
+
+describe("UT-analytics: the v1 answer (ADR-243; owner, 16 Dec 2026)", () => {
+  it("does not carry a v1 Accept over, so that visitor is asked again", () => {
+    window.localStorage.setItem(PREVIOUS_KEY, "accepted");
+    expect(readChoice()).toBeNull();
+    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId={PIXEL} />);
+    expect(bannerShown()).toBe(true);
+    expect(screen.queryByTestId("script")).toBeNull();
+    expect(window.localStorage.getItem(PREVIOUS_KEY)).toBeNull();
+    expect(window.localStorage.getItem(CONSENT_KEY)).toBeNull();
+  });
+
+  it("ignores a v1 Reject, so that visitor is asked once more", () => {
+    window.localStorage.setItem(PREVIOUS_KEY, "rejected");
+    expect(readChoice()).toBeNull();
+    renderWithMessages(<AnalyticsHost measurementId={ID} pixelId={PIXEL} />);
+    expect(bannerShown()).toBe(true);
+    expect(window.localStorage.getItem(PREVIOUS_KEY)).toBeNull();
   });
 
   it("stores a new answer under the new version", () => {
     writeChoice("accepted");
-    expect(window.localStorage.getItem("findsprop:analytics-consent:v2")).toBe("accepted");
+    expect(window.localStorage.getItem(CONSENT_KEY)).toBe("accepted");
   });
 });
 
@@ -299,7 +427,7 @@ describe("UT-clarity: the consent call (owner decision, 15 Dec 2026)", () => {
     expect(clarity).toHaveBeenCalledWith("consentv2", GRANTED);
   });
 
-  it("sends analytics denied and advertising denied after Reject", () => {
+  it("sends analytics denied and advertising denied after the cookies page turns analytics off", () => {
     const clarity = vi.fn();
     (window as ClarityWindow).clarity = clarity;
     renderWithMessages(<ClarityHost projectId={CLARITY_ID} />);
@@ -307,6 +435,26 @@ describe("UT-clarity: the consent call (owner decision, 15 Dec 2026)", () => {
       writeChoice("rejected");
     });
     expect(clarity).toHaveBeenCalledWith("consentv2", DENIED);
+  });
+
+  it("sends analytics denied after a Reject in this tab", () => {
+    const clarity = vi.fn();
+    (window as ClarityWindow).clarity = clarity;
+    renderWithMessages(<ClarityHost projectId={CLARITY_ID} />);
+    act(() => {
+      rejectForThisTab();
+    });
+    expect(clarity).toHaveBeenLastCalledWith("consentv2", DENIED);
+    expect(clarity).not.toHaveBeenCalledWith("consentv2", GRANTED);
+  });
+
+  it("sends no consent call in a new tab after a Reject in the old one, which asks again", () => {
+    rejectForThisTab();
+    openNewTab();
+    const clarity = vi.fn();
+    (window as ClarityWindow).clarity = clarity;
+    renderWithMessages(<ClarityHost projectId={CLARITY_ID} />);
+    expect(clarity).not.toHaveBeenCalled();
   });
 
   it("sends the remembered answer again on a new page load", () => {
