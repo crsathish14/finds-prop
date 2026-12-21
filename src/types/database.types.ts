@@ -1182,6 +1182,9 @@ isOneToOne: false
 "assert_open_listing_room":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"assert_project_draft_room":
+{ Args: { "p_builder": string }; Returns: undefined
+                           },
 "audit_actor_role":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1262,6 +1265,9 @@ isOneToOne: false
                            },
 "current_builder_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"delete_stale_project_drafts":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "disarm_crm_retry":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -1561,6 +1567,9 @@ isOneToOne: false
 "poster_mail_address":
 { Args: { "p_owner": string }; Returns: string
                            },
+"project_form_gaps":
+{ Args: { "candidate": Database["public"]["Tables"]["projects"]["Row"] }; Returns: string[]
+                           },
 "project_is_live":
 { Args: { "target_project": string }; Returns: boolean
                            },
@@ -1697,6 +1706,9 @@ isOneToOne: false
                            },
 "submit_listing":
 { Args: { "p_listing": string }; Returns: string
+                           },
+"submit_project":
+{ Args: { "p_project": string }; Returns: string
                            },
 "submit_project_lead":
 { Args: { "p_email"?: string,"p_kind": string,"p_message"?: string,"p_name": string,"p_phone": string,"p_slug": string,"p_user_id"?: string,"p_visit_date"?: string,"p_visitor_hash": string }; Returns: string
