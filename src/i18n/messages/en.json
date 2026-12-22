@@ -4983,6 +4983,157 @@
         "one": "{name} was edited and is hidden from the public site until it is approved.",
         "many": "They are hidden from the public site until they are approved."
       }
+    },
+    "postProject": {
+      "shell": {
+        "title": "Add your project",
+        "emphasis": "project",
+        "editTitle": "Edit your project",
+        "editEmphasis": "project",
+        "description": "We save each step as you go. Our team checks your project before buyers see it.",
+        "progress": "Step {current} of {total}: {name}",
+        "needsAttention": "Needs attention"
+      },
+      "steps": {
+        "type": {
+          "title": "What you are building",
+          "text": "Kind of project"
+        },
+        "place": {
+          "title": "Where it is",
+          "text": "Name and place"
+        },
+        "price": {
+          "title": "Price and size",
+          "text": "Price, area and BHK"
+        },
+        "status": {
+          "title": "Status and RERA",
+          "text": "Work and registration"
+        },
+        "media": {
+          "title": "Photos and details",
+          "text": "Pictures and words"
+        },
+        "review": {
+          "title": "Review and send",
+          "text": "Check and send"
+        },
+        "admin": {
+          "title": "Admin",
+          "text": "Team only"
+        }
+      },
+      "buttons": {
+        "continue": "Continue",
+        "back": "Back",
+        "saveExit": "Save and exit",
+        "send": "Send for approval",
+        "sending": "Sending",
+        "deleteDraft": "Delete draft",
+        "fixThis": "Fix this",
+        "edit": "Edit"
+      },
+      "sendFailed": {
+        "title": "We couldn't send your project",
+        "text": "Your answers are saved. Check your connection and try again."
+      },
+      "draftLimit": {
+        "title": "You already have {count} open drafts",
+        "text": "Continue one of them, or delete one, to start another project."
+      },
+      "type": {
+        "title": "What are you building?",
+        "intro": "Pick the kind of project. You can change your mind later.",
+        "projectType": "Kind of project",
+        "propertyType": "What you are selling or letting",
+        "offerType": "Is it for sale or for rent?",
+        "plotStatus": "What kind of plot is it?",
+        "villaType": "What kind of villa is it?",
+        "hints": {
+          "residential": "Homes for people to live in",
+          "commercial": "Offices, shops and land for business",
+          "sale": "Buyers pay once",
+          "rent": "Tenants pay every month"
+        }
+      },
+      "typeChange": {
+        "title": "Change this answer?",
+        "text": "This removes {boxes}. You can add it again if you change back.",
+        "bhk": "the BHK options you entered",
+        "confirm": "Change it",
+        "cancel": "Keep it"
+      },
+      "place": {
+        "title": "Where is it?",
+        "intro": "Tell buyers the name of the project and where it is. We save your project when you press Continue.",
+        "nameHint": "Buyers see this name."
+      },
+      "price": {
+        "title": "Price and size",
+        "intro": "One price is enough. Buyers see it on your project's card.",
+        "buyersSee": "Buyers will see:",
+        "buyersSeeEmpty": "Type a price to see what buyers will see.",
+        "priceTypeHelp": "Choose what the price includes.",
+        "unset": "Choose one",
+        "priceTypes": {
+          "perSqft": "Per sq ft",
+          "basic": "Basic price",
+          "allInclusive": "All inclusive",
+          "rentPerMonth": "Rent per month",
+          "rentPerSqftMonth": "Rent per sq ft per month"
+        }
+      },
+      "status": {
+        "title": "Status and RERA",
+        "intro": "Say how far the work has come and how the project is registered.",
+        "projectStatus": "Where is the building work?",
+        "hints": {
+          "newLaunch": "Work is about to start",
+          "underConstruction": "Work is going on",
+          "readyToMove": "Buyers can move in now"
+        },
+        "reraHints": {
+          "registered": "I have a RERA number",
+          "applied": "I have applied. The number is not issued yet.",
+          "notApplicable": "RERA does not apply to this project"
+        },
+        "reraAppliedNote": {
+          "title": "You can add the number later",
+          "text": "Buyers will see that you have applied and that the number is awaited. When you get it, edit the project and add it. Our team will check it."
+        }
+      },
+      "media": {
+        "title": "Photos and details",
+        "intro": "Add pictures and a few words. You can add or change them later.",
+        "picturesTitle": "Pictures and files",
+        "detailsTitle": "Details"
+      },
+      "review": {
+        "title": "Review and send",
+        "intro": "Check your answers. You can go back to change anything.",
+        "readyTitle": "Everything is filled in",
+        "readyText": "Your project is ready to send.",
+        "problemsTitle": "Fix these before you send",
+        "problemsText": "Each one is on a step you can open.",
+        "nextTitle": "What happens next",
+        "next": "Our team checks your project before buyers see it. It stays hidden until it is approved. You can follow its status on the Projects page."
+      },
+      "admin": {
+        "title": "Admin",
+        "intro": "Only the team sees this step.",
+        "bannerTitle": "You are editing for {builder}",
+        "bannerText": "The builder can see this project too."
+      },
+      "drafts": {
+        "heading": "Continue where you stopped",
+        "intro": "These projects are saved but not sent. A draft you do not touch for 3 months is deleted.",
+        "untitled": "Untitled project",
+        "saved": "Saved {date}",
+        "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+        "continue": "Continue",
+        "limit": "You can keep 2 drafts at a time."
+      }
     }
   },
   "ai": {

@@ -197,7 +197,7 @@ function appliesTo(values: ProjectFieldValues) {
 
 const SUGGESTIONS = ["Clubhouse", "Swimming pool", "Gym", "24x7 security", "Power backup", "Lift"];
 
-const EMPTY: ProjectFieldValues = {
+export const EMPTY: ProjectFieldValues = {
   name: "",
   builderId: "",
   projectType: "",
@@ -237,7 +237,7 @@ const EMPTY: ProjectFieldValues = {
   seoDescription: "",
 };
 
-const FILLED: ProjectFieldValues = {
+export const FILLED: ProjectFieldValues = {
   name: "Kadal Vista",
   builderId: "b1",
   projectType: "residential",
@@ -278,7 +278,7 @@ const FILLED: ProjectFieldValues = {
 };
 
 /** A plotted layout: plots priced per sq ft, an area range, no bedrooms, and no RERA (so the reason is asked and shown to the public). */
-const PLOTS: ProjectFieldValues = {
+export const PLOTS: ProjectFieldValues = {
   ...FILLED,
   name: "Thendral Gardens",
   projectType: "residential",
@@ -300,7 +300,7 @@ const PLOTS: ProjectFieldValues = {
 };
 
 /** A commercial office space for rent: the sale or rent choice, rent price types, an area range, no bedrooms. */
-const OFFICE_FOR_RENT: ProjectFieldValues = {
+export const OFFICE_FOR_RENT: ProjectFieldValues = {
   ...FILLED,
   name: "Marina Trade Centre",
   projectType: "commercial",
