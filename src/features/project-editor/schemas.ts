@@ -59,13 +59,15 @@ import {
  * box left empty clears an optional field on a save; on a new project it is simply not set. The builder and the
  * enquiry form can be chosen by the admin only (the database refuses anyone else too).
  */
-const uuid = z.uuid({ error: "validation.invalid" }).transform((value) => value.toLowerCase());
+export const uuid = z
+  .uuid({ error: "validation.invalid" })
+  .transform((value) => value.toLowerCase());
 
 const tidy = (typed: unknown): unknown =>
   typeof typed === "string" ? typed.trim().replace(/[ \t]+/g, " ") : typed;
 
 /** A blank box is "no value" (null); anything else goes on to the rule. */
-const clearable = <T extends z.ZodType>(rule: T) =>
+export const clearable = <T extends z.ZodType>(rule: T) =>
   z
     .preprocess(
       (typed) => (typeof typed === "string" && typed.trim() === "" ? null : typed),
@@ -299,7 +301,7 @@ const plotStatus = clearable(z.enum(PLOT_STATUSES, { error: "validation.invalid"
 const villaType = clearable(z.enum(VILLA_TYPES, { error: "validation.invalid" }));
 
 /** The boxes of the form that both the admin and a builder fill in. */
-const fieldShape = {
+export const fieldShape = {
   name,
   slug,
   projectType,
@@ -451,7 +453,7 @@ const videos = z
   )
   .optional();
 
-const mediaShape = {
+export const mediaShape = {
   images: mediaList,
   floorPlans: mediaList,
   elevations: mediaList,
@@ -469,7 +471,10 @@ type MediaInput = {
 };
 
 /** Every file named must live in this project's own folder. */
-function ownFolder(value: MediaInput & { projectId: string }, problems: z.RefinementCtx): void {
+export function ownFolder(
+  value: MediaInput & { projectId: string },
+  problems: z.RefinementCtx,
+): void {
   const prefix = `${value.projectId}/`;
   const groups = {
     images: value.images,

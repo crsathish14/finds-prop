@@ -49,5 +49,8 @@ export const SWEEP_BATCH = 500;
  */
 export const BLOG_FILES_BUCKET = "site-assets";
 
+/** The public bucket of project pictures, floor plans and brochures, at `<project id>/<file>` (ADR-254). */
+export const PROJECT_FILES_BUCKET = "project-media";
+
 /** The name of the sweeper's token in `internal_cron_tokens`. */
 export const SWEEP_TOKEN_NAME = "media_sweep";

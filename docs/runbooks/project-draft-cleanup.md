@@ -4,7 +4,7 @@ A builder keeps a project as a draft while they fill it in (ADR-252). A draft un
 
 What it deletes: projects whose state is `draft` and whose `updated_at` is more than 3 months old, and that have no lead. It never touches a pending, approved or rejected project. Each deleted draft is in the audit log (`project.deleted`, with `"moderation": "draft"`).
 
-What it does not delete: the picture, floor plan and brochure **files** of a deleted draft in the `project-media` bucket. SQL cannot delete files, and the hourly media sweep (`docs/runbooks/media-sweep.md`) does not cover that bucket yet, so those files stay until it does. They have no row pointing at them and cannot be reached from any page.
+The picture, floor plan and brochure **files** of a deleted draft in the `project-media` bucket are not deleted by this job (SQL cannot delete files). The hourly media sweep removes them once they are 24 hours old, when it is armed (`docs/runbooks/media-sweep.md`, ADR-254).
 
 ## Arm it (once per environment, the owner)
 

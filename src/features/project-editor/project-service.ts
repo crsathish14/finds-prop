@@ -27,6 +27,8 @@ import type {
 
 /** The columns of a project the form writes. A column that is not in the object is left as it is. */
 export interface ProjectRow {
+  /** Set only when a draft is started (ADR-252); the database accepts `draft` and `pending` from a person. */
+  moderation?: "draft";
   name?: string;
   slug?: string;
   project_type?: string | null;
@@ -114,6 +116,33 @@ export interface ProjectFailure {
 const says = (failure: ProjectFailure, text: string): boolean =>
   (failure.message ?? "").includes(text) || (failure.details ?? "").includes(text);
 
+/** The boxes of the fields `project_form_gaps` names (the database's words for them). */
+const BOX_OF_GAP: Record<string, string> = {
+  project_type: "projectType",
+  property_type: "propertyType",
+  offer_type: "offerType",
+  project_status: "projectStatus",
+  possession_date: "possessionDate",
+  price: "price",
+  price_type: "priceType",
+  area: "areaMinSqft",
+  plot_status: "plotStatus",
+  villa_type: "villaType",
+  rera_number: "reraNumber",
+  rera_reason: "reraNotApplicableReason",
+};
+
+/** "price,price_type" as one "required" problem on each of those boxes; a word that is not ours is left out. */
+function fieldsOfGaps(detail: string): Record<string, { key: string }[]> {
+  return Object.fromEntries(
+    detail
+      .split(",")
+      .map((gap) => BOX_OF_GAP[gap.trim()])
+      .filter((box) => box !== undefined)
+      .map((box) => [box, [{ key: "validation.required" }]]),
+  );
+}
+
 /**
  * Turns what the database raises into the closed set of action errors. A rule about one box goes on that box (a
  * taken or locked address, a price range that runs backwards, coordinates given by halves); a rule about who may do
@@ -123,6 +152,23 @@ export function mapProjectError(failure: ProjectFailure): ActionError {
   const { code } = failure;
   const onBox = (field: string, key: string, text: string) =>
     new ActionError("VALIDATION", text, { fieldErrors: { [field]: [{ key }] } });
+
+  if (says(failure, "projects.draft_limit")) {
+    return new ActionError("FORBIDDEN", "The builder has no room for another draft", {
+      reason: "DRAFT_LIMIT",
+    });
+  }
+  if (says(failure, "project.not_found")) {
+    return new ActionError("NOT_FOUND", "That project was not found");
+  }
+  if (says(failure, "project.not_submittable")) {
+    return new ActionError("CONFLICT", "That project is not waiting to be sent");
+  }
+  if (says(failure, "project.incomplete")) {
+    return new ActionError("VALIDATION", "The project is not complete", {
+      fieldErrors: fieldsOfGaps(failure.details ?? ""),
+    });
+  }
 
   if (code === "23505" && says(failure, "projects_slug_key")) {
     return onBox("slug", "validation.slugTaken", "That page address is already used");
