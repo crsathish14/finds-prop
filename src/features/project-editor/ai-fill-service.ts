@@ -31,11 +31,28 @@ export const realFillDeps: FillDeps = {
   now: () => new Date(),
 };
 
-/** One row of numbers, never text (R-BE-10). A failed write is logged and never changes what the builder gets. */
-async function writeUsage(
+/** What a usage row is written from: a run's numbers and how it ended (a refused call has no model run, only the numbers). */
+export interface UsageSource {
+  readonly done: { readonly status: string };
+  readonly usage: FillRun["usage"];
+}
+
+/**
+ * One row of numbers, never text (R-BE-10). A failed write is logged and never changes what the builder gets. The chat
+ * (ADR-259) writes its rows here too, with its own topic, its chat id and, when a limit stopped the turn, the limit's name.
+ */
+export async function writeUsage(
   deps: FillDeps,
-  input: { requestId: string; userId: string; at: Date; promptVersion: string },
-  run: FillRun,
+  input: {
+    requestId: string;
+    userId: string;
+    at: Date;
+    promptVersion: string;
+    topic?: string;
+    chatId?: string | null;
+    limitedBy?: string | null;
+  },
+  run: UsageSource,
 ): Promise<void> {
   try {
     await deps.recordUsage({
@@ -48,14 +65,14 @@ async function writeUsage(
       model: deps.model() ?? null,
       promptVersion: input.promptVersion,
       outcome: run.usage.outcome,
-      limitedBy: null,
+      limitedBy: input.limitedBy ?? null,
       inputTags: [],
       outputTags: [],
       outputCounts: { boxes_kept: run.usage.boxesKept, boxes_dropped: run.usage.boxesDropped },
       numberUngrounded: 0,
       rounds: run.usage.rounds,
       retried: false,
-      toolCallsPerRound: [run.done.status === "failed" ? 0 : 1],
+      toolCallsPerRound: [run.usage.rounds === 0 || run.done.status === "failed" ? 0 : 1],
       toolsRan: [],
       inputTokens: run.usage.inputTokens,
       outputTokens: run.usage.outputTokens,
@@ -64,8 +81,8 @@ async function writeUsage(
       agentLimit: null,
       fallbackReason: run.usage.failureKind?.replace(/[^a-z_]/gu, "_") ?? null,
       durationMs: run.usage.durationMs,
-      chatId: null,
-      topic: "builder_fill",
+      chatId: input.chatId ?? null,
+      topic: input.topic ?? "builder_fill",
       noMatch: null,
     });
   } catch (error) {

@@ -1714,6 +1714,8 @@
       "sponsoredBuilders": "Sponsored builders",
       "sponsorReport": "Sponsor report",
       "aiAssistant": "AI assistant",
+      "aiProblems": "AI problems",
+      "aiUsage": "AI usage",
       "buyerInterest": "Buyer interest"
     },
     "emails": {
@@ -4739,6 +4741,102 @@
         "removed": "Removed. The 3D view draws a guessed tower again."
       },
       "note": "Visitors see the change the next time they load the page. This box saves on its own: the project's Save button does not save it."
+    },
+    "aiProblems": {
+      "metaTitle": "AI problems",
+      "title": "AI problems",
+      "intro": "Chats that builders reported with Report a problem. Phone numbers and email addresses are already hidden. Each report is deleted 30 days after it was sent.",
+      "filterLabel": "Which reports",
+      "filter": {
+        "open": "Not resolved",
+        "all": "All"
+      },
+      "empty": {
+        "open": {
+          "title": "No open reports",
+          "text": "When a builder reports a problem with the AI chat, it shows here."
+        },
+        "all": {
+          "title": "No reports",
+          "text": "When a builder reports a problem with the AI chat, it shows here."
+        }
+      },
+      "team": "Our team",
+      "state": {
+        "open": "Not resolved",
+        "resolved": "Resolved"
+      },
+      "reportedOn": "Reported {when}",
+      "deletedOn": "Deleted on {when}",
+      "conversation": "The saved chat",
+      "role": {
+        "builder": "Builder",
+        "ai": "AI"
+      },
+      "filled": "What the AI filled",
+      "note": "Note",
+      "noteHint": "Up to {max} characters. Only you can see it.",
+      "resolve": "Mark resolved",
+      "reopen": "Open again",
+      "saveNote": "Save note",
+      "delete": "Delete",
+      "deleteDialog": {
+        "title": "Delete this report?",
+        "text": "The saved chat is deleted for good.",
+        "confirm": "Delete report",
+        "cancel": "Keep report"
+      },
+      "toast": {
+        "saved": "Note saved",
+        "resolved": "Marked resolved",
+        "deleted": "Report deleted"
+      }
+    },
+    "aiUsage": {
+      "metaTitle": "AI usage",
+      "title": "AI usage",
+      "intro": "Who used the builder AI, how often and why calls stopped. These are numbers only: no message text is kept here.",
+      "windowLabel": "Time window",
+      "window": {
+        "day": "Last 24 hours",
+        "week": "Last 7 days",
+        "month": "Last 30 days"
+      },
+      "empty": {
+        "title": "No AI use in this time",
+        "text": "When a builder uses the AI, they show here."
+      },
+      "team": "Our team",
+      "blocked": "AI stopped",
+      "busy": "More than {count} calls in one hour",
+      "lastUse": "Last use {when}",
+      "calls": "Calls",
+      "split": "Fill-ins and chats",
+      "splitValue": "{fills} fill-ins, {chats} chats",
+      "busiestHour": "Busiest hour",
+      "badEndings": "Calls that stopped early",
+      "cost": "Estimated cost",
+      "reasonsLabel": "Why calls stopped",
+      "reasons": {
+        "chat_cap": "Chat limit reached",
+        "daily_count": "Day limit reached",
+        "builder_blocked": "Blocked",
+        "timeout": "Timed out",
+        "rate_limited": "Provider asked to slow down",
+        "unavailable": "Provider not available",
+        "interrupted": "Answer cut off",
+        "refused": "Refused",
+        "rejected": "Request rejected",
+        "bad_answer": "Answer not usable",
+        "thrown": "Failed"
+      },
+      "block": "Stop AI for this builder",
+      "unblock": "Let this builder use AI again",
+      "toast": {
+        "blocked": "AI stopped for this builder",
+        "unblocked": "This builder can use AI again"
+      },
+      "note": "The cost is an estimate from the number of tokens, never a bill. To find out what went wrong in one chat, read its report on the AI problems page."
     }
   },
   "builderPortal": {
@@ -5152,6 +5250,10 @@
             "uploadFailed": "We could not upload that file",
             "uploadFailedText": "Check your connection and try again."
           },
+          "chat": {
+            "title": "Tell us in chat",
+            "text": "Answer a few short questions in a chat, in English or Tamil. We fill the steps for you."
+          },
           "continue": "Continue",
           "none": {
             "title": "We found no project details in that text",
@@ -5171,6 +5273,46 @@
           "text": "Filled from your text: {names}. Please read each one and change it if it is wrong.",
           "reviewTitle": "Filled from your text and not checked yet",
           "reviewText": "{names}. Open the step to check them before you send."
+        },
+        "chat": {
+          "first": "Tell me about your project in your own words. What are you building, and where?",
+          "thinking": "Thinking",
+          "understood": "What I understood",
+          "checkThis": "Check this",
+          "noReply": "Please look at the boxes I filled.",
+          "failed": {
+            "title": "I could not answer",
+            "text": "Try again, or carry on in the steps. Nothing you filled is lost."
+          },
+          "full": {
+            "title": "This chat has reached its limit",
+            "text": "Open the steps to carry on. Everything filled so far is kept."
+          },
+          "limit": {
+            "title": "You have used today's chat",
+            "text": "Open the steps to carry on, or try again tomorrow."
+          },
+          "blocked": {
+            "title": "The chat is not available for you",
+            "text": "Open the steps to carry on."
+          },
+          "complete": {
+            "title": "This looks complete",
+            "text": "Open the steps, add your photos, check each box and send it for approval."
+          },
+          "open": "Open the steps with these answers",
+          "report": {
+            "button": "Report a problem",
+            "title": "Report a problem with this chat?",
+            "text": "We save this chat and the boxes the AI filled for 30 days, so our team can read what went wrong. Phone numbers and email addresses are hidden first. Only our admin can read it. You can delete it any time.",
+            "confirm": "Send report",
+            "cancel": "Cancel",
+            "doneTitle": "Report sent",
+            "doneText": "Thank you. We keep it for 30 days.",
+            "delete": "Delete my report",
+            "deleted": "Your report is deleted",
+            "failed": "We could not do that. Try again."
+          }
         }
       }
     }

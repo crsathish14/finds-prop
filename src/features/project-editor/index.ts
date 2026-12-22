@@ -1,4 +1,9 @@
 export {
+  chatMyProject,
+  chatProject,
+  deleteMyAiReports,
+  reportAiProblem,
+  reportMyAiProblem,
   createDraft,
   createMyDraft,
   createMyProject,
@@ -62,6 +67,17 @@ export type {
   UpdateMyProjectInput,
   UpdateProjectInput,
 } from "./schemas";
+export {
+  CHAT_CALLS_PER_CHAT,
+  CHAT_MESSAGE_MAX,
+  CHAT_HISTORY_MAX,
+  openBoxes,
+  nextToAsk,
+  type ChatDone,
+  type ChatTurnInput,
+  type ReportProblemInput,
+} from "./ai-chat-schema";
+export { maskContacts } from "./ai-chat-mask";
 export { FILL_PER_DAY, FILL_TEXT_MAX, FILL_TEXT_MIN } from "./ai-fill-schema";
 export { FILL_PDF_MAX_BYTES, FILL_PDF_MAX_PAGES } from "./ai-fill-pdf";
 export { readAiUploadFolder } from "./ai-upload-store.server";

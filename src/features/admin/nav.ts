@@ -192,6 +192,18 @@ export function buildAdminNav(
           icon: "insights",
         },
         {
+          key: "ai-problems",
+          href: "/admin/ai-problems",
+          label: translate("admin.nav.aiProblems"),
+          icon: "feedback",
+        },
+        {
+          key: "ai-usage",
+          href: "/admin/ai-usage",
+          label: translate("admin.nav.aiUsage"),
+          icon: "insights",
+        },
+        {
           key: "footer",
           href: "/admin/footer",
           label: translate("admin.nav.footer"),

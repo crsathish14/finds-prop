@@ -1,4 +1,6 @@
 import { projectTag, tagsAfterProjectChange } from "@/lib/cache-tags";
+import { z } from "zod";
+import { chatTurnSchema, reportProblemSchema, type ChatTurnInput } from "./ai-chat-schema";
 import type { ProjectDone } from "./project-service";
 import {
   fillFromPdfSchema,
@@ -163,4 +165,53 @@ export const fillProjectFromPdfConfig = {
   input: fillFromPdfSchema,
   auth: { role: "super_admin" as const },
   rateLimit: { scope: "builder_ai_fill" as const },
+};
+
+/**
+ * The AI chat (ADR-259): one turn is one paid call. The loop guard here is 40 turns an hour per person
+ * (`builder_ai_chat`); the chat's own 30 calls and the day's count are taken in the service, where a refusal can be
+ * written to the usage numbers with its reason. Each message carries a key, so the same message sent twice (a double
+ * press, a retried request) is one turn and one paid call. Nothing is written to a project.
+ */
+export const chatMyProjectConfig = {
+  name: "chatMyProject",
+  input: chatTurnSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "builder_ai_chat" as const },
+  idempotencyKey: (input: ChatTurnInput) => input.messageKey,
+};
+
+export const chatProjectConfig = {
+  name: "chatProject",
+  input: chatTurnSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "builder_ai_chat" as const },
+  idempotencyKey: (input: ChatTurnInput) => input.messageKey,
+};
+
+/**
+ * "Report a problem" (ADR-259): the builder sends the chat as it was on screen and what it filled. The database masks
+ * phone numbers and email addresses, keeps it 30 days and shows it to a super admin only. Ten an hour is far more than
+ * a person needs; it stops a script filling the table.
+ */
+export const reportMyAiProblemConfig = {
+  name: "reportMyAiProblem",
+  input: reportProblemSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "builder_ai_report" as const },
+};
+
+export const reportAiProblemConfig = {
+  name: "reportAiProblem",
+  input: reportProblemSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "builder_ai_report" as const },
+};
+
+/** The builder deletes every report they have sent, at once. It takes nothing in. */
+export const deleteMyAiReportsConfig = {
+  name: "deleteMyAiReports",
+  input: z.object({}),
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "builder_ai_report" as const },
 };

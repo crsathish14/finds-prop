@@ -70,7 +70,8 @@ export function wrapPastedText(text: string): string {
 
 /** One fill-in's numbers for the usage row: never text. */
 export interface FillUsage {
-  readonly outcome: "answered" | "refused" | "error" | "aborted";
+  readonly outcome:
+    "answered" | "refused" | "error" | "aborted" | "limit" | "rate_limited" | "blocked";
   readonly rounds: number;
   readonly inputTokens: number;
   readonly outputTokens: number;
