@@ -1568,7 +1568,7 @@ isOneToOne: false
 { Args: { "p_owner": string }; Returns: string
                            },
 "project_form_gaps":
-{ Args: { "candidate": Database["public"]["Tables"]["projects"]["Row"] }; Returns: string[]
+{ Args: { "p_row": Json }; Returns: string[]
                            },
 "project_is_live":
 { Args: { "target_project": string }; Returns: boolean

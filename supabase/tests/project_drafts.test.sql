@@ -113,12 +113,12 @@ select throws_ok(
 
 -- DB-FN-project_form_gaps
 select is(
-  (select public.project_form_gaps(project) from public.projects as project where project.slug = 'live-one'),
+  (select public.project_form_gaps(to_jsonb(project)) from public.projects as project where project.slug = 'live-one'),
   '{}'::text[],
   'a complete project has no gaps'
 );
 select is(
-  (select public.project_form_gaps(project) from public.projects as project where project.slug = 's-draft-commercial'),
+  (select public.project_form_gaps(to_jsonb(project)) from public.projects as project where project.slug = 's-draft-commercial'),
   array['offer_type', 'project_status', 'price', 'price_type', 'area', 'rera_reason'],
   'the gaps are listed in the order the steps ask for them'
 );

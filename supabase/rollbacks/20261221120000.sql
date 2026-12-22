@@ -138,7 +138,7 @@ begin
 end;
 $$;
 
-drop function public.project_form_gaps(public.projects);
+drop function public.project_form_gaps(jsonb);
 
 alter table public.projects
   drop constraint projects_offer_type_fits,

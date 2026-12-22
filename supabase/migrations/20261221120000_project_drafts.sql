@@ -12,7 +12,7 @@
 --      back to `pending` (BR-41). Nobody but the system changes `moderation` (a builder cannot send a draft on by
 --      writing the column: only `submit_project` does it).
 --   3. The "required fields" guard (`guard_project_form`) does not ask a draft for the form. The same rule now lives
---      in `project_form_gaps(project)`, so the guard and `submit_project` cannot disagree. Three CHECKs that demand a
+--      in `project_form_gaps(to_jsonb(project))`, so the guard and `submit_project` cannot disagree. Three CHECKs that demand a
 --      value (offer type of a commercial project, the area range of a plot or a commercial project, possession of a
 --      project that is not ready) let a DRAFT leave it empty; every other CHECK still holds for a draft.
 --   4. `submit_project(project_id)`: the project's builder (or an admin) moves a draft, or a rejected project, to
@@ -63,12 +63,13 @@ alter table public.projects
 
 -- 3. What a project must give before it is sent for approval, as a list of the missing fields in the order the steps
 -- ask for them (empty when it is complete). One home for the rule: `guard_project_form` (below) and `submit_project`
--- both call it. It reads only the row it is given. Callable by signed-in people because the guard runs with the
--- caller's rights.
-create function public.project_form_gaps(candidate public.projects)
+-- both call it. It reads only the row it is given, passed as `to_jsonb(row)` (a function that takes the table's row
+-- type itself would show up in the generated types as a computed column of `projects`). Callable by signed-in
+-- people because the guard runs with the caller's rights.
+create function public.project_form_gaps(p_row jsonb)
 returns text[]
 language sql
-immutable
+stable
 set search_path = ''
 as $$
   select array_remove(array[
@@ -88,6 +89,7 @@ as $$
       and (candidate.rera_number is null or btrim(candidate.rera_number) = '') then 'rera_number' end,
     case when not candidate.rera_applicable and candidate.rera_not_applicable_reason is null then 'rera_reason' end
   ], null)
+  from jsonb_populate_record(null::public.projects, p_row) as candidate
 $$;
 
 -- The form guard of 20261128090000, with two changes: a draft is not asked for the form, and the rule comes from
@@ -125,7 +127,7 @@ begin
   ) then
     return new;
   end if;
-  gaps := public.project_form_gaps(new);
+  gaps := public.project_form_gaps(to_jsonb(new));
   if gaps && array['project_type', 'property_type', 'project_status', 'price', 'price_type'] then
     raise exception 'projects.form_incomplete' using errcode = '23514';
   end if;
@@ -299,7 +301,7 @@ begin
     raise exception 'project.not_submittable' using errcode = '55000';
   end if;
 
-  missing := public.project_form_gaps(target);
+  missing := public.project_form_gaps(to_jsonb(target));
   if cardinality(missing) > 0 then
     raise exception 'project.incomplete' using errcode = '23514', detail = array_to_string(missing, ',');
   end if;
@@ -348,12 +350,12 @@ create policy projects_delete_own_draft on public.projects
 
 -- 9. Who may run what. The helpers the guards call must be callable by signed-in people (the guards run with their
 -- rights); the trigger function and the cleanup are not.
-revoke execute on function public.project_form_gaps(public.projects) from public, anon, authenticated;
+revoke execute on function public.project_form_gaps(jsonb) from public, anon, authenticated;
 revoke execute on function public.assert_project_draft_room(uuid) from public, anon, authenticated;
 revoke execute on function public.projects_draft_cap() from public, anon, authenticated;
 revoke execute on function public.submit_project(uuid) from public, anon, authenticated;
 revoke execute on function public.delete_stale_project_drafts() from public, anon, authenticated;
-grant execute on function public.project_form_gaps(public.projects) to authenticated, service_role;
+grant execute on function public.project_form_gaps(jsonb) to authenticated, service_role;
 grant execute on function public.assert_project_draft_room(uuid) to authenticated, service_role;
 grant execute on function public.submit_project(uuid) to authenticated, service_role;
 grant execute on function public.delete_stale_project_drafts() to service_role;
