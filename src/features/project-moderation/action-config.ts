@@ -1,5 +1,5 @@
 import { tagsAfterProjectChange } from "@/lib/cache-tags";
-import { deleteProjectSchema, moderateProjectSchema } from "./schemas";
+import { deleteProjectSchema, moderateProjectSchema, reviewReraNumberSchema } from "./schemas";
 
 /**
  * How the admin's project decisions run, kept apart from the "use server" file so a test can build them (S7-T04).
@@ -23,6 +23,15 @@ export const moderateProjectConfig = {
 export const deleteProjectConfig = {
   name: "deleteProject",
   input: deleteProjectSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_decision" as const },
+  invalidate: (result: { slug: string }) => tagsAfterProjectChange(result.slug),
+};
+
+/** Marking a number checked, or sending its project back (ADR-253). The database records both in the audit log. */
+export const reviewReraNumberConfig = {
+  name: "reviewReraNumber",
+  input: reviewReraNumberSchema,
   auth: { role: "super_admin" as const },
   rateLimit: { scope: "admin_decision" as const },
   invalidate: (result: { slug: string }) => tagsAfterProjectChange(result.slug),

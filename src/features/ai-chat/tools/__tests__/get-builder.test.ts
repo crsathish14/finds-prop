@@ -48,7 +48,7 @@ const project = (slug: string, overrides: Record<string, unknown> = {}) => ({
   status: "under_construction",
   locality: "OMR Navalur",
   possessionDate: "2028-12-31",
-  reraApplicable: true,
+  reraStatus: "registered",
   reraNumber: "TN/SAMPLE/0000",
   ...overrides,
 });
@@ -259,7 +259,7 @@ describe("UT-ai-tool-builder: a builder that is found", () => {
               slug: "kadal-vista",
               status: "under_construction",
               possession: "Dec 2028",
-              reraApplicable: true,
+              reraStatus: "registered",
               untrustedText: {
                 name: "Project kadal-vista",
                 locality: "OMR Navalur",
@@ -270,7 +270,7 @@ describe("UT-ai-tool-builder: a builder that is found", () => {
               slug: "kadal-bay",
               status: "ready_to_move",
               possession: "Dec 2028",
-              reraApplicable: true,
+              reraStatus: "registered",
               untrustedText: {
                 name: "Project kadal-bay",
                 locality: "OMR Navalur",
@@ -335,10 +335,10 @@ describe("UT-ai-tool-builder: a builder that is found", () => {
   it("gives no RERA number for a project that is not under RERA", async () => {
     const builder = await builderFor(
       { builderId: KADAL_ID },
-      { projects: [project("kadal-vista", { reraApplicable: false })] },
+      { projects: [project("kadal-vista", { reraStatus: "not_applicable" })] },
     );
     expect(builder.projects).toMatchObject([
-      { reraApplicable: false, untrustedText: { reraNumber: null } },
+      { reraStatus: "not_applicable", untrustedText: { reraNumber: null } },
     ]);
   });
 

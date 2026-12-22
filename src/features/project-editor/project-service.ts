@@ -55,6 +55,8 @@ export interface ProjectRow {
   advantages?: string[];
   nearby?: string[];
   rera_applicable?: boolean;
+  rera_status?: string;
+  rera_applied_on?: string | null;
   rera_number?: string | null;
   rera_not_applicable_reason?: string | null;
   description?: string | null;
@@ -257,7 +259,9 @@ export function projectRowFrom(
     slug: input.slug,
     city: input.city,
     locality: input.locality,
-    rera_applicable: input.reraApplicable,
+    rera_status: input.reraStatus,
+    // The old column is kept in step until it is dropped (ADR-253).
+    rera_applicable: input.reraStatus !== "not_applicable",
     project_type: input.projectType,
     property_type: input.propertyType,
     project_status: input.projectStatus,
@@ -274,10 +278,10 @@ export function projectRowFrom(
     tower_count: towersAndFloorsApply(input.propertyType) ? (input.towerCount ?? null) : null,
     floor_count: towersAndFloorsApply(input.propertyType) ? (input.floorCount ?? null) : null,
     possession_date: possessionApplies(input.projectStatus) ? (input.possessionDate ?? null) : null,
-    rera_number: input.reraApplicable ? (input.reraNumber ?? null) : null,
-    rera_not_applicable_reason: input.reraApplicable
-      ? null
-      : (input.reraNotApplicableReason ?? null),
+    rera_number: input.reraStatus === "registered" ? (input.reraNumber ?? null) : null,
+    rera_not_applicable_reason:
+      input.reraStatus === "not_applicable" ? (input.reraNotApplicableReason ?? null) : null,
+    rera_applied_on: input.reraStatus === "applied" ? (input.reraAppliedOn ?? null) : null,
   };
   const sized = areaApplies(input.projectType, input.propertyType);
   row.area_min_sqft = sized ? (input.areaMinSqft ?? null) : null;

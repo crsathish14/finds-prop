@@ -18,5 +18,5 @@ export const LOCALITY_PROJECT_COLUMNS = "locality, builders!inner(id)";
 export const BUILDER_DIRECTORY_COLUMNS = "id, name";
 export const BUILDER_COLUMNS = "id, name, website, description";
 export const BUILDER_PROJECT_COLUMNS =
-  "slug, name, project_status, locality, possession_date, rera_applicable, rera_number, created_at";
+  "slug, name, project_status, locality, possession_date, rera_status, rera_number, created_at";
 export const BUILDER_FIRST_PROJECT_COLUMNS = "created_at";

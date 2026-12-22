@@ -142,7 +142,7 @@ export function projectData(overrides: Partial<ProjectData> = {}): ProjectData {
     locality: "OMR Navalur",
     advantages: ["Near the beach road"],
     nearby: ["Shopping mall", "School"],
-    reraApplicable: true,
+    reraStatus: "registered",
     reraNumber: "TN/SAMPLE/0000",
     reraNotApplicableReason: null,
     description: "A gated community by the sea.\n\nTwo clubhouses.",

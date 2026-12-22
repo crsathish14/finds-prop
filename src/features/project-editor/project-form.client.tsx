@@ -131,7 +131,8 @@ const LABEL_OF: Record<ProjectFieldName, keyof ProjectFieldsWords> = {
   longitude: "longitude",
   advantages: "advantages",
   nearby: "nearby",
-  reraApplicable: "reraApplicable",
+  reraStatus: "reraStatus",
+  reraAppliedOn: "reraAppliedOn",
   reraNumber: "reraNumber",
   reraNotApplicableReason: "reraReason",
   description: "description",
@@ -548,7 +549,13 @@ export function ProjectForm({
       longitude: translate("fields.longitude"),
       advantages: translate("fields.advantages"),
       nearby: translate("fields.nearby"),
-      reraApplicable: translate("fields.reraApplicable"),
+      reraStatus: translate("fields.reraStatus"),
+      reraAppliedOn: translate("fields.reraAppliedOn"),
+      reraAppliedHint: translate("fields.reraAppliedHint"),
+      // A builder's live project that is waiting for its number: adding it alone does not take the project down.
+      ...(!admin && project?.moderation === "approved" && project.reraStatus === "applied"
+        ? { reraNumberHint: translate("fields.reraNumberHint") }
+        : {}),
       reraNumber: translate("fields.reraNumber"),
       reraReason: translate("fields.reraReason"),
       reraReasonHint: translate("fields.reraReasonHint"),
@@ -691,6 +698,11 @@ export function ProjectForm({
       value: type,
       label: priceTypeLabels[type] ?? type,
     })),
+    reraStatuses: [
+      { value: "registered", label: translate("options.rera.registered") },
+      { value: "applied", label: translate("options.rera.applied") },
+      { value: "not_applicable", label: translate("options.rera.notApplicable") },
+    ],
     statuses: [
       { value: "new_launch", label: translate("options.status.newLaunch") },
       { value: "under_construction", label: translate("options.status.underConstruction") },

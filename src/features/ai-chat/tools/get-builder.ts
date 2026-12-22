@@ -69,7 +69,7 @@ const builderProjectSchema = z.object({
   status: z.enum(PROJECT_STATUSES).nullable(),
   /** The month homes are handed over, such as "Dec 2028". */
   possession: z.string().nullable(),
-  reraApplicable: z.boolean(),
+  reraStatus: z.enum(["registered", "applied", "not_applicable"]),
   untrustedText: z.object({
     name: z.string(),
     locality: z.string(),
@@ -120,12 +120,13 @@ function toBuilderProject(
     slug: project.slug,
     status: project.status,
     possession: monthText(project.possessionDate, context),
-    reraApplicable: project.reraApplicable,
+    reraStatus: project.reraStatus,
     untrustedText: {
       name: cleanThirdPartyLine(project.name),
       locality: cleanThirdPartyLine(project.locality),
-      // A RERA number is shown only for a project that is under RERA, as the project page does.
-      reraNumber: project.reraApplicable ? cleanOptionalLine(project.reraNumber) : null,
+      // A RERA number is shown only for a registered project, as the project page does.
+      reraNumber:
+        project.reraStatus === "registered" ? cleanOptionalLine(project.reraNumber) : null,
     },
   };
 }

@@ -6,7 +6,7 @@
  *   ("2026-10"). Which boxes show depends on the kind of project (ADR-148): the page works that out and passes it as
  *   `applies`.
  * Props: values (every box: text boxes as text, bhkOptions as numbers, advantages, nearby and amenities as lists,
- *   reraApplicable as true or false), errors (the message of each box with a problem, by box), onChange (box, value),
+ *   reraStatus as registered, applied or not_applicable), errors (the message of each box with a problem, by box), onChange (box, value),
  *   options ({ builders?, projectTypes, propertyTypes, statuses }, each { value, label }[]; give builders only for the
  *   admin: that is what shows the Builder box; offerTypes and priceTypes are the choices that fit what is chosen above
  *   them), applies ({ offerType, bedrooms, area, possession, towersAndFloors }: which of those boxes show), amenitySuggestions (phrases offered under Amenities), slugLocked
@@ -17,8 +17,8 @@
  *   the tag list's words), className.
  * Responsive: one column on phones, two from 768 px; the sections are cards stacked one above the other.
  * Accessibility: every box has a visible label tied to it; hints and errors are read with the box; an error also shows
- *   an icon; the BHK choices are a named group of checkboxes; the RERA switch has a visible label and swaps the RERA
- *   number box for the box that says why RERA does not apply.
+ *   an icon; the BHK choices are a named group of checkboxes; the RERA list swaps the box under it: the number,
+ *   the day the builder applied, or why RERA does not apply.
  * States: empty, filled, with errors, saving (all disabled), builder mode (no Builder box), page address locked.
  * Dependencies: FormSection, FormField, TagListField, Input, Textarea, Select, Checkbox, Switch, Label, cn.
  *   Tests: project-form-parts.test.tsx; Design Lab "Admin" (S7-T02).
@@ -33,7 +33,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 
@@ -73,7 +72,9 @@ type ProjectFieldValues = {
   longitude: string;
   advantages: string[];
   nearby: string[];
-  reraApplicable: boolean;
+  reraStatus: string;
+  /** yyyy-mm-dd, or ""; only for "applied" */
+  reraAppliedOn: string;
   reraNumber: string;
   reraNotApplicableReason: string;
   description: string;
@@ -134,8 +135,13 @@ type ProjectFieldsWords = {
   longitude: string;
   advantages: string;
   nearby: string;
-  reraApplicable: string;
+  reraStatus: string;
+  reraAppliedOn: string;
+  /** Said under the date of an application. */
+  reraAppliedHint: string;
   reraNumber: string;
+  /** Said under the number of a live project that was waiting for it; left out otherwise. */
+  reraNumberHint?: string;
   reraReason: string;
   /** Said under the reason: it is shown to the public. */
   reraReasonHint: string;
@@ -168,6 +174,7 @@ type ProjectFieldsProps = {
     villaTypes: ProjectFieldOption[];
     priceTypes: ProjectFieldOption[];
     statuses: ProjectFieldOption[];
+    reraStatuses: ProjectFieldOption[];
   };
   /** Which boxes apply to the kind of project chosen (the page works it out; the form hides the rest). */
   applies: {
@@ -471,22 +478,39 @@ function ProjectFields({
 
       <FormSection id="rera" title={words.rera.title} description={words.rera.description}>
         <div className="flex flex-col gap-5">
-          <Label className="flex items-center gap-3 font-medium">
-            <Switch
-              checked={values.reraApplicable}
-              disabled={disabled}
-              onCheckedChange={(checked) => onChange("reraApplicable", checked)}
-            />
-            {words.reraApplicable}
-          </Label>
-          {values.reraApplicable ? (
+          <FormField
+            label={words.reraStatus}
+            required
+            className="max-w-105"
+            {...problem("reraStatus")}
+          >
+            <Select {...text("reraStatus")}>
+              {options.reraStatuses.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          {values.reraStatus === "registered" ? (
             <FormField
               label={words.reraNumber}
               required
               className="max-w-105"
+              {...(words.reraNumberHint ? { hint: words.reraNumberHint } : {})}
               {...problem("reraNumber")}
             >
               <Input {...text("reraNumber")} maxLength={LIMITS.rera} autoComplete="off" />
+            </FormField>
+          ) : values.reraStatus === "applied" ? (
+            <FormField
+              label={words.reraAppliedOn}
+              hint={words.reraAppliedHint}
+              className="max-w-105"
+              {...optional}
+              {...problem("reraAppliedOn")}
+            >
+              <Input {...text("reraAppliedOn")} type="date" autoComplete="off" />
             </FormField>
           ) : (
             <FormField

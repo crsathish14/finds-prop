@@ -42,6 +42,10 @@ export type PriceType = (typeof PRICE_TYPES)[number];
 export const PROJECT_STATUSES = ["new_launch", "under_construction", "ready_to_move"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
+/** RERA (ADR-253): registered (has a number), applied (number not yet issued) or not applicable (says why). */
+export const RERA_STATUSES = ["registered", "applied", "not_applicable"] as const;
+export type ReraStatus = (typeof RERA_STATUSES)[number];
+
 /** The lengths and limits `projects` holds in the database (S7-T02). */
 export const NAME_MIN = 2;
 export const NAME_MAX = 140;

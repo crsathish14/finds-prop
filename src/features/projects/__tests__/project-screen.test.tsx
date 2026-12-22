@@ -35,7 +35,7 @@ const project = (overrides: Partial<ProjectData> = {}): ProjectData => ({
   locality: "OMR Navalur",
   advantages: ["5 min to the IT corridor", "Near the beach road"],
   nearby: ["Navalur junction", "Shopping mall"],
-  reraApplicable: true,
+  reraStatus: "registered",
   reraNumber: "TN/SAMPLE/0000",
   reraNotApplicableReason: null,
   description: "A gated community.\n\nSecond paragraph.",
@@ -93,7 +93,7 @@ const sparse = (): ProjectData =>
     contactPhone: null,
     advantages: [],
     nearby: [],
-    reraApplicable: false,
+    reraStatus: "not_applicable",
     reraNumber: null,
     description: null,
     specifications: null,
@@ -145,7 +145,7 @@ describe("ProjectScreen: the project page (S4-T09)", () => {
   });
 
   it("has no RERA tag for a project that is not under RERA", () => {
-    renderScreen(project({ reraApplicable: false, reraNumber: null }));
+    renderScreen(project({ reraStatus: "not_applicable", reraNumber: null }));
     expect(screen.queryByText(/RERA/)).toBeNull();
   });
 
@@ -372,17 +372,17 @@ describe("ProjectScreen: the project page (S4-T09)", () => {
   it("says in public why RERA does not apply, as plain text, only for a project that is not under RERA", () => {
     const reason = "Below the size that needs registration. <b>not bold</b>";
     const none = renderScreen(
-      project({ reraApplicable: false, reraNumber: null, reraNotApplicableReason: reason }),
+      project({ reraStatus: "not_applicable", reraNumber: null, reraNotApplicableReason: reason }),
     );
     expect(screen.getByText(`RERA not applicable: ${reason}`)).toBeInTheDocument();
     expect(document.querySelector("b")).toBeNull();
     none.unmount();
-    renderScreen(project({ reraApplicable: true, reraNotApplicableReason: reason }));
+    renderScreen(project({ reraStatus: "registered", reraNotApplicableReason: reason }));
     expect(screen.queryByText(/RERA not applicable/)).toBeNull();
   });
 
   it("says nothing about RERA for a project that is not under it and gave no reason", () => {
-    renderScreen(project({ reraApplicable: false, reraNumber: null }));
+    renderScreen(project({ reraStatus: "not_applicable", reraNumber: null }));
     expect(screen.queryByText(/RERA not applicable/)).toBeNull();
     expect(screen.queryByText(/RERA applicable/)).toBeNull();
   });

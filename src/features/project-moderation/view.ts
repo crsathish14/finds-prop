@@ -95,3 +95,51 @@ export function featureChoices(
   if (hasFeaturedDays(row)) return ["feature", "unfeature"];
   return [row.featured ? "unfeature" : "feature"];
 }
+
+/** One line of the admin's two RERA lists (ADR-253). */
+export interface ReraFollowUp {
+  id: string;
+  name: string;
+  builderName: string;
+  reraNumber: string | null;
+  /** yyyy-mm-dd, or null when the builder gave none. */
+  appliedOn: string | null;
+  /** When the number was added without a review; null for a project still waiting. */
+  addedAt: string | null;
+}
+
+export interface ReraFollowUps {
+  toCheck: ReraFollowUp[];
+  waiting: ReraFollowUp[];
+}
+
+const followUpSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  builder_name: z.string(),
+  rera_status: z.string(),
+  rera_number: z.string().nullable(),
+  rera_applied_on: z.string().nullable(),
+  rera_number_added_at: z.string().nullable(),
+});
+
+/** The rows of `admin_rera_follow_ups()` as the two lists. A row of another shape is left out. */
+export function toReraFollowUps(rows: readonly unknown[] | null): ReraFollowUps {
+  const lists: ReraFollowUps = { toCheck: [], waiting: [] };
+  for (const raw of rows ?? []) {
+    const parsed = followUpSchema.safeParse(raw);
+    if (!parsed.success) continue;
+    const row = parsed.data;
+    const line: ReraFollowUp = {
+      id: row.id,
+      name: row.name,
+      builderName: row.builder_name,
+      reraNumber: row.rera_number,
+      appliedOn: row.rera_applied_on,
+      addedAt: row.rera_number_added_at,
+    };
+    if (row.rera_number_added_at !== null) lists.toCheck.push(line);
+    else if (row.rera_status === "applied") lists.waiting.push(line);
+  }
+  return lists;
+}

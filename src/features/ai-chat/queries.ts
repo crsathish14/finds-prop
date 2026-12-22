@@ -105,7 +105,7 @@ const builderProjectRowSchema = z.object({
   project_status: z.enum(PROJECT_STATUSES).nullable().catch(null),
   locality: z.string().min(1),
   possession_date: z.string().nullable(),
-  rera_applicable: z.boolean(),
+  rera_status: z.enum(["registered", "applied", "not_applicable"]),
   rera_number: z.string().nullable(),
   created_at: z.string().min(1),
 });
@@ -118,7 +118,7 @@ export type BuilderProject = {
   locality: string;
   /** `YYYY-MM-DD`, as stored. */
   possessionDate: string | null;
-  reraApplicable: boolean;
+  reraStatus: "registered" | "applied" | "not_applicable";
   reraNumber: string | null;
 };
 
@@ -193,7 +193,7 @@ export async function getBuilderProfile(builderId: string): Promise<BuilderProfi
     status: row.project_status,
     locality: row.locality,
     possessionDate: row.possession_date,
-    reraApplicable: row.rera_applicable,
+    reraStatus: row.rera_status,
     reraNumber: row.rera_number,
   }));
   return {

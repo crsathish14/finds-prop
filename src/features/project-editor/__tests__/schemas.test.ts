@@ -21,7 +21,7 @@ const minimal = {
   projectStatus: "ready_to_move",
   price: "78,00,000",
   priceType: "basic",
-  reraApplicable: false,
+  reraStatus: "not_applicable",
   reraNotApplicableReason: "Below the size that needs registration.",
 };
 
@@ -47,7 +47,7 @@ describe("UT-project-schemas: the boxes of the project form (S7-T02)", () => {
       name: "Kadal Vista",
       slug: "kadal-vista",
       locality: "OMR Navalur",
-      reraApplicable: false,
+      reraStatus: "not_applicable",
     });
   });
 
@@ -165,20 +165,33 @@ describe("UT-project-schemas: the boxes of the project form (S7-T02)", () => {
     expect(problems(createMyProjectSchema, { ...minimal, amenities: many(30) })).toEqual([]);
   });
 
-  it("reads RERA as yes or no", () => {
-    const withNumber = { ...minimal, reraNumber: "TN/29/Building/0189/2023" };
-    expect(
-      createMyProjectSchema.parse({ ...withNumber, reraApplicable: "on" }).reraApplicable,
-    ).toBe(true);
-    expect(
-      createMyProjectSchema.parse({ ...withNumber, reraApplicable: true }).reraApplicable,
-    ).toBe(true);
-    expect(createMyProjectSchema.parse(minimal).reraApplicable).toBe(false);
+  it("reads the RERA state, and takes none as not applicable", () => {
+    expect(createMyProjectSchema.parse({ ...minimal, reraStatus: undefined }).reraStatus).toBe(
+      "not_applicable",
+    );
+    expect(problems(createMyProjectSchema, { ...minimal, reraStatus: "pending" })).toEqual([
+      "reraStatus:validation.invalid",
+    ]);
+  });
+
+  it("asks an applied project for no number and no reason, and takes a day up to today", () => {
+    const applied = {
+      ...minimal,
+      reraStatus: "applied",
+      reraNotApplicableReason: "",
+    };
+    expect(problems(createMyProjectSchema, applied)).toEqual([]);
+    expect(createMyProjectSchema.parse({ ...applied, reraAppliedOn: "2026-01-05" })).toMatchObject({
+      reraAppliedOn: "2026-01-05",
+    });
+    expect(problems(createMyProjectSchema, { ...applied, reraAppliedOn: "2999-01-01" })).toEqual([
+      "reraAppliedOn:validation.reraAppliedDate",
+    ]);
   });
 });
 
 describe("UT-project-schemas: the RERA number format", () => {
-  const withRera = (reraNumber: string) => ({ ...minimal, reraApplicable: true, reraNumber });
+  const withRera = (reraNumber: string) => ({ ...minimal, reraStatus: "registered", reraNumber });
   it.each(["TNRERA/29/BLG/0321/2026", "TN/35/Layout/2645/2024", "TN/29/Building/0189/2023"])(
     "accepts %s",
     (number) => {
@@ -449,13 +462,13 @@ describe("UT-project-schemas: the rules between boxes (ADR-148)", () => {
   });
 
   it("needs the RERA number when RERA applies and the reason when it does not", () => {
-    expect(parse({ ...minimal, reraApplicable: true, reraNotApplicableReason: "" })).toEqual([
+    expect(parse({ ...minimal, reraStatus: "registered", reraNotApplicableReason: "" })).toEqual([
       "reraNumber:validation.required",
     ]);
     expect(
       parse({
         ...minimal,
-        reraApplicable: true,
+        reraStatus: "registered",
         reraNumber: "TN/29/Building/0189/2023",
         reraNotApplicableReason: "",
       }),

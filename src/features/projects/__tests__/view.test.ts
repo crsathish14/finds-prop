@@ -46,7 +46,7 @@ const project = (overrides: Partial<ProjectData> = {}): ProjectData => ({
   locality: "OMR Navalur",
   advantages: [],
   nearby: [],
-  reraApplicable: true,
+  reraStatus: "registered",
   reraNumber: "TN/SAMPLE/0000",
   reraNotApplicableReason: null,
   description: null,
@@ -168,7 +168,7 @@ describe("UT-project-view: what the project pages show", () => {
         totalUnits: null,
         unitCount: 0,
         availableCount: 0,
-        reraApplicable: false,
+        reraStatus: "not_applicable",
         reraNumber: null,
       });
       expect(specItems(sparse)).toEqual([]);
@@ -196,37 +196,57 @@ describe("UT-project-view: what the project pages show", () => {
     it("draws a RERA number only for a project under RERA that has one", () => {
       const keys = (overrides: Partial<ProjectData>) =>
         specItems(project(overrides)).map((item) => item.key);
-      expect(keys({ reraApplicable: false, reraNumber: null })).not.toContain("rera");
-      expect(keys({ reraApplicable: true, reraNumber: null })).not.toContain("rera");
-      expect(keys({ reraApplicable: true, reraNumber: "   " })).not.toContain("rera");
+      expect(keys({ reraStatus: "not_applicable", reraNumber: null })).not.toContain("rera");
+      expect(keys({ reraStatus: "registered", reraNumber: null })).not.toContain("rera");
+      expect(keys({ reraStatus: "registered", reraNumber: "   " })).not.toContain("rera");
     });
   });
 
   describe("reraReason", () => {
     it("gives the trimmed reason only for a project that is not under RERA", () => {
       expect(
-        reraReason({ reraApplicable: false, reraNotApplicableReason: "  Small layout " }),
+        reraReason({ reraStatus: "not_applicable", reraNotApplicableReason: "  Small layout " }),
       ).toBe("Small layout");
       expect(
-        reraReason({ reraApplicable: true, reraNotApplicableReason: "Small layout" }),
+        reraReason({ reraStatus: "registered", reraNotApplicableReason: "Small layout" }),
       ).toBeNull();
     });
     it("gives nothing when the reason is missing or blank", () => {
-      expect(reraReason({ reraApplicable: false, reraNotApplicableReason: null })).toBeNull();
-      expect(reraReason({ reraApplicable: false, reraNotApplicableReason: "   " })).toBeNull();
+      expect(
+        reraReason({ reraStatus: "not_applicable", reraNotApplicableReason: null }),
+      ).toBeNull();
+      expect(
+        reraReason({ reraStatus: "not_applicable", reraNotApplicableReason: "   " }),
+      ).toBeNull();
     });
   });
 
   describe("reraTag", () => {
     it("is nothing for a project that is not under RERA", () => {
-      expect(reraTag({ reraApplicable: false, reraNumber: null })).toBeNull();
+      expect(reraTag({ reraStatus: "not_applicable", reraNumber: null })).toBeNull();
     });
     it("carries the number when there is one", () => {
-      expect(reraTag({ reraApplicable: true, reraNumber: " TN/1 " })).toEqual({ number: "TN/1" });
+      expect(reraTag({ reraStatus: "registered", reraNumber: " TN/1 " })).toEqual({
+        number: "TN/1",
+        applied: false,
+      });
     });
     it("is the bare tag when under RERA with no number", () => {
-      expect(reraTag({ reraApplicable: true, reraNumber: null })).toEqual({ number: null });
-      expect(reraTag({ reraApplicable: true, reraNumber: "" })).toEqual({ number: null });
+      expect(reraTag({ reraStatus: "registered", reraNumber: null })).toEqual({
+        number: null,
+        applied: false,
+      });
+      expect(reraTag({ reraStatus: "registered", reraNumber: "" })).toEqual({
+        number: null,
+        applied: false,
+      });
+    });
+    it("says applied while the number is awaited, and gives no reason", () => {
+      expect(reraTag({ reraStatus: "applied", reraNumber: null })).toEqual({
+        number: null,
+        applied: true,
+      });
+      expect(reraReason({ reraStatus: "applied", reraNotApplicableReason: "x" })).toBeNull();
     });
   });
 

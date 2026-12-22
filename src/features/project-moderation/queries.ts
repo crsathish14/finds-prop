@@ -4,7 +4,12 @@ import { logger } from "@/server/logger";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { Database } from "@/types/database.types";
 import { PROJECT_LIST_MAX } from "./constants";
-import { toAdminProjectRows, type AdminProjectRow } from "./view";
+import {
+  toAdminProjectRows,
+  toReraFollowUps,
+  type AdminProjectRow,
+  type ReraFollowUps,
+} from "./view";
 
 /** The admin's projects, with whether the list was cut at the most the page reads. */
 export interface AdminProjectList {
@@ -35,4 +40,23 @@ export async function readAdminProjects(
 
 export async function getAdminProjects(): Promise<AdminProjectList> {
   return readAdminProjects(await createServerSupabase());
+}
+
+/**
+ * The admin's RERA lists (ADR-253), read as the signed-in admin; the function checks that itself. A failed read
+ * leaves the lists empty and is logged: the projects table above them must still open.
+ */
+export async function readReraFollowUps(
+  supabase: SupabaseClient<Database>,
+): Promise<ReraFollowUps> {
+  const { data, error } = await supabase.rpc("admin_rera_follow_ups").limit(PROJECT_LIST_MAX);
+  if (error) {
+    logger.error("the admin's RERA lists could not be read", { errorCode: error.code });
+    return { toCheck: [], waiting: [] };
+  }
+  return toReraFollowUps(data);
+}
+
+export async function getReraFollowUps(): Promise<ReraFollowUps> {
+  return readReraFollowUps(await createServerSupabase());
 }

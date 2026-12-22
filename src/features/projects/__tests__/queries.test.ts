@@ -57,6 +57,7 @@ const projectRow = (overrides: Record<string, unknown> = {}) => ({
   advantages: ["Near the beach road"],
   nearby: ["Shopping mall"],
   rera_applicable: true,
+  rera_status: "registered",
   rera_number: "TN/SAMPLE/0000",
   rera_not_applicable_reason: null,
   description: "A gated community.",

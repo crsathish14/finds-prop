@@ -30,7 +30,7 @@ const minimal = {
   projectStatus: "ready_to_move",
   price: "7800000",
   priceType: "basic",
-  reraApplicable: false,
+  reraStatus: "not_applicable",
   reraNotApplicableReason: "Below the size that needs registration.",
 };
 
@@ -75,6 +75,8 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
       floor_count: null,
       possession_date: null,
       rera_applicable: false,
+      rera_status: "not_applicable",
+      rera_applied_on: null,
       rera_number: null,
       rera_not_applicable_reason: "Below the size that needs registration.",
     });
@@ -114,7 +116,7 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
         longitude: "80.23",
         advantages: ["Near the IT corridor"],
         nearby: ["Navalur junction"],
-        reraApplicable: true,
+        reraStatus: "registered",
         reraNumber: "TN/29/Building/0123/2026",
         description: "A gated community.",
         specifications: "RCC framed structure.",
@@ -152,6 +154,8 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
       advantages: ["Near the IT corridor"],
       nearby: ["Navalur junction"],
       rera_applicable: true,
+      rera_status: "registered",
+      rera_applied_on: null,
       rera_number: "TN/29/Building/0123/2026",
       rera_not_applicable_reason: null,
       description: "A gated community.",
@@ -316,7 +320,7 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
     const without = projectRowFrom(
       createMyProjectSchema.parse({
         ...minimal,
-        reraApplicable: false,
+        reraStatus: "not_applicable",
         reraNumber: "TN/29/Building/0189/2023",
       }),
     );
@@ -326,7 +330,7 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
     const under = projectRowFrom(
       createMyProjectSchema.parse({
         ...minimal,
-        reraApplicable: true,
+        reraStatus: "registered",
         reraNumber: "TN/29/Building/0189/2023",
       }),
     );
