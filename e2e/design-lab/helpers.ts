@@ -18,6 +18,8 @@ export const BOARDS = [
   "discovery",
   "explore",
   "seller",
+  "builder",
+  "builder-admin",
   "admin",
   "site-content",
   "sponsors",

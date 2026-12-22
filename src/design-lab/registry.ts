@@ -2,6 +2,8 @@ import { AI_CHAT } from "./boards/ai-chat";
 import { ADMIN } from "./boards/admin";
 import { ADS } from "./boards/ads";
 import { BLOG } from "./boards/blog";
+import { BUILDER } from "./boards/builder";
+import { BUILDER_ADMIN } from "./boards/builder-admin";
 import { CAREERS } from "./boards/careers";
 import { COMPONENTS } from "./boards/components";
 import { CHARTS } from "./boards/charts";
@@ -93,6 +95,22 @@ export const LAB_BOARDS: LabBoard[] = [
     summary:
       "What an owner uses to post a property: the wizard's frame and footer, the choice cards, the amenity chips, the review list, the gate and the drafts list. It mirrors the post-property screen.",
     entries: SELLER,
+  },
+  {
+    id: "builder",
+    title: "Builder",
+    uxBoard: "builder-project-form",
+    summary:
+      "What a builder fills in to post a project (builder posting plan, PR 4): the six steps (what you are building, where it is, price and size, status and RERA, photos and details, review and send) inside the seller wizard's frame, and the Drafts card that lets them continue where they stopped. It mirrors the builder project form screen.",
+    entries: BUILDER,
+  },
+  {
+    id: "builder-admin",
+    title: "Builder admin",
+    uxBoard: "admin-project-form",
+    summary:
+      "What the admin adds to the builder's project flow (builder posting plan, PR 4): the banner that says who the admin is editing for, the Admin step, and the two RERA follow-up lists above the Projects table. It mirrors the admin project form screen.",
+    entries: BUILDER_ADMIN,
   },
   {
     id: "admin",

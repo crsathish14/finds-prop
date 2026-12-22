@@ -3,9 +3,11 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert } from "@/components/patterns/alert";
-import { Button } from "@/components/ui/button";
-import { Link } from "@/components/ui/link";
+import {
+  ReraFollowUpAlerts,
+  type ReraAnswer,
+  type ReraFollowUpRow,
+} from "@/components/domain/rera-follow-up-alerts";
 import { failureText, type Translator } from "@/i18n/failure-text";
 import { formatDate } from "@/lib/format";
 import { notify } from "@/lib/notify";
@@ -22,7 +24,8 @@ type ReraFollowUpListsProps = {
 
 /**
  * The admin's two RERA lists (ADR-253): numbers a builder added to a live project (mark checked, or send the project
- * back to Pending) and projects whose number is still awaited. An empty list is not drawn.
+ * back to Pending) and projects whose number is still awaited. An empty list is not drawn. The look is the shared
+ * `ReraFollowUpAlerts`, shown in the Design Lab "Builder admin" board.
  */
 export function ReraFollowUpLists({ lists, review }: ReraFollowUpListsProps) {
   const translate = useTranslations("admin.projects.rera");
@@ -31,11 +34,13 @@ export function ReraFollowUpLists({ lists, review }: ReraFollowUpListsProps) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
 
-  const answer = async (line: ReraFollowUp, choice: ReraReview) => {
+  const answer = async (id: string, choice: ReraAnswer) => {
     if (busy) return;
-    setBusy(`${line.id}:${choice}`);
+    const line = [...lists.toCheck, ...lists.waiting].find((candidate) => candidate.id === id);
+    if (!line) return;
+    setBusy(`${id}:${choice}`);
     try {
-      const result = await review({ projectId: line.id, review: choice });
+      const result = await review({ projectId: id, review: choice });
       if (!result.ok) notify.error(failureText(everything, result));
       else {
         notify.success(
@@ -50,69 +55,35 @@ export function ReraFollowUpLists({ lists, review }: ReraFollowUpListsProps) {
     }
   };
 
-  const about = (line: ReraFollowUp) => (
-    <div className="flex min-w-0 flex-col">
-      <Link href={editAddress(line.id)}>{line.name}</Link>
-      <span className="text-small text-muted">
-        {translate("builder", { name: line.builderName })}
-      </span>
-      {line.reraNumber === null ? null : (
-        <span className="text-small">{translate("number", { number: line.reraNumber })}</span>
-      )}
-      {line.addedAt !== null ? (
-        <span className="text-small text-muted">
-          {translate("addedOn", { date: formatDate(locale, line.addedAt) })}
-        </span>
-      ) : line.appliedOn !== null ? (
-        <span className="text-small text-muted">
-          {translate("appliedOn", { date: formatDate(locale, line.appliedOn) })}
-        </span>
-      ) : null}
-    </div>
-  );
+  const rowOf = (line: ReraFollowUp): ReraFollowUpRow => ({
+    id: line.id,
+    name: line.name,
+    href: editAddress(line.id),
+    builder: translate("builder", { name: line.builderName }),
+    ...(line.reraNumber === null
+      ? {}
+      : { number: translate("number", { number: line.reraNumber }) }),
+    ...(line.addedAt !== null
+      ? { date: translate("addedOn", { date: formatDate(locale, line.addedAt) }) }
+      : line.appliedOn !== null
+        ? { date: translate("appliedOn", { date: formatDate(locale, line.appliedOn) }) }
+        : {}),
+  });
 
   return (
-    <>
-      {lists.toCheck.length === 0 ? null : (
-        <Alert tone="warning" title={translate("checkTitle")}>
-          <p>{translate("checkText")}</p>
-          <ul className="mt-3 flex flex-col gap-3">
-            {lists.toCheck.map((line) => (
-              <li key={line.id} className="flex flex-wrap items-center justify-between gap-3">
-                {about(line)}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={busy === `${line.id}:checked`}
-                    onClick={() => void answer(line, "checked")}
-                  >
-                    {translate("checked")}
-                  </Button>
-                  <Button
-                    variant="danger-outline"
-                    size="sm"
-                    loading={busy === `${line.id}:send_back`}
-                    onClick={() => void answer(line, "send_back")}
-                  >
-                    {translate("sendBack")}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Alert>
-      )}
-      {lists.waiting.length === 0 ? null : (
-        <Alert tone="info" title={translate("waitingTitle")}>
-          <p>{translate("waitingText")}</p>
-          <ul className="mt-3 flex flex-col gap-3">
-            {lists.waiting.map((line) => (
-              <li key={line.id}>{about(line)}</li>
-            ))}
-          </ul>
-        </Alert>
-      )}
-    </>
+    <ReraFollowUpAlerts
+      toCheck={lists.toCheck.map(rowOf)}
+      waiting={lists.waiting.map(rowOf)}
+      busy={busy}
+      onAnswer={(id, choice) => void answer(id, choice)}
+      words={{
+        checkTitle: translate("checkTitle"),
+        checkText: translate("checkText"),
+        waitingTitle: translate("waitingTitle"),
+        waitingText: translate("waitingText"),
+        checked: translate("checked"),
+        sendBack: translate("sendBack"),
+      }}
+    />
   );
 }
