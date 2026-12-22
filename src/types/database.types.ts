@@ -1572,6 +1572,11 @@ isOneToOne: false
               "name": string
             }[]
                            },
+"orphan_project_files":
+{ Args: { "p_limit"?: number,"p_older_than_hours"?: number }; Returns: {
+              "name": string
+            }[]
+                           },
 "owns_property":
 { Args: { "target_property": string }; Returns: boolean
                            },
