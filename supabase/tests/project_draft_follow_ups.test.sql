@@ -25,7 +25,7 @@ insert into storage.objects (bucket_id, name, created_at) values
   ('project-media', '00000000-0000-4000-c000-000000000002/draft.webp', now() - interval '2 days'),
   ('project-media', '00000000-0000-4000-c000-000000000009/gone.webp', now() - interval '2 days'),
   ('project-media', '00000000-0000-4000-c000-000000000009/used.webp', now() - interval '2 days'),
-  ('project-media', '00000000-0000-4000-c000-000000000009/fresh.webp', now()),
+  ('project-media', '00000000-0000-4000-c000-000000000009/fresh.webp', now() - interval '1 minute'),
   ('project-media', 'seed/picture.webp', now() - interval '2 days'),
   ('site-assets', '00000000-0000-4000-c000-000000000009/other.webp', now() - interval '2 days');
 
