@@ -147,6 +147,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"builder_ai_blocks": {
+                  Row: {
+                    "blocked_at": string,"blocked_by": string | null,"builder_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"builder_id": string
+                  }
+                  Update: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"builder_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "builder_ai_blocks_builder_id_fkey"
+      columns: ["builder_id"]
+isOneToOne: true
+      referencedRelation: "builders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"builder_ai_problem_reports": {
+                  Row: {
+                    "admin_note": string | null,"chat_id": string,"created_at": string,"expires_at": string,"filled": NonNullable<Json>,"id": string,"messages": NonNullable<Json>,"project_id": string | null,"resolved_at": string | null,"resolved_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_note"?: string | null,"chat_id": string,"created_at"?: string,"expires_at"?: string,"filled"?: NonNullable<Json>,"id"?: string,"messages": NonNullable<Json>,"project_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "admin_note"?: string | null,"chat_id"?: string,"created_at"?: string,"expires_at"?: string,"filled"?: NonNullable<Json>,"id"?: string,"messages"?: NonNullable<Json>,"project_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "builder_ai_problem_reports_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"builder_feedback": {
                   Row: {
                     "builder_id": string,"created_at": string,"id": string,"message": string,"reviewed_at": string | null
@@ -907,6 +947,12 @@ isOneToOne: false
 "admin_ai_chat_measures":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ai_problem_reports":
+{ Args: { "p_include_resolved"?: boolean }; Returns: Json
+                           },
+"admin_builder_ai_usage":
+{ Args: { "p_hours"?: number }; Returns: Json
+                           },
 "admin_builder_overview":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"contact_person": string,"description": string,"email": string,"established_year": number,"id": string,"invited_at": string,"kind": string,"last_sign_in_at": string,"leads": number,"logo_path": string,"logo_url": string,"name": string,"phone": string,"projects": number,"projects_delivered": number,"tagline": string,"website": string
@@ -952,6 +998,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"base_url": string,"body_mapping": Json,"created_at": string,"endpoint": string,"forms": number,"has_access_token": boolean,"has_api_key": boolean,"has_api_secret": boolean,"headers": Json,"id": string,"lead_id_path": string,"lead_source": string,"method": string,"name": string,"project_codes": Json,"updated_at": string
             }[]
+                           },
+"admin_delete_ai_problem":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "admin_discard_inbox_lead":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
@@ -1140,11 +1189,17 @@ isOneToOne: false
               "builder_name": string,"id": string,"moderation": string,"name": string,"rera_applied_on": string,"rera_number": string,"rera_number_added_at": string,"rera_status": string,"slug": string
             }[]
                            },
+"admin_review_ai_problem":
+{ Args: { "p_id": string,"p_note": string,"p_resolved": boolean }; Returns: undefined
+                           },
 "admin_save_inbox_lead":
 { Args: { "p_campaign"?: string,"p_email"?: string,"p_id"?: string,"p_kind": string,"p_message"?: string,"p_name"?: string,"p_phone"?: string,"p_project_id"?: string,"p_source"?: string,"p_visit_date"?: string }; Returns: string
                            },
 "admin_send_inbox_lead":
 { Args: { "p_id": string }; Returns: string
+                           },
+"admin_set_builder_ai_block":
+{ Args: { "p_blocked": boolean,"p_builder_id": string }; Returns: undefined
                            },
 "admin_set_feedback_reviewed":
 { Args: { "p_id": string,"p_reviewed": boolean }; Returns: boolean
@@ -1274,6 +1329,9 @@ isOneToOne: false
 "current_builder_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"delete_my_ai_problem_reports":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "delete_stale_project_drafts":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1375,6 +1433,9 @@ isOneToOne: false
 "live_project_list":
 { Args: { "p_city"?: string,"p_limit"?: number }; Returns: Json
                            },
+"mask_contact_text":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "match_email_recipients":
 { Args: { "p_after"?: string,"p_limit"?: number }; Returns: {
               "areas": (string)[],"bedrooms": number,"budget_max": number,"budget_min": number,"city": string,"deal": string,"email": string,"kinds": (string)[],"leave_out": (string)[],"since": string,"status": string,"user_id": string
@@ -1395,6 +1456,9 @@ isOneToOne: false
 { Args: { "p_action": string,"p_featured_from"?: string,"p_featured_until"?: string,"p_project": string,"p_reason"?: string }; Returns: {
               "featured": boolean,"id": string,"moderation": string,"published": boolean,"slug": string
             }[]
+                           },
+"my_ai_blocked":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "my_builder":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1617,6 +1681,9 @@ isOneToOne: false
 "public_property":
 { Args: { "p_short_id": string }; Returns: Json
                            },
+"purge_ai_problem_reports":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "rate_limit_hit":
 { Args: { "limit_scope": string,"limit_subject": string,"max_hits": number,"window_seconds": number }; Returns: {
               "allowed": boolean,"retry_after": number
@@ -1645,6 +1712,9 @@ isOneToOne: false
                            },
 "reorder_faqs":
 { Args: { "p_category": string,"p_ids": (string)[] }; Returns: number
+                           },
+"report_ai_problem":
+{ Args: { "p_chat_id": string,"p_filled": Json,"p_messages": Json,"p_project_id": string }; Returns: string
                            },
 "reserved_admin_emails":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
