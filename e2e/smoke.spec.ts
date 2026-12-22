@@ -906,6 +906,16 @@ test.describe("@smoke builder project steps", () => {
       ).toHaveCount(0);
     });
   }
+
+  test("a visitor who is not signed in is sent to the admin sign-in from the admin's steps", async ({
+    page,
+  }) => {
+    await page.goto("/admin/projects/new");
+    await expect(page).toHaveURL(/\/admin\/login/);
+    await expect(
+      page.getByRole("heading", { name: en.builderPortal.postProject.admin.startTitle }),
+    ).toHaveCount(0);
+  });
 });
 
 test.describe("@smoke dashboard", () => {

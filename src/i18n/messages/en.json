@@ -2631,40 +2631,6 @@
       },
       "metaTitleNew": "New project",
       "metaTitleEdit": "Edit project",
-      "newTitle": "New project",
-      "newIntro": "Add the details buyers see first. Media and price trends can be added once the project is saved.",
-      "editIntro": "Change the details of this project.",
-      "nav": {
-        "label": "Form sections",
-        "done": "Complete",
-        "error": "Needs attention"
-      },
-      "sections": {
-        "basics": {
-          "title": "Basics",
-          "text": "The essentials buyers see first."
-        },
-        "location": {
-          "title": "Location",
-          "text": "Where the project is and what is nearby."
-        },
-        "rera": {
-          "title": "RERA",
-          "text": "Registration details for this project."
-        },
-        "details": {
-          "title": "Details",
-          "text": "Description, specifications and amenities."
-        },
-        "media": {
-          "title": "Media",
-          "text": "Images, floor plans, elevations and the brochure. JPG, PNG, WEBP or PDF, up to 10 MB each."
-        },
-        "seo": {
-          "title": "SEO",
-          "text": "How the project appears in search engines."
-        }
-      },
       "fields": {
         "name": "Project name",
         "builder": "Builder",
@@ -2866,37 +2832,14 @@
         "reraFormat": "Enter the RERA number in this format: TNRERA/29/BLG/0321/2026 or TN/35/Layout/2645/2024.",
         "reraReason": "Tell us why RERA is not applicable."
       },
-      "alert": {
-        "title": "{count, plural, one {# thing needs attention} other {# things need attention}}",
-        "text": "Check {fields} before saving.",
-        "generic": "Check the marked boxes before saving."
-      },
-      "warning": {
-        "title": "Saving sends this project for approval",
-        "text": "It is set to Pending and hidden from the public site until it is approved again."
-      },
       "save": {
-        "cancel": "Cancel",
         "save": "Save project",
-        "saving": "Saving",
-        "noteAdmin": "Admins can save without re-approval.",
-        "noteBuilder": "Saving sends this project for approval."
+        "saving": "Saving"
       },
       "toast": {
-        "created": {
-          "title": "Project added",
-          "text": "{name} is waiting for approval. You can now add its media and price trends."
-        },
         "saved": {
           "title": "Project saved",
           "text": "The changes are live."
-        },
-        "savedBuilder": {
-          "title": "Project saved",
-          "text": "It is back in review and hidden until it is approved."
-        },
-        "createdBuilder": {
-          "text": "{name} is waiting for approval. You can now add its images, floor plans and brochure."
         }
       }
     },
@@ -5132,7 +5075,9 @@
         "title": "Admin",
         "intro": "Only the team sees this step.",
         "bannerTitle": "You are editing for {builder}",
-        "bannerText": "The builder can see this project too."
+        "bannerText": "The builder can see this project too.",
+        "startTitle": "Who is this project for?",
+        "startText": "Choose the builder. The builder cannot be changed once the project is started."
       },
       "drafts": {
         "heading": "Continue where you stopped",

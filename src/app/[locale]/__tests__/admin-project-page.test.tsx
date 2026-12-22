@@ -12,9 +12,6 @@ const notFound = vi.hoisted(() =>
 function ProjectElevationBox() {
   return null;
 }
-function ProjectForm() {
-  return null;
-}
 function ProjectWizard() {
   return null;
 }
@@ -32,8 +29,10 @@ vi.mock("@/features/project-editor", async () => {
     getFormOptions: async () => [],
     getProjectForEdit: async () => ({ id: PROJECT }),
     getExtraBoxes: async () => [],
-    ProjectForm,
     ProjectWizard,
+    createDraft: vi.fn(),
+    saveDraftStep: vi.fn(),
+    submitProject: vi.fn(),
     createMyDraft: vi.fn(),
     saveMyDraftStep: vi.fn(),
     submitMyProject: vi.fn(),
@@ -85,6 +84,7 @@ function boxesIn(node: ReactNode) {
 }
 
 const params = Promise.resolve({ id: PROJECT });
+const searchParams = Promise.resolve({});
 
 describe("UT-elevation-page: the admin project page's 3D building box (ADR-237, plan PR 3)", () => {
   beforeEach(() => {
@@ -92,40 +92,40 @@ describe("UT-elevation-page: the admin project page's 3D building box (ADR-237, 
     getProjectElevation.mockReset();
   });
 
-  it("shows the box under the form for an apartment while the 3D view is on", async () => {
+  it("shows the box under the steps for an apartment while the 3D view is on", async () => {
     getProjectElevation.mockResolvedValue(stateOf("apartment"));
-    const page = await AdminEditPage({ params });
+    const page = await AdminEditPage({ params, searchParams });
     expect(getProjectElevation).toHaveBeenCalledWith(PROJECT);
     const boxes = boxesIn(page);
     expect(boxes).toHaveLength(1);
     expect((boxes[0]?.props as { initial: { projectId: string } }).initial.projectId).toBe(PROJECT);
-    expect(elementsOf(page).some((element) => element.type === ProjectForm)).toBe(true);
+    expect(elementsOf(page).some((element) => element.type === ProjectWizard)).toBe(true);
   });
 
   it("shows it for a flat and an office too", async () => {
     for (const kind of ["flat", "office"]) {
       getProjectElevation.mockResolvedValue(stateOf(kind));
-      expect(boxesIn(await AdminEditPage({ params }))).toHaveLength(1);
+      expect(boxesIn(await AdminEditPage({ params, searchParams }))).toHaveLength(1);
     }
   });
 
   it("leaves it out for a villa, a plot or a project without a kind", async () => {
     for (const kind of ["villa", "plot", null]) {
       getProjectElevation.mockResolvedValue(stateOf(kind));
-      expect(boxesIn(await AdminEditPage({ params }))).toHaveLength(0);
+      expect(boxesIn(await AdminEditPage({ params, searchParams }))).toHaveLength(0);
     }
   });
 
   it("does not read or show it while FLAG_EXPLORE_3D is off", async () => {
     flags.explore3d = false;
-    const page = await AdminEditPage({ params });
+    const page = await AdminEditPage({ params, searchParams });
     expect(getProjectElevation).not.toHaveBeenCalled();
     expect(boxesIn(page)).toHaveLength(0);
   });
 
   it("leaves it out when the description could not be read", async () => {
     getProjectElevation.mockResolvedValue(null);
-    expect(boxesIn(await AdminEditPage({ params }))).toHaveLength(0);
+    expect(boxesIn(await AdminEditPage({ params, searchParams }))).toHaveLength(0);
   });
 
   it("is never on the builder's edit page", async () => {

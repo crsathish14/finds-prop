@@ -391,3 +391,120 @@ describe("IT-project-wizard: what is sent to analytics", () => {
     expect(track).toHaveBeenCalledWith("builder_project_step", { step: "place", mode: "draft" });
   });
 });
+
+describe("IT-project-wizard: the admin working on a builder's project (ADR-256)", () => {
+  const BUILDER = "00000000-0000-4000-b000-000000000001";
+  const builders = [
+    { id: BUILDER, name: "Kadal Homes", active: true },
+    { id: "00000000-0000-4000-b000-000000000002", name: "Other Builders", active: true },
+  ];
+  const forms = [{ id: "00000000-0000-4000-c000-000000000001", name: "Launch form" }];
+
+  function openAdmin(project: ProjectEditView | null, requestedStep?: string) {
+    renderWithMessages(
+      <ProjectWizard
+        scope="admin"
+        project={project}
+        {...(requestedStep ? { requestedStep } : {})}
+        builders={builders}
+        forms={forms}
+        actions={actions}
+        listHref="/admin/projects"
+        editBase="/admin/projects"
+        mediaBaseUrl="https://storage.example.test"
+      />,
+    );
+  }
+
+  it("starts a new project with who it is for, then gives the type step", async () => {
+    openAdmin(null);
+    expect(heading(words.admin.startTitle)).toBeVisible();
+    expect(screen.queryByRole("button", { name: words.buttons.saveExit })).toBeNull();
+    await press(words.buttons.continue);
+    expect(screen.getByText(form.problems.builder)).toBeVisible();
+    await changeField(
+      screen.getByRole("combobox", { name: new RegExp(`^${form.fields.builder}`) }),
+      BUILDER,
+    );
+    await press(words.buttons.continue);
+    expect(heading(words.type.title)).toBeVisible();
+    expect(
+      screen.getByText(words.admin.bannerTitle.replace("{builder}", "Kadal Homes")),
+    ).toBeVisible();
+    await press(words.buttons.back);
+    expect(heading(words.admin.startTitle)).toBeVisible();
+  });
+
+  it("names the builder when the draft is made, and has the Admin step before the review", async () => {
+    actions.create.mockResolvedValue(done());
+    openAdmin(null);
+    await changeField(
+      screen.getByRole("combobox", { name: new RegExp(`^${form.fields.builder}`) }),
+      BUILDER,
+    );
+    await press(words.buttons.continue);
+    fireEvent.click(screen.getByRole("radio", { name: /^Residential/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^Apartment/ }));
+    await press(words.buttons.continue);
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.name}`)), {
+      target: { value: "Kadal Vista" },
+    });
+    await changeField(screen.getByLabelText(new RegExp(`^${form.fields.city}`)), "Chennai");
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.locality}`)), {
+      target: { value: "OMR Navalur" },
+    });
+    await press(words.buttons.continue);
+    expect(actions.create).toHaveBeenCalledWith(
+      expect.objectContaining({ builderId: BUILDER, name: "Kadal Vista" }),
+    );
+    expect(router.replace).toHaveBeenCalledWith(`/admin/projects/${PROJECT}?step=price`);
+  });
+
+  it("opens the Admin step with the page address, the enquiry form and no price trends on a draft with an id", async () => {
+    openAdmin(stored(), "admin");
+    expect(heading(words.admin.title)).toBeVisible();
+    expect(screen.getByLabelText(new RegExp(`^${form.fields.slug}`))).toHaveValue(
+      "kadal-vista-chennai",
+    );
+    expect(screen.getByText(form.enquiry.title)).toBeVisible();
+  });
+
+  it("saves the Admin step's boxes with the whole form before it sends a draft", async () => {
+    actions.update.mockResolvedValue(done());
+    actions.submit.mockResolvedValue({ ok: true, data: { projectId: PROJECT, slug: "x" } });
+    openAdmin(stored(), "admin");
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.seoTitle}`)), {
+      target: { value: "Kadal Vista in Chennai" },
+    });
+    await press(words.buttons.continue);
+    expect(heading(words.review.title)).toBeVisible();
+    await press(words.buttons.send);
+    expect(actions.update).toHaveBeenCalledTimes(1);
+    expect(actions.update.mock.calls[0]?.[0]).toMatchObject({
+      projectId: PROJECT,
+      seoTitle: "Kadal Vista in Chennai",
+      formId: "",
+    });
+    expect(actions.submit).toHaveBeenCalledWith({ projectId: PROJECT });
+    expect(router.push).toHaveBeenCalledWith("/admin/projects");
+  });
+
+  it("does not save the whole form when the Admin step was not touched", async () => {
+    actions.submit.mockResolvedValue({ ok: true, data: { projectId: PROJECT, slug: "x" } });
+    openAdmin(stored(), "review");
+    await press(words.buttons.send);
+    expect(actions.update).not.toHaveBeenCalled();
+    expect(actions.submit).toHaveBeenCalled();
+  });
+
+  it("saves a project that was sent with one whole-form save, says Save project and no approval warning", async () => {
+    actions.update.mockResolvedValue(done("approved"));
+    openAdmin(stored({ moderation: "approved", published: true }), "review");
+    expect(screen.queryByText(words.review.reapproval.title)).toBeNull();
+    await press(form.save.save);
+    expect(actions.update).toHaveBeenCalledTimes(1);
+    expect(actions.update.mock.calls[0]?.[0]).toMatchObject({ projectId: PROJECT, formId: "" });
+    expect(actions.submit).not.toHaveBeenCalled();
+    expect(notify.success).toHaveBeenCalledWith(form.toast.saved.title, expect.anything());
+  });
+});
