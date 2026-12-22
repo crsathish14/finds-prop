@@ -15,7 +15,7 @@ drop function public.admin_delete_ai_problem(uuid);
 drop function public.admin_review_ai_problem(uuid, text, boolean);
 drop function public.admin_ai_problem_reports(boolean);
 drop function public.delete_my_ai_problem_reports();
-drop function public.report_ai_problem(uuid, uuid, jsonb, jsonb);
+drop function public.report_ai_problem(uuid, jsonb, jsonb, uuid);
 drop table public.builder_ai_problem_reports;
 
 drop function public.mask_contact_text(text);

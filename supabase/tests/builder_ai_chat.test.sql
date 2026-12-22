@@ -60,38 +60,26 @@ select ok(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000b1", "role": "authenticated"}', true);
 select isnt(
-  public.report_ai_problem(
-    '00000000-0000-4000-9000-0000000000a1',
-    '00000000-0000-4000-c000-000000000001',
-    '[{"role":"builder","text":"call me on 98400 12345 or mail raj@kadal.example, 3 BHK in Perungudi"},
-      {"role":"ai","text":"Which month is the handover?"}]'::jsonb,
-    '{"name":"Kadal Vista","contactPhone":"919840012345","description":"Mail raj@kadal.example","bhkOptions":[3],"amenities":["pool","call 98400 12345"],"price":"8500000"}'::jsonb
+  public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a1', p_project_id => '00000000-0000-4000-c000-000000000001', p_messages => '[{"role":"builder","text":"call me on 98400 12345 or mail raj@kadal.example, 3 BHK in Perungudi"},
+      {"role":"ai","text":"Which month is the handover?"}]'::jsonb, p_filled => '{"name":"Kadal Vista","contactPhone":"919840012345","description":"Mail raj@kadal.example","bhkOptions":[3],"amenities":["pool","call 98400 12345"],"price":"8500000"}'::jsonb
   ),
   null,
   'a builder reports a problem with their own project'
 );
 select throws_ok(
-  $$select public.report_ai_problem(
-      '00000000-0000-4000-9000-0000000000a2',
-      '00000000-0000-4000-c000-000000000002',
-      '[{"role":"builder","text":"hello"}]'::jsonb, '{}'::jsonb)$$,
+  $$select public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a2', p_project_id => '00000000-0000-4000-c000-000000000002', p_messages => '[{"role":"builder","text":"hello"}]'::jsonb, p_filled => '{}'::jsonb)$$,
   '42501', 'ai_report.not_allowed', 'a builder cannot attach another builder''s project'
 );
 select throws_ok(
-  $$select public.report_ai_problem(
-      '00000000-0000-4000-9000-0000000000a3', null,
-      '[{"role":"system","text":"hello"}]'::jsonb, '{}'::jsonb)$$,
+  $$select public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a3', p_project_id => null, p_messages => '[{"role":"system","text":"hello"}]'::jsonb, p_filled => '{}'::jsonb)$$,
   '22023', 'ai_report.bad_input', 'a message must come from the builder or the AI'
 );
 select throws_ok(
-  $$select public.report_ai_problem(
-      '00000000-0000-4000-9000-0000000000a3', null, '[]'::jsonb, '{}'::jsonb)$$,
+  $$select public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a3', p_project_id => null, p_messages => '[]'::jsonb, p_filled => '{}'::jsonb)$$,
   '22023', 'ai_report.bad_input', 'a report needs at least one message'
 );
 select throws_ok(
-  $$select public.report_ai_problem(
-      '00000000-0000-4000-9000-0000000000a3', null,
-      '[{"role":"builder"}]'::jsonb, '{}'::jsonb)$$,
+  $$select public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a3', p_project_id => null, p_messages => '[{"role":"builder"}]'::jsonb, p_filled => '{}'::jsonb)$$,
   '22023', 'ai_report.bad_input', 'a message without text is refused'
 );
 select throws_ok(
@@ -101,9 +89,7 @@ select throws_ok(
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000c1", "role": "authenticated"}', true);
 select throws_ok(
-  $$select public.report_ai_problem(
-      '00000000-0000-4000-9000-0000000000a4', null,
-      '[{"role":"builder","text":"hello"}]'::jsonb, '{}'::jsonb)$$,
+  $$select public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a4', p_project_id => null, p_messages => '[{"role":"builder","text":"hello"}]'::jsonb, p_filled => '{}'::jsonb)$$,
   '42501', 'ai_report.not_allowed', 'a customer cannot report'
 );
 reset role;
@@ -145,9 +131,7 @@ select is(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000b1", "role": "authenticated"}', true);
 select lives_ok(
-  $$select public.report_ai_problem(
-      '00000000-0000-4000-9000-0000000000a1', null,
-      '[{"role":"builder","text":"second"}]'::jsonb, '{}'::jsonb)$$,
+  $$select public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000a1', p_project_id => null, p_messages => '[{"role":"builder","text":"second"}]'::jsonb, p_filled => '{}'::jsonb)$$,
   'reporting the same chat again is accepted'
 );
 reset role;
@@ -161,10 +145,7 @@ select is(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000000b2", "role": "authenticated"}', true);
 select isnt(
-  public.report_ai_problem(
-    '00000000-0000-4000-9000-0000000000b1',
-    '00000000-0000-4000-c000-000000000002',
-    '[{"role":"builder","text":"it asked me twice"}]'::jsonb, '{"name":"Nila Towers"}'::jsonb),
+  public.report_ai_problem(p_chat_id => '00000000-0000-4000-9000-0000000000b1', p_project_id => '00000000-0000-4000-c000-000000000002', p_messages => '[{"role":"builder","text":"it asked me twice"}]'::jsonb, p_filled => '{"name":"Nila Towers"}'::jsonb),
   null,
   'a second builder reports another chat'
 );

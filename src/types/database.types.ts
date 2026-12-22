@@ -1714,7 +1714,7 @@ isOneToOne: false
 { Args: { "p_category": string,"p_ids": (string)[] }; Returns: number
                            },
 "report_ai_problem":
-{ Args: { "p_chat_id": string,"p_filled": Json,"p_messages": Json,"p_project_id": string }; Returns: string
+{ Args: { "p_chat_id": string,"p_filled": Json,"p_messages": Json,"p_project_id"?: string }; Returns: string
                            },
 "reserved_admin_emails":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

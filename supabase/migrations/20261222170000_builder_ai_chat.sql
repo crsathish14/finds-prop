@@ -80,9 +80,9 @@ create index builder_ai_problem_reports_by_user on public.builder_ai_problem_rep
 -- chat replaces the first. At most 20 reports are kept per person at one time.
 create function public.report_ai_problem(
   p_chat_id uuid,
-  p_project_id uuid,
   p_messages jsonb,
-  p_filled jsonb
+  p_filled jsonb,
+  p_project_id uuid default null
 )
 returns uuid
 language plpgsql
@@ -433,7 +433,7 @@ $$;
 
 -- ------------------------------------------------------------------------------------------------ who may run what
 
-revoke execute on function public.report_ai_problem(uuid, uuid, jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function public.report_ai_problem(uuid, jsonb, jsonb, uuid) from public, anon, authenticated;
 revoke execute on function public.delete_my_ai_problem_reports() from public, anon, authenticated;
 revoke execute on function public.admin_ai_problem_reports(boolean) from public, anon, authenticated;
 revoke execute on function public.admin_review_ai_problem(uuid, text, boolean) from public, anon, authenticated;
@@ -443,7 +443,7 @@ revoke execute on function public.my_ai_blocked() from public, anon, authenticat
 revoke execute on function public.admin_set_builder_ai_block(uuid, boolean) from public, anon, authenticated;
 revoke execute on function public.admin_builder_ai_usage(integer) from public, anon, authenticated;
 
-grant execute on function public.report_ai_problem(uuid, uuid, jsonb, jsonb) to authenticated, service_role;
+grant execute on function public.report_ai_problem(uuid, jsonb, jsonb, uuid) to authenticated, service_role;
 grant execute on function public.delete_my_ai_problem_reports() to authenticated, service_role;
 grant execute on function public.admin_ai_problem_reports(boolean) to authenticated, service_role;
 grant execute on function public.admin_review_ai_problem(uuid, text, boolean) to authenticated, service_role;
