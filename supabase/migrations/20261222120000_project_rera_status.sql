@@ -35,7 +35,7 @@ comment on column public.projects.rera_number_added_at is
   'When a builder added the RERA number to an approved project without a new review; null once the admin checked it.';
 
 -- The status is public like the number; the builder and the admin write it and the application date.
-grant select (rera_status) on table public.projects to anon, authenticated;
+grant select (rera_status) on table public.projects to authenticated;
 grant insert (rera_status, rera_applied_on) on table public.projects to authenticated;
 grant update (rera_status, rera_applied_on) on table public.projects to authenticated;
 
