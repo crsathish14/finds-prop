@@ -146,12 +146,14 @@ describe("UT-route-access: /api/internal/sweep-media with the right token (the c
       removed: 0,
       blogFilesRemoved: 0,
       projectFilesRemoved: 0,
+      aiUploadsRemoved: 0,
     });
     expect(state.adminCalls).toEqual([
       "from:internal_cron_tokens",
       "rpc:orphan_listing_photos",
       "rpc:orphan_blog_files",
       "rpc:orphan_project_files",
+      "rpc:orphan_ai_upload_files",
     ]);
   });
 });

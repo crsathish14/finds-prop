@@ -4,6 +4,7 @@ import { createAdminSupabase } from "@/server/supabase/admin.server";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { Database } from "@/types/database.types";
 import {
+  AI_UPLOAD_BUCKET,
   BLOG_FILES_BUCKET,
   PHOTO_BUCKET,
   PROJECT_FILES_BUCKET,
@@ -145,6 +146,18 @@ export function createSweepStore(requestId: string): SweepStore {
     },
     async removeProjectFiles(paths) {
       const { error } = await client.storage.from(PROJECT_FILES_BUCKET).remove(paths);
+      if (error) throw mapMediaWriteError({});
+    },
+    async listOrphanAiUploads(olderThanHours, limit) {
+      const { data, error } = await client.rpc("orphan_ai_upload_files", {
+        p_older_than_hours: olderThanHours,
+        p_limit: limit,
+      });
+      if (error) throw mapMediaWriteError({ code: error.code, message: error.message });
+      return data.map((row) => row.name);
+    },
+    async removeAiUploads(paths) {
+      const { error } = await client.storage.from(AI_UPLOAD_BUCKET).remove(paths);
       if (error) throw mapMediaWriteError({});
     },
   };

@@ -1,6 +1,7 @@
 import { projectTag, tagsAfterProjectChange } from "@/lib/cache-tags";
 import type { ProjectDone } from "./project-service";
 import {
+  fillFromPdfSchema,
   fillFromTextSchema,
   createDraftSchema,
   createMyDraftSchema,
@@ -151,6 +152,24 @@ export const fillMyProjectFromTextConfig = {
 export const fillProjectFromTextConfig = {
   name: "fillProjectFromText",
   input: fillFromTextSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "builder_ai_fill" as const },
+};
+
+/**
+ * The same fill-in from a brochure PDF (ADR-258): one for the builder, one for the admin. The same count as pasted text
+ * (10 a day per person, `builder_ai_fill`), taken before the call. Nothing is written to a project.
+ */
+export const fillMyProjectFromPdfConfig = {
+  name: "fillMyProjectFromPdf",
+  input: fillFromPdfSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "builder_ai_fill" as const },
+};
+
+export const fillProjectFromPdfConfig = {
+  name: "fillProjectFromPdf",
+  input: fillFromPdfSchema,
   auth: { role: "super_admin" as const },
   rateLimit: { scope: "builder_ai_fill" as const },
 };

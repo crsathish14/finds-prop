@@ -29,12 +29,14 @@ export async function handleSweepMedia(request: Request): Promise<Response> {
       removed: result.removed,
       blogFilesRemoved: result.blogFilesRemoved,
       projectFilesRemoved: result.projectFilesRemoved,
+      aiUploadsRemoved: result.aiUploadsRemoved,
     });
     return Response.json(
       {
         removed: result.removed,
         blogFilesRemoved: result.blogFilesRemoved,
         projectFilesRemoved: result.projectFilesRemoved,
+        aiUploadsRemoved: result.aiUploadsRemoved,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

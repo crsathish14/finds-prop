@@ -13,9 +13,11 @@ vi.mock("@/features/analytics", () => ({ trackAnalyticsEvent: vi.fn() }));
 const words = en.builderPortal.postProject;
 const ai = words.ai;
 const fill = vi.fn();
+const fillPdf = vi.fn();
 const noop = vi.fn();
+const storage = { upload: vi.fn(), remove: vi.fn() };
 
-function open() {
+function open(withPdf = false) {
   renderWithMessages(
     <ProjectStart
       wizard={{
@@ -29,6 +31,15 @@ function open() {
       textMin={20}
       textMax={8000}
       perDay={10}
+      {...(withPdf
+        ? {
+            fillPdf,
+            uploadFolder: "00000000-0000-4000-a000-000000000009",
+            pdfMaxBytes: 1024,
+            pdfMaxPages: 30,
+            uploadStorage: storage,
+          }
+        : {})}
     />,
   );
 }
@@ -105,5 +116,83 @@ describe("IT-project-start: the AI start screen (builder posting plan PR 7)", ()
     type("Kadal Vista apartments in Chennai");
     await press(ai.start.paste.button);
     expect(screen.getByText(ai.start.limit.title)).toBeVisible();
+  });
+});
+
+describe("IT-project-start-pdf: the brochure option (builder posting plan PR 8, ADR-258)", () => {
+  const chooseUpload = () =>
+    fireEvent.click(screen.getByRole("radio", { name: new RegExp(ai.start.upload.title) }));
+  const pickFile = (file: File) =>
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [file] },
+    });
+  const pdfFile = () => new File(["%PDF-1.4"], "kadal.pdf", { type: "application/pdf" });
+
+  it("is not offered without the action and the folder (flag off, or nobody signed in)", () => {
+    open(false);
+    expect(screen.queryByRole("radio", { name: new RegExp(ai.start.upload.title) })).toBeNull();
+  });
+
+  it("says at once what is wrong with a file, and keeps the button off", () => {
+    open(true);
+    chooseUpload();
+    expect(screen.getByRole("button", { name: ai.start.upload.button })).toBeDisabled();
+    pickFile(new File(["x"], "photo.png", { type: "image/png" }));
+    expect(screen.getByText(ai.start.upload.notPdf)).toBeVisible();
+    pickFile(new File([new Uint8Array(2048)], "big.pdf", { type: "application/pdf" }));
+    expect(screen.getByText(ai.start.upload.tooBig.replace("{size}", "0"))).toBeVisible();
+    expect(screen.getByRole("button", { name: ai.start.upload.button })).toBeDisabled();
+    expect(storage.upload).not.toHaveBeenCalled();
+  });
+
+  it("uploads to the person's own folder, asks the server, and opens the wizard with marks", async () => {
+    storage.upload.mockResolvedValue(true);
+    fillPdf.mockResolvedValue({
+      ok: true,
+      data: {
+        status: "filled",
+        values: { projectType: "residential", propertyType: "apartment" },
+        marks: ["projectType", "propertyType"],
+      },
+    });
+    open(true);
+    chooseUpload();
+    expect(screen.getByText(ai.start.upload.privacyTitle)).toBeVisible();
+    pickFile(pdfFile());
+    await press(ai.start.upload.button);
+    const path = storage.upload.mock.calls[0]?.[0] as string;
+    expect(path).toMatch(/^00000000-0000-4000-a000-000000000009\/[0-9a-f-]{36}\.pdf$/u);
+    expect(fillPdf).toHaveBeenCalledWith({ path });
+    expect(fill).not.toHaveBeenCalled();
+    expect(screen.getByText(ai.check.title)).toBeVisible();
+  });
+
+  it("says so calmly when the upload fails, and asks the server nothing", async () => {
+    storage.upload.mockResolvedValue(false);
+    open(true);
+    chooseUpload();
+    pickFile(pdfFile());
+    await press(ai.start.upload.button);
+    expect(screen.getByText(ai.start.upload.uploadFailed)).toBeVisible();
+    expect(fillPdf).not.toHaveBeenCalled();
+  });
+
+  it("takes the file away when the server could not start, and tells a too-long brochure apart", async () => {
+    storage.upload.mockResolvedValue(true);
+    fillPdf.mockResolvedValueOnce({ ok: false, code: "RATE_LIMITED", retryAfter: 3600 });
+    open(true);
+    chooseUpload();
+    pickFile(pdfFile());
+    await press(ai.start.upload.button);
+    expect(screen.getByText(ai.start.limit.title)).toBeVisible();
+    expect(storage.remove).toHaveBeenCalledTimes(1);
+    fillPdf.mockResolvedValueOnce({
+      ok: true,
+      data: { status: "too_long", values: {}, marks: [] },
+    });
+    await press(ai.start.upload.button);
+    expect(screen.getByText(ai.start.upload.tooLong.replace("{pages}", "30"))).toBeVisible();
+    // The server already deleted the file in that case: nothing more to remove from here.
+    expect(storage.remove).toHaveBeenCalledTimes(1);
   });
 });

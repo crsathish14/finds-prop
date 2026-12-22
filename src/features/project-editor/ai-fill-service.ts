@@ -4,7 +4,8 @@ import { ActionError } from "@/server/actions/normalise-error";
 import { writeAiUsage } from "@/server/audit/ai-usage";
 import { env } from "@/server/env";
 import { logger } from "@/server/logger";
-import { assertFillModel, fillFromText, type FillRun } from "./ai-fill-run";
+import { aiUploadPathOk, checkPdf, FILL_PDF_PROMPT_VERSION } from "./ai-fill-pdf";
+import { assertFillModel, fillFromPdf, fillFromText, type FillRun } from "./ai-fill-run";
 import { FILL_PROMPT_VERSION, type FillDone } from "./ai-fill-schema";
 
 /**
@@ -30,32 +31,22 @@ export const realFillDeps: FillDeps = {
   now: () => new Date(),
 };
 
-export async function runFillRequest(
-  input: { text: string; userId: string; requestId: string },
-  deps: FillDeps = realFillDeps,
-): Promise<FillDone> {
-  // Off: the feature does not exist (a hand-made call finds nothing).
-  if (!deps.enabled()) throw new ActionError("NOT_FOUND", "Not found");
-  assertFillModel(deps.providerName(), deps.model());
-  const at = deps.now();
-  let run: FillRun;
-  try {
-    run = await fillFromText({ provider: deps.provider(), text: input.text });
-  } catch (error) {
-    // A provider that cannot be made (a missing key): calm failure, the steps still work.
-    logger.warn("builder ai fill could not start", { error });
-    return { status: "failed", values: {}, marks: [] };
-  }
+/** One row of numbers, never text (R-BE-10). A failed write is logged and never changes what the builder gets. */
+async function writeUsage(
+  deps: FillDeps,
+  input: { requestId: string; userId: string; at: Date; promptVersion: string },
+  run: FillRun,
+): Promise<void> {
   try {
     await deps.recordUsage({
       requestId: input.requestId,
-      at: at.toISOString(),
+      at: input.at.toISOString(),
       caller: "signed_in",
       userId: input.userId,
       visitorHash: null,
       provider: deps.providerName() ?? null,
       model: deps.model() ?? null,
-      promptVersion: FILL_PROMPT_VERSION,
+      promptVersion: input.promptVersion,
       outcome: run.usage.outcome,
       limitedBy: null,
       inputTags: [],
@@ -78,8 +69,88 @@ export async function runFillRequest(
       noMatch: null,
     });
   } catch (error) {
-    // A failed write never changes what the builder gets.
     logger.warn("builder ai fill usage row not written", { error });
   }
+}
+
+export async function runFillRequest(
+  input: { text: string; userId: string; requestId: string },
+  deps: FillDeps = realFillDeps,
+): Promise<FillDone> {
+  // Off: the feature does not exist (a hand-made call finds nothing).
+  if (!deps.enabled()) throw new ActionError("NOT_FOUND", "Not found");
+  assertFillModel(deps.providerName(), deps.model());
+  const at = deps.now();
+  let run: FillRun;
+  try {
+    run = await fillFromText({ provider: deps.provider(), text: input.text });
+  } catch (error) {
+    // A provider that cannot be made (a missing key): calm failure, the steps still work.
+    logger.warn("builder ai fill could not start", { error });
+    return { status: "failed", values: {}, marks: [] };
+  }
+  await writeUsage(
+    deps,
+    { requestId: input.requestId, userId: input.userId, at, promptVersion: FILL_PROMPT_VERSION },
+    run,
+  );
   return run.done;
+}
+
+/**
+ * What a brochure fill-in needs from storage: read the person's own temporary file, and delete it. The real ones use the
+ * signed-in person's own session (the bucket's policies let only them see their folder); a test gives its own.
+ */
+export interface PdfFillDeps extends FillDeps {
+  readonly readUpload: (path: string) => Promise<Uint8Array | null>;
+  readonly removeUpload: (path: string) => Promise<void>;
+}
+
+/**
+ * One brochure fill-in (ADR-258). The browser has already put the PDF in its own folder of the private bucket and sent
+ * only the path. Order: the flag, the path (a path that is not the person's own is `NOT_FOUND`, and nothing is read or
+ * deleted), the model check, the file, the PDF checks, one paid call, then the file is deleted whatever happened. The day's count
+ * (`builder_ai_fill`, shared with pasted text) was taken by `defineAction` before this runs.
+ */
+export async function runPdfFillRequest(
+  input: { path: string; userId: string; requestId: string },
+  deps: PdfFillDeps,
+): Promise<FillDone> {
+  if (!deps.enabled()) throw new ActionError("NOT_FOUND", "Not found");
+  if (!aiUploadPathOk(input.path, input.userId)) throw new ActionError("NOT_FOUND", "Not found");
+  const at = deps.now();
+  try {
+    assertFillModel(deps.providerName(), deps.model());
+    const bytes = await deps.readUpload(input.path);
+    // The upload never arrived (or was already taken away): nothing was sent anywhere.
+    if (bytes === null) return { status: "failed", values: {}, marks: [] };
+    const checked = checkPdf(bytes);
+    if (checked === "too_long") return { status: "too_long", values: {}, marks: [] };
+    if (checked !== "ok") return { status: "failed", values: {}, marks: [] };
+    let run: FillRun;
+    try {
+      run = await fillFromPdf({ provider: deps.provider(), pdf: bytes });
+    } catch (error) {
+      logger.warn("builder ai pdf fill could not start", { error });
+      return { status: "failed", values: {}, marks: [] };
+    }
+    await writeUsage(
+      deps,
+      {
+        requestId: input.requestId,
+        userId: input.userId,
+        at,
+        promptVersion: FILL_PDF_PROMPT_VERSION,
+      },
+      run,
+    );
+    return run.done;
+  } finally {
+    // Always: the brochure is not kept. A failed delete is left to the hourly sweep (older than a day).
+    try {
+      await deps.removeUpload(input.path);
+    } catch (error) {
+      logger.warn("builder ai upload not removed", { error });
+    }
+  }
 }

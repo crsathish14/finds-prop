@@ -56,6 +56,7 @@ export type {
   AiErrorKind,
   AiEvent,
   AiFailure,
+  AiFile,
   AiMessage,
   AiProvider,
   AiProviderName,

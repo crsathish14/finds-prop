@@ -37,6 +37,7 @@ describe("UT-sweep-media-route: error tracker (ADR-130)", () => {
       removed: 3,
       blogFilesRemoved: 1,
       projectFilesRemoved: 2,
+      aiUploadsRemoved: 4,
     });
     const good = await handleSweepMedia(post());
     expect(good.status).toBe(200);
@@ -44,6 +45,7 @@ describe("UT-sweep-media-route: error tracker (ADR-130)", () => {
       removed: 3,
       blogFilesRemoved: 1,
       projectFilesRemoved: 2,
+      aiUploadsRemoved: 4,
     });
     expect(reportError).not.toHaveBeenCalled();
   });

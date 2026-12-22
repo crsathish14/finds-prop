@@ -6,6 +6,8 @@ The same hourly job also removes the picture files of blog articles that no long
 
 The same job also removes the files of projects that no longer exist (ADR-254): files in the `project-media` bucket under `<project id>/` that are at least 24 hours old, whose project has no row any more (a deleted or expired draft, or a project the admin deleted) and that no other project or unit names. A project that exists keeps every file, referenced or not. What it would remove: `select * from public.orphan_project_files();` (`orphan_project_files(0)` for any age).
 
+The same job also removes the temporary brochure PDFs of the builder AI fill-in (ADR-258): files in the private `builder-ai-uploads` bucket that are at least 24 hours old. The server deletes each file right after reading it, so a file here is one left by a failed call or a closed tab. What it would remove: `select * from public.orphan_ai_upload_files();` (`orphan_ai_upload_files(0)` for any age). The log line `sweep done` gives `aiUploadsRemoved`.
+
 ## Arm it (once per environment, the owner)
 
 You need the site's public address and a secret token. Run these in the project's **SQL Editor** (dev first). Pick your own token of at least 32 random characters; do not paste it anywhere else.

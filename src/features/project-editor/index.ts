@@ -5,7 +5,9 @@ export {
   createProject,
   deleteDraft,
   deleteMyDraft,
+  fillMyProjectFromPdf,
   fillMyProjectFromText,
+  fillProjectFromPdf,
   fillProjectFromText,
   saveDraftAdmin,
   saveDraftStep,
@@ -62,6 +64,8 @@ export type {
   UpdateProjectInput,
 } from "./schemas";
 export { FILL_PER_DAY, FILL_TEXT_MAX, FILL_TEXT_MIN } from "./ai-fill-schema";
+export { FILL_PDF_MAX_BYTES, FILL_PDF_MAX_PAGES } from "./ai-fill-pdf";
+export { readAiUploadFolder } from "./ai-upload-store.server";
 export type { FillDone } from "./ai-fill-schema";
 export { ProjectStart } from "./project-start.client";
 export { ProjectWizard } from "./project-wizard.client";

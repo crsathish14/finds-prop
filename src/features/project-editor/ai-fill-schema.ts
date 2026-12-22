@@ -120,9 +120,12 @@ export const fillToolSchema = z.object({
 
 export type FillToolInput = z.infer<typeof fillToolSchema>;
 
-/** What the browser gets back: only the boxes that were filled, and which ones the builder has to check. */
+/**
+ * What the browser gets back: only the boxes that were filled, and which ones the builder has to check. `too_long` is a
+ * brochure with more pages than the cap (ADR-258); it is the one failure the builder can fix, so it has its own word.
+ */
 export type FillDone = {
-  status: "filled" | "nothing" | "failed";
+  status: "filled" | "nothing" | "failed" | "too_long";
   values: Partial<ProjectFieldValues>;
   marks: ProjectFieldName[];
 };
@@ -134,9 +137,12 @@ export const NOTHING_FILLED: FillDone = { status: "nothing", values: {}, marks: 
 const squeeze = (text: string): string =>
   text.normalize("NFC").toLowerCase().replace(/\s+/gu, " ").trim();
 
-/** True when the quote is really in the text (ignoring case and spacing). */
-function quoted(quote: string | null, text: string): quote is string {
-  if (quote === null) return false;
+/**
+ * True when the quote is really in the text (ignoring case and spacing). With no text to check against (`null`: a
+ * brochure whose words we cannot read ourselves, ADR-258) nothing is ever backed, so the figure is dropped.
+ */
+function quoted(quote: string | null, text: string | null): quote is string {
+  if (quote === null || text === null) return false;
   const wanted = squeeze(quote);
   return wanted.length >= 2 && squeeze(text).includes(wanted);
 }
@@ -147,7 +153,11 @@ const HAS_DIGIT = /\p{Nd}/u;
 
 const tidy = (value: string): string => value.replace(/[ \t]+/gu, " ").trim();
 
-function wholeRupees(value: number | null, quote: string | null, text: string): string | null {
+function wholeRupees(
+  value: number | null,
+  quote: string | null,
+  text: string | null,
+): string | null {
   if (value === null || !Number.isInteger(value) || value < 1 || value > PRICE_MAX) return null;
   if (!quoted(quote, text) || !MONEY_WORDS.test(quote)) return null;
   return String(value);
@@ -183,8 +193,8 @@ function text(value: string | null, least: number, most: number): string | null 
 }
 
 /** The RERA number as written in the text, when the model's number is really there and has the Tamil Nadu shape. */
-function reraNumberIn(candidate: string | null, source: string): string | null {
-  if (candidate === null) return null;
+function reraNumberIn(candidate: string | null, source: string | null): string | null {
+  if (candidate === null || source === null) return null;
   const one = candidate.trim();
   if (one === "" || one.length > RERA_NUMBER_MAX || !RERA_NUMBER_PATTERN.test(one)) return null;
   const bare = (value: string) => value.toLowerCase().replace(/\s+/gu, "");
@@ -197,10 +207,15 @@ const MONTH = /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])$/u;
  * What a model's answer fills, after every check. `values` holds only boxes that survived; `marks` names them (the
  * builder checks each), and `dropped` counts what the model gave that did not fit. The boxes then go through the
  * form's own `reconcile`, so a box that does not apply to the kind of project is cleared as it is on the form.
+ *
+ * `source` is the text the figures must be found in. For a brochure PDF we have no text of our own to check against
+ * (the model reads the file; a transcription written by the same model would prove nothing), so `source` is `null`:
+ * the price, deposit, maintenance, handover month and RERA number are then never kept, and the builder types them.
+ * Everything else is checked as for pasted text. Handing in the extracted text later restores the full checks.
  */
 export function readFill(
   raw: unknown,
-  source: string,
+  source: string | null,
 ): { values: Partial<ProjectFieldValues>; marks: ProjectFieldName[]; dropped: number } | null {
   const parsed = fillToolSchema.safeParse(raw);
   if (!parsed.success) return null;

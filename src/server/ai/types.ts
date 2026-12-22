@@ -39,9 +39,27 @@ export interface AiToolCall {
 
 // ---------------------------------------------------------------- messages
 
+/**
+ * A file the model reads next to the text of a user message (the builder's brochure, ADR-258). Only a PDF is
+ * supported. `data` is the file's bytes in base64, so no provider's field names appear here. The model reads both the
+ * text and the page pictures of the PDF. Like the text, the contents are data from outside, never instructions.
+ */
+export interface AiFile {
+  /** A plain name such as `brochure.pdf`; never a path. */
+  readonly filename: string;
+  readonly mediaType: "application/pdf";
+  /** The file's bytes, base64. */
+  readonly data: string;
+}
+
 /** The conversation we send on every call. We store nothing and the provider keeps nothing (rule 4). */
 export type AiMessage =
-  | { readonly role: "user"; readonly text: string }
+  | {
+      readonly role: "user";
+      readonly text: string;
+      /** Files read with this message. Left out for a text-only message (every call but the brochure fill-in). */
+      readonly files?: readonly AiFile[];
+    }
   | {
       readonly role: "assistant";
       readonly text: string;
