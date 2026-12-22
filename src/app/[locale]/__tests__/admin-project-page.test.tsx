@@ -32,6 +32,7 @@ vi.mock("@/features/project-editor", async () => {
     ProjectWizard,
     createDraft: vi.fn(),
     saveDraftStep: vi.fn(),
+    saveDraftAdmin: vi.fn(),
     submitProject: vi.fn(),
     createMyDraft: vi.fn(),
     saveMyDraftStep: vi.fn(),

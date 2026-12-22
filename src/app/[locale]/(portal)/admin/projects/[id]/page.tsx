@@ -8,6 +8,7 @@ import {
   getExtraBoxes,
   ProjectWizard,
   projectIdSchema,
+  saveDraftAdmin,
   saveDraftStep,
   submitProject,
   updateProject,
@@ -66,6 +67,7 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
         actions={{
           create: createDraft,
           saveStep: saveDraftStep,
+          saveAdmin: saveDraftAdmin,
           submit: submitProject,
           update: updateProject,
         }}

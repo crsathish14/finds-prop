@@ -9,6 +9,7 @@ export {
   fillMyProjectFromText,
   fillProjectFromPdf,
   fillProjectFromText,
+  saveDraftAdmin,
   saveDraftStep,
   saveMyDraftStep,
   submitMyProject,
