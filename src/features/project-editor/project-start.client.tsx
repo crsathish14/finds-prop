@@ -15,6 +15,7 @@ import type { ActionResult } from "@/types/action";
 import { newAiUploadPath } from "./ai-fill-pdf";
 import type { FillDone } from "./ai-fill-schema";
 import { createAiUploadStorage, type AiUploadStorage } from "./ai-upload-storage";
+import { ProjectChat, type ProjectChatProps } from "./project-chat.client";
 import { ProjectWizard, type ProjectWizardProps } from "./project-wizard.client";
 
 /** The shortest and longest pasted text, and the day's number of fill-ins; the page hands them in from the server's own constants. */
@@ -36,9 +37,11 @@ export type ProjectStartProps = {
   pdfMaxPages?: number;
   /** Only for a test: the temporary upload. The real one is made on first use. */
   uploadStorage?: AiUploadStorage;
+  /** The chat option (ADR-259): the chat's server actions. Left out, the option is not shown. */
+  chat?: Omit<ProjectChatProps, "onOpen">;
 };
 
-type Choice = "steps" | "paste" | "upload";
+type Choice = "steps" | "paste" | "upload" | "chat";
 type Notice =
   "none" | "failed" | "limit" | "unavailable" | "notPdf" | "tooBig" | "tooLong" | "uploadFailed";
 
@@ -58,12 +61,15 @@ export function ProjectStart({
   pdfMaxBytes = 10 * 1024 * 1024,
   pdfMaxPages = 30,
   uploadStorage,
+  chat,
 }: ProjectStartProps) {
   const words = useTranslations("builderPortal.postProject.ai.start");
   const [choice, setChoice] = useState<Choice>("steps");
   const [text, setText] = useState("");
   const [pdf, setPdf] = useState<File | null>(null);
   const [working, setWorking] = useState(false);
+  // Once the chat has been opened it stays mounted (hidden when another option is shown), so a conversation is not lost.
+  const [chatSeen, setChatSeen] = useState(false);
   const [notice, setNotice] = useState<Notice>("none");
   const [opened, setOpened] = useState<{
     values: Partial<ProjectFieldValues>;
@@ -211,6 +217,7 @@ export function ProjectStart({
           value={choice}
           onChange={(next) => {
             setChoice(next as Choice);
+            if (next === "chat") setChatSeen(true);
             setNotice("none");
           }}
           disabled={working}
@@ -219,6 +226,9 @@ export function ProjectStart({
             { value: "paste", label: words("paste.title"), hint: words("paste.text") },
             ...(canUpload
               ? [{ value: "upload", label: words("upload.title"), hint: words("upload.text") }]
+              : []),
+            ...(chat !== undefined
+              ? [{ value: "chat", label: words("chat.title"), hint: words("chat.text") }]
               : []),
           ]}
         />
@@ -271,7 +281,12 @@ export function ProjectStart({
             {notices}
           </div>
         ) : null}
-        <div className="flex">
+        {chat !== undefined && chatSeen ? (
+          <div hidden={choice !== "chat"}>
+            <ProjectChat {...chat} onOpen={(values, marks) => open(values, marks)} />
+          </div>
+        ) : null}
+        <div className="flex" hidden={choice === "chat"}>
           {choice === "steps" ? (
             <Button variant="primary" onClick={() => open({}, [])}>
               {words("continue")}

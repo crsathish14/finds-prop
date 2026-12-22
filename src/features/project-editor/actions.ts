@@ -3,6 +3,11 @@
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  chatMyProjectConfig,
+  chatProjectConfig,
+  deleteMyAiReportsConfig,
+  reportAiProblemConfig,
+  reportMyAiProblemConfig,
   fillMyProjectFromPdfConfig,
   fillProjectFromPdfConfig,
   fillMyProjectFromTextConfig,
@@ -21,6 +26,8 @@ import {
   updateMyProjectConfig,
   updateProjectConfig,
 } from "./action-config";
+import { runChatRequest } from "./ai-chat-service";
+import { deleteMyReports, realChatDeps, saveReport } from "./ai-chat-store.server";
 import { runFillRequest, runPdfFillRequest } from "./ai-fill-service";
 import { createPdfFillDeps } from "./ai-upload-store.server";
 import { removeDraft, saveAdminStep, saveStep, sendProject, startDraft } from "./draft-service";
@@ -234,5 +241,56 @@ export const fillProjectFromPdf = defineAction({
       { path: input.path, userId: session.userId, requestId },
       createPdfFillDeps(),
     );
+  },
+});
+
+/** One turn of the AI chat for a builder (ADR-259). Writes nothing: the page holds the boxes and the builder checks them. */
+export const chatMyProject = defineAction({
+  ...chatMyProjectConfig,
+  handler: async ({ input, session, requestId }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return runChatRequest({ turn: input, userId: session.userId, requestId }, realChatDeps);
+  },
+});
+
+/** The same for the super admin, who is filling a builder's project for them by chat. */
+export const chatProject = defineAction({
+  ...chatProjectConfig,
+  handler: async ({ input, session, requestId }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return runChatRequest({ turn: input, userId: session.userId, requestId }, realChatDeps);
+  },
+});
+
+/** Saves the builder's "Report a problem": the chat, masked, kept 30 days for the super admin only. Never logs the text. */
+export const reportMyAiProblem = defineAction({
+  ...reportMyAiProblemConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const reportId = await saveReport(input);
+    log.info("ai chat problem reported", { reportId });
+    return { reportId };
+  },
+});
+
+/** The same for the super admin, who may report a chat they ran for a builder. */
+export const reportAiProblem = defineAction({
+  ...reportAiProblemConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const reportId = await saveReport(input);
+    log.info("ai chat problem reported", { reportId });
+    return { reportId };
+  },
+});
+
+/** Deletes every report the signed-in builder has sent. */
+export const deleteMyAiReports = defineAction({
+  ...deleteMyAiReportsConfig,
+  handler: async ({ session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const deleted = await deleteMyReports();
+    log.info("ai chat reports deleted by their builder", { deleted });
+    return { deleted };
   },
 });

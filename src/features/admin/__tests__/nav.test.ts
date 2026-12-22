@@ -52,6 +52,8 @@ describe("UT-admin-nav: the sidebar as data (S6-T04)", () => {
       "/admin/sponsored-builders",
       "/admin/sponsor-report",
       "/admin/ai-assistant",
+      "/admin/ai-problems",
+      "/admin/ai-usage",
       "/admin/footer",
       "/admin/disclaimers",
       "/admin/privacy",

@@ -17,7 +17,11 @@ describe("UT-rate-limit: the closed list (plan 07 section 11)", () => {
         "ai_chat_user_day",
         "admin_decision",
         "admin_edit",
+        "builder_ai_chat",
+        "builder_ai_chat_day",
+        "builder_ai_chat_turns",
         "builder_ai_fill",
+        "builder_ai_report",
         "builder_edit",
         "builder_feedback",
         "contact_reveal",
@@ -56,6 +60,11 @@ describe("UT-rate-limit: the closed list (plan 07 section 11)", () => {
     ["project_save", [{ who: "user", windowSeconds: 3600, max: 60 }]],
     ["builder_feedback", [{ who: "user", windowSeconds: 3600, max: 5 }]],
     ["builder_ai_fill", [{ who: "user", windowSeconds: 86400, max: 10 }]], // ADR-257
+    // ADR-259: the chat's loop guard, its 30 calls per chat and its day count, and the report button.
+    ["builder_ai_chat", [{ who: "user", windowSeconds: 3600, max: 40 }]],
+    ["builder_ai_chat_turns", [{ who: "key", windowSeconds: 86400, max: 30 }]],
+    ["builder_ai_chat_day", [{ who: "key", windowSeconds: 86400, max: 100 }]],
+    ["builder_ai_report", [{ who: "user", windowSeconds: 3600, max: 10 }]],
     [
       "places",
       [

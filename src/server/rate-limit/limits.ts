@@ -93,6 +93,18 @@ export const RATE_LIMITS = {
   builder_feedback: [{ who: "user", windowSeconds: HOUR, max: 5 }],
   /** 10 AI fill-ins from pasted text per builder or admin per day (builder posting plan, decision 17; ADR-257). One press is one paid call. */
   builder_ai_fill: [{ who: "user", windowSeconds: DAY, max: 10 }],
+  /**
+   * The builder's AI chat (builder posting plan PR 9, ADR-259). One message is one paid call. `builder_ai_chat` is the
+   * loop guard `defineAction` counts before the handler: 40 messages per person per hour. The other two are counted by
+   * the chat's own service, so a refusal can be written to the usage row with its reason: 30 calls per chat (owner,
+   * decision 17; counted under a key of the person and the chat) and 100 calls per person per day (proposed; the owner
+   * sets the real number).
+   */
+  builder_ai_chat: [{ who: "user", windowSeconds: HOUR, max: 40 }],
+  builder_ai_chat_turns: [{ who: "key", windowSeconds: DAY, max: 30 }],
+  builder_ai_chat_day: [{ who: "key", windowSeconds: DAY, max: 100 }],
+  /** 10 problem reports per person per hour: pressing "Report a problem" (ADR-259). */
+  builder_ai_report: [{ who: "user", windowSeconds: HOUR, max: 10 }],
   /** 60 project saves per user per hour: the admin's and a builder's project form (S7-T02). */
   project_save: [{ who: "user", windowSeconds: HOUR, max: 60 }],
   /**

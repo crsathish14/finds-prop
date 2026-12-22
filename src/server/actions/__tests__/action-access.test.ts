@@ -51,6 +51,9 @@ const EXPECTED: Record<string, Level> = {
   "ai-chat/readChatCardsAction": "none",
   "ai-chat/confirmChatProposal": "verified-phone",
   "ai-assistant/saveAiAssistant": "super_admin",
+  "builder-ai-admin/reviewAiProblem": "super_admin",
+  "builder-ai-admin/deleteAiProblem": "super_admin",
+  "builder-ai-admin/setBuilderAiBlock": "super_admin",
   "auth/sendPhoneCode": "none",
   "auth/verifyPhoneCode": "none",
   "auth/saveProfileName": "user",
@@ -120,6 +123,11 @@ const EXPECTED: Record<string, Level> = {
   "media/removePhoto": "verified-phone",
   "moderation/moderateListing": "super_admin",
   "moderation/loadMoreListings": "super_admin",
+  "project-editor/chatMyProject": "builder",
+  "project-editor/chatProject": "super_admin",
+  "project-editor/reportMyAiProblem": "builder",
+  "project-editor/reportAiProblem": "super_admin",
+  "project-editor/deleteMyAiReports": "builder",
   "project-editor/createProject": "super_admin",
   "project-editor/updateProject": "super_admin",
   "project-editor/createMyProject": "builder",
@@ -226,17 +234,17 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     expect(Object.keys(table).length).toBe(declared);
   });
 
-  it("holds the counts by level: 90 super_admin, 18 builder, 25 verified-phone, 10 none, 5 user", () => {
+  it("holds the counts by level: 95 super_admin, 21 builder, 25 verified-phone, 10 none, 5 user", () => {
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
-      super_admin: 90,
-      builder: 18,
+      super_admin: 95,
+      builder: 21,
       "verified-phone": 25,
       none: 10,
       user: 5,
     });
-    expect(Object.keys(table)).toHaveLength(148);
+    expect(Object.keys(table)).toHaveLength(156);
   });
 
   it("matches the written list: a new action or a changed level must be changed here on purpose", () => {

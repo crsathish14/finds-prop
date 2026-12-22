@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  chatProject,
   createDraft,
   FILL_PDF_MAX_BYTES,
   FILL_PDF_MAX_PAGES,
@@ -14,6 +15,7 @@ import {
   ProjectStart,
   ProjectWizard,
   readAiUploadFolder,
+  reportAiProblem,
   saveDraftStep,
   submitProject,
   updateProject,
@@ -64,6 +66,7 @@ export default async function NewProjectPage() {
       textMin={FILL_TEXT_MIN}
       textMax={FILL_TEXT_MAX}
       perDay={FILL_PER_DAY}
+      chat={{ turn: chatProject, report: reportAiProblem }}
     />
   );
 }
