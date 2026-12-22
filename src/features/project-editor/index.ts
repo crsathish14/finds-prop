@@ -5,6 +5,8 @@ export {
   createProject,
   deleteDraft,
   deleteMyDraft,
+  fillMyProjectFromText,
+  fillProjectFromText,
   saveDraftStep,
   saveMyDraftStep,
   submitMyProject,
@@ -58,6 +60,9 @@ export type {
   UpdateMyProjectInput,
   UpdateProjectInput,
 } from "./schemas";
+export { FILL_PER_DAY, FILL_TEXT_MAX, FILL_TEXT_MIN } from "./ai-fill-schema";
+export type { FillDone } from "./ai-fill-schema";
+export { ProjectStart } from "./project-start.client";
 export { ProjectWizard } from "./project-wizard.client";
 export type { ProjectWizardProps, WizardActions } from "./project-wizard.client";
 export type { ProjectDone } from "./project-service";

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FILL_TEXT_MAX, FILL_TEXT_MIN } from "./ai-fill-schema";
 import { RERA_NUMBER_PATTERN, RERA_STATUSES } from "./constants";
 import { propertyTypeFits } from "./rules";
 import {
@@ -171,3 +172,16 @@ export const submitProjectSchema = z.object({ projectId: uuid });
  * The database checks again (`submit_project`).
  */
 export const completeProjectSchema = createMyProjectSchema;
+
+/**
+ * The pasted text of the AI fill-in (ADR-257): trimmed, long enough to be worth a paid call and not longer than the
+ * cap. Nothing else is sent: the model is never told who is asking.
+ */
+export const fillFromTextSchema = z.object({
+  text: z
+    .string({ error: "validation.required" })
+    .trim()
+    .min(FILL_TEXT_MIN, { error: "validation.tooShort" })
+    .max(FILL_TEXT_MAX, { error: "validation.tooLong" }),
+});
+export type FillFromTextInput = z.infer<typeof fillFromTextSchema>;

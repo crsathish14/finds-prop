@@ -5115,6 +5115,44 @@
         "text": "{name} will be gone for good.",
         "confirm": "Delete draft",
         "cancel": "Keep draft"
+      },
+      "ai": {
+        "start": {
+          "title": "How do you want to start?",
+          "intro": "Fill the steps yourself, or paste your project details and we fill the steps for you. You check every box before you send.",
+          "steps": {
+            "title": "Fill step by step",
+            "text": "We ask one short question at a time."
+          },
+          "paste": {
+            "title": "Paste your details",
+            "text": "Paste a message, an ad or text from your brochure. English or Tamil.",
+            "label": "Paste your project details here",
+            "hint": "Up to {max} characters. A price, a date or a RERA number is filled only if it is in your text.",
+            "placeholder": "For example: the project name, the area, the kinds of home, the price, the handover date and the RERA number.",
+            "button": "Fill from your text",
+            "working": "Reading your text"
+          },
+          "continue": "Continue",
+          "none": {
+            "title": "We found no project details in that text",
+            "text": "Add more details and try again, or choose Fill step by step."
+          },
+          "failed": {
+            "title": "We could not read that",
+            "text": "Fill the steps yourself."
+          },
+          "limit": {
+            "title": "You have used today's fill-ins",
+            "text": "You can use this {count, plural, one {# time} other {# times}} a day. Fill the steps yourself, or try again tomorrow."
+          }
+        },
+        "check": {
+          "title": "Check these boxes",
+          "text": "Filled from your text: {names}. Please read each one and change it if it is wrong.",
+          "reviewTitle": "Filled from your text and not checked yet",
+          "reviewText": "{names}. Open the step to check them before you send."
+        }
       }
     }
   },

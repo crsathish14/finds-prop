@@ -30,6 +30,7 @@ const flagsOff: FeatureFlags = {
   pgListings: false,
   buyerInterest: false,
   explore3d: false,
+  builderAi: false,
 };
 const flagsOn: FeatureFlags = { ...flagsOff, aiSearch: true };
 

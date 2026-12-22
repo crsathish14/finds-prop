@@ -1,6 +1,7 @@
 import { projectTag, tagsAfterProjectChange } from "@/lib/cache-tags";
 import type { ProjectDone } from "./project-service";
 import {
+  fillFromTextSchema,
   createDraftSchema,
   createMyDraftSchema,
   deleteDraftSchema,
@@ -123,4 +124,24 @@ export const submitMyProjectConfig = {
   input: submitProjectSchema,
   auth: { role: "builder" as const },
   rateLimit: { scope: "project_save" as const },
+};
+
+/**
+ * The AI fill-in from pasted text (ADR-257), one for the builder and one for the admin (who may paste a builder's
+ * message and finish for them). Each press is one paid call, counted at 10 a day per user (`builder_ai_fill`) before
+ * the call. It writes nothing to a project, so there is nothing to invalidate and no idempotency claim: the button is
+ * disabled while a call runs, and a second press is a second use of the day's ten.
+ */
+export const fillMyProjectFromTextConfig = {
+  name: "fillMyProjectFromText",
+  input: fillFromTextSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "builder_ai_fill" as const },
+};
+
+export const fillProjectFromTextConfig = {
+  name: "fillProjectFromText",
+  input: fillFromTextSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "builder_ai_fill" as const },
 };

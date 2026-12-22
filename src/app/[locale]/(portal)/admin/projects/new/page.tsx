@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import {
   createDraft,
+  FILL_PER_DAY,
+  FILL_TEXT_MAX,
+  FILL_TEXT_MIN,
+  fillProjectFromText,
   getBuilderOptions,
   getFormOptions,
   getExtraBoxes,
+  ProjectStart,
   ProjectWizard,
   saveDraftStep,
   submitProject,
   updateProject,
 } from "@/features/project-editor";
 import { AdminPlacePicker } from "@/features/search";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 
 // The portal layout already says the page is never indexed.
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,22 +31,31 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function NewProjectPage() {
   const [builders, forms] = await Promise.all([getBuilderOptions(), getFormOptions()]);
+  const wizard = {
+    scope: "admin" as const,
+    project: null,
+    builders,
+    forms,
+    actions: {
+      create: createDraft,
+      saveStep: saveDraftStep,
+      submit: submitProject,
+      update: updateProject,
+    },
+    extraBoxes: await getExtraBoxes(),
+    listHref: "/admin/projects",
+    editBase: "/admin/projects",
+    placePicker: AdminPlacePicker,
+  };
+  // With FLAG_BUILDER_AI off the wizard opens at once, as before (ADR-257).
+  if (!getFeatureFlags().builderAi) return <ProjectWizard {...wizard} />;
   return (
-    <ProjectWizard
-      scope="admin"
-      project={null}
-      builders={builders}
-      forms={forms}
-      actions={{
-        create: createDraft,
-        saveStep: saveDraftStep,
-        submit: submitProject,
-        update: updateProject,
-      }}
-      extraBoxes={await getExtraBoxes()}
-      listHref="/admin/projects"
-      editBase="/admin/projects"
-      placePicker={AdminPlacePicker}
+    <ProjectStart
+      wizard={wizard}
+      fill={fillProjectFromText}
+      textMin={FILL_TEXT_MIN}
+      textMax={FILL_TEXT_MAX}
+      perDay={FILL_PER_DAY}
     />
   );
 }
