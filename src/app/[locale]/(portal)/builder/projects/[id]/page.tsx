@@ -2,16 +2,24 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   createMyDraft,
+  FILL_PDF_MAX_BYTES,
+  FILL_PDF_MAX_PAGES,
+  FILL_PER_DAY,
+  FILL_TEXT_MAX,
+  FILL_TEXT_MIN,
+  fillMyProjectFromPdf,
+  fillMyProjectFromText,
   getExtraBoxes,
   getProjectForEdit,
   ProjectWizard,
   projectIdSchema,
+  readAiUploadFolder,
   saveMyDraftStep,
   submitMyProject,
   updateMyProject,
 } from "@/features/project-editor";
 import { AdminPlacePicker } from "@/features/search";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -39,6 +47,7 @@ export default async function EditBuilderProjectPage({ params, searchParams }: P
   if (!parsed.success) notFound();
   const project = await getProjectForEdit("builder", parsed.data.projectId);
   if (!project) notFound();
+  const aiOn = getFeatureFlags().builderAi && project.moderation === "draft";
   return (
     <ProjectWizard
       project={project}
@@ -53,6 +62,21 @@ export default async function EditBuilderProjectPage({ params, searchParams }: P
       editBase="/builder/projects"
       placePicker={AdminPlacePicker}
       extraBoxes={await getExtraBoxes()}
+      // With FLAG_BUILDER_AI off the draft's first step is exactly as before (ADR-257).
+      {...(aiOn
+        ? {
+            aiFill: {
+              fill: fillMyProjectFromText,
+              fillPdf: fillMyProjectFromPdf,
+              uploadFolder: await readAiUploadFolder(),
+              pdfMaxBytes: FILL_PDF_MAX_BYTES,
+              pdfMaxPages: FILL_PDF_MAX_PAGES,
+              textMin: FILL_TEXT_MIN,
+              textMax: FILL_TEXT_MAX,
+              perDay: FILL_PER_DAY,
+            },
+          }
+        : {})}
     />
   );
 }

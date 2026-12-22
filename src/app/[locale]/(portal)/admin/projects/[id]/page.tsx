@@ -13,6 +13,14 @@ import {
   submitProject,
   updateProject,
   createDraft,
+  FILL_PDF_MAX_BYTES,
+  FILL_PDF_MAX_PAGES,
+  FILL_PER_DAY,
+  FILL_TEXT_MAX,
+  FILL_TEXT_MIN,
+  fillProjectFromPdf,
+  fillProjectFromText,
+  readAiUploadFolder,
 } from "@/features/project-editor";
 import { AdminPlacePicker } from "@/features/search";
 import { getFeatureFlags, getTranslate } from "@/features/site";
@@ -45,6 +53,7 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
   const parsed = projectIdSchema.safeParse({ projectId: id });
   if (!parsed.success) notFound();
   const explore3d = getFeatureFlags().explore3d;
+  const aiOn = getFeatureFlags().builderAi;
   const [project, builders, forms, elevation] = await Promise.all([
     getProjectForEdit("admin", parsed.data.projectId),
     getBuilderOptions(),
@@ -75,6 +84,21 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
         listHref="/admin/projects"
         editBase="/admin/projects"
         placePicker={AdminPlacePicker}
+        // With FLAG_BUILDER_AI off the draft's first step is exactly as before (ADR-257).
+        {...(aiOn
+          ? {
+              aiFill: {
+                fill: fillProjectFromText,
+                fillPdf: fillProjectFromPdf,
+                uploadFolder: await readAiUploadFolder(),
+                pdfMaxBytes: FILL_PDF_MAX_BYTES,
+                pdfMaxPages: FILL_PDF_MAX_PAGES,
+                textMin: FILL_TEXT_MIN,
+                textMax: FILL_TEXT_MAX,
+                perDay: FILL_PER_DAY,
+              },
+            }
+          : {})}
       />
       {showBuilding ? <ProjectElevationBox initial={elevation} /> : null}
     </div>
