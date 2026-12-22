@@ -47,7 +47,9 @@ const WORDS: ProjectFieldsWords = {
   longitude: "Longitude",
   advantages: "Location advantages",
   nearby: "Nearby places",
-  reraApplicable: "RERA applicable",
+  reraStatus: "RERA status",
+  reraAppliedOn: "Date you applied",
+  reraAppliedHint: "Choose Registered later.",
   reraNumber: "RERA number",
   reraReason: "Why is RERA not applicable?",
   reraReasonHint: "This reason will be shown publicly.",
@@ -81,6 +83,7 @@ const OPTIONS = {
   villaTypes: [],
   priceTypes: [{ value: "basic", label: "Basic price" }],
   statuses: [{ value: "new_launch", label: "New launch" }],
+  reraStatuses: [{ value: "not_applicable", label: "Not applicable" }],
 };
 
 const VALUES: ProjectFieldValues = {
@@ -111,8 +114,9 @@ const VALUES: ProjectFieldValues = {
   longitude: "",
   advantages: [],
   nearby: [],
-  reraApplicable: false,
+  reraStatus: "not_applicable",
   reraNumber: "",
+  reraAppliedOn: "",
   reraNotApplicableReason: "",
   description: "",
   specifications: "",

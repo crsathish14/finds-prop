@@ -6,7 +6,8 @@ import type { Database } from "@/types/database.types";
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/supabase/server", () => ({ createServerSupabase: vi.fn() }));
 
-const { applyDecision, mapModerationError, removeProject } = await import("../moderation-service");
+const { applyDecision, mapModerationError, removeProject, reviewRera } =
+  await import("../moderation-service");
 const { projectModerationStore } = await import("../service");
 
 const PROJECT = "00000000-0000-4000-c000-000000000001";
@@ -49,7 +50,7 @@ describe("UT-project-moderation-service: the database's answers as action errors
       featured: false,
     }));
     const done = await applyDecision(
-      { decide, remove: vi.fn() },
+      { decide, remove: vi.fn(), reviewRera: vi.fn() },
       { projectId: PROJECT, decision: "approve" },
     );
     expect(decide).toHaveBeenCalledWith(PROJECT, "approve", NO_DAYS);
@@ -72,7 +73,7 @@ describe("UT-project-moderation-service: the database's answers as action errors
       published: true,
       featured: false,
     }));
-    const store = { decide, remove: vi.fn() };
+    const store = { decide, remove: vi.fn(), reviewRera: vi.fn() };
     await applyDecision(store, {
       projectId: PROJECT,
       decision: "feature",
@@ -92,7 +93,7 @@ describe("UT-project-moderation-service: the database's answers as action errors
 
   it("passes a delete to the store", async () => {
     const remove = vi.fn(async () => ({ projectId: PROJECT, slug: "kadal-vista" }));
-    await removeProject({ decide: vi.fn(), remove }, { projectId: PROJECT });
+    await removeProject({ decide: vi.fn(), remove, reviewRera: vi.fn() }, { projectId: PROJECT });
     expect(remove).toHaveBeenCalledWith(PROJECT);
   });
 });
@@ -192,5 +193,17 @@ describe("UT-project-moderation-store: the calls made as the admin (S7-T04)", ()
     await expect(projectModerationStore(leads.client).remove(PROJECT)).rejects.toMatchObject({
       code: "CONFLICT",
     });
+  });
+});
+
+describe("UT-moderation-service: an added RERA number (ADR-253)", () => {
+  it("passes the project and the answer to the store", async () => {
+    const answer = vi.fn(async () => ({ slug: "kadal-vista" }));
+    const done = await reviewRera(
+      { decide: vi.fn(), remove: vi.fn(), reviewRera: answer },
+      { projectId: PROJECT, review: "send_back" },
+    );
+    expect(answer).toHaveBeenCalledWith(PROJECT, "send_back");
+    expect(done).toEqual({ slug: "kadal-vista" });
   });
 });

@@ -106,7 +106,8 @@ export const EMPTY_PROJECT_VALUES: ProjectFieldValues = {
   longitude: "",
   advantages: [],
   nearby: [],
-  reraApplicable: false,
+  reraStatus: "not_applicable",
+  reraAppliedOn: "",
   reraNumber: "",
   reraNotApplicableReason: "",
   description: "",
@@ -151,7 +152,8 @@ export function valuesOf(project: ProjectEditView): ProjectFieldValues {
     longitude: text(project.longitude),
     advantages: project.advantages,
     nearby: project.nearby,
-    reraApplicable: project.reraApplicable,
+    reraStatus: project.reraStatus,
+    reraAppliedOn: text(project.reraAppliedOn),
     reraNumber: text(project.reraNumber),
     reraNotApplicableReason: text(project.reraNotApplicableReason),
     description: text(project.description),
@@ -313,10 +315,10 @@ export function projectProblems(
     if (!blank(values.floorCount) && !within(values.floorCount, FLOOR_COUNT_MIN, FLOOR_COUNT_MAX))
       found.floorCount = "floors";
   }
-  if (values.reraApplicable) {
+  if (values.reraStatus === "registered") {
     if (blank(values.reraNumber)) found.reraNumber = "reraNumber";
     else if (!RERA_NUMBER_PATTERN.test(values.reraNumber.trim())) found.reraNumber = "reraFormat";
-  } else if (blank(values.reraNotApplicableReason)) {
+  } else if (values.reraStatus === "not_applicable" && blank(values.reraNotApplicableReason)) {
     found.reraNotApplicableReason = "reraReason";
   }
   if (blank(values.city)) found.city = "city";
@@ -353,7 +355,8 @@ export const SECTION_OF: Record<ProjectFieldName, ProjectSectionId> = {
   longitude: "location",
   advantages: "location",
   nearby: "location",
-  reraApplicable: "rera",
+  reraStatus: "rera",
+  reraAppliedOn: "rera",
   reraNumber: "rera",
   reraNotApplicableReason: "rera",
   description: "details",
@@ -405,9 +408,11 @@ export function sectionStatesOf(input: {
   const complete: Record<ProjectSectionId, boolean> = {
     basics: filled(values.name) && (!needsBuilder || filled(values.builderId)),
     location: filled(values.locality) && filled(values.city),
-    rera: values.reraApplicable
-      ? filled(values.reraNumber)
-      : filled(values.reraNotApplicableReason),
+    rera:
+      values.reraStatus === "applied" ||
+      (values.reraStatus === "registered"
+        ? filled(values.reraNumber)
+        : filled(values.reraNotApplicableReason)),
     details: filled(values.description),
     media: hasMedia,
     seo: filled(values.slug),

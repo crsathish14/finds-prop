@@ -69,8 +69,9 @@ const saved: ProjectEditView = {
   longitude: null,
   advantages: [],
   nearby: [],
-  reraApplicable: false,
+  reraStatus: "not_applicable",
   reraNumber: null,
+  reraAppliedOn: null,
   reraNotApplicableReason: "Below the size that needs registration.",
   description: "A gated community.",
   specifications: null,
@@ -307,7 +308,7 @@ describe("ProjectForm: a new project (S7-T02, part C)", () => {
   it("says the RERA reason is shown publicly, and asks for the number instead when RERA applies", async () => {
     open();
     expect(screen.getByText(words.fields.reraReasonHint)).toBeVisible();
-    await userEvent.click(screen.getByRole("switch", { name: words.fields.reraApplicable }));
+    await changeField(select(words.fields.reraStatus), "registered");
     expect(screen.queryByText(words.fields.reraReasonHint)).toBeNull();
     expect(box(words.fields.reraNumber)).toBeVisible();
     await userEvent.click(saveButton());
@@ -351,7 +352,7 @@ describe("ProjectForm: a new project (S7-T02, part C)", () => {
       projectStatus: "ready_to_move",
       price: "78,00,000",
       priceType: "basic",
-      reraApplicable: false,
+      reraStatus: "not_applicable",
       reraNotApplicableReason: "Below the size that needs registration.",
     });
     expect("projectId" in sent).toBe(false);

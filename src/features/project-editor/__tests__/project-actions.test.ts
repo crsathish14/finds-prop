@@ -88,7 +88,7 @@ const minimal = {
   projectStatus: "ready_to_move",
   price: "7800000",
   priceType: "basic",
-  reraApplicable: false,
+  reraStatus: "not_applicable",
   reraNotApplicableReason: "Below the size that needs registration.",
 };
 const adminNew = { ...minimal, builderId: BUILDER };

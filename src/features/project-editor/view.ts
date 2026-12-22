@@ -1,3 +1,4 @@
+import { RERA_STATUSES, type ReraStatus } from "./constants";
 /** A month of the price trends as the form shows it: "2026-10" and the price per square foot. */
 export interface TrendView {
   month: string;
@@ -42,7 +43,9 @@ export interface ProjectEditView {
   longitude: number | null;
   advantages: string[];
   nearby: string[];
-  reraApplicable: boolean;
+  reraStatus: ReraStatus;
+  /** The day the builder applied, yyyy-mm-dd; only for `applied`. */
+  reraAppliedOn: string | null;
   reraNumber: string | null;
   /** Public, like the number: why a project that is not under RERA is not. */
   reraNotApplicableReason: string | null;
@@ -112,6 +115,8 @@ export interface ProjectDbRow {
   advantages: string[];
   nearby: string[];
   rera_applicable: boolean;
+  rera_status: string;
+  rera_applied_on?: string | null;
   rera_number: string | null;
   rera_not_applicable_reason: string | null;
   description: string | null;
@@ -131,6 +136,10 @@ export interface ProjectDbRow {
   featured: boolean;
   rejection_reason: string | null;
 }
+
+/** The stored state; anything unknown opens as "not applicable", as a new project does. */
+const reraStatusOf = (value: string): ReraStatus =>
+  RERA_STATUSES.find((status) => status === value) ?? "not_applicable";
 
 /** The stored answers to the extra boxes: only text values count, anything else is ignored (ADR-168). */
 export function extraFieldsOf(value: unknown): Record<string, string> {
@@ -185,7 +194,8 @@ export function toProjectEditView(
     longitude: asNumber(row.longitude),
     advantages: row.advantages,
     nearby: row.nearby,
-    reraApplicable: row.rera_applicable,
+    reraStatus: reraStatusOf(row.rera_status),
+    reraAppliedOn: row.rera_applied_on ?? null,
     reraNumber: row.rera_number,
     reraNotApplicableReason: row.rera_not_applicable_reason,
     description: row.description,

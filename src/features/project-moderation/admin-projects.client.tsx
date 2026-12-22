@@ -3,7 +3,7 @@
 import { Star, Trash2, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ProjectsManager,
   type ProjectMenuItem,
@@ -62,6 +62,8 @@ type AdminProjectsProps = {
   mediaBaseUrl?: string;
   /** Today's India date, from the server, for the Scheduled, Running or Ended tag of a Featured with dates (ADR-210). */
   today: string;
+  /** Lists shown above the table, such as the RERA numbers to check (ADR-253). */
+  followUps?: ReactNode;
 };
 
 type Tab = "all" | "pending" | "approved" | "rejected" | "draft";
@@ -87,6 +89,7 @@ export function AdminProjects({
   actions,
   mediaBaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL,
   today,
+  followUps,
 }: AdminProjectsProps) {
   const translate = useTranslations("admin.projects");
   const datesWords = useTranslations("admin.promotionDates");
@@ -398,6 +401,7 @@ export function AdminProjects({
               </Alert>
             ) : null}
             {truncated ? <Alert tone="info">{translate("truncated")}</Alert> : null}
+            {followUps}
           </>
         }
         empty={

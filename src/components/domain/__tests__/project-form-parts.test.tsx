@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { optionTexts } from "../../../../tests/select";
+import { changeField, optionTexts } from "../../../../tests/select";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -208,7 +208,9 @@ const FIELD_WORDS: ProjectFieldsWords = {
   longitude: "Longitude",
   advantages: "Location advantages",
   nearby: "Nearby places",
-  reraApplicable: "RERA applicable",
+  reraStatus: "RERA status",
+  reraAppliedOn: "Date you applied",
+  reraAppliedHint: "Choose Registered later.",
   reraNumber: "RERA number",
   reraReason: "Why is RERA not applicable?",
   reraReasonHint: "This reason will be shown publicly.",
@@ -236,6 +238,11 @@ const OPTIONS = {
   villaTypes: [],
   priceTypes: [{ value: "basic", label: "Basic price" }],
   statuses: [{ value: "new_launch", label: "New launch" }],
+  reraStatuses: [
+    { value: "registered", label: "Registered" },
+    { value: "applied", label: "Applied" },
+    { value: "not_applicable", label: "Not applicable" },
+  ],
 };
 
 const VALUES: ProjectFieldValues = {
@@ -266,8 +273,9 @@ const VALUES: ProjectFieldValues = {
   longitude: "",
   advantages: [],
   nearby: [],
-  reraApplicable: true,
+  reraStatus: "registered",
   reraNumber: "TN/1",
+  reraAppliedOn: "",
   reraNotApplicableReason: "",
   description: "",
   specifications: "",
@@ -436,15 +444,18 @@ describe("UT-project-fields: the sections of the project form (S7-T02)", () => {
     render(<Live spy={spy} />);
     expect(screen.getByLabelText(/RERA number/)).toBeRequired();
     expect(screen.queryByLabelText(/Why is RERA not applicable/)).toBeNull();
-    await userEvent.click(screen.getByRole("switch", { name: "RERA applicable" }));
-    expect(spy).toHaveBeenLastCalledWith("reraApplicable", false);
+    await changeField(screen.getByLabelText(/RERA status/), "applied");
+    expect(screen.queryByLabelText(/RERA number/)).toBeNull();
+    expect(screen.getByLabelText(/Date you applied/)).not.toBeRequired();
+    await changeField(screen.getByLabelText(/RERA status/), "not_applicable");
+    expect(spy).toHaveBeenLastCalledWith("reraStatus", "not_applicable");
     expect(screen.queryByLabelText(/RERA number/)).toBeNull();
     const reason = screen.getByLabelText(/Why is RERA not applicable/);
     expect(reason).toBeRequired();
     expect(reason).toHaveAccessibleDescription("This reason will be shown publicly.");
     await userEvent.type(reason, "Small layout");
     expect(spy).toHaveBeenLastCalledWith("reraNotApplicableReason", "Small layout");
-    await userEvent.click(screen.getByRole("switch", { name: "RERA applicable" }));
+    await changeField(screen.getByLabelText(/RERA status/), "registered");
     expect(screen.getByLabelText(/RERA number/)).toBeRequired();
   });
 
@@ -482,7 +493,7 @@ describe("UT-project-fields: the sections of the project form (S7-T02)", () => {
   it("turns every box off while saving", () => {
     render(<Live disabled />);
     for (const box of screen.getAllByRole("textbox")) expect(box).toBeDisabled();
-    expect(screen.getByRole("switch", { name: "RERA applicable" })).toBeDisabled();
+    expect(screen.getByLabelText(/RERA status/)).toBeDisabled();
     for (const check of screen.getAllByRole("checkbox")) expect(check).toBeDisabled();
   });
 });

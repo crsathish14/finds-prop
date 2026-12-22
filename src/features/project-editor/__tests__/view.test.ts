@@ -28,6 +28,7 @@ const row = (extra: Partial<ProjectDbRow> = {}): ProjectDbRow => ({
   advantages: ["Near the IT corridor"],
   nearby: [],
   rera_applicable: true,
+  rera_status: "registered",
   rera_number: "TN/29/Building/0123/2026",
   rera_not_applicable_reason: null,
   description: "A gated community.",
@@ -97,6 +98,7 @@ describe("UT-project-view: the project as the form opens it (S7-T02)", () => {
         area_min_sqft: "500.00",
         area_max_sqft: 2500,
         rera_applicable: false,
+        rera_status: "not_applicable",
         rera_number: null,
         rera_not_applicable_reason: "Below the size that needs registration.",
       }),
@@ -107,7 +109,7 @@ describe("UT-project-view: the project as the form opens it (S7-T02)", () => {
       priceType: "rent_per_sqft_month",
       areaMinSqft: 500,
       areaMaxSqft: 2500,
-      reraApplicable: false,
+      reraStatus: "not_applicable",
       reraNotApplicableReason: "Below the size that needs registration.",
     });
   });

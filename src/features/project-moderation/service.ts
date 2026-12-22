@@ -36,6 +36,15 @@ export function projectModerationStore(supabase: SupabaseClient<Database>): Proj
       };
     },
 
+    async reviewRera(projectId, review) {
+      const { data, error } = await supabase.rpc("review_rera_number", {
+        p_project: projectId,
+        p_action: review,
+      });
+      if (error || !data) throw mapModerationError(error ?? {});
+      return { slug: data };
+    },
+
     async remove(projectId) {
       const { data, error } = await supabase
         .from("projects")

@@ -14,3 +14,7 @@ export type ProjectDecision = (typeof PROJECT_DECISIONS)[number];
  * whole; above this the oldest are left out and the page says so.
  */
 export const PROJECT_LIST_MAX = 500;
+
+/** The admin's answers to a RERA number a builder added to a live project (ADR-253). */
+export const RERA_REVIEWS = ["checked", "send_back"] as const;
+export type ReraReview = (typeof RERA_REVIEWS)[number];

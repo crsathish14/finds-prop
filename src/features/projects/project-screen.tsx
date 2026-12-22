@@ -347,9 +347,11 @@ export function ProjectScreen({
               {rera === null ? null : (
                 <Badge tone="outline">
                   <Icon icon={BadgeCheck} size="sm" />
-                  {rera.number === null
-                    ? translate("projects.page.reraTagBare")
-                    : translate("projects.page.reraTag", { number: rera.number })}
+                  {rera.applied
+                    ? translate("projects.page.reraApplied")
+                    : rera.number === null
+                      ? translate("projects.page.reraTagBare")
+                      : translate("projects.page.reraTag", { number: rera.number })}
                 </Badge>
               )}
               {project.offerType === null ? null : (

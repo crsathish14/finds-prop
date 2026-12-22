@@ -356,6 +356,7 @@
     "mailPlaceholderMissing": "Add the enquirer name word from the list beside the boxes, so the owner can see who wrote.",
     "areaRange": "The largest area must be the same as or more than the smallest.",
     "reraFormat": "Enter the RERA number in this format: TNRERA/29/BLG/0321/2026 or TN/35/Layout/2645/2024.",
+    "reraAppliedDate": "Enter a date that is today or earlier.",
     "coordinatesTogether": "Give both the latitude and the longitude, or leave both empty.",
     "linkTarget": "Enter a page on this site, starting with /, or a full address starting with https://",
     "localityLabelTaken": "Another row already uses this name.",
@@ -717,6 +718,7 @@
       "photoAlt": "{name}: photo {number}",
       "reraTag": "RERA applicable · {number}",
       "reraTagBare": "RERA applicable",
+      "reraApplied": "RERA: applied, number awaited",
       "reraNotApplicable": "RERA not applicable: {reason}",
       "actions": {
         "call": "Call",
@@ -2574,6 +2576,20 @@
         "deleteBlocked": "Delete (has {count, plural, one {# lead} other {# leads}})"
       },
       "count": "{count, plural, one {# project} other {# projects}}",
+      "rera": {
+        "checkTitle": "RERA number added, please check",
+        "checkText": "The builder added the number to a live project. The project is still public.",
+        "waitingTitle": "RERA applied, number missing",
+        "waitingText": "Ask the builder for the number when it is issued.",
+        "builder": "Builder: {name}",
+        "number": "RERA number: {number}",
+        "addedOn": "Added on {date}",
+        "appliedOn": "Applied on {date}",
+        "checked": "Mark as checked",
+        "sendBack": "Send back to Pending",
+        "checkedToast": "{name}: the RERA number is marked as checked.",
+        "sentBackToast": "{name} is Pending again."
+      },
       "rejectDialog": {
         "title": "Reject {name}?",
         "text": "The builder will see the project as Rejected and it stays off the public site. You can approve it later.",
@@ -2683,7 +2699,10 @@
         "longitude": "Longitude",
         "advantages": "Location advantages",
         "nearby": "Nearby places",
-        "reraApplicable": "RERA applicable",
+        "reraStatus": "RERA status",
+        "reraAppliedOn": "Date you applied",
+        "reraAppliedHint": "When you get the number, choose Registered and add it.",
+        "reraNumberHint": "If this is your only change, your project stays live. Our team will check the number.",
         "reraNumber": "RERA number",
         "reraReason": "Why is RERA not applicable?",
         "reraReasonHint": "This reason will be shown publicly on your project page.",
@@ -2730,6 +2749,11 @@
           "duplex": "Duplex",
           "rowHouse": "Row house",
           "individual": "Individual"
+        },
+        "rera": {
+          "registered": "Registered",
+          "applied": "Applied, number not yet issued",
+          "notApplicable": "Not applicable"
         },
         "priceType": {
           "perSqft": "Rate per sq ft",

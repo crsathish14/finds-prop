@@ -100,7 +100,7 @@ export const projectRowSchema = z.object({
   city: z.string().min(1).nullish().catch(null),
   advantages: z.array(z.string()),
   nearby: z.array(z.string()),
-  rera_applicable: z.boolean(),
+  rera_status: z.enum(["registered", "applied", "not_applicable"]),
   rera_number: z.string().nullable(),
   rera_not_applicable_reason: z.string().nullable(),
   description: z.string().nullable(),

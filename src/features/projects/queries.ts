@@ -297,7 +297,7 @@ export async function getProject(slug: string): Promise<ProjectResult> {
       city: row.city ?? null,
       advantages: row.advantages,
       nearby: row.nearby,
-      reraApplicable: row.rera_applicable,
+      reraStatus: row.rera_status,
       reraNumber: row.rera_number,
       reraNotApplicableReason: row.rera_not_applicable_reason,
       description: row.description,

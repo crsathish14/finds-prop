@@ -232,6 +232,8 @@ All 33 Phase 1 routes are covered. New routes with no Phase 1 counterpart: `/adm
 
 **Builder drafts (21 Dec 2026):** FR-BLD-02 is extended by ADR-252 (the database part of the builder posting plan: a builder or the admin may save a project as a draft; a builder's edits keep a draft a draft; BR-41 still sends an edited approved or rejected project back to Pending; `submit_project` sends a complete draft for approval; at most `projects.max_drafts` (2) drafts per builder; drafts untouched for 3 months are deleted by `delete_stale_project_drafts()`, armed by hand; drafts are never public and never in the approval queue). Tests: `project_drafts.test.sql` (DB-TRG-projects-draft-insert, DB-TRG-projects-draft-edit, DB-TRG-projects-draft-cap, DB-CHK-projects-draft-checks, DB-FN-project_form_gaps, DB-FN-submit_project, DB-FN-delete_stale_project_drafts, DB-RLS-projects-draft-delete, DB-RLS-projects-draft-hidden, DB-PRIV-project-drafts) and `function_grants.test.sql`. Runbook: `docs/runbooks/project-draft-cleanup.md`. The server and the screens come in later pull requests.
 
+**RERA applied (22 Dec 2026):** FR-BLD-02 and FR-ADM-03 are extended by ADR-253: a project may be `applied` (number awaited); adding only the number to an approved one keeps it approved and lists it for the admin, who marks it checked or sends it back to Pending. Tests: `project_rera_status.test.sql`, `project-editor` and `project-moderation` unit tests.
+
 **Decisions → stage gates:** see `12` §2 ("Needed by" column) and `10` §4.
 
 **Maintenance rule.** When a slice changes behaviour, update: the FR row (stage/tests), the route row, the screen row, and add the new test IDs to `08` if a new test is created.
