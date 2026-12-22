@@ -1,6 +1,14 @@
 import { projectTag, tagsAfterProjectChange } from "@/lib/cache-tags";
 import type { ProjectDone } from "./project-service";
 import {
+  createDraftSchema,
+  createMyDraftSchema,
+  deleteDraftSchema,
+  saveDraftStepSchema,
+  submitProjectSchema,
+  type CreateMyDraftInput,
+} from "./draft-schemas";
+import {
   createMyProjectSchema,
   createProjectSchema,
   updateMyProjectSchema,
@@ -52,4 +60,67 @@ export const updateMyProjectConfig = {
   auth: { role: "builder" as const },
   rateLimit: { scope: "project_save" as const },
   invalidate: refresh,
+};
+
+/**
+ * The stepped flow's actions (ADR-254), again one of each for the admin (acting for a builder) and the builder. Each is
+ * counted with the user's other project saves. Starting a draft carries the form's idempotency key, so a double press
+ * makes one draft. A draft is public nowhere and a sent project waits for review, so nothing is invalidated.
+ */
+export const createDraftConfig = {
+  name: "createDraft",
+  input: createDraftSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "project_save" as const },
+  idempotencyKey: (input: CreateMyDraftInput) => input.idempotencyKey,
+};
+
+export const createMyDraftConfig = {
+  name: "createMyDraft",
+  input: createMyDraftSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "project_save" as const },
+  idempotencyKey: (input: CreateMyDraftInput) => input.idempotencyKey,
+};
+
+export const saveDraftStepConfig = {
+  name: "saveDraftStep",
+  input: saveDraftStepSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "project_save" as const },
+};
+
+export const saveMyDraftStepConfig = {
+  name: "saveMyDraftStep",
+  input: saveDraftStepSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "project_save" as const },
+};
+
+export const deleteDraftConfig = {
+  name: "deleteDraft",
+  input: deleteDraftSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "project_save" as const },
+};
+
+export const deleteMyDraftConfig = {
+  name: "deleteMyDraft",
+  input: deleteDraftSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "project_save" as const },
+};
+
+export const submitProjectConfig = {
+  name: "submitProject",
+  input: submitProjectSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "project_save" as const },
+};
+
+export const submitMyProjectConfig = {
+  name: "submitMyProject",
+  input: submitProjectSchema,
+  auth: { role: "builder" as const },
+  rateLimit: { scope: "project_save" as const },
 };

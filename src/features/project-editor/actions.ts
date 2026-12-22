@@ -3,14 +3,23 @@
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  createDraftConfig,
+  createMyDraftConfig,
   createMyProjectConfig,
   createProjectConfig,
+  deleteDraftConfig,
+  deleteMyDraftConfig,
+  saveDraftStepConfig,
+  saveMyDraftStepConfig,
+  submitMyProjectConfig,
+  submitProjectConfig,
   updateMyProjectConfig,
   updateProjectConfig,
 } from "./action-config";
+import { removeDraft, saveStep, sendProject, startDraft } from "./draft-service";
+import { getExtraBoxes, withCleanExtras } from "./extra-fields.server";
 import { addProject, saveProject } from "./project-service";
-import { withCleanExtras } from "./extra-fields.server";
-import { createProjectStore } from "./service";
+import { createDraftStore, createProjectStore } from "./service";
 
 /** Adds a project for a builder, as the signed-in super admin. It starts in review; media and price trends come after the first save. */
 export const createProject = defineAction({
@@ -68,6 +77,102 @@ export const updateMyProject = defineAction({
       projectId: done.projectId,
       moderation: done.moderation,
     });
+    return done;
+  },
+});
+
+/** Starts a draft for the builder the admin names: what steps 1 and 2 gave (ADR-254). */
+export const createDraft = defineAction({
+  ...createDraftConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await startDraft(await createDraftStore("admin"), input);
+    log.info("draft started by the admin", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Starts a draft of the signed-in builder's own. The database holds the number of open drafts. */
+export const createMyDraft = defineAction({
+  ...createMyDraftConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await startDraft(await createDraftStore("builder"), input);
+    log.info("draft started by a builder", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Saves one step of a draft, as the admin. */
+export const saveDraftStep = defineAction({
+  ...saveDraftStepConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveStep(await createDraftStore("admin"), input, await getExtraBoxes());
+    log.info("draft step saved by the admin", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Saves one step of the signed-in builder's own draft. */
+export const saveMyDraftStep = defineAction({
+  ...saveMyDraftStepConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveStep(await createDraftStore("builder"), input, await getExtraBoxes());
+    log.info("draft step saved by a builder", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Deletes a draft, as the admin. A project that was sent is not a draft and is refused. */
+export const deleteDraft = defineAction({
+  ...deleteDraftConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await removeDraft(await createDraftStore("admin"), input.projectId);
+    log.info("draft deleted by the admin", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Deletes one of the signed-in builder's own drafts. The media sweep removes its files. */
+export const deleteMyDraft = defineAction({
+  ...deleteMyDraftConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await removeDraft(await createDraftStore("builder"), input.projectId);
+    log.info("draft deleted by a builder", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Sends a complete draft (or rejected project) for approval, as the admin. */
+export const submitProject = defineAction({
+  ...submitProjectConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await sendProject(
+      await createDraftStore("admin"),
+      input.projectId,
+      await getExtraBoxes(),
+    );
+    log.info("project sent for approval by the admin", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Sends the signed-in builder's own complete draft (or rejected project) for approval. */
+export const submitMyProject = defineAction({
+  ...submitMyProjectConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await sendProject(
+      await createDraftStore("builder"),
+      input.projectId,
+      await getExtraBoxes(),
+    );
+    log.info("project sent for approval by a builder", { projectId: done.projectId });
     return done;
   },
 });

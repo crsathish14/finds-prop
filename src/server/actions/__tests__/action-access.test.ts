@@ -124,6 +124,14 @@ const EXPECTED: Record<string, Level> = {
   "project-editor/updateProject": "super_admin",
   "project-editor/createMyProject": "builder",
   "project-editor/updateMyProject": "builder",
+  "project-editor/createDraft": "super_admin",
+  "project-editor/createMyDraft": "builder",
+  "project-editor/saveDraftStep": "super_admin",
+  "project-editor/saveMyDraftStep": "builder",
+  "project-editor/deleteDraft": "super_admin",
+  "project-editor/deleteMyDraft": "builder",
+  "project-editor/submitProject": "super_admin",
+  "project-editor/submitMyProject": "builder",
   "project-moderation/moderateProject": "super_admin",
   "project-moderation/deleteProject": "super_admin",
   "project-moderation/reviewReraNumber": "super_admin",
@@ -213,17 +221,17 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     expect(Object.keys(table).length).toBe(declared);
   });
 
-  it("holds the counts by level: 83 super_admin, 12 builder, 25 verified-phone, 10 none, 5 user", () => {
+  it("holds the counts by level: 87 super_admin, 16 builder, 25 verified-phone, 10 none, 5 user", () => {
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
-      super_admin: 83,
-      builder: 12,
+      super_admin: 87,
+      builder: 16,
       "verified-phone": 25,
       none: 10,
       user: 5,
     });
-    expect(Object.keys(table)).toHaveLength(135);
+    expect(Object.keys(table)).toHaveLength(143);
   });
 
   it("matches the written list: a new action or a changed level must be changed here on purpose", () => {
