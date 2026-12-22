@@ -1562,6 +1562,11 @@ isOneToOne: false
 "normalise_phone":
 { Args: { "raw_phone": string }; Returns: string
                            },
+"orphan_ai_upload_files":
+{ Args: { "p_limit"?: number,"p_older_than_hours"?: number }; Returns: {
+              "name": string
+            }[]
+                           },
 "orphan_blog_files":
 { Args: { "p_limit"?: number,"p_older_than_hours"?: number }; Returns: {
               "name": string
@@ -1707,6 +1712,9 @@ isOneToOne: false
                            },
 "slugify":
 { Args: { "input": string }; Returns: string
+                           },
+"storage_ai_upload_path_ok":
+{ Args: { "object_name": string }; Returns: boolean
                            },
 "storage_builder_logo_path_ok":
 { Args: { "object_name": string }; Returns: boolean
