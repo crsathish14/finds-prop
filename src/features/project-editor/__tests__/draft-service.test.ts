@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ActionError } from "@/server/actions/normalise-error";
-import { createMyDraftSchema, saveDraftStepSchema } from "../draft-schemas";
+import { createMyDraftSchema, saveDraftAdminSchema, saveDraftStepSchema } from "../draft-schemas";
 import {
   draftSlugBase,
   removeDraft,
+  saveAdminStep,
   saveStep,
   sendProject,
   startDraft,
@@ -76,6 +77,7 @@ function fakeStore(project: ProjectEditView | null = stored(), takenSlugs: strin
   const inserted: { row: ProjectRow; builderId: string | undefined }[] = [];
   const updated: ProjectRow[] = [];
   const calls: string[] = [];
+  const trends: { month: string; price_per_sqft: number }[] = [];
   const done = (slug: string): ProjectDone => ({
     projectId: PROJECT,
     slug,
@@ -99,7 +101,9 @@ function fakeStore(project: ProjectEditView | null = stored(), takenSlugs: strin
       updated.push(row);
       return done(row.slug ?? "kadal-vista-chennai");
     },
-    saveTrends: async () => undefined,
+    saveTrends: async (_id, rows) => {
+      trends.push(...rows);
+    },
     read: async () => project,
     remove: async () => {
       calls.push("remove");
@@ -110,7 +114,7 @@ function fakeStore(project: ProjectEditView | null = stored(), takenSlugs: strin
       return "kadal-vista-chennai";
     },
   };
-  return { store, inserted, updated, calls };
+  return { store, inserted, updated, calls, trends };
 }
 
 const failure = async (run: Promise<unknown>): Promise<ActionError> => {
@@ -222,6 +226,101 @@ describe("UT-draft-service: saving a step (ADR-254)", () => {
       code: "NOT_FOUND",
     });
     expect([...live.updated, ...live.calls, ...gone.calls]).toEqual([]);
+  });
+});
+
+const adminStep = (boxes: Record<string, unknown>) =>
+  saveDraftAdminSchema.parse({ projectId: PROJECT, ...boxes });
+
+describe("UT-draft-service: saving the Admin step of a draft (ADR-256)", () => {
+  it("saves the address, title, description, form and trends of a draft that is not complete", async () => {
+    // No price, no status: the draft would not pass the long form.
+    const { store, updated, trends } = fakeStore(stored({ price: null, project_status: null }));
+    const form = "00000000-0000-4000-8000-0000000000f1";
+    const done = await saveAdminStep(
+      store,
+      adminStep({
+        slug: "kadal-vista-omr",
+        seoTitle: "Kadal Vista, OMR",
+        seoDescription: "Apartments by the sea.",
+        formId: form,
+        priceTrends: [{ month: "2026-10", pricePerSqft: "6200" }],
+      }),
+    );
+    expect(done.projectId).toBe(PROJECT);
+    expect(updated).toEqual([
+      {
+        slug: "kadal-vista-omr",
+        seo_title: "Kadal Vista, OMR",
+        seo_description: "Apartments by the sea.",
+        form_id: form,
+      },
+    ]);
+    expect(trends).toEqual([{ month: "2026-10-01", price_per_sqft: 6200 }]);
+  });
+
+  it("leaves a box it was not sent, and empties a blank one", async () => {
+    const { store, updated, trends } = fakeStore();
+    await saveAdminStep(store, adminStep({ seoTitle: "", formId: "" }));
+    expect(updated).toEqual([{ seo_title: null, form_id: null }]);
+    expect(trends).toEqual([]);
+  });
+
+  it("saves only the trends, and clears them with an empty list", async () => {
+    const { store, updated, trends } = fakeStore();
+    const done = await saveAdminStep(store, adminStep({ priceTrends: [] }));
+    expect(updated).toEqual([]);
+    expect(trends).toEqual([]);
+    expect(done).toMatchObject({ projectId: PROJECT, slug: "kadal-vista-chennai" });
+  });
+
+  it("still says when the page address is taken, and writes no trends then", async () => {
+    const { store, trends } = fakeStore(stored(), ["kadal-vista-omr"]);
+    const error = await failure(
+      saveAdminStep(
+        store,
+        adminStep({
+          slug: "kadal-vista-omr",
+          priceTrends: [{ month: "2026-10", pricePerSqft: 6200 }],
+        }),
+      ),
+    );
+    expect(error).toMatchObject({
+      code: "VALIDATION",
+      fieldErrors: { slug: [{ key: "validation.slugTaken" }] },
+    });
+    expect(trends).toEqual([]);
+  });
+
+  it("checks what it is given as the long form does", () => {
+    expect(
+      saveDraftAdminSchema.safeParse({ projectId: PROJECT, slug: "Bad Address" }).success,
+    ).toBe(false);
+    expect(saveDraftAdminSchema.safeParse({ projectId: PROJECT, slug: "" }).success).toBe(false);
+    expect(
+      saveDraftAdminSchema.safeParse({ projectId: PROJECT, seoTitle: "x".repeat(500) }).success,
+    ).toBe(false);
+    expect(
+      saveDraftAdminSchema.safeParse({
+        projectId: PROJECT,
+        priceTrends: [
+          { month: "2026-10", pricePerSqft: 6200 },
+          { month: "2026-10", pricePerSqft: 6300 },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuses a project that is not a draft, or not found", async () => {
+    const live = fakeStore(stored({ moderation: "approved" }));
+    expect(await failure(saveAdminStep(live.store, adminStep({ seoTitle: "x" })))).toMatchObject({
+      code: "CONFLICT",
+    });
+    const gone = fakeStore(null);
+    expect(await failure(saveAdminStep(gone.store, adminStep({ seoTitle: "x" })))).toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect([...live.updated, ...live.trends, ...gone.updated]).toEqual([]);
   });
 });
 

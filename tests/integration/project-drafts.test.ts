@@ -18,10 +18,11 @@ vi.mock("next/headers", () => ({
 }));
 
 const { draftStore } = await import("@/features/project-editor/service");
-const { removeDraft, saveStep, sendProject, startDraft } =
+const { removeDraft, saveAdminStep, saveStep, sendProject, startDraft } =
   await import("@/features/project-editor/draft-service");
-const { createDraftSchema, createMyDraftSchema, saveDraftStepSchema } =
+const { createDraftSchema, createMyDraftSchema, saveDraftAdminSchema, saveDraftStepSchema } =
   await import("@/features/project-editor/draft-schemas");
+const { readProjectForEdit } = await import("@/features/project-editor/queries");
 const { createSweepStore } = await import("@/features/media/service");
 const { ActionError } = await import("@/server/actions/normalise-error");
 
@@ -158,6 +159,97 @@ describe("IT-project-drafts: the stepped flow against a real database (ADR-254)"
     });
     await removeDraft(store, made.projectId);
     await removeDraft(asBuilder(), second.projectId);
+  });
+
+  it("keeps the Admin step's boxes on a draft that is not complete, and only the admin may write them (ADR-256)", async () => {
+    const draft = await start("Admin boxes");
+    const { data: form, error: formError } = await admin
+      .from("forms")
+      .insert({ name: `Draft form ${RUN}`, slug: `draft-form-${RUN}`, kind: "enquiry" })
+      .select("id")
+      .single();
+    if (formError || !form) throw new Error("Could not make a form");
+    const asAdmin = draftStore(staff.client, "admin");
+    const boxes = {
+      projectId: draft.projectId,
+      slug: `admin-boxes-omr-${RUN}`,
+      seoTitle: "Admin boxes, OMR",
+      seoDescription: "Apartments by the sea.",
+      formId: form.id,
+      priceTrends: [{ month: "2026-10", pricePerSqft: 6200 }],
+    };
+
+    // Save: the draft has no price or status, and the boxes are kept all the same.
+    await saveAdminStep(asAdmin, saveDraftAdminSchema.parse(boxes));
+    expect(await row(draft.projectId)).toMatchObject({
+      moderation: "draft",
+      price: null,
+      project_status: null,
+      slug: boxes.slug,
+      seo_title: "Admin boxes, OMR",
+      seo_description: "Apartments by the sea.",
+      form_id: form.id,
+    });
+
+    // Reload: what the wizard opens with.
+    const reopened = await readProjectForEdit(staff.client, "admin", draft.projectId);
+    expect(reopened).toMatchObject({
+      slug: boxes.slug,
+      seoTitle: "Admin boxes, OMR",
+      seoDescription: "Apartments by the sea.",
+      formId: form.id,
+      trends: [{ month: "2026-10", pricePerSqft: 6200 }],
+    });
+
+    // A box left out stays, and a blank one is emptied.
+    await saveAdminStep(
+      asAdmin,
+      saveDraftAdminSchema.parse({ projectId: draft.projectId, seoTitle: "" }),
+    );
+    expect(await row(draft.projectId)).toMatchObject({
+      seo_title: null,
+      seo_description: "Apartments by the sea.",
+      form_id: form.id,
+    });
+
+    // A page address another project has is still refused.
+    const other = await start("Admin boxes other");
+    const taken = await failureOf(() =>
+      saveAdminStep(
+        asAdmin,
+        saveDraftAdminSchema.parse({ projectId: other.projectId, slug: boxes.slug }),
+      ),
+    );
+    expect(taken.fieldErrors).toHaveProperty("slug");
+
+    // Refusal: the builder, whose draft it is, cannot write any of the boxes, through the service or the table.
+    for (const attempt of [
+      { seoTitle: "Mine" },
+      { seoDescription: "Mine" },
+      { formId: form.id },
+      { priceTrends: [{ month: "2026-11", pricePerSqft: 100 }] },
+    ]) {
+      const refused = await failureOf(() =>
+        saveAdminStep(
+          asBuilder(),
+          saveDraftAdminSchema.parse({ projectId: other.projectId, ...attempt }),
+        ),
+      );
+      expect(refused.code).toBe("FORBIDDEN");
+    }
+    const direct = await builder.client
+      .from("projects")
+      .update({ seo_title: "Mine" })
+      .eq("id", other.projectId);
+    expect(direct.error?.message).toContain("projects.seo_admin_only");
+    expect(await row(other.projectId)).toMatchObject({ seo_title: null, form_id: null });
+    expect(await readProjectForEdit(staff.client, "admin", other.projectId)).toMatchObject({
+      trends: [],
+    });
+
+    await removeDraft(asBuilder(), other.projectId);
+    await removeDraft(asBuilder(), draft.projectId);
+    await admin.from("forms").delete().eq("id", form.id);
   });
 
   it("lists a deleted draft's files for the sweep, and no file of a project that exists", async () => {

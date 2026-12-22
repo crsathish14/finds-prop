@@ -8,6 +8,7 @@ import {
   createDraftSchema,
   createMyDraftSchema,
   deleteDraftSchema,
+  saveDraftAdminSchema,
   saveDraftStepSchema,
   submitProjectSchema,
   type CreateMyDraftInput,
@@ -90,6 +91,14 @@ export const createMyDraftConfig = {
 export const saveDraftStepConfig = {
   name: "saveDraftStep",
   input: saveDraftStepSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "project_save" as const },
+};
+
+/** The Admin step of a draft. The admin only: a builder has no such step, and the database refuses the same writes. */
+export const saveDraftAdminConfig = {
+  name: "saveDraftAdmin",
+  input: saveDraftAdminSchema,
   auth: { role: "super_admin" as const },
   rateLimit: { scope: "project_save" as const },
 };
