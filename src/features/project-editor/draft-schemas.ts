@@ -6,8 +6,10 @@ import {
   clearable,
   createMyProjectSchema,
   fieldShape,
+  formId,
   mediaShape,
   ownFolder,
+  priceTrends,
   uuid,
 } from "./schemas";
 
@@ -162,6 +164,21 @@ export const saveDraftStepSchema = z.discriminatedUnion("step", [
   z.object({ step: z.literal("media"), projectId: uuid, ...detailShape }).superRefine(ownFolder),
 ]);
 export type SaveDraftStepInput = z.infer<typeof saveDraftStepSchema>;
+
+/**
+ * The Admin step of a draft: the page address, page title, meta description, enquiry form and price trends. Only the
+ * admin has an action for it (the builder's flow has no such step). A box that is left out stays as it is; what is
+ * given is checked as the long form checks it, so an address is still lower case words and still unique.
+ */
+export const saveDraftAdminSchema = z.object({
+  projectId: uuid,
+  slug: fieldShape.slug.optional(),
+  seoTitle: fieldShape.seoTitle,
+  seoDescription: fieldShape.seoDescription,
+  formId,
+  priceTrends,
+});
+export type SaveDraftAdminInput = z.infer<typeof saveDraftAdminSchema>;
 
 export const deleteDraftSchema = z.object({ projectId: uuid });
 

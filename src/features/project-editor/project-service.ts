@@ -247,6 +247,7 @@ export function mapProjectError(failure: ProjectFailure): ActionError {
     says(failure, "projects.builder_immutable") ||
     says(failure, "projects.builder_mismatch") ||
     says(failure, "projects.form_admin_only") ||
+    says(failure, "projects.seo_admin_only") ||
     says(failure, "projects.initial_values") ||
     says(failure, "projects.moderation_system_only") ||
     code === "42501"

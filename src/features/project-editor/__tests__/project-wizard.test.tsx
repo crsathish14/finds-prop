@@ -87,6 +87,7 @@ const actions = {
   create: vi.fn(),
   saveStep: vi.fn(),
   submit: vi.fn(),
+  saveAdmin: vi.fn(),
   update: vi.fn(),
 } satisfies WizardActions;
 
@@ -117,6 +118,7 @@ beforeEach(() => {
   actions.create.mockResolvedValue(done());
   actions.saveStep.mockResolvedValue(done());
   actions.submit.mockResolvedValue({ ok: true, data: { projectId: PROJECT, slug: "kadal" } });
+  actions.saveAdmin.mockResolvedValue(done());
   actions.update.mockResolvedValue(done("pending"));
 });
 
@@ -469,31 +471,95 @@ describe("IT-project-wizard: the admin working on a builder's project (ADR-256)"
     expect(screen.getByText(form.enquiry.title)).toBeVisible();
   });
 
-  it("saves the Admin step's boxes with the whole form before it sends a draft", async () => {
-    actions.update.mockResolvedValue(done());
-    actions.submit.mockResolvedValue({ ok: true, data: { projectId: PROJECT, slug: "x" } });
-    openAdmin(stored(), "admin");
+  const typeTitle = (value: string) => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.seoTitle}`)), {
-      target: { value: "Kadal Vista in Chennai" },
+      target: { value },
     });
+  };
+
+  it("saves the Admin step's boxes on Continue, on a draft that is not complete", async () => {
+    // No price and no status yet: the whole form would refuse this draft.
+    openAdmin(stored({ price: null, price_type: null, project_status: null }), "admin");
+    typeTitle("Kadal Vista in Chennai");
     await press(words.buttons.continue);
-    expect(heading(words.review.title)).toBeVisible();
-    await press(words.buttons.send);
-    expect(actions.update).toHaveBeenCalledTimes(1);
-    expect(actions.update.mock.calls[0]?.[0]).toMatchObject({
+    expect(actions.saveAdmin).toHaveBeenCalledTimes(1);
+    expect(actions.saveAdmin.mock.calls[0]?.[0]).toMatchObject({
       projectId: PROJECT,
+      slug: "kadal-vista-chennai",
       seoTitle: "Kadal Vista in Chennai",
       formId: "",
+      priceTrends: [],
     });
+    expect(actions.update).not.toHaveBeenCalled();
+    expect(heading(words.review.title)).toBeVisible();
+  });
+
+  it("does not call the server on Continue when the Admin step was not touched", async () => {
+    openAdmin(stored(), "admin");
+    await press(words.buttons.continue);
+    expect(actions.saveAdmin).not.toHaveBeenCalled();
+    expect(heading(words.review.title)).toBeVisible();
+  });
+
+  it("stays on the Admin step and shows the server's complaint when the address is taken", async () => {
+    actions.saveAdmin.mockResolvedValue({
+      ok: false,
+      code: "VALIDATION",
+      message: "taken",
+      fieldErrors: { slug: [{ key: "validation.slugTaken" }] },
+    });
+    openAdmin(stored(), "admin");
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.slug}`)), {
+      target: { value: "taken-address" },
+    });
+    await press(words.buttons.continue);
+    expect(heading(words.admin.title)).toBeVisible();
+    expect(actions.saveAdmin).toHaveBeenCalledTimes(1);
+    // Touched stays true, so a second try sends it again.
+    await press(words.buttons.continue);
+    expect(actions.saveAdmin).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves the Admin step's boxes at Save and exit, on a draft that is not complete", async () => {
+    openAdmin(stored({ price: null, price_type: null }), "admin");
+    typeTitle("Kadal Vista in Chennai");
+    await press(words.buttons.saveExit);
+    expect(actions.saveAdmin.mock.calls[0]?.[0]).toMatchObject({
+      seoTitle: "Kadal Vista in Chennai",
+    });
+    expect(actions.update).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/admin/projects");
+  });
+
+  it("keeps the Admin step's boxes when they are left with Back, and saves them at Save and exit", async () => {
+    openAdmin(stored({ price: null, price_type: null }), "admin");
+    typeTitle("Kadal Vista in Chennai");
+    await press(words.buttons.back);
+    expect(actions.saveAdmin).not.toHaveBeenCalled();
+    await press(words.buttons.saveExit);
+    expect(actions.saveAdmin.mock.calls[0]?.[0]).toMatchObject({
+      seoTitle: "Kadal Vista in Chennai",
+    });
+  });
+
+  it("does not save the Admin step's boxes again at Send, once Continue saved them", async () => {
+    actions.submit.mockResolvedValue({ ok: true, data: { projectId: PROJECT, slug: "x" } });
+    openAdmin(stored(), "admin");
+    typeTitle("Kadal Vista in Chennai");
+    await press(words.buttons.continue);
+    await press(words.buttons.send);
+    expect(actions.saveAdmin).toHaveBeenCalledTimes(1);
+    expect(actions.update).not.toHaveBeenCalled();
     expect(actions.submit).toHaveBeenCalledWith({ projectId: PROJECT });
     expect(router.push).toHaveBeenCalledWith("/admin/projects");
   });
 
-  it("does not save the whole form when the Admin step was not touched", async () => {
+  it("does not save the Admin step when it was not touched", async () => {
     actions.submit.mockResolvedValue({ ok: true, data: { projectId: PROJECT, slug: "x" } });
     openAdmin(stored(), "review");
     await press(words.buttons.send);
     expect(actions.update).not.toHaveBeenCalled();
+    expect(actions.saveAdmin).not.toHaveBeenCalled();
     expect(actions.submit).toHaveBeenCalled();
   });
 

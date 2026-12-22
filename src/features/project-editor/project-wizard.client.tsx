@@ -55,6 +55,7 @@ import {
   reconcile,
   trendProblems,
   trendRowsOf,
+  trendsToSend,
   type ProjectErrorField,
 } from "./form";
 import type { MediaStorage } from "./media-storage";
@@ -87,6 +88,8 @@ export type WizardActions = {
   saveStep: (input: Record<string, unknown>) => Promise<ActionResult<ProjectDone>>;
   /** Sends a complete draft for approval. */
   submit: (input: Record<string, unknown>) => Promise<ActionResult<unknown>>;
+  /** Saves the Admin step's boxes of a draft (the admin's pages give it; a builder's do not). */
+  saveAdmin?: (input: Record<string, unknown>) => Promise<ActionResult<ProjectDone>>;
   /** Saves a project that was sent already: every box at once (a change sends it back for approval). */
   update: (input: Record<string, unknown>) => Promise<ActionResult<ProjectDone>>;
 };
@@ -204,7 +207,7 @@ export function ProjectWizard({
   // Steps that were left with Back and so not saved: they are saved before the project is sent.
   const unsaved = useRef<Set<DraftStep>>(new Set());
   const firstRender = useRef(true);
-  // The Admin step's boxes (page title, address, description, enquiry form, price trends) are saved with the whole form.
+  // The Admin step's boxes (page title, address, description, enquiry form, price trends) are saved by their own action.
   const adminTouched = useRef(false);
 
   const media = useProjectMediaState({ projectId, project, mediaBaseUrl, storage });
@@ -397,13 +400,21 @@ export function ProjectWizard({
   });
 
   /**
-   * The Admin step's boxes belong to no draft step: the admin's whole-form save writes them (it asks the whole form, so
-   * a draft that is still incomplete cannot take them yet). True when they are saved or there was nothing to save.
+   * The Admin step's boxes belong to no draft step: their own action saves them, and it does not ask for a complete
+   * project, so an incomplete draft keeps them. True when they are saved or there was nothing to save.
    */
   const saveAdminBoxes = async (): Promise<boolean> => {
     if (!admin || project === null || !draft) return true;
     if (!adminTouched.current) return true;
-    const result = await actions.update(wholeForm());
+    const result = await actions.saveAdmin?.({
+      projectId: project.id,
+      slug: values.slug,
+      seoTitle: values.seoTitle,
+      seoDescription: values.seoDescription,
+      formId,
+      priceTrends: trendsToSend(trends),
+    });
+    if (!result) return true;
     if (!result.ok) {
       const target = showServerErrors(result);
       if (target === null) reportFailure(result);
@@ -411,7 +422,6 @@ export function ProjectWizard({
       return false;
     }
     adminTouched.current = false;
-    await media.afterSave();
     return true;
   };
 
@@ -465,9 +475,21 @@ export function ProjectWizard({
       }
       return;
     }
-    if (!draft || step === "review" || step === "admin") {
+    if (!draft || step === "review") {
       setReturnToReview(false);
       move(after(step));
+      return;
+    }
+    if (step === "admin") {
+      setSaving(true);
+      try {
+        if (await saveAdminBoxes()) {
+          setReturnToReview(false);
+          move(after(step));
+        }
+      } finally {
+        setSaving(false);
+      }
       return;
     }
     setSaving(true);
@@ -529,10 +551,8 @@ export function ProjectWizard({
         if (which === step && !checkStepForExit(which)) return;
         if (!(await saveOne(which))) return;
       }
-      // The Admin step's boxes can be saved only when the whole form is complete.
-      if (Object.keys(problemFields).length === 0 && lackingExtras.length === 0) {
-        if (!(await saveAdminBoxes())) return;
-      }
+      // The Admin step's boxes are saved on their own, complete or not.
+      if (!(await saveAdminBoxes())) return;
       notify.success(words.toast.draftSaved.title, { description: words.toast.draftSaved.text });
       router.push(listHref);
     } finally {

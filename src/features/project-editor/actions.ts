@@ -11,6 +11,7 @@ import {
   createProjectConfig,
   deleteDraftConfig,
   deleteMyDraftConfig,
+  saveDraftAdminConfig,
   saveDraftStepConfig,
   saveMyDraftStepConfig,
   submitMyProjectConfig,
@@ -19,7 +20,7 @@ import {
   updateProjectConfig,
 } from "./action-config";
 import { runFillRequest } from "./ai-fill-service";
-import { removeDraft, saveStep, sendProject, startDraft } from "./draft-service";
+import { removeDraft, saveAdminStep, saveStep, sendProject, startDraft } from "./draft-service";
 import { getExtraBoxes, withCleanExtras } from "./extra-fields.server";
 import { addProject, saveProject } from "./project-service";
 import { createDraftStore, createProjectStore } from "./service";
@@ -113,6 +114,17 @@ export const saveDraftStep = defineAction({
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const done = await saveStep(await createDraftStore("admin"), input, await getExtraBoxes());
     log.info("draft step saved by the admin", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Saves the Admin step's boxes of a draft, as the admin: they need no complete project. */
+export const saveDraftAdmin = defineAction({
+  ...saveDraftAdminConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveAdminStep(await createDraftStore("admin"), input);
+    log.info("draft admin step saved by the admin", { projectId: done.projectId });
     return done;
   },
 });
