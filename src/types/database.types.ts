@@ -1567,9 +1567,6 @@ isOneToOne: false
 "poster_mail_address":
 { Args: { "p_owner": string }; Returns: string
                            },
-"project_form_gaps":
-{ Args: { "p_row": Json }; Returns: string[]
-                           },
 "project_is_live":
 { Args: { "target_project": string }; Returns: boolean
                            },
