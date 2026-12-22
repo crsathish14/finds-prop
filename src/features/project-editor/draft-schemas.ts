@@ -185,3 +185,12 @@ export const fillFromTextSchema = z.object({
     .max(FILL_TEXT_MAX, { error: "validation.tooLong" }),
 });
 export type FillFromTextInput = z.infer<typeof fillFromTextSchema>;
+
+/**
+ * The brochure fill-in's input (ADR-258): only the path of the PDF the browser put in the person's own folder of the
+ * temporary bucket. The service checks it is that person's own; the file itself never passes through the action.
+ */
+export const fillFromPdfSchema = z.object({
+  path: z.string({ error: "validation.required" }).trim().min(1).max(200),
+});
+export type FillFromPdfInput = z.infer<typeof fillFromPdfSchema>;

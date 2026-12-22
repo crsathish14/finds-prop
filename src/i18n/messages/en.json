@@ -5133,6 +5133,25 @@
             "button": "Fill from your text",
             "working": "Reading your text"
           },
+          "upload": {
+            "title": "Upload your brochure",
+            "text": "Upload a PDF brochure and we fill the steps from it. You type the price, the handover month and the RERA number yourself.",
+            "label": "Choose your brochure (PDF)",
+            "hint": "A PDF of up to {size} MB and {pages} pages. English or Tamil.",
+            "remove": "Remove {name}",
+            "privacyTitle": "Our AI provider reads your brochure",
+            "privacyText": "We send your brochure to our AI provider to read it, and we delete our copy as soon as it is read. Upload only the brochure of this project.",
+            "button": "Fill from your brochure",
+            "working": "Reading your brochure",
+            "notPdf": "That is not a PDF file",
+            "notPdfText": "Choose a PDF, or paste your details instead.",
+            "tooBig": "That file is more than {size} MB",
+            "tooBigText": "Choose a smaller PDF, or paste your details instead.",
+            "tooLong": "That brochure has more than {pages} pages",
+            "tooLongText": "Choose a shorter PDF, or fill the steps yourself.",
+            "uploadFailed": "We could not upload that file",
+            "uploadFailedText": "Check your connection and try again."
+          },
           "continue": "Continue",
           "none": {
             "title": "We found no project details in that text",

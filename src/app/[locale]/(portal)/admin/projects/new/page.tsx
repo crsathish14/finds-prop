@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import {
   createDraft,
+  FILL_PDF_MAX_BYTES,
+  FILL_PDF_MAX_PAGES,
   FILL_PER_DAY,
   FILL_TEXT_MAX,
   FILL_TEXT_MIN,
+  fillProjectFromPdf,
   fillProjectFromText,
   getBuilderOptions,
   getFormOptions,
   getExtraBoxes,
   ProjectStart,
   ProjectWizard,
+  readAiUploadFolder,
   saveDraftStep,
   submitProject,
   updateProject,
@@ -53,6 +57,10 @@ export default async function NewProjectPage() {
     <ProjectStart
       wizard={wizard}
       fill={fillProjectFromText}
+      fillPdf={fillProjectFromPdf}
+      uploadFolder={await readAiUploadFolder()}
+      pdfMaxBytes={FILL_PDF_MAX_BYTES}
+      pdfMaxPages={FILL_PDF_MAX_PAGES}
       textMin={FILL_TEXT_MIN}
       textMax={FILL_TEXT_MAX}
       perDay={FILL_PER_DAY}

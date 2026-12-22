@@ -3,6 +3,8 @@
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  fillMyProjectFromPdfConfig,
+  fillProjectFromPdfConfig,
   fillMyProjectFromTextConfig,
   fillProjectFromTextConfig,
   createDraftConfig,
@@ -18,7 +20,8 @@ import {
   updateMyProjectConfig,
   updateProjectConfig,
 } from "./action-config";
-import { runFillRequest } from "./ai-fill-service";
+import { runFillRequest, runPdfFillRequest } from "./ai-fill-service";
+import { createPdfFillDeps } from "./ai-upload-store.server";
 import { removeDraft, saveStep, sendProject, startDraft } from "./draft-service";
 import { getExtraBoxes, withCleanExtras } from "./extra-fields.server";
 import { addProject, saveProject } from "./project-service";
@@ -195,5 +198,29 @@ export const fillProjectFromText = defineAction({
   handler: async ({ input, session, requestId }) => {
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     return runFillRequest({ text: input.text, userId: session.userId, requestId });
+  },
+});
+
+/** Fills the new project's boxes from a brochure PDF the builder has put in their own temporary folder (ADR-258). Writes nothing; the file is deleted after the call. */
+export const fillMyProjectFromPdf = defineAction({
+  ...fillMyProjectFromPdfConfig,
+  handler: async ({ input, session, requestId }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return runPdfFillRequest(
+      { path: input.path, userId: session.userId, requestId },
+      createPdfFillDeps(),
+    );
+  },
+});
+
+/** The same for the super admin, who is filling a builder's project for them from the builder's brochure. */
+export const fillProjectFromPdf = defineAction({
+  ...fillProjectFromPdfConfig,
+  handler: async ({ input, session, requestId }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return runPdfFillRequest(
+      { path: input.path, userId: session.userId, requestId },
+      createPdfFillDeps(),
+    );
   },
 });

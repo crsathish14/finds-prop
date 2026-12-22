@@ -52,5 +52,11 @@ export const BLOG_FILES_BUCKET = "site-assets";
 /** The public bucket of project pictures, floor plans and brochures, at `<project id>/<file>` (ADR-254). */
 export const PROJECT_FILES_BUCKET = "project-media";
 
+/**
+ * The private bucket that holds a brochure PDF for a moment while the AI fill-in reads it, at `<user id>/<file id>.pdf`
+ * (ADR-258). The server deletes the file as soon as it has the answer; the sweep removes any left behind.
+ */
+export const AI_UPLOAD_BUCKET = "builder-ai-uploads";
+
 /** The name of the sweeper's token in `internal_cron_tokens`. */
 export const SWEEP_TOKEN_NAME = "media_sweep";
