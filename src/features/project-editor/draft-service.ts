@@ -5,12 +5,14 @@ import {
   completeProjectSchema,
   type CreateDraftInput,
   type CreateMyDraftInput,
+  type SaveDraftAdminInput,
   type SaveDraftStepInput,
 } from "./draft-schemas";
 import { cleanExtras, missingExtras, type ExtraBox } from "./extra-fields";
 import { slugFromName, valuesOf } from "./form";
 import {
   projectRowFrom,
+  trendRowsFrom,
   type ProjectDone,
   type ProjectRow,
   type ProjectStore,
@@ -220,6 +222,40 @@ export async function saveStep(
   return renamed && isMadeSlug(project.slug, project.name, project.city)
     ? withFreeSlug(base, write)
     : write(project.slug);
+}
+
+/**
+ * Saves the Admin step of a draft: the page address, title and description, the enquiry form and the price trends. A box
+ * the step did not send keeps what is stored; a blank one is emptied. None of it needs a complete project (the whole form
+ * is asked when the draft is sent). The page address is still unique (the database says when it is not), and the
+ * database lets only the admin write any of these boxes.
+ */
+export async function saveAdminStep(
+  store: DraftStore,
+  input: SaveDraftAdminInput,
+): Promise<ProjectDone> {
+  const project = await ownDraft(store, input.projectId);
+  const row: ProjectRow = {};
+  if (input.slug !== undefined) row.slug = input.slug;
+  if (input.seoTitle !== undefined) row.seo_title = input.seoTitle;
+  if (input.seoDescription !== undefined) row.seo_description = input.seoDescription;
+  if (input.formId !== undefined) row.form_id = input.formId;
+  const stored =
+    Object.keys(row).length === 0
+      ? ({
+          projectId: project.id,
+          slug: project.slug,
+          previousSlug: null,
+          moderation: project.moderation,
+          previousModeration: project.moderation,
+        } satisfies ProjectDone)
+      : await store.update(input.projectId, row);
+  if (!stored) throw new ActionError("NOT_FOUND", "That project was not found");
+  // A failure here leaves the boxes above saved; the page reads the project again and shows what is stored.
+  if (input.priceTrends !== undefined) {
+    await store.saveTrends(input.projectId, trendRowsFrom(input.priceTrends));
+  }
+  return stored;
 }
 
 /** Deletes a draft; its files are removed later by the media sweep. */

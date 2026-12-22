@@ -8,6 +8,7 @@ import {
   createMyDraftConfig,
   deleteDraftConfig,
   deleteMyDraftConfig,
+  saveDraftAdminConfig,
   saveDraftStepConfig,
   saveMyDraftStepConfig,
   submitMyProjectConfig,
@@ -124,5 +125,49 @@ describe("UT-draft-actions: who may use the stepped flow's actions (ADR-254)", (
       code: "RATE_LIMITED",
     });
     expect(under.calls).toEqual(["rateLimit:project_save"]);
+  });
+});
+
+describe("UT-draft-actions: the Admin step's action is the admin's alone (ADR-256)", () => {
+  const run = async (session: SessionView | null) => {
+    const calls: string[] = [];
+    const deps: ActionDeps = {
+      newRequestId: () => "req-1",
+      getSession: () => Promise.resolve(session),
+      rateLimit: ({ scope }) => {
+        calls.push(`rateLimit:${scope}`);
+        return Promise.resolve();
+      },
+      beginIdempotent: () => Promise.resolve({ replay: false as const }),
+      completeIdempotent: () => Promise.resolve(),
+      releaseIdempotent: () => Promise.resolve(),
+      invalidate: () => undefined,
+      audit: () => Promise.resolve(),
+      log: createLogger({}, { write: () => undefined }),
+    };
+    const action = createDefineAction(deps)({
+      ...saveDraftAdminConfig,
+      handler: () => {
+        calls.push("handler");
+        return Promise.resolve({ projectId: PROJECT });
+      },
+    });
+    return { calls, result: await action({ projectId: PROJECT, seoTitle: "Kadal Vista" }) };
+  };
+
+  it("runs for the admin, counted with the project saves", async () => {
+    const { calls, result } = await run(admin);
+    expect(result.ok).toBe(true);
+    expect(calls).toEqual(["rateLimit:project_save", "handler"]);
+  });
+
+  it.each([
+    ["a visitor", null, "UNAUTHENTICATED"],
+    ["a customer", customer, "FORBIDDEN"],
+    ["a builder", builder, "FORBIDDEN"],
+  ] as const)("refuses %s before anything runs", async (_who, session, code) => {
+    const { calls, result } = await run(session);
+    expect(result).toMatchObject({ ok: false, code });
+    expect(calls).toEqual([]);
   });
 });

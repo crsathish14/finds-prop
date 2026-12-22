@@ -505,7 +505,7 @@ const trend = z.object({
   ),
 });
 
-const priceTrends = z
+export const priceTrends = z
   .array(trend, { error: "validation.invalid" })
   .max(TREND_MONTHS_MAX, { error: "validation.invalid" })
   .refine((rows) => new Set(rows.map((row) => row.month)).size === rows.length, {
@@ -514,7 +514,7 @@ const priceTrends = z
   .optional();
 
 /** The admin chooses which form buyers see on the project page; none (blank) means the standard one. */
-const formId = z
+export const formId = z
   .preprocess(
     (typed) => (typeof typed === "string" && typed.trim() === "" ? null : typed),
     uuid.nullable(),

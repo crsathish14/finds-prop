@@ -7,6 +7,7 @@ export {
   deleteMyDraft,
   fillMyProjectFromText,
   fillProjectFromText,
+  saveDraftAdmin,
   saveDraftStep,
   saveMyDraftStep,
   submitMyProject,
