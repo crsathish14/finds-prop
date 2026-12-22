@@ -10,7 +10,7 @@
 --   3. `orphan_ai_upload_files()` lists files older than a day for the hourly media sweep, which removes them through
 --      the storage service (a failed call or a closed tab leaves a file behind; the server removes it in the normal
 --      case). The system only.
--- Rollback note: supabase/rollbacks/20261222150000.sql (reviewed, never run automatically). No row of ours is changed.
+-- Rollback note: supabase/rollbacks/20261222160000.sql (reviewed, never run automatically). No row of ours is changed.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('builder-ai-uploads', 'builder-ai-uploads', false, 10485760, array['application/pdf'])
