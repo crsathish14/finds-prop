@@ -91,6 +91,8 @@ export const RATE_LIMITS = {
   builder_edit: [{ who: "user", windowSeconds: HOUR, max: 300 }],
   /** 5 feedback messages per builder or agent per hour (change request, plan 6). */
   builder_feedback: [{ who: "user", windowSeconds: HOUR, max: 5 }],
+  /** 10 AI fill-ins from pasted text per builder or admin per day (builder posting plan, decision 17; ADR-257). One press is one paid call. */
+  builder_ai_fill: [{ who: "user", windowSeconds: DAY, max: 10 }],
   /** 60 project saves per user per hour: the admin's and a builder's project form (S7-T02). */
   project_save: [{ who: "user", windowSeconds: HOUR, max: 60 }],
   /**

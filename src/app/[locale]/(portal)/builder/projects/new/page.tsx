@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import {
   createMyDraft,
+  FILL_PER_DAY,
+  FILL_TEXT_MAX,
+  FILL_TEXT_MIN,
+  fillMyProjectFromText,
   getExtraBoxes,
+  ProjectStart,
   ProjectWizard,
   saveMyDraftStep,
   submitMyProject,
   updateMyProject,
 } from "@/features/project-editor";
 import { AdminPlacePicker } from "@/features/search";
-import { getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate } from "@/features/site";
 
 // The portal layout already says the page is never indexed.
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,22 +24,31 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The builder's new project page (builder posting plan, PR 5): the first steps of the stepped flow. What is typed on
  * the first two steps is held in the browser; Continue on the second makes a draft and opens its own address, where
- * the rest of the steps are. Nothing is sent for approval until the builder presses Send on the last step.
+ * the rest of the steps are. With the AI flag on, a start screen comes first (fill by hand, or paste text). Nothing is sent for approval until the builder presses Send on the last step.
  */
 export default async function NewBuilderProjectPage() {
+  const wizard = {
+    project: null,
+    actions: {
+      create: createMyDraft,
+      saveStep: saveMyDraftStep,
+      submit: submitMyProject,
+      update: updateMyProject,
+    },
+    listHref: "/builder/projects",
+    editBase: "/builder/projects",
+    placePicker: AdminPlacePicker,
+    extraBoxes: await getExtraBoxes(),
+  };
+  // With FLAG_BUILDER_AI off the wizard opens at once, as before (ADR-257).
+  if (!getFeatureFlags().builderAi) return <ProjectWizard {...wizard} />;
   return (
-    <ProjectWizard
-      project={null}
-      actions={{
-        create: createMyDraft,
-        saveStep: saveMyDraftStep,
-        submit: submitMyProject,
-        update: updateMyProject,
-      }}
-      listHref="/builder/projects"
-      editBase="/builder/projects"
-      placePicker={AdminPlacePicker}
-      extraBoxes={await getExtraBoxes()}
+    <ProjectStart
+      wizard={wizard}
+      fill={fillMyProjectFromText}
+      textMin={FILL_TEXT_MIN}
+      textMax={FILL_TEXT_MAX}
+      perDay={FILL_PER_DAY}
     />
   );
 }

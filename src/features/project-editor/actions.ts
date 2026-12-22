@@ -3,6 +3,8 @@
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  fillMyProjectFromTextConfig,
+  fillProjectFromTextConfig,
   createDraftConfig,
   createMyDraftConfig,
   createMyProjectConfig,
@@ -16,6 +18,7 @@ import {
   updateMyProjectConfig,
   updateProjectConfig,
 } from "./action-config";
+import { runFillRequest } from "./ai-fill-service";
 import { removeDraft, saveStep, sendProject, startDraft } from "./draft-service";
 import { getExtraBoxes, withCleanExtras } from "./extra-fields.server";
 import { addProject, saveProject } from "./project-service";
@@ -174,5 +177,23 @@ export const submitMyProject = defineAction({
     );
     log.info("project sent for approval by a builder", { projectId: done.projectId });
     return done;
+  },
+});
+
+/** Fills the new project's boxes from the builder's pasted text (ADR-257). Writes nothing: the builder checks and saves. */
+export const fillMyProjectFromText = defineAction({
+  ...fillMyProjectFromTextConfig,
+  handler: async ({ input, session, requestId }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return runFillRequest({ text: input.text, userId: session.userId, requestId });
+  },
+});
+
+/** The same for the super admin, who is filling a builder's project for them. */
+export const fillProjectFromText = defineAction({
+  ...fillProjectFromTextConfig,
+  handler: async ({ input, session, requestId }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    return runFillRequest({ text: input.text, userId: session.userId, requestId });
   },
 });

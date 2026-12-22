@@ -71,6 +71,12 @@ export function useWizardWords() {
       confirm: translate("deleteDraft.confirm"),
       cancel: translate("deleteDraft.cancel"),
     },
+    checkThis: {
+      title: translate("ai.check.title"),
+      text: (names: string) => translate("ai.check.text", { names }),
+      reviewTitle: translate("ai.check.reviewTitle"),
+      reviewText: (names: string) => translate("ai.check.reviewText", { names }),
+    },
     reapproval: {
       title: translate("review.reapproval.title"),
       text: translate("review.reapproval.text"),

@@ -111,6 +111,10 @@ export type ProjectWizardProps = {
   builders?: BuilderOption[];
   /** The forms to choose from for the project page (the admin only). */
   forms?: FormOption[];
+  /** Boxes the AI filled from the builder's pasted text (new project only): they open filled and marked "Check this". */
+  initialValues?: Partial<ProjectFieldValues> | undefined;
+  /** The names of the boxes in `initialValues`, so each can be marked until it is checked. */
+  checkThis?: readonly ProjectFieldName[] | undefined;
   /** The media bucket; the tests give their own. */
   storage?: MediaStorage | undefined;
   /** The address of the storage service, for the small pictures; defaults to the project's own. */
@@ -152,6 +156,8 @@ export function ProjectWizard({
   scope = "builder",
   builders = [],
   forms = [],
+  initialValues,
+  checkThis = [],
   storage,
   mediaBaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL,
 }: ProjectWizardProps) {
@@ -164,7 +170,13 @@ export function ProjectWizard({
   const admin = scope === "admin";
   const steps = admin ? ADMIN_STEPS : BUILDER_STEPS;
 
-  const [values, setValues] = useState<ProjectFieldValues>(() => startingValues(project));
+  const [values, setValues] = useState<ProjectFieldValues>(() =>
+    reconcile({ ...startingValues(project), ...(project === null ? initialValues : {}) }),
+  );
+  // Boxes the AI filled that the person has not checked yet: a box leaves the list when it is changed, or when its step is passed.
+  const [unchecked, setUnchecked] = useState<ProjectFieldName[]>(() =>
+    project === null ? [...checkThis] : [],
+  );
   const [extras, setExtras] = useState<ExtraAnswers>(project?.extraFields ?? {});
   const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Errors>({});
@@ -239,6 +251,7 @@ export function ProjectWizard({
     }
     setValues((now) => reconcile({ ...now, [name]: value }));
     setErrors((now) => ({ ...now, [name]: undefined }));
+    setUnchecked((now) => now.filter((one) => one !== name));
   };
 
   const change: ProjectStepBaseProps["onChange"] = (name, value) => {
@@ -294,6 +307,8 @@ export function ProjectWizard({
       });
       return false;
     }
+    // The person has seen this step's boxes: what the AI filled on it is no longer waiting to be checked.
+    setUnchecked((now) => now.filter((one) => STEP_OF_BOX[one] !== which));
     return true;
   };
 
@@ -978,6 +993,21 @@ export function ProjectWizard({
     }
   })();
 
+  const markedHere = unchecked.filter((one) =>
+    step === "review" ? true : STEP_OF_BOX[one] === step,
+  );
+  const checkNote =
+    markedHere.length === 0 || pickingBuilder ? null : (
+      <Alert
+        tone="warning"
+        title={step === "review" ? words.checkThis.reviewTitle : words.checkThis.title}
+        className="mb-6"
+      >
+        {(step === "review" ? words.checkThis.reviewText : words.checkThis.text)(
+          markedHere.map((one) => words.fieldLabels[one]).join(", "),
+        )}
+      </Alert>
+    );
   const last = step === "review";
   const canSaveExit = pickingBuilder ? false : project === null ? step === "place" : draft;
 
@@ -1049,6 +1079,7 @@ export function ProjectWizard({
           />
         }
       >
+        {checkNote}
         {content}
       </WizardShell>
       <ConfirmDialog
