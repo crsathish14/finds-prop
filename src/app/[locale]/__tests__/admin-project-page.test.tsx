@@ -15,6 +15,9 @@ function ProjectElevationBox() {
 function ProjectForm() {
   return null;
 }
+function ProjectWizard() {
+  return null;
+}
 
 vi.mock("next/navigation", () => ({ notFound }));
 vi.mock("@/features/explore", () => ({
@@ -30,6 +33,10 @@ vi.mock("@/features/project-editor", async () => {
     getProjectForEdit: async () => ({ id: PROJECT }),
     getExtraBoxes: async () => [],
     ProjectForm,
+    ProjectWizard,
+    createMyDraft: vi.fn(),
+    saveMyDraftStep: vi.fn(),
+    submitMyProject: vi.fn(),
     projectIdSchema: zod.z.object({ projectId: zod.z.uuid() }),
     updateProject: vi.fn(),
     updateMyProject: vi.fn(),
@@ -123,7 +130,7 @@ describe("UT-elevation-page: the admin project page's 3D building box (ADR-237, 
 
   it("is never on the builder's edit page", async () => {
     getProjectElevation.mockResolvedValue(stateOf("apartment"));
-    const page = await BuilderEditPage({ params });
+    const page = await BuilderEditPage({ params, searchParams: Promise.resolve({}) });
     expect(boxesIn(page)).toHaveLength(0);
     expect(getProjectElevation).not.toHaveBeenCalled();
   });

@@ -102,3 +102,9 @@ export const TOWER_COUNT_MIN = 1;
 export const TOWER_COUNT_MAX = 50;
 export const FLOOR_COUNT_MIN = 1;
 export const FLOOR_COUNT_MAX = 120;
+
+/** How many drafts a builder keeps open at once: `projects.max_drafts` in the database holds the number (ADR-252). */
+export const OPEN_DRAFTS_MAX = 2;
+
+/** How long an untouched draft is kept, in months: `delete_stale_project_drafts()` deletes it after this (ADR-252). */
+export const DRAFT_KEEP_MONTHS = 3;

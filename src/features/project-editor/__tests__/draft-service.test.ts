@@ -21,6 +21,7 @@ const stored = (change: Partial<ProjectDbRow> = {}): ProjectEditView =>
     {
       id: PROJECT,
       name: "Kadal Vista",
+      updated_at: "2026-12-01T08:00:00.000Z",
       slug: "kadal-vista-chennai",
       builder_id: "00000000-0000-4000-b000-000000000001",
       project_type: "residential",

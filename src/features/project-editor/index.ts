@@ -59,6 +59,8 @@ export type {
   UpdateProjectInput,
 } from "./schemas";
 export { ProjectForm } from "./project-form.client";
+export { ProjectWizard } from "./project-wizard.client";
+export type { ProjectWizardProps, WizardActions } from "./project-wizard.client";
 export type { ProjectFormProps } from "./project-form.client";
 export type { ProjectDone } from "./project-service";
 export type { BuilderOption, FormOption, ProjectEditView, ProjectListRow, TrendView } from "./view";
