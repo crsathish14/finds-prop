@@ -4829,7 +4829,7 @@
         "pending": "Pending",
         "approved": "Approved",
         "rejected": "Rejected",
-        "draft": "Draft"
+        "draft": "Drafts"
       },
       "search": "Search projects",
       "caption": "Projects",
@@ -4992,7 +4992,8 @@
         "editEmphasis": "project",
         "description": "We save each step as you go. Our team checks your project before buyers see it.",
         "progress": "Step {current} of {total}: {name}",
-        "needsAttention": "Needs attention"
+        "needsAttention": "Needs attention",
+        "editDescription": "Your changes are saved when you send them. Our team checks them before buyers see them."
       },
       "steps": {
         "type": {
@@ -5062,7 +5063,11 @@
         "text": "This removes {boxes}. You can add it again if you change back.",
         "bhk": "the BHK options you entered",
         "confirm": "Change it",
-        "cancel": "Keep it"
+        "cancel": "Keep it",
+        "area": "the area you entered",
+        "towers": "the towers and floors you entered",
+        "rent": "the deposit and maintenance you entered",
+        "priceType": "the price type you chose"
       },
       "place": {
         "title": "Where is it?",
@@ -5117,7 +5122,11 @@
         "problemsTitle": "Fix these before you send",
         "problemsText": "Each one is on a step you can open.",
         "nextTitle": "What happens next",
-        "next": "Our team checks your project before buyers see it. It stays hidden until it is approved. You can follow its status on the Projects page."
+        "next": "Our team checks your project before buyers see it. It stays hidden until it is approved. You can follow its status on the Projects page.",
+        "reapproval": {
+          "title": "Edits go back for approval",
+          "text": "When you send a change, the project is set to Pending and is hidden from buyers until it is approved again."
+        }
       },
       "admin": {
         "title": "Admin",
@@ -5132,7 +5141,35 @@
         "saved": "Saved {date}",
         "daysLeft": "{count, plural, one {# day left} other {# days left}}",
         "continue": "Continue",
-        "limit": "You can keep 2 drafts at a time."
+        "limit": "You can keep 2 drafts at a time.",
+        "empty": {
+          "title": "No drafts",
+          "text": "A project you start is saved here until you send it."
+        }
+      },
+      "toast": {
+        "draftSaved": {
+          "title": "Draft saved",
+          "text": "You can carry on from the Projects page."
+        },
+        "sent": {
+          "title": "Project sent",
+          "text": "Our team will check it. You can follow it on the Projects page."
+        },
+        "changesSent": {
+          "title": "Changes sent",
+          "text": "Our team will check them before buyers see them again."
+        },
+        "deleted": {
+          "title": "Draft deleted",
+          "text": "It is gone for good."
+        }
+      },
+      "deleteDraft": {
+        "title": "Delete this draft?",
+        "text": "{name} will be gone for good.",
+        "confirm": "Delete draft",
+        "cancel": "Keep draft"
       }
     }
   },

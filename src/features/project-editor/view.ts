@@ -107,6 +107,7 @@ export interface ProjectDbRow {
   floor_count?: number | null;
   possession_date: string | null;
   contact_phone: string | null;
+  updated_at: string;
   city: string;
   locality: string;
   address: string | null;
@@ -226,8 +227,13 @@ export interface ProjectListRow {
   name: string;
   slug: string;
   locality: string;
+  city: string;
+  projectType: string | null;
+  propertyType: string | null;
   price: number | null;
   priceType: string | null;
+  /** When it was last saved (an ISO time): a draft is kept for three months from here (ADR-252). */
+  updatedAt: string;
   /** The first image's path in the media bucket, or none. */
   cover: string | null;
   moderation: string;
@@ -242,6 +248,10 @@ export type ProjectListDbRow = Pick<
   | "name"
   | "slug"
   | "locality"
+  | "city"
+  | "project_type"
+  | "property_type"
+  | "updated_at"
   | "price"
   | "price_type"
   | "images"
@@ -257,8 +267,12 @@ export function toProjectListRow(row: ProjectListDbRow): ProjectListRow {
     name: row.name,
     slug: row.slug,
     locality: row.locality,
+    city: row.city,
+    projectType: row.project_type,
+    propertyType: row.property_type,
     price: row.price,
     priceType: row.price_type,
+    updatedAt: row.updated_at,
     cover: row.images[0] ?? null,
     moderation: row.moderation,
     published: row.published,

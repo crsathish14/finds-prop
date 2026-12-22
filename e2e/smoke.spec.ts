@@ -894,6 +894,20 @@ test.describe("@smoke search engines", () => {
   });
 });
 
+test.describe("@smoke builder project steps", () => {
+  for (const route of ["/builder/projects/new", "/builder/projects/not-a-real-id?step=place"]) {
+    test(`a visitor who is not signed in is sent to the builder sign-in from ${route}`, async ({
+      page,
+    }) => {
+      await page.goto(route);
+      await expect(page).toHaveURL(/\/builder\/login/);
+      await expect(
+        page.getByRole("heading", { name: en.builderPortal.postProject.type.title }),
+      ).toHaveCount(0);
+    });
+  }
+});
+
 test.describe("@smoke dashboard", () => {
   test("a visitor who is not signed in is sent to sign in, and brought back to the tab they asked for", async ({
     page,

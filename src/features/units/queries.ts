@@ -80,7 +80,8 @@ export async function readProjectOptions(
 
 /**
  * The signed-in builder's own projects, by name, for the picker (S7-T03). `my_projects()` returns only the projects of
- * the builder (or agent) asking.
+ * the builder (or agent) asking. A draft has not been sent, so it is not offered: units are for projects that exist
+ * for buyers (builder posting plan, PR 5).
  */
 export async function readMyProjectOptions(
   supabase: SupabaseClient<Database>,
@@ -88,6 +89,7 @@ export async function readMyProjectOptions(
   const { data, error } = await supabase
     .rpc("my_projects")
     .select("id, name")
+    .neq("moderation", "draft")
     .order("name", { ascending: true });
   if (error) {
     logger.error("builder project options could not be read", { errorCode: error.code });
