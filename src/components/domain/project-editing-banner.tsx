@@ -11,7 +11,7 @@
  *   so a screen reader hears it first.
  * States: with and without the line under the title; a very long builder name wraps.
  * Dependencies: Alert, cn.
- * Tests: project-steps.test.tsx; Design Lab "Builder admin" (builder posting plan, PR 4).
+ * Tests: project-steps.test.tsx; Design Lab "Builder team" (builder posting plan, PR 4).
  * UX reference: admin-project-form screen (the page head), drawn as the warning alert of the design system.
  */
 import type { ReactNode } from "react";

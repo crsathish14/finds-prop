@@ -13,7 +13,7 @@
  *   address is read-only and says why.
  * States: a new project (builder not chosen), filled, page address locked, with errors, saving (all off).
  * Dependencies: ProjectStepFrame, FormField, Input, Select, Textarea.
- * Tests: project-steps.test.tsx; Design Lab "Builder admin" (builder posting plan, PR 4).
+ * Tests: project-steps.test.tsx; Design Lab "Builder team" (builder posting plan, PR 4).
  * UX reference: admin-project-form screen (Basics builder box, Enquiry form, SEO section, price trends).
  */
 import type { ReactNode } from "react";

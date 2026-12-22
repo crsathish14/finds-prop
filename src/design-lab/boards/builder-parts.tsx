@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Sample steps of the builder's project flow, shared by the Builder and Builder admin boards (builder posting plan,
+ * Sample steps of the builder's project flow, shared by the Builder and Builder team boards (builder posting plan,
  * PR 4). They use the real parts (WizardShell, WizardFooter, the step components, ProjectMedia, ConfirmDialog) with the
  * words of `builderPortal.postProject` and `admin.projectForm` in en.json, and no server. Nothing outside
  * src/design-lab uses this file; the connected pages come with PR 5.

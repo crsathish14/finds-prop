@@ -19,14 +19,14 @@ const NOTHING = () => undefined;
 
 function Framed({ children }: { children: ReactNode }) {
   return (
-    <Stage tone="canvas" className="w-full p-0">
+    <Stage tone="canvas" className="w-full overflow-x-auto p-0">
       {children}
     </Stage>
   );
 }
 
 function Plain({ children }: { children: ReactNode }) {
-  return <Stage className="w-full max-w-3xl p-5 md:p-8">{children}</Stage>;
+  return <Stage className="w-full max-w-3xl overflow-x-auto p-5 md:p-8">{children}</Stage>;
 }
 
 const TRENDS: PriceTrendRow[] = [
@@ -145,17 +145,17 @@ export function ProjectEditingBannerDemo() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <Specimen label="At the top of the flow" className="w-full">
-        <Stage tone="canvas" className="w-full">
+        <Stage tone="canvas" className="w-full overflow-x-auto">
           <Banner builder="Kadal Homes" />
         </Stage>
       </Specimen>
       <Specimen label="A very long builder name wraps" className="w-full">
-        <Stage tone="canvas" className="w-full">
+        <Stage tone="canvas" className="w-full overflow-x-auto">
           <Banner builder="Sri Venkateswara Constructions and Developers Private Limited, Chennai and Coimbatore" />
         </Stage>
       </Specimen>
       <Specimen label="Only the sentence" className="w-full">
-        <Stage tone="canvas" className="w-full">
+        <Stage tone="canvas" className="w-full overflow-x-auto">
           <ProjectEditingBanner title="Kadal Homes" />
         </Stage>
       </Specimen>
@@ -238,7 +238,7 @@ export function ReraFollowUpAlertsDemo() {
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <Specimen label="Both lists, as they sit above the admin's Projects table" className="w-full">
-        <Stage tone="canvas" className="w-full">
+        <Stage tone="canvas" className="w-full overflow-x-auto">
           <Alerts toCheck={TO_CHECK} waiting={WAITING} />
         </Stage>
       </Specimen>
@@ -246,12 +246,12 @@ export function ReraFollowUpAlertsDemo() {
         label="Only the numbers to check: Mark as checked is being sent, the other button waits"
         className="w-full"
       >
-        <Stage tone="canvas" className="w-full">
+        <Stage tone="canvas" className="w-full overflow-x-auto">
           <Alerts toCheck={TO_CHECK} waiting={[]} busy="c1:checked" />
         </Stage>
       </Specimen>
       <Specimen label="Only the projects waiting for a number" className="w-full">
-        <Stage tone="canvas" className="w-full">
+        <Stage tone="canvas" className="w-full overflow-x-auto">
           <Alerts toCheck={[]} waiting={WAITING} />
         </Stage>
       </Specimen>

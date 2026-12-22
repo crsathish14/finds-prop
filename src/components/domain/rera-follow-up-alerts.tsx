@@ -14,7 +14,7 @@
  * States: both lists, only the check list, only the waiting list, neither (nothing drawn), an answer being sent, a very
  *   long project or builder name (wraps).
  * Dependencies: Alert, Button, Link, cn.
- * Tests: project-steps.test.tsx; Design Lab "Builder admin" (builder posting plan, PR 4).
+ * Tests: project-steps.test.tsx; Design Lab "Builder team" (builder posting plan, PR 4).
  * UX reference: admin-projects screen (above the table), drawn as the alerts of the design system.
  */
 import { Alert } from "@/components/patterns/alert";

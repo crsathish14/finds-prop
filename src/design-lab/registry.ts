@@ -106,7 +106,7 @@ export const LAB_BOARDS: LabBoard[] = [
   },
   {
     id: "builder-admin",
-    title: "Builder admin",
+    title: "Builder team",
     uxBoard: "admin-project-form",
     summary:
       "What the admin adds to the builder's project flow (builder posting plan, PR 4): the banner that says who the admin is editing for, the Admin step, and the two RERA follow-up lists above the Projects table. It mirrors the admin project form screen.",

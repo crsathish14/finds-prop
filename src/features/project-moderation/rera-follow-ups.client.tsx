@@ -25,7 +25,7 @@ type ReraFollowUpListsProps = {
 /**
  * The admin's two RERA lists (ADR-253): numbers a builder added to a live project (mark checked, or send the project
  * back to Pending) and projects whose number is still awaited. An empty list is not drawn. The look is the shared
- * `ReraFollowUpAlerts`, shown in the Design Lab "Builder admin" board.
+ * `ReraFollowUpAlerts`, shown in the Design Lab "Builder team" board.
  */
 export function ReraFollowUpLists({ lists, review }: ReraFollowUpListsProps) {
   const translate = useTranslations("admin.projects.rera");
