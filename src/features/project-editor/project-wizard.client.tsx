@@ -4,9 +4,15 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PlacePickerComponent } from "@/components/domain/place-picker";
+import { PriceTrendsEditor, type PriceTrendRow } from "@/components/domain/price-trends-editor";
+import { ProjectEditingBanner } from "@/components/domain/project-editing-banner";
 import { ProjectMedia } from "@/components/domain/project-media";
 import type { ProjectFieldName, ProjectFieldValues } from "@/components/domain/project-fields";
-import type { ProjectStepBaseProps } from "@/components/domain/project-step-frame";
+import { ProjectStepAdmin } from "@/components/domain/project-step-admin";
+import {
+  ProjectStepFrame,
+  type ProjectStepBaseProps,
+} from "@/components/domain/project-step-frame";
 import { ProjectStepMedia } from "@/components/domain/project-step-media";
 import { ProjectStepPlace } from "@/components/domain/project-step-place";
 import { ProjectStepPrice } from "@/components/domain/project-step-price";
@@ -25,13 +31,14 @@ import { FormField } from "@/components/patterns/form-field";
 import type { Step } from "@/components/patterns/stepper";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/components/ui/link";
+import { Select } from "@/components/ui/select";
 import { trackAnalyticsEvent } from "@/features/analytics";
 import { failureText, fieldErrorText, type Translator } from "@/i18n/failure-text";
 import { notify } from "@/lib/notify";
 import { publicEnv } from "@/lib/public-env";
 import { TAMIL_NADU_DISTRICTS } from "@/lib/tamil-nadu-districts";
 import type { ActionResult } from "@/types/action";
-import { OPEN_DRAFTS_MAX } from "./constants";
+import { OPEN_DRAFTS_MAX, TREND_MONTHS_MAX } from "./constants";
 import {
   boxesFor,
   EXTRA_VALUE_MAX,
@@ -46,13 +53,15 @@ import {
   payloadOf,
   projectProblems,
   reconcile,
+  trendProblems,
+  trendRowsOf,
   type ProjectErrorField,
 } from "./form";
 import type { MediaStorage } from "./media-storage";
 import { useProjectMediaState } from "./project-media-state.client";
 import type { ProjectDone } from "./project-service";
 import { priceTypesFor, propertyTypesFor } from "./rules";
-import type { ProjectEditView } from "./view";
+import type { BuilderOption, FormOption, ProjectEditView } from "./view";
 import {
   boxesOfStep,
   lostByChange,
@@ -96,6 +105,12 @@ export type ProjectWizardProps = {
   placePicker?: PlacePickerComponent | undefined;
   /** The extra boxes the super admin added to the form (ADR-168). */
   extraBoxes?: ExtraBox[];
+  /** Who is working: a builder on their own project (the default), or the admin on a builder's (the Admin step). */
+  scope?: "builder" | "admin";
+  /** The builders to choose from (the admin only). */
+  builders?: BuilderOption[];
+  /** The forms to choose from for the project page (the admin only). */
+  forms?: FormOption[];
   /** The media bucket; the tests give their own. */
   storage?: MediaStorage | undefined;
   /** The address of the storage service, for the small pictures; defaults to the project's own. */
@@ -104,8 +119,12 @@ export type ProjectWizardProps = {
 
 type Errors = Partial<Record<ProjectErrorField, string>>;
 
-/** The builder's steps: no admin step. */
-const STEPS = stepsOf(false);
+/** The builder's steps have no admin step; the admin's has one, before the review. */
+const BUILDER_STEPS = stepsOf(false);
+const ADMIN_STEPS = stepsOf(true);
+
+let trendCounter = 0;
+const nextTrendId = () => `trend-${(trendCounter += 1)}`;
 
 /** The step a server complaint about a box belongs to. */
 function stepOfField(field: ProjectErrorField): WizardStep {
@@ -130,6 +149,9 @@ export function ProjectWizard({
   editBase,
   placePicker,
   extraBoxes = [],
+  scope = "builder",
+  builders = [],
+  forms = [],
   storage,
   mediaBaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL,
 }: ProjectWizardProps) {
@@ -139,16 +161,22 @@ export function ProjectWizard({
   const projectId = project?.id ?? null;
   const draft = project === null || project.moderation === "draft";
   const mode = project === null ? "new" : draft ? "draft" : "edit";
-  const steps = STEPS;
+  const admin = scope === "admin";
+  const steps = admin ? ADMIN_STEPS : BUILDER_STEPS;
 
   const [values, setValues] = useState<ProjectFieldValues>(() => startingValues(project));
   const [extras, setExtras] = useState<ExtraAnswers>(project?.extraFields ?? {});
   const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Errors>({});
+  const [formId, setFormId] = useState(project?.formId ?? "");
+  const [trends, setTrends] = useState<PriceTrendRow[]>(() => trendRowsOf(project));
+  const [trendErrors, setTrendErrors] = useState<ReturnType<typeof trendProblems>>({});
+  // A new project of the admin's starts with the question "who is it for?", before the first step.
+  const [pickingBuilder, setPickingBuilder] = useState(admin && project === null);
   const [step, setStep] = useState<WizardStep>(() =>
     project === null
       ? "type"
-      : openingStep({ requested: requestedStep, project, admin: false, extraBoxes }),
+      : openingStep({ requested: requestedStep, project, admin, extraBoxes }),
   );
   const [saving, setSaving] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -164,6 +192,8 @@ export function ProjectWizard({
   // Steps that were left with Back and so not saved: they are saved before the project is sent.
   const unsaved = useRef<Set<DraftStep>>(new Set());
   const firstRender = useRef(true);
+  // The Admin step's boxes (page title, address, description, enquiry form, price trends) are saved with the whole form.
+  const adminTouched = useRef(false);
 
   const media = useProjectMediaState({ projectId, project, mediaBaseUrl, storage });
 
@@ -183,11 +213,11 @@ export function ProjectWizard({
   useEffect(() => {
     const onPop = () => {
       const asked = new URLSearchParams(window.location.search).get("step");
-      setStep(parseStep(asked, STEPS) ?? "type");
+      setStep(parseStep(asked, steps) ?? "type");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [steps]);
 
   const move = (next: WizardStep) => {
     // Opening the review is the person's first look at what is missing: from then on the steps are marked.
@@ -204,6 +234,9 @@ export function ProjectWizard({
   // --- the boxes ----------------------------------------------------------------------------------------------
 
   const apply = (name: ProjectFieldName, value: ProjectFieldValues[ProjectFieldName]) => {
+    if (name === "slug" || name === "seoTitle" || name === "seoDescription") {
+      adminTouched.current = true;
+    }
     setValues((now) => reconcile({ ...now, [name]: value }));
     setErrors((now) => ({ ...now, [name]: undefined }));
   };
@@ -225,14 +258,19 @@ export function ProjectWizard({
   const applies = appliesOf(values);
   const buyersSee = useBuyersSee(values);
 
-  const problemFields = projectProblems(values, { needsBuilder: false });
+  const problemFields = projectProblems(values, { needsBuilder: admin && projectId === null });
   const lackingExtras = missingExtras(extraBoxes, values.propertyType, extras);
 
   /** What a step's own boxes lack, shown on the boxes. Returns true when the step may go on. */
   const checkStep = (which: WizardStep): boolean => {
-    const found = problemsOfStep(which, values, { needsBuilder: false });
+    const found = problemsOfStep(which, values, { needsBuilder: admin && projectId === null });
     const lacking = which === "media" ? lackingExtras : [];
     const mapped: Errors = {};
+    if (which === "admin") {
+      const trendsFound = trendProblems(trends);
+      setTrendErrors(trendsFound);
+      if (Object.keys(trendsFound).length > 0) mapped.priceTrends = words.admin.trendsFix;
+    }
     for (const [name, problem] of Object.entries(found)) {
       mapped[name as ProjectFieldName] = words.problems[problem];
     }
@@ -249,10 +287,10 @@ export function ProjectWizard({
         lacking.map((id) => [id, fieldErrorText(everything, { key: "validation.required" })]),
       ),
     );
-    if (Object.keys(found).length > 0 || lacking.length > 0) {
+    if (Object.keys(found).length > 0 || lacking.length > 0 || mapped.priceTrends) {
       trackAnalyticsEvent("builder_project_step_problems", {
         step: which,
-        count: Object.keys(found).length + lacking.length,
+        count: Object.keys(found).length + lacking.length + (mapped.priceTrends ? 1 : 0),
       });
       return false;
     }
@@ -321,7 +359,44 @@ export function ProjectWizard({
       return false;
     }
     unsaved.current.delete(which);
+    // A rename can make the server suggest a new page address; the Admin step shows the stored one.
+    const stored = result.data.slug;
+    if (stored) setValues((now) => (now.slug === stored ? now : { ...now, slug: stored }));
     if (which === "media") await media.afterSave();
+    return true;
+  };
+
+  /** What the whole form sends when the admin saves it: every box, the enquiry form and the price trends. */
+  const wholeForm = (): Record<string, unknown> => ({
+    extraFields: extras,
+    ...payloadOf(
+      {
+        values,
+        formId,
+        videos: media.videos,
+        media: media.pathsToSend(),
+        trends,
+      },
+      { scope, projectId },
+    ),
+  });
+
+  /**
+   * The Admin step's boxes belong to no draft step: the admin's whole-form save writes them (it asks the whole form, so
+   * a draft that is still incomplete cannot take them yet). True when they are saved or there was nothing to save.
+   */
+  const saveAdminBoxes = async (): Promise<boolean> => {
+    if (!admin || project === null || !draft) return true;
+    if (!adminTouched.current) return true;
+    const result = await actions.update(wholeForm());
+    if (!result.ok) {
+      const target = showServerErrors(result);
+      if (target === null) reportFailure(result);
+      else if (target !== step) move(target);
+      return false;
+    }
+    adminTouched.current = false;
+    await media.afterSave();
     return true;
   };
 
@@ -330,6 +405,7 @@ export function ProjectWizard({
     attemptKey.current ??= crypto.randomUUID();
     const result = await actions.create({
       idempotencyKey: attemptKey.current,
+      ...(admin ? { builderId: values.builderId } : {}),
       ...boxesOfStep("type", values),
       ...boxesOfStep("place", values),
     });
@@ -346,6 +422,15 @@ export function ProjectWizard({
   const onContinue = async () => {
     if (saving) return;
     setLimitReached(false);
+    if (pickingBuilder) {
+      const missing = projectProblems(values, { needsBuilder: true }).builderId;
+      if (missing) {
+        setErrors((now) => ({ ...now, builderId: words.problems[missing] }));
+        return;
+      }
+      setPickingBuilder(false);
+      return;
+    }
     if (!checkStep(step)) return;
     if (step === "media" && media.uploading) {
       notify.error(words.media.wait);
@@ -385,7 +470,11 @@ export function ProjectWizard({
   const onBack = () => {
     if (saving) return;
     const index = steps.indexOf(step);
-    if (index <= 0) return;
+    if (index <= 0) {
+      // The first step of a new project of the admin's goes back to "who is it for?".
+      if (admin && project === null) setPickingBuilder(true);
+      return;
+    }
     if (draft && project !== null && (DRAFT_STEPS as readonly string[]).includes(step)) {
       unsaved.current.add(step as DraftStep);
     }
@@ -424,6 +513,10 @@ export function ProjectWizard({
         if (!pending.has(which)) continue;
         if (which === step && !checkStepForExit(which)) return;
         if (!(await saveOne(which))) return;
+      }
+      // The Admin step's boxes can be saved only when the whole form is complete.
+      if (Object.keys(problemFields).length === 0 && lackingExtras.length === 0) {
+        if (!(await saveAdminBoxes())) return;
       }
       notify.success(words.toast.draftSaved.title, { description: words.toast.draftSaved.text });
       router.push(listHref);
@@ -478,12 +571,22 @@ export function ProjectWizard({
       return;
     }
     if (project === null) return;
+    if (admin) {
+      const trendsFound = trendProblems(trends);
+      setTrendErrors(trendsFound);
+      if (Object.keys(trendsFound).length > 0) {
+        setErrors((now) => ({ ...now, priceTrends: words.admin.trendsFix }));
+        move("admin");
+        return;
+      }
+    }
     setSaving(true);
     try {
       if (draft) {
         for (const which of DRAFT_STEPS) {
           if (unsaved.current.has(which) && !(await saveOne(which))) return;
         }
+        if (!(await saveAdminBoxes())) return;
         const result = await actions.submit({ projectId: project.id });
         if (!result.ok) {
           const target = showServerErrors(result);
@@ -497,19 +600,7 @@ export function ProjectWizard({
         trackAnalyticsEvent("builder_project_sent", { mode });
         notify.success(words.toast.sent.title, { description: words.toast.sent.text });
       } else {
-        const result = await actions.update({
-          extraFields: extras,
-          ...payloadOf(
-            {
-              values,
-              formId: "",
-              videos: media.videos,
-              media: media.pathsToSend(),
-              trends: [],
-            },
-            { scope: "builder", projectId: project.id },
-          ),
-        });
+        const result = await actions.update(wholeForm());
         if (!result.ok) {
           const target = showServerErrors(result);
           if (target !== null) move("review");
@@ -521,9 +612,9 @@ export function ProjectWizard({
         }
         await media.afterSave();
         trackAnalyticsEvent("builder_project_sent", { mode });
-        notify.success(words.toast.changesSent.title, {
-          description: words.toast.changesSent.text,
-        });
+        // The admin's save needs no new approval; a builder's change goes back for it.
+        const said = admin ? words.admin.saved : words.toast.changesSent;
+        notify.success(said.title, { description: said.text });
       }
       router.push(listHref);
     } finally {
@@ -645,6 +736,67 @@ export function ProjectWizard({
     </FormField>
   ));
 
+  const builderName = builders.find((builder) => builder.id === values.builderId)?.name ?? "";
+  const builderChoices = builders
+    .filter((builder) => projectId === null || builder.id === values.builderId)
+    .map((builder) => ({ value: builder.id, label: builder.name }));
+
+  const trendMessages = Object.fromEntries(
+    Object.entries(trendErrors).map(([id, problem]) => [
+      id,
+      {
+        ...(problem.month === "missing" ? { month: words.admin.trendErrors.monthMissing } : {}),
+        ...(problem.month === "twice" ? { month: words.admin.trendErrors.monthTwice } : {}),
+        ...(problem.price === "missing" ? { price: words.admin.trendErrors.priceMissing } : {}),
+        ...(problem.price === "number" ? { price: words.admin.trendErrors.priceNumber } : {}),
+        ...(problem.price === "range" ? { price: words.admin.trendErrors.priceRange } : {}),
+      },
+    ]),
+  );
+
+  const enquiryBox = (
+    <FormField label={words.admin.enquiryTitle} hint={words.admin.enquiryText}>
+      <Select
+        value={formId}
+        disabled={saving}
+        onChange={(event) => {
+          adminTouched.current = true;
+          setFormId(event.target.value);
+        }}
+      >
+        <option value="">{words.admin.enquiryStandard}</option>
+        {forms.map((form) => (
+          <option key={form.id} value={form.id}>
+            {form.name}
+          </option>
+        ))}
+      </Select>
+    </FormField>
+  );
+
+  const trendsBox =
+    projectId === null ? null : (
+      <PriceTrendsEditor
+        rows={trends}
+        errors={trendMessages}
+        max={TREND_MONTHS_MAX}
+        disabled={saving}
+        words={words.admin.trends}
+        onAdd={() => {
+          adminTouched.current = true;
+          setTrends((now) => [...now, { id: nextTrendId(), month: "", price: "" }]);
+        }}
+        onRemove={(id) => {
+          adminTouched.current = true;
+          setTrends((now) => now.filter((row) => row.id !== id));
+        }}
+        onChange={(id, field, value) => {
+          adminTouched.current = true;
+          setTrends((now) => now.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+        }}
+      />
+    );
+
   const goEdit = (which: WizardStep) => {
     setReturnToReview(true);
     move(which);
@@ -680,6 +832,9 @@ export function ProjectWizard({
       row("price", buyersSee ?? ""),
       row("status", statusParts.join(" · ")),
       row("media", values.description.trim().slice(0, 160)),
+      ...(admin
+        ? [row("admin", [builderName, values.slug].filter((part) => part !== "").join(" · "))]
+        : []),
     ];
   })();
 
@@ -695,6 +850,7 @@ export function ProjectWizard({
   const errorSteps = new Set<WizardStep>([
     ...(Object.keys(fieldErrors) as ProjectFieldName[]).map((name) => STEP_OF_BOX[name]),
     ...(Object.keys(extraErrors).length > 0 ? (["media"] as const) : []),
+    ...(Object.keys(trendErrors).length > 0 ? (["admin"] as const) : []),
     ...(attempted ? found.map((one) => one.where) : []),
   ]);
 
@@ -713,6 +869,30 @@ export function ProjectWizard({
   }));
 
   const content = (() => {
+    if (pickingBuilder) {
+      return (
+        <ProjectStepFrame title={words.admin.startTitle} intro={words.admin.startText}>
+          <FormField
+            label={words.admin.builder}
+            required
+            hint={words.admin.builderHint}
+            {...(errors.builderId ? { error: errors.builderId } : {})}
+          >
+            <Select
+              value={values.builderId}
+              onChange={(event) => change("builderId", event.target.value)}
+            >
+              <option value="">{words.admin.unset}</option>
+              {builderChoices.map((builder) => (
+                <option key={builder.value} value={builder.value}>
+                  {builder.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </ProjectStepFrame>
+      );
+    }
     switch (step) {
       case "type":
         return (
@@ -769,10 +949,23 @@ export function ProjectWizard({
             words={words.media}
           />
         );
+      case "admin":
+        return (
+          <div className="flex flex-col gap-6">
+            {errors.priceTrends ? <Alert tone="danger" title={errors.priceTrends} /> : null}
+            <ProjectStepAdmin
+              {...base}
+              builders={builderChoices}
+              enquiryForm={enquiryBox}
+              priceTrends={trendsBox}
+              words={words.admin}
+            />
+          </div>
+        );
       default:
         return (
           <div className="flex flex-col gap-6">
-            {draft ? null : (
+            {draft || admin ? null : (
               <Alert tone="warning" title={words.reapproval.title}>
                 {words.reapproval.text}
               </Alert>
@@ -786,11 +979,18 @@ export function ProjectWizard({
   })();
 
   const last = step === "review";
-  const canSaveExit = project === null ? step === "place" : draft;
+  const canSaveExit = pickingBuilder ? false : project === null ? step === "place" : draft;
 
+  const banner =
+    admin && !pickingBuilder && builderName !== "" ? (
+      <ProjectEditingBanner title={words.admin.bannerTitle(builderName)}>
+        {words.admin.bannerText}
+      </ProjectEditingBanner>
+    ) : null;
   const alert =
-    limitReached || sendFailed ? (
+    banner || limitReached || sendFailed ? (
       <div className="flex flex-col gap-3">
+        {banner}
         {limitReached ? (
           <Alert tone="warning" title={words.draftLimit(OPEN_DRAFTS_MAX).title}>
             <p>{words.draftLimit(OPEN_DRAFTS_MAX).text}</p>
@@ -819,14 +1019,22 @@ export function ProjectWizard({
         {...(alert ? { alert } : {})}
         footer={
           <WizardFooter
-            {...(position > 0 ? { back: { label: words.buttons.back, onClick: onBack } } : {})}
+            {...(position > 0 || (admin && project === null && !pickingBuilder)
+              ? { back: { label: words.buttons.back, onClick: onBack } }
+              : {})}
             {...(canSaveExit
               ? { saveDraft: { label: words.buttons.saveExit, onClick: () => void onSaveExit() } }
               : {})}
             next={
               last
                 ? {
-                    label: saving ? words.buttons.sending : words.buttons.send,
+                    label: saving
+                      ? admin && !draft
+                        ? words.admin.saving
+                        : words.buttons.sending
+                      : admin && !draft
+                        ? words.admin.save
+                        : words.buttons.send,
                     onClick: () => void onSend(),
                     kind: "submit",
                     loading: saving,

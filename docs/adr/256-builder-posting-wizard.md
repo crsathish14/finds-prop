@@ -7,7 +7,7 @@
 
 ## Context
 
-ADR-254 gave the server its draft actions and ADR-255 gave the owner the step screens in the Design Lab. This pull request connects them on the builder's pages. The admin's pages keep the long form until the second half (PR 5b).
+ADR-254 gave the server its draft actions and ADR-255 gave the owner the step screens in the Design Lab. This pull request connects them on the builder's pages. The admin's pages were connected in a second pull request (PR 5b, below).
 
 ## Decision
 
@@ -19,8 +19,18 @@ ADR-254 gave the server its draft actions and ADR-255 gave the owner the step sc
 6. **The Drafts tab.** Drafts are left out of All and its count. They show in a card above the list ("Continue where you stopped", days left, saved date) and under the tab Drafts, with Continue and Delete draft. A draft is deleted after a question, with `deleteMyDraft`.
 7. **Drafts stay out of the Units page picker** (`readMyProjectOptions` leaves out `moderation = 'draft'`).
 8. **Analytics** (names and counts only, never project text, through the existing consent-gated helper): `builder_project_step` (step, mode), `builder_project_step_problems` (step, count), `builder_project_draft_created`, `builder_project_send_blocked` (count), `builder_project_sent` (mode).
-9. **Not built here:** errors are checked on Continue and cleared on change, not when a box is left (the parts have no blur event); the "check this" marks and the AI start screen belong to PR 7 to 9; the Admin step, the builder picker, the editing banner and the admin audit belong to PR 5b.
+9. **Not built:** errors are checked on Continue and cleared on change, not when a box is left (the parts have no blur event); the "check this" marks and the AI start screen belong to PR 7 to 9.
 
 ## Consequences
 
 The builder posts and edits in steps and can leave and come back. The long `ProjectForm` still serves the admin's pages until PR 5b. PR 7 can add a start screen in front of `/builder/projects/new` and fill the wizard's values through `project`.
+
+## Part 2: the admin's pages (PR 5b)
+
+10. **The same wizard, with `scope="admin"`.** `/admin/projects/new` and `/admin/projects/{id}` render `ProjectWizard` with the admin's actions (`createDraft`, `saveDraftStep`, `submitProject`, `updateProject`), the builders and the forms. The steps are the builder's six plus the Admin step before the review, so "Send for approval" stays last.
+11. **A new project starts with "Who is this project for?"** (plan section 5). The builder is sent with the first `createDraft`; it cannot change afterwards (the database refuses it), so the Admin step offers that one builder. Back from the first step returns to the question.
+12. **"You are editing for {builder}"** is shown on every step once the builder is known (`ProjectEditingBanner`, in the shell's alert slot).
+13. **The Admin step's boxes** (page title, page address, description, enquiry form, price trends) belong to no draft step, so only `updateProject` can save them, and it asks the whole form. They are therefore held in the browser and saved with the whole form when the admin sends a draft, and at "Save and exit" when the form is already complete. An incomplete draft cannot keep them yet. A project that was sent is saved once with `updateProject`; the admin's save needs no new approval, so there is no approval warning and the last button says "Save project". A rename of a draft can make the server suggest a new page address; the wizard takes the stored one after each step save.
+14. **Audit.** The database audits projects with the actor (`action-config.ts`), so the admin's saves, drafts and deletes record who did them; the wizard adds no audit call.
+15. **The long `ProjectForm` is retired** with its two test files, and the words only it used (`nav`, `sections`, `alert`, `warning`, the cancel and notes of the save bar, the created toasts) are removed from `en.json`. The domain parts it used (`ProjectFields`, `ProjectFormLayout`, `ProjectSaveBar`, `ProjectSectionNav`) stay: other editors and the Design Lab use them.
+16. **New words:** `builderPortal.postProject.admin.startTitle` and `startText`.
