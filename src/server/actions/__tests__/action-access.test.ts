@@ -228,7 +228,7 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
-      super_admin: 88,
+      super_admin: 89,
       builder: 17,
       "verified-phone": 25,
       none: 10,
