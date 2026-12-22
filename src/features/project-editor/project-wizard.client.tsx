@@ -38,6 +38,8 @@ import { notify } from "@/lib/notify";
 import { publicEnv } from "@/lib/public-env";
 import { TAMIL_NADU_DISTRICTS } from "@/lib/tamil-nadu-districts";
 import type { ActionResult } from "@/types/action";
+import type { AiFillConfig } from "./ai-fill-runner.client";
+import { mergeFillIntoDraft } from "./ai-fill-merge";
 import { OPEN_DRAFTS_MAX, TREND_MONTHS_MAX } from "./constants";
 import {
   boxesFor,
@@ -59,6 +61,7 @@ import {
   type ProjectErrorField,
 } from "./form";
 import type { MediaStorage } from "./media-storage";
+import { ProjectFillPanel } from "./project-fill-panel.client";
 import { useProjectMediaState } from "./project-media-state.client";
 import type { ProjectDone } from "./project-service";
 import { priceTypesFor, propertyTypesFor } from "./rules";
@@ -118,6 +121,11 @@ export type ProjectWizardProps = {
   initialValues?: Partial<ProjectFieldValues> | undefined;
   /** The names of the boxes in `initialValues`, so each can be marked until it is checked. */
   checkThis?: readonly ProjectFieldName[] | undefined;
+  /**
+   * "Fill from text or brochure" on the first step of a draft (FLAG_BUILDER_AI on; the page decides). What it fills goes
+   * into the empty boxes only, marked "Check this"; an answer already there is never changed.
+   */
+  aiFill?: AiFillConfig | undefined;
   /** The media bucket; the tests give their own. */
   storage?: MediaStorage | undefined;
   /** The address of the storage service, for the small pictures; defaults to the project's own. */
@@ -161,6 +169,7 @@ export function ProjectWizard({
   forms = [],
   initialValues,
   checkThis = [],
+  aiFill,
   storage,
   mediaBaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL,
 }: ProjectWizardProps) {
@@ -180,6 +189,8 @@ export function ProjectWizard({
   const [unchecked, setUnchecked] = useState<ProjectFieldName[]>(() =>
     project === null ? [...checkThis] : [],
   );
+  // What a fill-in of this draft did: how many empty boxes it filled and how many answers it left alone.
+  const [fillNote, setFillNote] = useState<{ added: number; kept: number } | null>(null);
   const [extras, setExtras] = useState<ExtraAnswers>(project?.extraFields ?? {});
   const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Errors>({});
@@ -237,6 +248,7 @@ export function ProjectWizard({
   const move = (next: WizardStep) => {
     // Opening the review is the person's first look at what is missing: from then on the steps are marked.
     if (next === "review") setAttempted(true);
+    setFillNote(null);
     setStep(next);
     window.history.pushState(null, "", `${window.location.pathname}?step=${next}`);
   };
@@ -255,6 +267,25 @@ export function ProjectWizard({
     setValues((now) => reconcile({ ...now, [name]: value }));
     setErrors((now) => ({ ...now, [name]: undefined }));
     setUnchecked((now) => now.filter((one) => one !== name));
+  };
+
+  /** A fill-in of a draft: the empty boxes take the answer and are marked; boxes with an answer are left as they are. */
+  const takeFill = (filled: Partial<ProjectFieldValues>, marks: readonly ProjectFieldName[]) => {
+    const merged = mergeFillIntoDraft(values, { values: filled, marks });
+    setValues(merged.values);
+    setUnchecked((now) => [...new Set([...now, ...merged.added])]);
+    // The steps that got new answers are saved with the others, so nothing filled here is lost on Back or Save and exit.
+    for (const name of merged.added) {
+      const where = STEP_OF_BOX[name];
+      if ((DRAFT_STEPS as readonly string[]).includes(where)) {
+        unsaved.current.add(where as DraftStep);
+      }
+    }
+    setFillNote({ added: merged.added.length, kept: merged.kept });
+    trackAnalyticsEvent("builder_ai_fill_draft", {
+      boxes: merged.added.length,
+      kept: merged.kept,
+    });
   };
 
   const change: ProjectStepBaseProps["onChange"] = (name, value) => {
@@ -1028,6 +1059,31 @@ export function ProjectWizard({
         )}
       </Alert>
     );
+  const fillNoteWords = (() => {
+    if (fillNote === null) return null;
+    const draftWords = (key: string, count: number) =>
+      everything(`builderPortal.postProject.ai.draft.${key}`, { count });
+    const title =
+      fillNote.added === 0
+        ? draftWords("nothingNew.title", 0)
+        : draftWords("filled.title", fillNote.added);
+    const text =
+      fillNote.kept === 0 && fillNote.added > 0
+        ? null
+        : draftWords(fillNote.added === 0 ? "nothingNew.text" : "kept.text", fillNote.kept);
+    return { title, text };
+  })();
+  const fillPanel =
+    aiFill !== undefined && project !== null && draft && step === "type" && !pickingBuilder ? (
+      <div className="mb-6 flex flex-col gap-4">
+        <ProjectFillPanel config={aiFill} onFilled={takeFill} />
+        {fillNoteWords !== null ? (
+          <Alert tone="info" title={fillNoteWords.title}>
+            {fillNoteWords.text}
+          </Alert>
+        ) : null}
+      </div>
+    ) : null;
   const last = step === "review";
   const canSaveExit = pickingBuilder ? false : project === null ? step === "place" : draft;
 
@@ -1099,6 +1155,7 @@ export function ProjectWizard({
           />
         }
       >
+        {fillPanel}
         {checkNote}
         {content}
       </WizardShell>

@@ -5270,9 +5270,27 @@
         },
         "check": {
           "title": "Check these boxes",
-          "text": "Filled from your text: {names}. Please read each one and change it if it is wrong.",
-          "reviewTitle": "Filled from your text and not checked yet",
+          "text": "We filled these from what you gave us: {names}. Please read each one and change it if it is wrong.",
+          "reviewTitle": "Filled from what you gave us and not checked yet",
           "reviewText": "{names}. Open the step to check them before you send."
+        },
+        "draft": {
+          "open": "Fill from text or brochure",
+          "title": "Fill the empty boxes",
+          "text": "Paste your details or upload your brochure. We fill only the boxes that are empty. The answers you already gave stay as they are.",
+          "pasteButton": "Fill the empty boxes from your text",
+          "uploadButton": "Fill the empty boxes from your brochure",
+          "close": "Close",
+          "filled": {
+            "title": "{count, plural, one {We filled # empty box} other {We filled # empty boxes}}"
+          },
+          "kept": {
+            "text": "{count, plural, one {# answer you already had was not changed.} other {# answers you already had were not changed.}}"
+          },
+          "nothingNew": {
+            "title": "Nothing new to fill",
+            "text": "We found nothing to add to your empty boxes. Your answers were not changed."
+          }
         },
         "chat": {
           "first": "Tell me about your project in your own words. What are you building, and where?",
