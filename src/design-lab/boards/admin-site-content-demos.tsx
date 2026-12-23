@@ -170,6 +170,10 @@ function footerPreview(values: SiteFooterValues): ReactNode {
         .map((line) => line.trim())
         .filter(Boolean)}
       links={values.links.map((link) => link.label.trim()).filter(Boolean)}
+      companyLinks={values.companyLinks.map((link) => link.label.trim()).filter(Boolean)}
+      headings={{ links: "Explore", companyLinks: "Company" }}
+      legalLabels={["Privacy", "Terms", "Refund policy"]}
+      gstin="GSTIN: 33EWFPP3165J1ZA"
       copyright={values.copyright.trim() || "© 2026 findsprop"}
     />
   );

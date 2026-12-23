@@ -31,8 +31,9 @@ export const NAVIGATION: LabEntry[] = [
   {
     id: "site-footer",
     name: "Site footer",
-    description: "The dark footer: brand, link columns, contacts and the legal line.",
-    sources: ["layout/site-footer.tsx"],
+    description:
+      "The compact dark footer: brand, about text with Read more, contacts, link groups with pipes and See more, and the bottom strip with the GST number.",
+    sources: ["layout/site-footer.tsx", "layout/site-footer-fold.client.tsx"],
     Demo: FooterDemo,
   },
   {

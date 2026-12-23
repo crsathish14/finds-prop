@@ -344,13 +344,21 @@ describe("BottomBar", () => {
 });
 
 describe("SiteFooter", () => {
+  const WORDS = {
+    readMore: "Read more",
+    readLess: "Read less",
+    seeMore: "See more",
+    seeLess: "See less",
+  };
+  const LEGAL = { copyright: "2026 Find Prop", note: "GSTIN: 123" };
+
   function Example() {
     return (
       <SiteFooter
         logo={<Logo name="Find Prop" tone="on-dark" />}
         about="Search, shortlist and compare homes."
         navLabel="Footer"
-        columns={[
+        groups={[
           { heading: "Explore", links: [{ label: "Buy a home", href: "/search?type=buy" }] },
           {
             heading: "Company",
@@ -368,12 +376,13 @@ describe("SiteFooter", () => {
         contacts={[
           { icon: <Icon icon={Phone} />, text: "+91 44 0000 0000", href: "tel:+914400000000" },
         ]}
-        legal={{ copyright: "2026 Find Prop", links: [{ label: "Privacy", href: "/privacy" }] }}
+        words={WORDS}
+        legal={{ ...LEGAL, links: [{ label: "Privacy", href: "/privacy" }] }}
       />
     );
   }
 
-  it("is a content-info landmark with link columns, contact details and a legal line", () => {
+  it("is a content-info landmark with link groups, contact details and a bottom strip", () => {
     render(<Example />);
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Footer" });
@@ -384,27 +393,40 @@ describe("SiteFooter", () => {
     );
     expect(screen.getByRole("link", { name: "+91 44 0000 0000" })).toBeInTheDocument();
     expect(screen.getByText("2026 Find Prop")).toBeInTheDocument();
+    expect(screen.getByText("GSTIN: 123")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Privacy" })).toBeInTheDocument();
   });
 
-  it("shows the disclaimer as plain text above the legal line, and nothing when it is empty", () => {
+  it("sets headings at 16 px semi-bold, links at 14 px and the copyright at 12.5 px", () => {
+    render(<Example />);
+    expect(screen.getByRole("heading", { name: "Explore" })).toHaveClass(
+      "text-body",
+      "font-semibold",
+    );
+    expect(screen.getByRole("link", { name: "Buy a home" })).toHaveClass("text-small", "min-h-11");
+    expect(screen.getByText("2026 Find Prop").parentElement).toHaveClass("text-caption");
+  });
+
+  it("shows the disclaimer as plain text above the copyright, and nothing when it is empty", () => {
     const { rerender } = render(<Example />);
     expect(document.querySelector("[data-slot='site-footer-disclaimer']")).toBeNull();
     rerender(
       <SiteFooter
         logo={<Logo name="Find Prop" tone="on-dark" />}
         navLabel="Footer"
-        columns={[]}
+        groups={[]}
         disclaimer={"Prices are <b>indicative</b>.\nCheck with the builder."}
-        legal={{ copyright: "2026 Find Prop" }}
+        words={WORDS}
+        legal={LEGAL}
       />,
     );
     const note = document.querySelector("[data-slot='site-footer-disclaimer']");
     expect(note?.textContent).toBe("Prices are <b>indicative</b>.\nCheck with the builder.");
     expect(note?.querySelector("b")).toBeNull();
+    expect(screen.getByText("GSTIN: 123")).toBeInTheDocument();
   });
 
-  it("spreads many links over up to three columns and sets the contact lines apart", () => {
+  it("keeps every link of a long group in the page and folds the rest behind See more", async () => {
     const links = Array.from({ length: 13 }, (_, index) => ({
       label: `Link ${index + 1}`,
       href: `/page-${index + 1}`,
@@ -413,17 +435,74 @@ describe("SiteFooter", () => {
       <SiteFooter
         logo={<Logo name="Find Prop" tone="on-dark" />}
         navLabel="Footer"
-        columns={[{ heading: "Explore", links }]}
+        groups={[{ heading: "Explore", links }]}
         contactHeading="Contact"
         contacts={[{ icon: <Icon icon={Phone} />, text: "9000909000" }]}
-        legal={{ copyright: "2026 Find Prop" }}
+        words={WORDS}
+        legal={LEGAL}
       />,
     );
     const nav = screen.getByRole("navigation", { name: "Footer" });
-    expect(within(nav).getAllByRole("heading")).toHaveLength(1);
-    const lists = within(nav).getAllByRole("list");
-    expect(lists.map((list) => within(list).getAllByRole("listitem").length)).toEqual([5, 4, 4]);
+    const items = within(nav).getAllByRole("listitem", { hidden: true });
+    expect(items).toHaveLength(13);
+    expect(items.filter((item) => item.classList.contains("hidden"))).toHaveLength(5);
     expect(screen.getByRole("heading", { name: "Contact" })).toHaveClass("md:hidden");
+    const toggle = screen.getByRole("button", { name: "See more" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "See less" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(items.some((item) => item.classList.contains("hidden"))).toBe(false);
+  });
+
+  it("draws no See more for a short group and no Read more for a short about text", () => {
+    render(<Example />);
+    expect(screen.queryByRole("button", { name: "See more" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Read more" })).toBeNull();
+  });
+
+  it("folds a long about text to three lines behind Read more", async () => {
+    const about = "A long sentence about the site. ".repeat(8);
+    render(
+      <SiteFooter
+        logo={<Logo name="Find Prop" tone="on-dark" />}
+        about={about}
+        navLabel="Footer"
+        groups={[]}
+        words={WORDS}
+        legal={LEGAL}
+      />,
+    );
+    const text = screen.getByText(about.trim());
+    expect(text).toHaveClass("line-clamp-3");
+    await userEvent.click(screen.getByRole("button", { name: "Read more" }));
+    expect(text).not.toHaveClass("line-clamp-3");
+    expect(screen.getByRole("button", { name: "Read less" })).toBeInTheDocument();
+  });
+
+  it("copes with two links that share an address", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(
+      <SiteFooter
+        logo={<Logo name="Find Prop" tone="on-dark" />}
+        navLabel="Footer"
+        groups={[
+          {
+            heading: "Explore",
+            links: [
+              { label: "Buy a home", href: "/resale-and-rent" },
+              { label: "Rent a home", href: "/resale-and-rent" },
+            ],
+          },
+        ]}
+        words={WORDS}
+        legal={LEGAL}
+      />,
+    );
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it("opens an external link in a new tab safely", () => {

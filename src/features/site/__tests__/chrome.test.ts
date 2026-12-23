@@ -218,6 +218,35 @@ describe("UT-site-chrome: footer", () => {
     expect(footer.contacts).toEqual([]);
   });
 
+  it("turns the two lists into groups in order, and leaves out an empty group", () => {
+    const standard = buildFooter(SITE_DEFAULTS, flagsOff, translate, year);
+    expect(standard.groups.map((group) => group.heading)).toEqual(["Explore", "Company"]);
+    expect(standard.groups[0]?.links).toEqual(standard.links);
+    expect(standard.groups[1]?.links).toEqual(standard.companyLinks);
+
+    const onlyCompany = buildFooter(
+      { header: {}, footer: { links: [] } },
+      flagsOff,
+      translate,
+      year,
+    );
+    expect(onlyCompany.groups.map((group) => group.heading)).toEqual(["Company"]);
+    const none = buildFooter(
+      { header: {}, footer: { links: [], companyLinks: [] } },
+      flagsOff,
+      translate,
+      year,
+    );
+    expect(none.groups).toEqual([]);
+  });
+
+  it("keeps Buy and Rent as two separate links even though they share an address", () => {
+    const labels = buildFooter(SITE_DEFAULTS, flagsOff, translate, year).groups[0]?.links.filter(
+      (link) => link.href === "/resale-and-rent",
+    );
+    expect(labels?.map((link) => link.label)).toEqual(["Buy a home", "Rent a home"]);
+  });
+
   it("uses the saved Company links, and leaves out a link whose module is off", () => {
     const saved = {
       ...SITE_DEFAULTS,
