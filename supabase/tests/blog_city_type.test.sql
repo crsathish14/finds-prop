@@ -1,7 +1,7 @@
 -- ADR-263: blog_posts.city_key and blog_posts.property_type. Fictional data only.
 -- Tests: DB-CON-blog_posts-city-type, DB-RLS-blog_posts-city-type, DB-AUDIT-content-city-type.
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email, email_confirmed_at)
 values ('00000000-0000-4000-8000-0000000000ad', 'support@drizzlemarketings.com', now());
@@ -66,14 +66,16 @@ set local role authenticated;
 select set_config(
   'request.jwt.claims', '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated", "phone": "919000000001"}', true
 );
-select is(
-  (with changed as (
-     update public.blog_posts set city_key = 'blogtestcity' where slug = 'city-article' returning 1
-   ) select count(*) from changed)::int,
-  0,
-  'a customer''s update matches no row'
+select lives_ok(
+  $$update public.blog_posts set city_key = 'blogtestcity' where slug = 'city-article'$$,
+  'a customer''s update is accepted but matches no row'
 );
 reset role;
+select is(
+  (select city_key from public.blog_posts where slug = 'city-article'),
+  null,
+  'and the customer changed nothing'
+);
 update public.blog_posts set city_key = 'blogtestcity', property_type = 'villa' where slug = 'city-article';
 set local role anon;
 select is(
