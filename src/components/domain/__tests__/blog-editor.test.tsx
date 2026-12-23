@@ -165,3 +165,87 @@ describe("BlogBlockEditor: writing the body of an article (ADR-144)", () => {
     expect(screen.getByDisplayValue("Some words.")).toBeDisabled();
   });
 });
+
+describe("BlogBlockEditor: a table block (ADR-265)", () => {
+  const TABLE: BlogBlock = { type: "table", header: ["A", "B"], rows: [["1", "2"]] };
+
+  it("starts a new table with two columns and one row, all empty", () => {
+    expect(emptyBlock("table")).toEqual({ type: "table", header: ["", ""], rows: [["", ""]] });
+    const { onChange } = setup([]);
+    fireEvent.click(screen.getByRole("button", { name: "Add table" }));
+    expect(onChange).toHaveBeenLastCalledWith([emptyBlock("table")]);
+  });
+
+  it("names every box by its block, row and column", () => {
+    setup([TABLE]);
+    expect(screen.getByLabelText("Block 1, heading of column 2")).toHaveValue("B");
+    expect(screen.getByLabelText("Block 1, row 1, column 1")).toHaveValue("1");
+  });
+
+  it("writes into a heading box and a cell", () => {
+    const { onChange } = setup([TABLE]);
+    fireEvent.change(screen.getByLabelText("Block 1, heading of column 1"), {
+      target: { value: "Plan" },
+    });
+    expect(onChange.mock.calls[0]?.[0][0]).toEqual({
+      type: "table",
+      header: ["Plan", "B"],
+      rows: [["1", "2"]],
+    });
+    fireEvent.change(screen.getByLabelText("Block 1, row 1, column 2"), {
+      target: { value: "two" },
+    });
+    expect(onChange.mock.calls[1]?.[0][0]).toEqual({
+      type: "table",
+      header: ["A", "B"],
+      rows: [["1", "two"]],
+    });
+  });
+
+  it("adds and deletes rows and columns, keeping every row as wide as the header", () => {
+    const { onChange } = setup([TABLE]);
+    fireEvent.click(screen.getByRole("button", { name: "Add row" }));
+    expect(onChange.mock.calls[0]?.[0][0].rows).toEqual([
+      ["1", "2"],
+      ["", ""],
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Add column" }));
+    expect(onChange.mock.calls[1]?.[0][0]).toEqual({
+      type: "table",
+      header: ["A", "B", ""],
+      rows: [["1", "2", ""]],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete column 1 of block 1" }));
+    expect(onChange.mock.calls[2]?.[0][0]).toEqual({ type: "table", header: ["B"], rows: [["2"]] });
+  });
+
+  it("keeps at least one row and one column", () => {
+    setup([{ type: "table", header: ["A"], rows: [["1"]] }]);
+    expect(screen.getByRole("button", { name: "Delete row 1 of block 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete column 1 of block 1" })).toBeDisabled();
+  });
+
+  it("turns Add row off at 30 rows and Add column off at 5 columns", () => {
+    setup([
+      {
+        type: "table",
+        header: ["a", "b", "c", "d", "e"],
+        rows: Array.from({ length: 30 }, () => ["", "", "", "", ""]),
+      },
+    ]);
+    expect(screen.getByRole("button", { name: "Add row" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled();
+    expect(screen.getByText("5 columns and 30 rows.")).toBeInTheDocument();
+  });
+
+  it("turns every box and button off while saving", () => {
+    setup([TABLE], { disabled: true });
+    expect(screen.getByLabelText("Block 1, row 1, column 1")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add row" })).toBeDisabled();
+  });
+
+  it("shows the block's error next to the table", () => {
+    setup([TABLE], { errors: { 0: "Check the links." } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Check the links.");
+  });
+});

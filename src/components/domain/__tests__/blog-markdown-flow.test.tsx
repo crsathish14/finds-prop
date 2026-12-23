@@ -188,7 +188,7 @@ describe("BlogMarkdownFlow: the paste screen (ADR-172)", () => {
     setup();
     paste("# whatever");
     expect(await screen.findByText("3 changes were made")).toBeInTheDocument();
-    expect(screen.getByText(/Line 4: a table became plain paragraphs/)).toBeInTheDocument();
+    expect(screen.getByText(/Line 4: a table with more than 5 columns/)).toBeInTheDocument();
     expect(screen.getByText(/removed in 3 places/)).toBeInTheDocument();
     expect(
       screen.getByText(/Line 2: a list of more than 50 items was split into 2 lists/),

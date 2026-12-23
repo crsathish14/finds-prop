@@ -1,6 +1,6 @@
 /**
  * BlogBlocks: the body of a Blog article, drawn from its blocks.
- * Purpose: ADR-143 and ADR-144 store an article as a list of blocks (heading, paragraph, list, quote, image) and never as
+ * Purpose: ADR-143 and ADR-144 store an article as a list of blocks (heading, paragraph, list, quote, image, table) and never as
  *   HTML. This draws them as the page's own elements, so the text is always React text and nothing the admin typed
  *   can become markup (R-SEC-10). Owner: design system. It holds no state and fetches nothing.
  * Links: a piece of text in a paragraph, a list item or a quote may hold `[label](address)` (ADR-169). It is drawn as
@@ -34,7 +34,8 @@ type BlogBlock =
   | { type: "paragraph"; text: string }
   | { type: "list"; ordered: boolean; items: readonly string[] }
   | { type: "quote"; text: string; cite?: string | undefined }
-  | { type: "image"; path: string; alt: string; caption?: string | undefined };
+  | { type: "image"; path: string; alt: string; caption?: string | undefined }
+  | { type: "table"; header: readonly string[]; rows: readonly (readonly string[])[] };
 
 type BlogBlocksProps = {
   blocks: readonly BlogBlock[];
@@ -93,6 +94,7 @@ function BlogBlocks({
   priorityImage = false,
   className,
 }: BlogBlocksProps) {
+  const translate = useTranslations();
   const firstImage = blocks.findIndex((block) => block.type === "image");
   const sectionIds = new Map(
     blocks
@@ -160,6 +162,45 @@ function BlogBlocks({
                   <cite className="text-small text-muted not-italic">{block.cite}</cite>
                 ) : null}
               </blockquote>
+            );
+          case "table":
+            return (
+              <div
+                key={key}
+                data-slot="blog-table"
+                // Tabbable so a keyboard user can scroll a wide table sideways; it scrolls inside its own box.
+                tabIndex={0}
+                role="region"
+                aria-label={translate("blog.article.tableLabel", { place: index + 1 })}
+                className="max-w-full overflow-x-auto rounded-lg border border-line"
+              >
+                <table className="w-full min-w-max border-collapse text-left text-body">
+                  <thead className="bg-canvas-sunken">
+                    <tr>
+                      {block.header.map((cell, column) => (
+                        <th
+                          key={column}
+                          scope="col"
+                          className="border-b border-line px-4 py-3 text-small font-semibold text-ink"
+                        >
+                          <InlineText text={cell} />
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row, rowIndex) => (
+                      <tr key={rowIndex} className="border-b border-line last:border-b-0">
+                        {row.map((cell, column) => (
+                          <td key={column} className="min-w-32 px-4 py-3 align-top">
+                            <InlineText text={cell} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             );
           case "image": {
             const priority = priorityImage && index === firstImage;

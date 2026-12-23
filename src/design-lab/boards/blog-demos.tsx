@@ -124,6 +124,25 @@ const BODY: BlogBlock[] = [
     alt: "Drawn placeholder: a house with a pitched roof",
     caption: "A drawn placeholder picture with its caption",
   },
+  {
+    type: "table",
+    header: ["Cost", "Paid to", "When", "Where to read more"],
+    rows: [
+      [
+        "Stamp duty",
+        "The state",
+        "Before registration",
+        "[Registration guide](https://example.com/registration)",
+      ],
+      [
+        "Registration charges",
+        "The sub-registrar",
+        "At registration",
+        "[Our search](/resale-and-rent)",
+      ],
+      ["Legal check of the title", "A lawyer", "Before the agreement", ""],
+    ],
+  },
   { type: "heading", level: 3, text: "In what order" },
   {
     type: "list",

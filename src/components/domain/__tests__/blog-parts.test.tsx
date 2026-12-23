@@ -462,3 +462,49 @@ describe("BlogHomesCard and BlogPostPropertyCard (ADR-264)", () => {
     expect(action.className).toContain("bg-cta");
   });
 });
+
+describe("BlogBlocks: a table block (ADR-265)", () => {
+  const TABLE: BlogBlock = {
+    type: "table",
+    header: ["Cost", "Where to read"],
+    rows: [
+      ["Stamp duty", "See [the guide](https://example.com/g) or [our search](/resale-and-rent)"],
+      ["Fee", "<b>plain</b>"],
+    ],
+  };
+
+  it("draws real table markup with column headings, inside its own scrolling box", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={[TABLE]} imageUrl={imageUrl} />);
+    const table = screen.getByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Cost", "Where to read"]);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .every((cell) => cell.getAttribute("scope") === "col"),
+    ).toBe(true);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    const box = container.querySelector("[data-slot='blog-table']") as HTMLElement;
+    expect(box.className).toContain("overflow-x-auto");
+    expect(box.className).toContain("max-w-full");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box).toHaveAccessibleName("Table 1");
+    expect(box.contains(table)).toBe(true);
+  });
+
+  it("draws links in cells as links and markup in cells as plain text", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={[TABLE]} imageUrl={imageUrl} />);
+    const external = screen.getByRole("link", { name: /the guide/ });
+    expect(external).toHaveAttribute("href", "https://example.com/g");
+    expect(external.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByRole("link", { name: "our search" })).toHaveAttribute(
+      "href",
+      "/resale-and-rent",
+    );
+    expect(screen.getByText("<b>plain</b>")).toBeInTheDocument();
+    expect(container.querySelector("b")).toBeNull();
+  });
+});

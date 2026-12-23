@@ -4068,14 +4068,16 @@
           "paragraph": "Paragraph",
           "list": "List",
           "quote": "Quote",
-          "image": "Picture"
+          "image": "Picture",
+          "table": "Table"
         },
         "add": {
           "heading": "Add heading",
           "paragraph": "Add paragraph",
           "list": "Add list",
           "quote": "Add quote",
-          "image": "Add picture"
+          "image": "Add picture",
+          "table": "Add table"
         },
         "addTitle": "Add a block",
         "moveUp": "Move block {place} up",
@@ -4104,6 +4106,15 @@
         "imageAlt": "Describe the picture",
         "imageAltHint": "Said aloud to people who cannot see it. Required.",
         "imageCaption": "Caption",
+        "tableHint": "Up to {columns} columns and {rows} rows. Each box holds one line. To make a link, type [words](address) in a box.",
+        "tableColumn": "Column {column}",
+        "tableHeaderCell": "Block {place}, heading of column {column}",
+        "tableCell": "Block {place}, row {row}, column {column}",
+        "tableRemoveColumn": "Delete column {column} of block {place}",
+        "tableRemoveRow": "Delete row {row} of block {place}",
+        "tableAddRow": "Add row",
+        "tableAddColumn": "Add column",
+        "tableSize": "{columns, plural, one {# column} other {# columns}} and {rows, plural, one {# row} other {# rows}}.",
         "link": {
           "add": "Add a link to block {place}",
           "groupLabel": "New link for block {place}",
@@ -4369,7 +4380,8 @@
           "formatting": "Bold, italic, strike-through and code marks were removed in {count, plural, one {# place} other {# places}}. The words were kept.",
           "linkDropped": "Line {line}: a link was removed and its words kept, because its address ({detail}) is not allowed. A link must start with https:// or be a page of this site starting with /.",
           "codeBlock": "Line {line}: a code block became a plain paragraph. Its line breaks and spacing were lost.",
-          "table": "Line {line}: a table became plain paragraphs, one per row. Its columns and borders were lost.",
+          "table": "Line {line}: a table with more than 5 columns, no rows under its heading or a very long cell could not be kept as a table. It became plain paragraphs, one per row, and its columns and borders were lost.",
+          "tableCells": "Line {line}: the rows of a table did not all have the same number of cells, so the short ones were filled with empty cells.",
           "image": "Line {line}: a picture inside a sentence was removed ({detail}). Put a picture on a line of its own, like ![what it shows](IMAGE-1), to keep a place for it.",
           "imageFromAddress": "Line {line}: this picture pointed to {detail}. Pictures are never fetched from the internet, so it became the place IMAGE-{count}. Choose the picture file for it.",
           "imageSlotEmpty": "Line {line}: IMAGE-{count} has no picture yet, so nothing shows there. Choose a file for it, or add one later in the block editor.",
@@ -4380,6 +4392,7 @@
           "splitQuote": "Line {line}: a very long quote was split into {count} quotes.",
           "splitItem": "Line {line}: a very long list item was split into {count} items.",
           "splitList": "Line {line}: a list of more than 50 items was split into {count} lists.",
+          "splitTable": "Line {line}: a table of more than 30 rows was split into {count} tables, each with the heading row.",
           "rule": "{count, plural, one {# horizontal line was} other {# horizontal lines were}} removed."
         },
         "preview": {
@@ -5649,6 +5662,7 @@
       }
     },
     "article": {
+      "tableLabel": "Table {place}",
       "tags": "Tags",
       "contents": {
         "title": "In this article"
