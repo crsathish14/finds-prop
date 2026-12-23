@@ -412,3 +412,28 @@ export async function readBlogCategoryUsage(
 export async function getBlogCategoryUsage(): Promise<Record<string, number>> {
   return readBlogCategoryUsage(await createServerSupabase());
 }
+
+/** A city an article may name: its key (what the search and the header picker hold) and its name. */
+export interface BlogCityOption {
+  key: string;
+  name: string;
+}
+
+/**
+ * The cities the editor offers (ADR-263): every row of the `cities` table, by name. They are the cities the search page
+ * and the header picker know, so a stored value can always be turned into a search link. Read as the signed-in admin; never cached.
+ */
+export async function readBlogCityOptions(
+  supabase: SupabaseClient<Database>,
+): Promise<BlogCityOption[]> {
+  const { data, error } = await supabase.from("cities").select("key, name").order("name");
+  if (error) {
+    logger.error("the cities for the blog editor could not be read", { errorCode: error.code });
+    throw error;
+  }
+  return (data ?? []).map((row) => ({ key: row.key, name: row.name }));
+}
+
+export async function getBlogCityOptions(): Promise<BlogCityOption[]> {
+  return readBlogCityOptions(await createServerSupabase());
+}

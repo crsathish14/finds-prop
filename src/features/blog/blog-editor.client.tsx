@@ -39,6 +39,8 @@ type BlogEditorProps = {
   post: AdminBlogPostView | null;
   /** The Blog's categories to choose from (hidden ones are offered too, marked as hidden by the page). */
   categories: { id: string; name: string; slug: string }[];
+  /** The cities an article may name, as the search page knows them. */
+  cities: { key: string; name: string }[];
   /** The category to start a new article in, when the list was narrowed to one. */
   initialCategory?: string;
   actions: BlogEditorActions;
@@ -52,6 +54,8 @@ const BOXES = [
   "slug",
   "authorName",
   "categoryId",
+  "cityKey",
+  "propertyType",
   "tags",
   "excerpt",
   "seoTitle",
@@ -90,6 +94,7 @@ const storedUrl = (path: string): string =>
 export function BlogEditor({
   post,
   categories,
+  cities,
   initialCategory = "",
   actions,
   storage,
@@ -105,6 +110,8 @@ export function BlogEditor({
     slug: post?.slug ?? "",
     authorName: post?.authorName ?? "",
     categoryId: post?.categoryId ?? initialCategory,
+    cityKey: post?.cityKey ?? "",
+    propertyType: post?.propertyType ?? "",
     tags: post?.tags ?? [],
     excerpt: post?.excerpt ?? "",
     seoTitle: post?.seoTitle ?? "",
@@ -336,6 +343,7 @@ export function BlogEditor({
             values={values}
             onChange={change}
             categories={categories}
+            cities={cities}
             coverUrl={coverUrl}
             imageUrl={imageUrl}
             onChooseCover={() => choose({ kind: "cover" })}

@@ -273,6 +273,8 @@ const FILLED: BlogPostFormValues = {
   slug: "first-time-buyer-registration-charges",
   authorName: "Asha Rao",
   categoryId: "c1",
+  cityKey: "chennai",
+  propertyType: "apartment",
   tags: ["home-loans", "chennai", "registration"],
   excerpt:
     "What you pay on top of the price of a flat, who collects it and when, with a worked example.",
@@ -287,6 +289,8 @@ const BLANK: BlogPostFormValues = {
   slug: "",
   authorName: "",
   categoryId: "",
+  cityKey: "",
+  propertyType: "",
   tags: [],
   excerpt: "",
   seoTitle: "",
@@ -294,6 +298,12 @@ const BLANK: BlogPostFormValues = {
   blocks: [],
   coverAlt: "",
 };
+
+const CITIES = [
+  { key: "chennai", name: "Chennai" },
+  { key: "coimbatore", name: "Coimbatore" },
+  { key: "madurai", name: "Madurai" },
+];
 
 const CATEGORIES = [
   { id: "c1", name: "Buying guide" },
@@ -324,6 +334,7 @@ function FormTryIt({
         values={values}
         onChange={setValues}
         categories={CATEGORIES}
+        cities={CITIES}
         coverUrl={coverUrl}
         imageUrl={BLOG_IMAGE_URL}
         onChooseCover={() => setCoverUrl(BLOG_IMAGE_URL("home-a.svg"))}

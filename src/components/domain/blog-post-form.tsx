@@ -3,15 +3,15 @@
 /**
  * BlogPostForm: the boxes of the Blog editor: the basics, the cover, the body and the search description.
  * Purpose: everything an admin fills in to write an article (ADR-143 section 5), in four titled sections: Basics
- *   (title, address, author, category, tags, summary), Cover picture, Body (the block editor) and Search description (a
+ *   (title, address, author, category, city, property type, tags, summary), Cover picture, Body (the block editor) and Search description (a
  *   title and description for search engines and shares, with a preview of how they read). Owner: design system. It
  *   keeps nothing: the page keeps the values, sends them with the save action and passes back what went wrong.
- * Props: values ({ title, slug, authorName, categoryId, tags, excerpt, seoTitle, seoDescription, blocks, coverAlt }),
- *   onChange (the new values), categories ({ id, name }; the Blog's categories), coverUrl (the cover now, or null),
+ * Props: values ({ title, slug, authorName, categoryId, cityKey, propertyType, tags, excerpt, seoTitle, seoDescription, blocks, coverAlt }),
+ *   onChange (the new values), categories ({ id, name }; the Blog's categories), cities ({ key, name }), coverUrl (the cover now, or null),
  *   imageUrl (the address a stored picture path is shown from), onChooseCover, onRemoveCover, onChooseImage (a body
  *   picture, by the block's place), onSuggestSlug (makes the address from the title; the button is left out when not
  *   given), published (the article is on the site: the address box warns that changing it breaks old links), errors
- *   (a message by box name: title, slug, authorName, categoryId, tags, excerpt, seoTitle, seoDescription, coverAlt,
+ *   (a message by box name: title, slug, authorName, categoryId, cityKey, propertyType, tags, excerpt, seoTitle, seoDescription, coverAlt,
  *   body; already translated), blockErrors (by the block's place), disabled (while saving), className.
  * Responsive: one column; the title and the address, and the author and the category, share a line from 768 px; the
  *   cover picture sits beside its description from 640 px; the preview is a single card at every width.
@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
+import { PROPERTY_TYPES, PROPERTY_TYPE_WORDS } from "@/config/search-options";
 import { BlogBlockEditor } from "./blog-block-editor";
 import type { BlogBlock } from "./blog-blocks";
 import { CardCover } from "./property-card-controls.client";
@@ -43,6 +44,10 @@ type BlogPostFormValues = {
   authorName: string;
   /** The category's id, or "" for none. */
   categoryId: string;
+  /** The city's key (a row of the cities table), or "" for none. */
+  cityKey: string;
+  /** One of the search page's kinds of property, or "" for none. */
+  propertyType: string;
   tags: string[];
   excerpt: string;
   seoTitle: string;
@@ -55,6 +60,8 @@ type BlogPostFormProps = {
   values: BlogPostFormValues;
   onChange: (values: BlogPostFormValues) => void;
   categories: readonly { id: string; name: string }[];
+  /** The cities an article may name ({ key, name }); the same cities the search page knows. */
+  cities: readonly { key: string; name: string }[];
   coverUrl: string | null;
   imageUrl: (path: string) => string;
   onChooseCover: () => void;
@@ -81,6 +88,7 @@ function BlogPostForm({
   values,
   onChange,
   categories,
+  cities,
   coverUrl,
   imageUrl,
   onChooseCover,
@@ -168,6 +176,44 @@ function BlogPostForm({
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormField
+            label={translate("admin.blog.form.city")}
+            hint={translate("admin.blog.form.cityHint")}
+            {...problem("cityKey")}
+          >
+            <Select
+              value={values.cityKey}
+              disabled={disabled}
+              onChange={(event) => set("cityKey", event.target.value)}
+            >
+              <option value="">{translate("admin.blog.form.noCity")}</option>
+              {cities.map((city) => (
+                <option key={city.key} value={city.key}>
+                  {city.name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField
+            label={translate("admin.blog.form.propertyType")}
+            hint={translate("admin.blog.form.propertyTypeHint")}
+            {...problem("propertyType")}
+          >
+            <Select
+              value={values.propertyType}
+              disabled={disabled}
+              onChange={(event) => set("propertyType", event.target.value)}
+            >
+              <option value="">{translate("admin.blog.form.noPropertyType")}</option>
+              {PROPERTY_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {translate(PROPERTY_TYPE_WORDS[type])}
                 </option>
               ))}
             </Select>

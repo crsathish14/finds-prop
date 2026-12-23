@@ -64,6 +64,8 @@ export interface PostPatch {
   excerpt?: string;
   body?: NonNullable<Json>;
   category_id?: string | null;
+  city_key?: string | null;
+  property_type?: string | null;
   tags?: string[];
   author_name?: string;
   seo_title?: string | null;
@@ -376,6 +378,8 @@ export async function savePost(
     excerpt: input.excerpt,
     body: input.body as unknown as NonNullable<Json>,
     category_id: input.categoryId,
+    city_key: input.cityKey,
+    property_type: input.propertyType,
     tags: input.tags,
     author_name: input.authorName,
     seo_title: input.seoTitle,

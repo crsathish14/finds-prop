@@ -6,6 +6,7 @@ import {
   readAdminBlogCounts,
   readAdminBlogList,
   readAdminBlogPost,
+  readBlogCityOptions,
   readBlogList,
 } from "../queries";
 import type { SearchRow } from "../view";
@@ -193,6 +194,24 @@ describe("UT-blog-queries: the admin's counts and editor", () => {
       archived: 4,
       trash: 4,
     });
+  });
+
+  it("reads the cities an article may name, by name (ADR-263)", async () => {
+    const found = builder({
+      data: [
+        { key: "chennai", name: "Chennai" },
+        { key: "madurai", name: "Madurai" },
+      ],
+      error: null,
+    });
+    expect(await readBlogCityOptions(found.supabase)).toEqual([
+      { key: "chennai", name: "Chennai" },
+      { key: "madurai", name: "Madurai" },
+    ]);
+    expect(found.calls).toEqual(["select:key, name", "order:name"]);
+    await expect(
+      readBlogCityOptions(builder({ data: null, error: { code: "42501" } }).supabase),
+    ).rejects.toMatchObject({ code: "42501" });
   });
 
   it("reads one article for the editor, or nothing", async () => {

@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"blog_posts": {
                   Row: {
-                    "author_name": string,"body": NonNullable<Json>,"category_id": string | null,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string,"id": string,"published_at": string | null,"read_minutes": number | null,"search_vector": unknown,"seo_description": string | null,"seo_title": string | null,"slug": string,"status": string,"tags": (string)[],"title": string,"updated_at": string
+                    "author_name": string,"body": NonNullable<Json>,"category_id": string | null,"city_key": string | null,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string,"id": string,"property_type": string | null,"published_at": string | null,"read_minutes": number | null,"search_vector": unknown,"seo_description": string | null,"seo_title": string | null,"slug": string,"status": string,"tags": (string)[],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name": string,"body"?: NonNullable<Json>,"category_id"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"status"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string
+                    "author_name": string,"body"?: NonNullable<Json>,"category_id"?: string | null,"city_key"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"property_type"?: string | null,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"status"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_name"?: string,"body"?: NonNullable<Json>,"category_id"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"status"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string
+                    "author_name"?: string,"body"?: NonNullable<Json>,"category_id"?: string | null,"city_key"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"property_type"?: string | null,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"status"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -145,6 +145,13 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "content_categories"
       referencedColumns: ["id"]
+    },
+                    {
+      foreignKeyName: "blog_posts_city_key_fkey"
+      columns: ["city_key"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["key"]
     }
                   ]
                 },"builder_ai_blocks": {
