@@ -30,7 +30,7 @@ import {
   ACCOUNT_GROUPS,
   BOTTOM_BAR_CHAT_ITEMS,
   BOTTOM_BAR_ITEMS,
-  FOOTER_COLUMNS,
+  FOOTER_GROUPS,
   FOOTER_CONTACTS,
   MAIN_NAV,
   MAIN_NAV_ON_AI_PAGE,
@@ -219,15 +219,23 @@ function FooterPage() {
             <Logo name="findsprop" tone="on-dark" />
           </Link>
         }
-        about="Search, shortlist and compare homes across Chennai, and enquire directly with owners and builders."
+        about="Search, shortlist and compare homes across Chennai, and enquire directly with owners and builders. Every listing shows its price, its area and its approvals up front, so you can decide with the facts in front of you."
         navLabel="Footer"
-        columns={FOOTER_COLUMNS}
+        groups={FOOTER_GROUPS}
         contacts={FOOTER_CONTACTS}
+        words={{
+          readMore: "Read more",
+          readLess: "Read less",
+          seeMore: "See more",
+          seeLess: "See less",
+        }}
         legal={{
           copyright: "© 2026 findsprop. Sample footer.",
+          note: "GSTIN: 00AAAAA0000A0Z0",
           links: [
             { label: "Privacy", href: "#privacy" },
             { label: "Terms", href: "#terms" },
+            { label: "Refund policy", href: "#refund" },
           ],
         }}
       />

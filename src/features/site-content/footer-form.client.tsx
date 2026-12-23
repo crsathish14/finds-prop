@@ -114,6 +114,9 @@ export function FooterForm({ initial, standard, save }: FooterFormProps) {
             contacts={picture.contacts}
             links={picture.links}
             companyLinks={picture.companyLinks}
+            {...(picture.headings ? { headings: picture.headings } : {})}
+            {...(picture.legalLabels ? { legalLabels: picture.legalLabels } : {})}
+            {...(picture.gstin ? { gstin: picture.gstin } : {})}
             copyright={picture.copyright}
           />
         }
