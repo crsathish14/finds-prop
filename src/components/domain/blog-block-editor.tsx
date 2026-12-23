@@ -471,7 +471,13 @@ function TableFields({ block, place, error, disabled, onChange }: TableFieldsPro
           rows: TABLE_ROWS_MAX,
         })}
       </p>
-      <div className="max-w-full overflow-x-auto pb-2">
+      <div
+        // Tabbable so a keyboard can scroll the grid sideways, even when every box in it is turned off.
+        tabIndex={0}
+        role="region"
+        aria-label={translate("admin.blog.editor.tableScroll", { place })}
+        className="max-w-full overflow-x-auto pb-2"
+      >
         <div className="flex w-max flex-col gap-2">
           <div className="flex items-center gap-2">
             {block.header.map((_, column) => (

@@ -176,6 +176,13 @@ describe("BlogBlockEditor: a table block (ADR-265)", () => {
     expect(onChange).toHaveBeenLastCalledWith([emptyBlock("table")]);
   });
 
+  it("puts the grid in its own keyboard-reachable scrolling box", () => {
+    setup([TABLE]);
+    const box = screen.getByRole("region", { name: /Block 1: the table's boxes/ });
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box.className).toContain("overflow-x-auto");
+  });
+
   it("names every box by its block, row and column", () => {
     setup([TABLE]);
     expect(screen.getByLabelText("Block 1, heading of column 2")).toHaveValue("B");

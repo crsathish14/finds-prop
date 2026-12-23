@@ -4107,6 +4107,7 @@
         "imageAltHint": "Said aloud to people who cannot see it. Required.",
         "imageCaption": "Caption",
         "tableHint": "Up to {columns} columns and {rows} rows. Each box holds one line. To make a link, type [words](address) in a box.",
+        "tableScroll": "Block {place}: the table's boxes (scroll sideways to see every column)",
         "tableColumn": "Column {column}",
         "tableHeaderCell": "Block {place}, heading of column {column}",
         "tableCell": "Block {place}, row {row}, column {column}",
