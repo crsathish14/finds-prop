@@ -12,6 +12,7 @@ import { BlogArticleHeader } from "../blog-article-header";
 import { BlogBlocks, blogSectionsOf, type BlogBlock } from "../blog-blocks";
 import { BlogContents } from "../blog-contents";
 import { BlogCategoryChips, BlogSearchBox, BlogTagList } from "../blog-filters";
+import { BlogHomesCard, BlogPostPropertyCard } from "../blog-rail-cards";
 import { BlogRelatedPosts } from "../blog-related-posts";
 
 /** What the app layout provides, for `rerender` (which renders without the provider that `renderWithMessages` adds). */
@@ -422,5 +423,42 @@ describe("PaginationBar", () => {
       <PaginationBar page={1} pageCount={1} hrefFor={hrefFor} />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("BlogHomesCard and BlogPostPropertyCard (ADR-264)", () => {
+  it("draws the homes card as a labelled region of plain links", () => {
+    renderWithMessages(
+      <BlogHomesCard
+        title="Find homes in Chennai"
+        links={[
+          { label: "Homes for sale in Chennai", href: "/resale-and-rent?city=chennai" },
+          {
+            label: "Homes for rent in Chennai",
+            href: "/resale-and-rent?city=chennai&listingType=rent",
+          },
+        ]}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Find homes in Chennai" });
+    expect(
+      within(card)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/resale-and-rent?city=chennai", "/resale-and-rent?city=chennai&listingType=rent"]);
+  });
+
+  it("draws the post card with one link styled as the page's accent button", () => {
+    renderWithMessages(
+      <BlogPostPropertyCard
+        title="Selling or renting your property?"
+        actionLabel="Post property"
+        href="/post-property"
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Selling or renting your property?" });
+    const action = within(card).getByRole("link", { name: "Post property" });
+    expect(action).toHaveAttribute("href", "/post-property");
+    expect(action.className).toContain("bg-cta");
   });
 });

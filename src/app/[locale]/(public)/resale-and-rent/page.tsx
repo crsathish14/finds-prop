@@ -7,7 +7,7 @@ import { FeaturedProjectCard } from "@/components/domain/featured-project-card";
 import { ProjectCard } from "@/components/domain/project-card";
 import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
 import { MetaSearch } from "@/features/analytics";
-import { getSelectedCity } from "@/features/cities";
+import { getCityByKey, getSelectedCity } from "@/features/cities";
 import { CompareCardToggle } from "@/features/compare";
 import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { toPropertyCard } from "@/features/home";
@@ -24,6 +24,7 @@ import {
   resultsMeta,
   type ListingRow,
   searchRadiusKm,
+  type SearchParams,
   wantsNearby,
 } from "@/features/search";
 import { isSignedOut, LoginWallScreen, loginWallMetadata } from "@/features/login-wall";
@@ -50,14 +51,24 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   ]);
   // A visitor who is not signed in gets one generic, unindexed title, whatever the filters say.
   if (await isSignedOut()) return loginWallMetadata(translate);
-  const params = parseSearchParams(raw, { bounds: settings.region.bounds });
-  const { title, description } = resultsMeta(params, translate, locale);
+  const parsed = parseSearchParams(raw, { bounds: settings.region.bounds });
+  const addressCity = parsed.city === undefined ? null : await getCityByKey(parsed.city);
+  const params = withCityOf(parsed, addressCity);
+  const { title, description } = resultsMeta(params, translate, locale, addressCity?.name);
   return pageMetadata({
     title,
     description,
     path: canonicalSearchHref(params),
     siteName: translate("meta.title"),
   });
+}
+
+/** The search without its city when the city is not a real one. */
+function withCityOf(params: SearchParams, found: { key: string } | null): SearchParams {
+  if (params.city === undefined || found !== null) return params;
+  const rest: SearchParams = { ...params };
+  delete rest.city;
+  return rest;
 }
 
 /** The first cards are above the fold on every width, so their pictures load at once. */
@@ -76,7 +87,10 @@ const PRIORITY_CARDS = 3;
 export default async function PropertiesPage({ searchParams }: PageProps) {
   const raw = await searchParams;
   const settings = await getSiteSettings();
-  const params = parseSearchParams(raw, { bounds: settings.region.bounds });
+  const parsed = parseSearchParams(raw, { bounds: settings.region.bounds });
+  // A city in the address must be a real one (ADR-264); a made-up key is dropped and the address made canonical.
+  const addressCity = parsed.city === undefined ? null : await getCityByKey(parsed.city);
+  const params = withCityOf(parsed, addressCity);
   const canonical = canonicalRedirect(raw, params);
   if (canonical !== null) redirect(canonical);
 
@@ -91,7 +105,9 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
     );
   }
 
-  const city = await getSelectedCity();
+  // The page's city: the one in the address when it has one, else the visitor's own (the header picker's cookie).
+  // The address's city is used for this page only: no cookie is set, the picker keeps the visitor's choice (ADR-264).
+  const city = addressCity ?? (await getSelectedCity());
   const [results, translate, rentProjects] = await Promise.all([
     getSearchResults(params),
     getTranslate(),
@@ -170,6 +186,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
       />
       <ResultsScreen
         params={params}
+        cityName={addressCity?.name}
         status={results.status}
         total={results.status === "ok" ? results.total : 0}
         shown={homes.length}

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   require: vi.fn(),
   moduleOn: vi.fn(),
+  city: vi.fn(),
+  postLink: vi.fn(),
   article: vi.fn(),
   related: vi.fn(),
   metadata: vi.fn(),
@@ -15,8 +17,10 @@ vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/features/site", () => ({
   requireContentModule: mocks.require,
   getContentModuleOn: mocks.moduleOn,
+  getPostPropertyLink: mocks.postLink,
   getTranslate: async () => (key: string) => key,
 }));
+vi.mock("@/features/cities", () => ({ getCityByKey: mocks.city }));
 vi.mock("@/features/seo", () => ({ siteOrigin: () => "https://findsprop.test" }));
 vi.mock("@/features/blog", () => ({
   BlogArticleScreen: () => null,
@@ -39,6 +43,8 @@ beforeEach(() => {
   mocks.moduleOn.mockResolvedValue(true);
   mocks.article.mockResolvedValue(ARTICLE);
   mocks.related.mockResolvedValue([{ slug: "other" }]);
+  mocks.city.mockResolvedValue({ key: "chennai", name: "Chennai" });
+  mocks.postLink.mockResolvedValue({ label: "Post property", href: "/post-property" });
 });
 
 describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
@@ -69,6 +75,21 @@ describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
       related: [{ slug: "other" }],
       imageUrl: "the image address",
       origin: "https://findsprop.test",
+      city: null,
+      postPropertyHref: "/post-property",
+    });
+    // No city on the article: the city table is not asked.
+    expect(mocks.city).not.toHaveBeenCalled();
+  });
+
+  it("hands the screen the article's city, and no Post property address when the header has no button (ADR-264)", async () => {
+    mocks.article.mockResolvedValue({ ...ARTICLE, cityKey: "chennai" });
+    mocks.postLink.mockResolvedValue(undefined);
+    const element = (await ArticlePage(params("stamp-duty"))) as unknown as Element;
+    expect(mocks.city).toHaveBeenCalledWith("chennai");
+    expect(element.props.children.props).toMatchObject({
+      city: { key: "chennai", name: "Chennai" },
+      postPropertyHref: null,
     });
   });
 

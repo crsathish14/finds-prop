@@ -647,6 +647,7 @@
       "descriptionAll": "Browse plots, apartments, villas and houses for resale and rent across Tamil Nadu. Compare prices, photos and details, then enquire directly on findsprop."
     },
     "keyword": "“{keyword}”",
+    "cityChip": "City: {city}",
     "title": {
       "sale": "{kind} for sale",
       "rent": "{kind} for rent",
@@ -5651,6 +5652,13 @@
       "tags": "Tags",
       "contents": {
         "title": "In this article"
+      },
+      "homes": {
+        "title": "Find homes in {city}"
+      },
+      "postProperty": {
+        "title": "Selling or renting your property?",
+        "action": "Post property"
       },
       "loadingTitle": "Loading the article",
       "share": {
