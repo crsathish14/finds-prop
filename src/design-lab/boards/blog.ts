@@ -23,9 +23,10 @@ export const BLOG: LabEntry[] = [
     id: "blog-article-parts",
     name: "Blog article parts",
     description:
-      "The parts of an article page (ADR-143): the header (category link, the page's only level-1 title, the summary, the author, the date and the reading time, then the cover), the body drawn from its blocks (paragraphs, section headings and sub-headings, bulleted and numbered lists, a quote with its credit and a picture with its caption, all plain text so typed markup shows as typed) and the Read next list. Shown with a full header, with only a title and an author, a body of every block kind, and Read next with three articles and with one.",
+      "The parts of an article page (ADR-143): the header (category link, the page's only level-1 title, the summary, the author, the date and the reading time, then the cover), the body drawn from its blocks (paragraphs, section headings and sub-headings, bulleted and numbered lists, a quote with its credit and a picture with its caption, all plain text so typed markup shows as typed) and the Read next list. The header can show Updated with the date (only when the last change is a day or more after publishing) and the share row under the byline, and can fill its column; the contents list called In this article (ADR-262) lists the level-2 headings, as a sticky rail from 1024 px and as a list closed until tapped below it; each level-2 heading has a numbered id the list links to. Shown with a full header, with only a title and an author, with an updated date and a share row, both forms of the contents list, a body of every block kind, and Read next with three articles and with one.",
     sources: [
       "domain/blog-article-header.tsx",
+      "domain/blog-contents.tsx",
       "domain/blog-blocks.tsx",
       "domain/blog-related-posts.tsx",
     ],
