@@ -169,11 +169,12 @@ function BlogBlocks({
                 key={key}
                 data-slot="blog-table"
                 // Tabbable so a keyboard user can scroll a wide table sideways. It scrolls inside its own box: `w-0 min-w-full`
-                // makes its wide table count for nothing when a parent (a grid, a row) works out its own width.
+                // makes its wide table count for nothing when a parent (a grid, a row) works out its own width, and `relative`
+                // keeps the hidden "(opens in a new tab)" notes of links inside the box, so they cannot widen the page.
                 tabIndex={0}
                 role="region"
                 aria-label={translate("blog.article.tableLabel", { place: index + 1 })}
-                className="w-0 min-w-full overflow-x-auto rounded-lg border border-line"
+                className="relative w-0 min-w-full overflow-x-auto rounded-lg border border-line"
               >
                 <table className="w-full min-w-max border-collapse text-left text-body">
                   <thead className="bg-canvas-sunken">

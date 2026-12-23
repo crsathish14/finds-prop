@@ -490,6 +490,8 @@ describe("BlogBlocks: a table block (ADR-265)", () => {
     const box = container.querySelector("[data-slot='blog-table']") as HTMLElement;
     expect(box.className).toContain("overflow-x-auto");
     expect(box.className).toContain("min-w-full");
+    // Positioned, so the hidden "(opens in a new tab)" note of a link cannot escape the box and widen the page.
+    expect(box.className).toContain("relative");
     expect(box.getAttribute("tabindex")).toBe("0");
     expect(box).toHaveAccessibleName("Table 1");
     expect(box.contains(table)).toBe(true);
