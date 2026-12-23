@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithMessages } from "../../../../tests/render-intl";
 import en from "@/i18n/messages/en.json";
+import type { AiFillConfig } from "../ai-fill-runner.client";
 import { ProjectStart } from "../project-start.client";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
@@ -16,6 +17,10 @@ const fill = vi.fn();
 const fillPdf = vi.fn();
 const noop = vi.fn();
 const storage = { upload: vi.fn(), remove: vi.fn() };
+/** The preparing step has its own tests (brochure-shrink.test.ts): by default the file passes through, with no words. */
+type Prepare = NonNullable<AiFillConfig["prepare"]>;
+const passThrough: Prepare = async (file) => ({ ok: true, file, text: null, shrunk: false });
+const prepare = vi.fn<Prepare>(passThrough);
 
 function open(withPdf = false) {
   renderWithMessages(
@@ -37,6 +42,8 @@ function open(withPdf = false) {
             uploadFolder: "00000000-0000-4000-a000-000000000009",
             pdfMaxBytes: 1024,
             pdfMaxPages: 30,
+            pdfSourceMaxBytes: 1024,
+            prepare,
             uploadStorage: storage,
           }
         : {})}
@@ -54,7 +61,10 @@ const press = async (name: string) => {
   });
 };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  prepare.mockImplementation(passThrough);
+});
 
 describe("IT-project-start: the AI start screen (builder posting plan PR 7)", () => {
   it("offers two ways, and Fill step by step opens the wizard with nothing filled or marked", async () => {
@@ -194,5 +204,94 @@ describe("IT-project-start-pdf: the brochure option (builder posting plan PR 8, 
     expect(screen.getByText(ai.start.upload.tooLong.replace("{pages}", "30"))).toBeVisible();
     // The server already deleted the file in that case: nothing more to remove from here.
     expect(storage.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("uploads the small copy and never the original, and hands the server the brochure's words", async () => {
+    const original = new File([new Uint8Array(900)], "kadal.pdf", { type: "application/pdf" });
+    const copy = new Blob(["%PDF-small"], { type: "application/pdf" });
+    prepare.mockResolvedValue({
+      ok: true,
+      file: copy,
+      text: "Starting at Rs 85 lakh",
+      shrunk: true,
+    });
+    storage.upload.mockResolvedValue(true);
+    fillPdf.mockResolvedValue({ ok: true, data: { status: "nothing", values: {}, marks: [] } });
+    open(true);
+    chooseUpload();
+    pickFile(original);
+    await press(ai.start.upload.button);
+    expect(storage.upload).toHaveBeenCalledTimes(1);
+    expect(storage.upload.mock.calls[0]?.[1]).toBe(copy);
+    expect(storage.upload.mock.calls[0]?.[1]).not.toBe(original);
+    expect(fillPdf).toHaveBeenCalledWith({
+      path: storage.upload.mock.calls[0]?.[0],
+      text: "Starting at Rs 85 lakh",
+    });
+  });
+
+  it("passes the upload limit and page limit to the preparing step, and shows that it is preparing", async () => {
+    let release: () => void = () => undefined;
+    prepare.mockImplementation(async (file, options) => {
+      options?.onProgress?.(2, 9);
+      return new Promise((resolve) => {
+        release = () => resolve({ ok: true, file, text: null, shrunk: false });
+      });
+    });
+    storage.upload.mockResolvedValue(false);
+    open(true);
+    chooseUpload();
+    pickFile(pdfFile());
+    await press(ai.start.upload.button);
+    expect(
+      screen.getByRole("button", {
+        name: ai.start.upload.preparingPage.replace("{page}", "2").replace("{pages}", "9"),
+      }),
+    ).toBeVisible();
+    expect(prepare.mock.calls[0]?.[1]).toMatchObject({
+      maxBytes: 1024,
+      maxPages: 30,
+      sourceMaxBytes: 1024,
+    });
+    await act(async () => {
+      release();
+    });
+    expect(screen.getByText(ai.start.upload.uploadFailed)).toBeVisible();
+  });
+
+  it.each([
+    ["cannot_read", ai.start.upload.cannotRead],
+    ["cannot_shrink", ai.start.upload.cannotShrink],
+    ["too_long", ai.start.upload.tooLong.replace("{pages}", "30")],
+    ["not_pdf", ai.start.upload.notPdf],
+  ] as const)(
+    "says plainly when the brochure cannot be prepared (%s), uploads and asks nothing",
+    async (failure, title) => {
+      prepare.mockResolvedValue({ ok: false, failure });
+      open(true);
+      chooseUpload();
+      pickFile(pdfFile());
+      await press(ai.start.upload.button);
+      expect(screen.getByText(title)).toBeVisible();
+      expect(storage.upload).not.toHaveBeenCalled();
+      expect(fillPdf).not.toHaveBeenCalled();
+      // The person can still paste their details instead.
+      expect(screen.getByRole("radio", { name: new RegExp(ai.start.paste.title) })).toBeVisible();
+    },
+  );
+
+  it("takes the uploaded file away when the call throws after the upload", async () => {
+    storage.upload.mockResolvedValue(true);
+    fillPdf.mockRejectedValue(new Error("network"));
+    open(true);
+    chooseUpload();
+    pickFile(pdfFile());
+    await press(ai.start.upload.button);
+    expect(screen.getByText(ai.start.failed.title)).toBeVisible();
+    expect(storage.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the words true for a scan: the figures are filled only when the brochure's words give them", () => {
+    expect(ai.start.upload.text).toMatch(/only when the brochure's own words give them/u);
   });
 });

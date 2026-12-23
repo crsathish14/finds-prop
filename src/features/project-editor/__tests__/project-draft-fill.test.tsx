@@ -81,6 +81,13 @@ const actions = {
 const fill = vi.fn();
 const fillPdf = vi.fn();
 const storage = { upload: vi.fn(), remove: vi.fn() };
+/** The preparing step has its own tests (brochure-shrink.test.ts): here the file passes through, with its words. */
+const prepare = vi.fn(async (file: File) => ({
+  ok: true as const,
+  file,
+  text: "Kadal Vista, price 90 lakh",
+  shrunk: false,
+}));
 
 const config = (withPdf = false): AiFillConfig => ({
   fill,
@@ -93,6 +100,8 @@ const config = (withPdf = false): AiFillConfig => ({
         uploadFolder: "00000000-0000-4000-a000-000000000009",
         pdfMaxBytes: 1024,
         pdfMaxPages: 30,
+        pdfSourceMaxBytes: 1024,
+        prepare,
         uploadStorage: storage,
       }
     : {}),
@@ -235,6 +244,10 @@ describe("IT-project-draft-fill: fill from text or brochure on a draft (builder 
     await press(ai.draft.uploadButton);
     expect(storage.upload).toHaveBeenCalledTimes(1);
     expect(fillPdf).toHaveBeenCalledTimes(1);
+    expect(fillPdf).toHaveBeenCalledWith({
+      path: expect.stringMatching(/\.pdf$/u),
+      text: "Kadal Vista, price 90 lakh",
+    });
     expect(screen.getByText("We filled 1 empty box")).toBeVisible();
   });
 });

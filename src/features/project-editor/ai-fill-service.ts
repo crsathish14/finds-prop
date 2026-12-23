@@ -4,7 +4,12 @@ import { ActionError } from "@/server/actions/normalise-error";
 import { writeAiUsage } from "@/server/audit/ai-usage";
 import { env } from "@/server/env";
 import { logger } from "@/server/logger";
-import { aiUploadPathOk, checkPdf, FILL_PDF_PROMPT_VERSION } from "./ai-fill-pdf";
+import {
+  aiUploadPathOk,
+  checkPdf,
+  cleanBrochureText,
+  FILL_PDF_PROMPT_VERSION,
+} from "./ai-fill-pdf";
 import { assertFillModel, fillFromPdf, fillFromText, type FillRun } from "./ai-fill-run";
 import { FILL_PROMPT_VERSION, type FillDone } from "./ai-fill-schema";
 
@@ -126,11 +131,13 @@ export interface PdfFillDeps extends FillDeps {
 /**
  * One brochure fill-in (ADR-258). The browser has already put the PDF in its own folder of the private bucket and sent
  * only the path. Order: the flag, the path (a path that is not the person's own is `NOT_FOUND`, and nothing is read or
- * deleted), the model check, the file, the PDF checks, one paid call, then the file is deleted whatever happened. The day's count
+ * deleted), the model check, the file, the PDF checks, one paid call, then the file is deleted whatever happened. `text` is the
+ * brochure's own words as the browser read them (empty for a scan); `cleanBrochureText` makes them safe and the model gets
+ * them as data, so the figure boxes can be checked against them. The day's count
  * (`builder_ai_fill`, shared with pasted text) was taken by `defineAction` before this runs.
  */
 export async function runPdfFillRequest(
-  input: { path: string; userId: string; requestId: string },
+  input: { path: string; text?: string | undefined; userId: string; requestId: string },
   deps: PdfFillDeps,
 ): Promise<FillDone> {
   if (!deps.enabled()) throw new ActionError("NOT_FOUND", "Not found");
@@ -146,7 +153,11 @@ export async function runPdfFillRequest(
     if (checked !== "ok") return { status: "failed", values: {}, marks: [] };
     let run: FillRun;
     try {
-      run = await fillFromPdf({ provider: deps.provider(), pdf: bytes });
+      run = await fillFromPdf({
+        provider: deps.provider(),
+        pdf: bytes,
+        groundingText: cleanBrochureText(input.text),
+      });
     } catch (error) {
       logger.warn("builder ai pdf fill could not start", { error });
       return { status: "failed", values: {}, marks: [] };

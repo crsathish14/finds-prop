@@ -9,7 +9,7 @@ import { AI_UPLOAD_BUCKET } from "./ai-fill-pdf";
  */
 export interface AiUploadStorage {
   /** Sends the file to `path` (`<user id>/<file id>.pdf`); true when the bucket kept it. */
-  upload(path: string, file: File): Promise<boolean>;
+  upload(path: string, file: Blob): Promise<boolean>;
   /** Takes the file away. Never throws: a file that cannot be removed is left to the sweep. */
   remove(path: string): Promise<void>;
 }
