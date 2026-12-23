@@ -240,7 +240,7 @@ describe("UT-site-chrome: footer", () => {
     expect(none.groups).toEqual([]);
   });
 
-  it("shows only the saved groups once groups were saved, and ignores the old lists then (ADR-262)", () => {
+  it("shows only the saved groups once groups were saved, and ignores the old lists then (ADR-263)", () => {
     const footer = buildFooter(
       {
         header: {},

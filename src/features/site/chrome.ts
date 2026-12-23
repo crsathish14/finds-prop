@@ -262,7 +262,7 @@ export function buildFooter(
   const companyLinks = shown(footer.companyLinks, defaultCompanyLinks(translate));
   const columnHeading = translate("site.footer.exploreHeading");
   const companyHeading = translate("site.footer.companyHeading");
-  // Saved groups are all there is (an empty list shows none); with none saved, today's two lists are the groups (ADR-262).
+  // Saved groups are all there is (an empty list shows none); with none saved, today's two lists are the groups (ADR-263).
   const groups = (
     footer.groups
       ? footer.groups.map((group) => ({

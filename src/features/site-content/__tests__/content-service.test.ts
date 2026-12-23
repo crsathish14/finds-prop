@@ -74,7 +74,7 @@ describe("UT-site-content-service: what is stored (S7-T10)", () => {
     expect(merged.footer.pageLinks).toEqual([]);
   });
 
-  it("stores groups, only the networks that have an address, and page links, and the public side reads them back (ADR-262)", () => {
+  it("stores groups, only the networks that have an address, and page links, and the public side reads them back (ADR-263)", () => {
     const value = footerValue(
       footerInputSchema.parse({
         groups: [{ heading: " Areas ", links: [{ label: "OMR", href: "/omr" }] }],
