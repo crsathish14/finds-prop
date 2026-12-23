@@ -2,6 +2,7 @@ import { BlogArticleCard, BlogArticleCardSkeleton } from "@/components/domain/bl
 import type { BlogArticleCardData } from "@/components/domain/blog-article-card";
 import { BlogArticleHeader } from "@/components/domain/blog-article-header";
 import { BlogBlocks, type BlogBlock } from "@/components/domain/blog-blocks";
+import { BlogContents } from "@/components/domain/blog-contents";
 import { BlogCategoryChips, BlogSearchBox, BlogTagList } from "@/components/domain/blog-filters";
 import { BlogRelatedPosts } from "@/components/domain/blog-related-posts";
 import { PaginationBar } from "@/components/patterns/pagination-bar";
@@ -14,6 +15,12 @@ const cover = (name: string) => ({
   src: `${PICTURES}/${name}.svg`,
   alt: "Drawn placeholder: a house with a pitched roof",
 });
+
+const SECTIONS = [
+  { id: "section-1", text: "Understanding the three" },
+  { id: "section-2", text: "Comparison" },
+  { id: "section-3", text: "Investment and resale" },
+];
 
 export const BLOG_IMAGE_URL = (path: string) => `${PICTURES}/${path}`;
 
@@ -177,6 +184,27 @@ export function BlogArticlePartsDemo() {
       <Specimen label="Header with only a title and an author: no category, summary, date or cover">
         <div className="w-full max-w-5xl">
           <BlogArticleHeader headingLevel="h2" title="Market note" authorName="Asha Rao" />
+        </div>
+      </Specimen>
+      <Specimen label="Header with an updated date (a day or more after publishing) and the share row under the byline, filling its column">
+        <div className="w-full max-w-2xl">
+          <BlogArticleHeader
+            headingLevel="h2"
+            fill
+            title="Flat, plot or villa: which is better to buy?"
+            authorName="Asha Rao"
+            publishedAt="2026-03-01T10:00:00+05:30"
+            updatedAt="2026-03-09T10:00:00+05:30"
+            readMinutes={7}
+            share={<p className="text-small text-muted">Share row (BlogShareLinks)</p>}
+            cover={cover("home-b")}
+          />
+        </div>
+      </Specimen>
+      <Specimen label="In this article: the rail (from 1024 px, sticky beside the text) and the collapsible list (below 1024 px, closed until tapped)">
+        <div className="grid w-full max-w-5xl gap-6 md:grid-cols-2">
+          <BlogContents sections={SECTIONS} title="In this article" variant="rail" />
+          <BlogContents sections={SECTIONS} title="In this article" variant="collapsible" />
         </div>
       </Specimen>
       <Specimen label="Body: paragraphs, both heading sizes, a bulleted and a numbered list, a quote with its credit, a picture with a caption, and a paragraph with an outside link and a link inside the site">

@@ -216,6 +216,23 @@ describe("Breadcrumb", () => {
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   });
 
+  it("keeps the whole trail on one line with the last item cut short only when asked", () => {
+    const { rerender } = render(
+      <Breadcrumb items={items} navLabel="Breadcrumb" backLabel="Back to Properties" />,
+    );
+    expect(screen.getByText("Velachery")).not.toHaveClass("truncate");
+    rerender(
+      <Breadcrumb
+        items={items}
+        navLabel="Breadcrumb"
+        backLabel="Back to Properties"
+        truncateLast
+      />,
+    );
+    expect(screen.getByText("Velachery")).toHaveClass("truncate");
+    expect(screen.getByText("Velachery")).toHaveAttribute("aria-current", "page");
+  });
+
   it("offers a single back link to the parent page for small screens", () => {
     render(<Breadcrumb items={items} navLabel="Breadcrumb" backLabel="Back to Properties" />);
     const back = screen.getByRole("link", { name: "Back to Properties" });

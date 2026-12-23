@@ -9,7 +9,8 @@ import { PaginationBar, visiblePages } from "@/components/patterns/pagination-ba
 import { renderWithMessages } from "../../../../tests/render-intl";
 import { BlogArticleCard, BlogArticleCardSkeleton } from "../blog-article-card";
 import { BlogArticleHeader } from "../blog-article-header";
-import { BlogBlocks, type BlogBlock } from "../blog-blocks";
+import { BlogBlocks, blogSectionsOf, type BlogBlock } from "../blog-blocks";
+import { BlogContents } from "../blog-contents";
 import { BlogCategoryChips, BlogSearchBox, BlogTagList } from "../blog-filters";
 import { BlogRelatedPosts } from "../blog-related-posts";
 
@@ -226,6 +227,82 @@ describe("BlogArticleHeader", () => {
       <BlogArticleHeader title="Market note" authorName="Asha Rao" />,
     );
     expect(container.querySelector("time, img, a")).toBeNull();
+  });
+});
+
+describe("BlogArticleHeader: updated date, share slot and fill", () => {
+  it("says Updated only when the change is a day or more after publishing", () => {
+    const { rerender } = renderWithMessages(
+      <BlogArticleHeader
+        title="A guide"
+        authorName="Asha Rao"
+        publishedAt="2026-03-01T10:00:00+05:30"
+        updatedAt="2026-03-01T18:00:00+05:30"
+      />,
+    );
+    expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
+    rerender(
+      inApp(
+        <BlogArticleHeader
+          title="A guide"
+          authorName="Asha Rao"
+          publishedAt="2026-03-01T10:00:00+05:30"
+          updatedAt="2026-03-02T10:00:00+05:30"
+        />,
+      ),
+    );
+    expect(screen.getByText("Updated 2 March 2026").tagName).toBe("TIME");
+  });
+
+  it("draws a share slot under the meta line, and fills its column when asked", () => {
+    const { container } = renderWithMessages(
+      <BlogArticleHeader
+        title="A guide"
+        authorName="Asha Rao"
+        share={<p>Share row</p>}
+        fill
+        cover={{ src: "/pictures/home-a.svg", alt: "A flat" }}
+      />,
+    );
+    expect(screen.getByText("Share row")).toBeInTheDocument();
+    expect(container.querySelector(".max-w-prose")).toBeNull();
+  });
+});
+
+describe("BlogBlocks section ids and BlogContents", () => {
+  const blocks: BlogBlock[] = [
+    { type: "heading", level: 2, text: "Same" },
+    { type: "heading", level: 3, text: "Below" },
+    { type: "heading", level: 2, text: "Same" },
+  ];
+
+  it("numbers the level-2 headings, not the level-3 ones, even when titles repeat", () => {
+    expect(blogSectionsOf(blocks)).toEqual([
+      { id: "section-1", text: "Same" },
+      { id: "section-2", text: "Same" },
+    ]);
+    renderWithMessages(<BlogBlocks blocks={blocks} imageUrl={imageUrl} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((one) => one.id)).toEqual([
+      "section-1",
+      "section-2",
+    ]);
+    expect(screen.getByRole("heading", { level: 3 })).not.toHaveAttribute("id");
+  });
+
+  it("is an open list in the rail, and a closed disclosure when collapsible", () => {
+    const sections = blogSectionsOf(blocks);
+    const { unmount } = renderWithMessages(
+      <BlogContents sections={sections} title="In this article" variant="rail" />,
+    );
+    const rail = screen.getByRole("navigation", { name: "In this article" });
+    expect(within(rail).getAllByRole("link")).toHaveLength(2);
+    expect(rail.querySelector("details")).toBeNull();
+    unmount();
+    renderWithMessages(
+      <BlogContents sections={sections} title="In this article" variant="collapsible" />,
+    );
+    const collapsible = screen.getByRole("navigation", { name: "In this article" });
+    expect(collapsible.querySelector("details")).not.toHaveAttribute("open");
   });
 });
 
