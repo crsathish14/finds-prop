@@ -145,8 +145,7 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "content_categories"
       referencedColumns: ["id"]
-    },
-                    {
+    },{
       foreignKeyName: "blog_posts_city_key_fkey"
       columns: ["city_key"]
 isOneToOne: false
