@@ -40,6 +40,7 @@ import { TAMIL_NADU_DISTRICTS } from "@/lib/tamil-nadu-districts";
 import type { ActionResult } from "@/types/action";
 import type { AiFillConfig } from "./ai-fill-runner.client";
 import { mergeFillIntoDraft } from "./ai-fill-merge";
+import { FreshOnReopen } from "./fresh-on-reopen.client";
 import { OPEN_DRAFTS_MAX, TREND_MONTHS_MAX } from "./constants";
 import {
   boxesFor,
@@ -169,7 +170,16 @@ function stepOfField(field: ProjectErrorField): WizardStep {
  * The step is in the address, so Back, refresh and a link all work. Every saved answer is what the server stored: the
  * page keeps nothing the server does not also know, apart from what was typed since the last Continue.
  */
-export function ProjectWizard({
+export function ProjectWizard(props: ProjectWizardProps) {
+  // A page shown again starts again (ADR-256, Part 5): Next.js keeps a page the person left, state and all.
+  return (
+    <FreshOnReopen>
+      <ProjectWizardSteps {...props} />
+    </FreshOnReopen>
+  );
+}
+
+function ProjectWizardSteps({
   project,
   requestedStep,
   actions,

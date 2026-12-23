@@ -18,6 +18,7 @@ import {
   useAiFill,
   type AiFillConfig,
 } from "./ai-fill-runner.client";
+import { FreshOnReopen } from "./fresh-on-reopen.client";
 import { ProjectChat, type ProjectChatProps } from "./project-chat.client";
 import { ProjectWizard, type ProjectWizardProps } from "./project-wizard.client";
 
@@ -36,7 +37,16 @@ type Choice = "steps" | "paste" | "upload" | "chat";
  * and let the AI fill them. It exists only while `FLAG_BUILDER_AI` is on (the page decides); off, the wizard opens at
  * once as before. The AI never saves or sends anything: it opens the wizard with boxes filled and marked "Check this".
  */
-export function ProjectStart({ wizard, chat, ...config }: ProjectStartProps) {
+export function ProjectStart(props: ProjectStartProps) {
+  // A page shown again starts again (ADR-256, Part 5): Next.js keeps a page the person left, with the choice made.
+  return (
+    <FreshOnReopen>
+      <ProjectStartScreen {...props} />
+    </FreshOnReopen>
+  );
+}
+
+function ProjectStartScreen({ wizard, chat, ...config }: ProjectStartProps) {
   const words = useTranslations("builderPortal.postProject.ai.start");
   const { textMin, textMax, perDay } = config;
   const pdfSourceMaxBytes = config.pdfSourceMaxBytes ?? FILL_PDF_SOURCE_MAX_BYTES;
