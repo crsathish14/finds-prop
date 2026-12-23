@@ -1,4 +1,5 @@
-import type { SiteSettings } from "@/features/site";
+import type { FooterSocialKey, SiteSettings } from "@/features/site";
+import { FOOTER_SOCIAL_NETWORKS } from "./constants";
 import { resolveHomeOrder, type HomeSectionKey } from "@/lib/home-sections";
 
 /**
@@ -215,48 +216,86 @@ export function standardFooterOf(model: {
   };
 }
 
+/** A footer link group as the form holds it. */
+export interface FormGroup {
+  heading: string;
+  links: FormLink[];
+}
+
+/** One address box per network; an empty box hides the network. */
+export type SocialValues = Record<FooterSocialKey, string>;
+
 export interface FooterFormValues {
   about: string;
   phone: string;
   email: string;
   address: string;
-  links: FormLink[];
-  companyLinks: FormLink[];
+  groups: FormGroup[];
+  social: SocialValues;
+  pageLinks: FormLink[];
   copyright: string;
 }
 
-/** Where the Footer page's boxes start: as saved, or, where never saved, the links visitors see today (a saved empty list starts empty, ADR-242). */
+const groupsOf = (groups: readonly FormGroup[]): FormGroup[] =>
+  groups.map((group) => ({ heading: group.heading, links: linksOf(group.links) }));
+
+/**
+ * Where the Footer page's boxes start. Saved groups open as they are (an empty list starts empty, ADR-242). Before the
+ * first save with groups, the two standard lists (Explore and Company) open as the first two groups, filled with what
+ * was saved for them or, where nothing was, the links visitors see today (ADR-262).
+ */
 export function footerFormOf(
   saved: SiteSettings["footer"],
   standard: StandardFooter,
 ): FooterFormValues {
+  const headings = standard.words?.headings;
+  const groups: FormGroup[] = saved.groups
+    ? groupsOf(saved.groups)
+    : [
+        { heading: headings?.links ?? "", links: linksOf(saved.links ?? standard.links) },
+        {
+          heading: headings?.companyLinks ?? "",
+          links: linksOf(saved.companyLinks ?? standard.companyLinks),
+        },
+      ];
   return {
     about: saved.about ?? "",
     phone: saved.contact?.phone ?? "",
     email: saved.contact?.email ?? "",
     address: saved.contact?.address ?? "",
-    links: linksOf(saved.links ?? standard.links),
-    companyLinks: linksOf(saved.companyLinks ?? standard.companyLinks),
+    groups,
+    social: socialOf(saved.social),
+    pageLinks: linksOf(saved.pageLinks ?? []),
     copyright: saved.copyright ?? "",
   };
 }
 
-export function footerPayloadOf(values: {
-  about: string;
-  phone: string;
-  email: string;
-  address: string;
-  links: readonly FormLink[];
-  companyLinks: readonly FormLink[];
-  copyright: string;
-}): Record<string, unknown> {
+function socialOf(saved: SiteSettings["footer"]["social"]): SocialValues {
+  return Object.fromEntries(
+    FOOTER_SOCIAL_NETWORKS.map((key) => [key, saved?.[key] ?? ""]),
+  ) as SocialValues;
+}
+
+export function footerPayloadOf(values: FooterFormValues): Record<string, unknown> {
   return {
     about: values.about,
     contact: { address: values.address, email: values.email, phone: values.phone },
-    links: linksOf(values.links),
-    companyLinks: linksOf(values.companyLinks),
+    groups: groupsOf(values.groups),
+    social: { ...values.social },
+    pageLinks: linksOf(values.pageLinks),
     copyright: values.copyright,
   };
+}
+
+/** A link group's rows: the id the page keeps for the group and for each of its links. */
+export interface GroupRows {
+  id: string;
+  links: readonly { id: string }[];
+}
+
+export interface GroupProblems {
+  heading?: string;
+  links?: Record<string, LinkRowProblems>;
 }
 
 export interface FooterProblems {
@@ -265,30 +304,47 @@ export interface FooterProblems {
   email?: string;
   address?: string;
   copyright?: string;
-  links?: Record<string, LinkRowProblems>;
-  companyLinks?: Record<string, LinkRowProblems>;
+  groups?: Record<string, GroupProblems>;
+  social?: Partial<Record<FooterSocialKey, string>>;
+  pageLinks?: Record<string, LinkRowProblems>;
 }
 
 export function footerProblemsOf(
   problems: Problems,
-  rows: readonly { id: string }[],
-  companyRows: readonly { id: string }[] = [],
+  groupRows: readonly GroupRows[],
+  pageRows: readonly { id: string }[] = [],
 ): FooterProblems {
-  const links = linkProblemsOf("links", problems, rows);
-  const companyLinks = linkProblemsOf("companyLinks", problems, companyRows);
   const one = (box: "about" | "phone" | "email" | "address" | "copyright") => {
     const message =
       box === "about" || box === "copyright" ? problems[box] : problems[`contact.${box}`];
     return message ? { [box]: message } : {};
   };
+  const groups: Record<string, GroupProblems> = {};
+  groupRows.forEach((group, place) => {
+    const heading = problems[`groups.${place}.heading`];
+    const links = linkProblemsOf(`groups\\.${place}\\.links`, problems, group.links);
+    if (heading || Object.keys(links).length > 0) {
+      groups[group.id] = {
+        ...(heading ? { heading } : {}),
+        ...(Object.keys(links).length > 0 ? { links } : {}),
+      };
+    }
+  });
+  const social: Partial<Record<FooterSocialKey, string>> = {};
+  for (const key of FOOTER_SOCIAL_NETWORKS) {
+    const message = problems[`social.${key}`];
+    if (message) social[key] = message;
+  }
+  const pageLinks = linkProblemsOf("pageLinks", problems, pageRows);
   return {
     ...one("about"),
     ...one("address"),
     ...one("email"),
     ...one("phone"),
     ...one("copyright"),
-    ...(Object.keys(links).length > 0 ? { links } : {}),
-    ...(Object.keys(companyLinks).length > 0 ? { companyLinks } : {}),
+    ...(Object.keys(groups).length > 0 ? { groups } : {}),
+    ...(Object.keys(social).length > 0 ? { social } : {}),
+    ...(Object.keys(pageLinks).length > 0 ? { pageLinks } : {}),
   };
 }
 
@@ -296,50 +352,38 @@ export interface FooterPicture {
   brandName: string;
   about?: string;
   contacts: string[];
-  links: string[];
-  companyLinks: string[];
-  copyright: string;
-  headings?: { links: string; companyLinks: string };
+  /** The groups that would show: a heading and the labels of its filled links; a group with no links is left out. */
+  groups: { heading: string; labels: string[] }[];
+  /** The networks that have an address, in the footer's order. */
+  social: FooterSocialKey[];
+  /** The fixed Privacy, Terms and Refund policy labels, then the typed page links. */
   legalLabels?: string[];
   gstin?: string;
+  copyright: string;
 }
 
-/** The small picture of the footer: the contact lines in the public order (address, phone, email), the links and the line. */
-export function footerPictureOf(
-  values: {
-    about: string;
-    phone: string;
-    email: string;
-    address: string;
-    links: readonly FormLink[];
-    companyLinks: readonly FormLink[];
-    copyright: string;
-  },
-  standard: StandardFooter,
-): FooterPicture {
+/** The small picture of the footer: the contact lines in the public order (address, phone, email), the groups, the networks and the line. */
+export function footerPictureOf(values: FooterFormValues, standard: StandardFooter): FooterPicture {
   const about = values.about.trim();
-  const typedLinks = values.links
-    .filter((link) => filled(link.label))
-    .map((link) => link.label.trim());
-  const typedCompany = values.companyLinks
-    .filter((link) => filled(link.label))
-    .map((link) => link.label.trim());
+  const labelsOf = (links: readonly FormLink[]) =>
+    links.filter((link) => filled(link.label)).map((link) => link.label.trim());
+  const groups = values.groups
+    .map((group) => ({ heading: group.heading.trim(), labels: labelsOf(group.links) }))
+    .filter((group) => group.labels.length > 0);
+  const social = FOOTER_SOCIAL_NETWORKS.filter((key) => filled(values.social[key]));
+  const legal = standard.words?.legalLabels;
+  const legalLabels = [...(legal ?? []), ...labelsOf(values.pageLinks)];
   return {
     brandName: standard.brandName,
     ...(about ? { about } : {}),
     contacts: [values.address, values.phone, values.email]
       .map((line) => line.trim())
       .filter(Boolean),
-    links: typedLinks,
-    companyLinks: typedCompany,
+    groups,
+    social,
     copyright: values.copyright.trim() || standard.copyright,
-    ...(standard.words
-      ? {
-          headings: standard.words.headings,
-          legalLabels: standard.words.legalLabels,
-          gstin: standard.words.gstin,
-        }
-      : {}),
+    ...(legalLabels.length > 0 ? { legalLabels } : {}),
+    ...(standard.words ? { gstin: standard.words.gstin } : {}),
   };
 }
 

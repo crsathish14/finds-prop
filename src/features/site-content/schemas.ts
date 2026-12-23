@@ -10,8 +10,10 @@ import {
   FOOTER_ADDRESS_MAX,
   DISCLAIMER_MAX,
   FOOTER_COPYRIGHT_MAX,
-  FOOTER_COMPANY_LINKS_MAX,
-  FOOTER_LINKS_MAX,
+  FOOTER_GROUPS_MAX,
+  FOOTER_GROUP_HEADING_MAX,
+  FOOTER_GROUP_LINKS_MAX,
+  FOOTER_PAGE_LINKS_MAX,
   FOOTER_PHONE_MAX,
   HEADER_LINKS_MAX,
   HERO_EYEBROW_MAX,
@@ -99,6 +101,17 @@ const navigationLink = z.object({
   href: linkTarget,
 });
 
+/** A social network's address: https only, or blank for "hidden". */
+const httpsAddress = clearable(
+  z.preprocess(
+    tidy,
+    z
+      .string()
+      .max(LINK_TARGET_MAX, { error: "validation.httpsAddress" })
+      .regex(/^https:\/\/[^\s\p{C}]+$/u, { error: "validation.httpsAddress" }),
+  ),
+);
+
 /** The header's button: both boxes empty means no button; one of them empty is a mistake. */
 const optionalLink = z
   .preprocess((typed) => {
@@ -126,8 +139,28 @@ export const footerInputSchema = z.object({
       phone: optionalLine(FOOTER_PHONE_MAX),
     })
     .optional(),
-  links: z.array(navigationLink).max(FOOTER_LINKS_MAX),
-  companyLinks: z.array(navigationLink).max(FOOTER_COMPANY_LINKS_MAX).default([]),
+  /** Saved groups replace the standard Explore and Company lists; an empty list shows none (ADR-242, ADR-262). */
+  groups: z
+    .array(
+      z.object({
+        heading: requiredLine(FOOTER_GROUP_HEADING_MAX),
+        links: z.array(navigationLink).max(FOOTER_GROUP_LINKS_MAX),
+      }),
+    )
+    .max(FOOTER_GROUPS_MAX)
+    .default([]),
+  /** One https address per network; a blank box hides the network. */
+  social: z
+    .object({
+      facebook: httpsAddress,
+      twitter: httpsAddress,
+      linkedin: httpsAddress,
+      youtube: httpsAddress,
+      instagram: httpsAddress,
+      whatsapp: httpsAddress,
+    })
+    .optional(),
+  pageLinks: z.array(navigationLink).max(FOOTER_PAGE_LINKS_MAX).default([]),
   copyright: optionalLine(FOOTER_COPYRIGHT_MAX),
 });
 export type FooterInput = z.infer<typeof footerInputSchema>;

@@ -1,7 +1,7 @@
 import { ActionError } from "@/server/actions/normalise-error";
 import { SITE_SETTING_SCHEMAS } from "@/features/site";
 import { compactDates, type PromotionDates } from "@/lib/promotion-dates";
-import type { EditableSetting } from "./constants";
+import { FOOTER_SOCIAL_NETWORKS, type EditableSetting } from "./constants";
 import type {
   ContentModulesInput,
   DisclaimersInput,
@@ -80,6 +80,17 @@ export function headerValue(input: HeaderInput): Record<string, unknown> {
   };
 }
 
+/** The networks that have an address, in the footer's fixed order. */
+function socialOf(
+  social: Partial<Record<string, string | null>> | undefined,
+): Record<string, string> | null {
+  const kept = FOOTER_SOCIAL_NETWORKS.flatMap((key) => {
+    const address = social?.[key];
+    return address ? [[key, address] as const] : [];
+  });
+  return kept.length > 0 ? Object.fromEntries(kept) : null;
+}
+
 export function footerValue(input: FooterInput): Record<string, unknown> {
   const contact = input.contact
     ? compact({
@@ -91,8 +102,13 @@ export function footerValue(input: FooterInput): Record<string, unknown> {
   return compact({
     about: input.about,
     contact: Object.keys(contact).length > 0 ? contact : null,
-    links: input.links.map((link) => ({ label: link.label, href: link.href })),
-    companyLinks: input.companyLinks.map((link) => ({ label: link.label, href: link.href })),
+    // Saved groups are all the footer shows: the old `links` and `companyLinks` are no longer written (ADR-262).
+    groups: input.groups.map((group) => ({
+      heading: group.heading,
+      links: group.links.map((link) => ({ label: link.label, href: link.href })),
+    })),
+    social: socialOf(input.social),
+    pageLinks: input.pageLinks.map((link) => ({ label: link.label, href: link.href })),
     copyright: input.copyright,
   });
 }

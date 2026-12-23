@@ -240,6 +240,78 @@ describe("UT-site-chrome: footer", () => {
     expect(none.groups).toEqual([]);
   });
 
+  it("shows only the saved groups once groups were saved, and ignores the old lists then (ADR-262)", () => {
+    const footer = buildFooter(
+      {
+        header: {},
+        footer: {
+          links: [{ label: "Old", href: "/old" }],
+          groups: [
+            { heading: "Areas", links: [{ label: "OMR", href: "/omr" }] },
+            { heading: "Hidden", links: [{ label: "AI", href: "/ai-search" }] },
+            { heading: "Empty", links: [] },
+            { heading: "Partner", links: [{ label: "Site", href: "https://partner.example" }] },
+          ],
+        },
+      },
+      flagsOff,
+      translate,
+      year,
+    );
+    // A group with no links left (empty, or only links to a switched-off page) is not shown.
+    expect(footer.groups.map((group) => group.heading)).toEqual(["Areas", "Partner"]);
+    expect(footer.groups[1]?.links[0]).toMatchObject({
+      external: true,
+      newTabLabel: "(opens in a new tab)",
+    });
+    const savedEmpty = buildFooter(
+      { header: {}, footer: { groups: [] } },
+      flagsOff,
+      translate,
+      year,
+    );
+    expect(savedEmpty.groups).toEqual([]);
+  });
+
+  it("lists the networks that have an address in a fixed order, named by the brand, and the page links", () => {
+    const footer = buildFooter(
+      {
+        header: { name: "Find Prop" },
+        footer: {
+          social: {
+            whatsapp: "https://wa.me/910000000000",
+            facebook: "https://facebook.com/findprop",
+            twitter: "https://x.com/findprop",
+          },
+          pageLinks: [
+            { label: "Sitemap", href: "/sitemap" },
+            { label: "Press", href: "https://press.example" },
+          ],
+        },
+      },
+      flagsOff,
+      translate,
+      year,
+    );
+    expect(footer.social.map((entry) => entry.key)).toEqual(["facebook", "twitter", "whatsapp"]);
+    expect(footer.social.map((entry) => entry.label)).toEqual([
+      "Find Prop on Facebook",
+      "Find Prop on X",
+      "Find Prop on WhatsApp",
+    ]);
+    expect(footer.pageLinks.map((link) => link.href)).toEqual([
+      "/sitemap",
+      "https://press.example",
+    ]);
+    // The fixed legal links stay as they are.
+    expect(footer.legalLinks.map((link) => link.label)).toEqual([
+      "Privacy",
+      "Terms",
+      "Refund policy",
+    ]);
+    expect(buildFooter(SITE_DEFAULTS, flagsOff, translate, year).social).toEqual([]);
+  });
+
   it("keeps Buy and Rent as two separate links even though they share an address", () => {
     const labels = buildFooter(SITE_DEFAULTS, flagsOff, translate, year).groups[0]?.links.filter(
       (link) => link.href === "/resale-and-rent",

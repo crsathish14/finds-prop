@@ -83,7 +83,7 @@ const validHomepage = {
   showCta: true,
   localities: [],
 };
-const validFooter = { links: [] };
+const validFooter = { groups: [] };
 const validSponsors = { sponsors: [] };
 const validDisclaimers = { footer: "Prices are indicative.", aiSearch: "" };
 const validProjectFields = { fields: [] };

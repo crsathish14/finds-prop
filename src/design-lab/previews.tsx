@@ -229,6 +229,17 @@ function FooterPage() {
           seeMore: "See more",
           seeLess: "See less",
         }}
+        social={{
+          label: "Social media",
+          newTabLabel: "(opens in a new tab)",
+          links: (
+            ["facebook", "twitter", "linkedin", "youtube", "instagram", "whatsapp"] as const
+          ).map((network) => ({
+            network,
+            href: `https://example.com/${network}`,
+            label: `findsprop on ${network}`,
+          })),
+        }}
         legal={{
           copyright: "© 2026 findsprop. Sample footer.",
           note: "GSTIN: 00AAAAA0000A0Z0",
@@ -236,6 +247,8 @@ function FooterPage() {
             { label: "Privacy", href: "#privacy" },
             { label: "Terms", href: "#terms" },
             { label: "Refund policy", href: "#refund" },
+            { label: "Sitemap", href: "#sitemap" },
+            { label: "Press", href: "#press" },
           ],
         }}
       />

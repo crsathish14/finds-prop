@@ -30,6 +30,30 @@ const STANDARD_FOOTER: StandardFooter = {
   links: [{ label: "Contact us", href: "/contact" }],
   companyLinks: [{ label: "Blog", href: "/blog" }],
   copyright: "© 2026 Find Prop",
+  words: {
+    headings: { links: "Explore", companyLinks: "Company" },
+    legalLabels: ["Privacy", "Terms", "Refund policy"],
+    gstin: "GSTIN: 1",
+  },
+};
+
+const NO_SOCIAL = {
+  facebook: "",
+  twitter: "",
+  linkedin: "",
+  youtube: "",
+  instagram: "",
+  whatsapp: "",
+};
+const BLANK_FOOTER = {
+  about: "",
+  phone: "",
+  email: "",
+  address: "",
+  groups: [],
+  social: NO_SOCIAL,
+  pageLinks: [],
+  copyright: "",
 };
 
 describe("UT-site-content-form: the boxes start where the page really is (S7-T10)", () => {
@@ -83,48 +107,57 @@ describe("UT-site-content-form: the boxes start where the page really is (S7-T10
     expect(headerFormOf({}, withoutButton)).toMatchObject({ ctaLabel: "", ctaHref: "" });
   });
 
-  it("starts the footer empty where an empty list was saved, and on the standard links where nothing was (ADR-242)", () => {
-    expect(footerFormOf({ links: [], companyLinks: [] }, STANDARD_FOOTER)).toMatchObject({
-      links: [],
-      companyLinks: [],
-    });
-    expect(footerFormOf({ links: [] }, STANDARD_FOOTER)).toMatchObject({
-      links: [],
-      companyLinks: STANDARD_FOOTER.companyLinks,
-    });
-    expect(footerFormOf({ companyLinks: [] }, STANDARD_FOOTER)).toMatchObject({
-      links: STANDARD_FOOTER.links,
-      companyLinks: [],
-    });
+  it("opens the standard Explore and Company lists as the first two groups when nothing was saved with groups (ADR-262)", () => {
+    expect(footerFormOf({}, STANDARD_FOOTER).groups).toEqual([
+      { heading: "Explore", links: STANDARD_FOOTER.links },
+      { heading: "Company", links: STANDARD_FOOTER.companyLinks },
+    ]);
+    // Old saved rows: each saved list stays in its own group; an empty saved list starts that group empty (ADR-242).
+    expect(footerFormOf({ links: [], companyLinks: [] }, STANDARD_FOOTER).groups).toEqual([
+      { heading: "Explore", links: [] },
+      { heading: "Company", links: [] },
+    ]);
+    expect(
+      footerFormOf({ links: [{ label: "FAQ", href: "/faq" }] }, STANDARD_FOOTER).groups,
+    ).toEqual([
+      { heading: "Explore", links: [{ label: "FAQ", href: "/faq" }] },
+      { heading: "Company", links: STANDARD_FOOTER.companyLinks },
+    ]);
   });
 
-  it("starts the footer on the saved text and contact lines, and on the standard links when none were ever saved", () => {
+  it("opens exactly the saved groups, social links and page links after a save with groups", () => {
+    const saved = {
+      groups: [{ heading: "Areas", links: [{ label: "OMR", href: "/omr" }] }],
+      social: { facebook: "https://facebook.com/x", whatsapp: "https://wa.me/91" },
+      pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
+    };
+    expect(footerFormOf(saved, STANDARD_FOOTER)).toEqual({
+      ...BLANK_FOOTER,
+      groups: saved.groups,
+      social: { ...NO_SOCIAL, ...saved.social },
+      pageLinks: saved.pageLinks,
+    });
+    // A saved empty list of groups starts empty: the standard lists do not come back (ADR-242).
+    expect(footerFormOf({ groups: [] }, STANDARD_FOOTER).groups).toEqual([]);
+  });
+
+  it("starts the footer on the saved text and contact lines", () => {
     expect(
       footerFormOf(
         {
           about: "About us",
           contact: { address: "Chennai", phone: "+91 90000 00000", email: "hi@example.com" },
+          copyright: "© Me",
         },
         STANDARD_FOOTER,
       ),
-    ).toEqual({
+    ).toMatchObject({
       about: "About us",
       phone: "+91 90000 00000",
       email: "hi@example.com",
       address: "Chennai",
-      links: STANDARD_FOOTER.links,
-      companyLinks: STANDARD_FOOTER.companyLinks,
-      copyright: "",
+      copyright: "© Me",
     });
-    expect(
-      footerFormOf(
-        { links: [], companyLinks: [{ label: "About us", href: "/about" }] },
-        STANDARD_FOOTER,
-      ),
-    ).toMatchObject({ companyLinks: [{ label: "About us", href: "/about" }] });
-    expect(
-      footerFormOf({ links: [{ label: "FAQ", href: "/faq" }], copyright: "© Me" }, STANDARD_FOOTER),
-    ).toMatchObject({ links: [{ label: "FAQ", href: "/faq" }], copyright: "© Me" });
   });
 
   it("takes the standard header and footer from what the public builders returned, dropping their extras", () => {
@@ -190,19 +223,22 @@ describe("UT-site-content-payload: what a save sends (S7-T10)", () => {
   it("sends the footer's contact lines under one key", () => {
     expect(
       footerPayloadOf({
+        ...BLANK_FOOTER,
         about: "Hi",
         phone: "1",
         email: "a@b.co",
         address: "Here",
-        links: [],
-        companyLinks: [{ label: "Blog", href: "/blog" }],
+        groups: [{ heading: "Company", links: [{ label: "Blog", href: "/blog" }] }],
+        social: { ...NO_SOCIAL, twitter: "https://x.com/a" },
+        pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
         copyright: "© X",
       }),
     ).toEqual({
       about: "Hi",
       contact: { address: "Here", email: "a@b.co", phone: "1" },
-      links: [],
-      companyLinks: [{ label: "Blog", href: "/blog" }],
+      groups: [{ heading: "Company", links: [{ label: "Blog", href: "/blog" }] }],
+      social: { ...NO_SOCIAL, twitter: "https://x.com/a" },
+      pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
       copyright: "© X",
     });
   });
@@ -251,8 +287,16 @@ describe("UT-site-content-problems: the server's problems land on their boxes (S
           "contact.phone": "long",
           "contact.address": "long",
           copyright: "long",
-          "links.2.label": "needed",
+          "groups.1.heading": "needed",
+          "groups.1.links.2.href": "bad link",
+          "groups.0.links.0.label": "needed",
+          "social.twitter": "https only",
+          "pageLinks.1.label": "needed",
         },
+        [
+          { id: "group-1", links: rows },
+          { id: "group-2", links: rows },
+        ],
         rows,
       ),
     ).toEqual({
@@ -261,7 +305,12 @@ describe("UT-site-content-problems: the server's problems land on their boxes (S
       email: "bad email",
       phone: "long",
       copyright: "long",
-      links: { "link-3": { label: "needed" } },
+      groups: {
+        "group-1": { links: { "link-1": { label: "needed" } } },
+        "group-2": { heading: "needed", links: { "link-3": { href: "bad link" } } },
+      },
+      social: { twitter: "https only" },
+      pageLinks: { "link-2": { label: "needed" } },
     });
   });
 });
@@ -309,24 +358,14 @@ describe("UT-site-content-picture: the small pictures follow the same rules as t
     ).toEqual({ brandName: "Find Prop", links: ["Rent"] });
   });
 
-  it("shows no footer links when both lists are empty, and the standard copyright line (ADR-242)", () => {
-    const picture = footerPictureOf(
-      {
-        about: "",
-        phone: "",
-        email: "",
-        address: "",
-        links: [],
-        companyLinks: [],
-        copyright: "",
-      },
-      STANDARD_FOOTER,
-    );
-    expect(picture).toEqual({
+  it("shows no groups when none are typed, and the standard copyright line (ADR-242)", () => {
+    expect(footerPictureOf(BLANK_FOOTER, STANDARD_FOOTER)).toEqual({
       brandName: "Find Prop",
       contacts: [],
-      links: [],
-      companyLinks: [],
+      groups: [],
+      social: [],
+      legalLabels: ["Privacy", "Terms", "Refund policy"],
+      gstin: "GSTIN: 1",
       copyright: "© 2026 Find Prop",
     });
   });
@@ -334,46 +373,46 @@ describe("UT-site-content-picture: the small pictures follow the same rules as t
   it("shows the footer's contact lines in the public order, and the standard line when none is typed", () => {
     expect(
       footerPictureOf(
-        {
-          about: " About ",
-          phone: "+91 1",
-          email: "a@b.co",
-          address: "Chennai",
-          links: [],
-          companyLinks: [],
-          copyright: "",
-        },
+        { ...BLANK_FOOTER, about: " About ", phone: "+91 1", email: "a@b.co", address: "Chennai" },
         STANDARD_FOOTER,
       ),
-    ).toEqual({
-      brandName: "Find Prop",
+    ).toMatchObject({
       about: "About",
       contacts: ["Chennai", "+91 1", "a@b.co"],
-      links: [],
-      companyLinks: [],
       copyright: "© 2026 Find Prop",
     });
   });
 
-  it("shows a typed copyright line and links, and no about text when it is empty", () => {
+  it("shows typed groups with their filled links, leaves out a group with none, and lists networks and page links", () => {
     const picture = footerPictureOf(
       {
+        ...BLANK_FOOTER,
         about: " ",
-        phone: "",
-        email: "",
-        address: "",
-        links: [{ label: "FAQ", href: "/faq" }],
-        companyLinks: [{ label: "Careers", href: "/careers" }],
+        groups: [
+          {
+            heading: " Areas ",
+            links: [
+              { label: "OMR", href: "/omr" },
+              { label: " ", href: "" },
+            ],
+          },
+          { heading: "Empty", links: [{ label: "", href: "/x" }] },
+        ],
+        social: {
+          ...NO_SOCIAL,
+          instagram: "https://instagram.com/a",
+          facebook: "https://f.example",
+        },
+        pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
         copyright: "© Me",
       },
       STANDARD_FOOTER,
     );
-    expect(picture).toEqual({
-      brandName: "Find Prop",
-      contacts: [],
-      links: ["FAQ"],
-      companyLinks: ["Careers"],
-      copyright: "© Me",
-    });
+    expect(picture.groups).toEqual([{ heading: "Areas", labels: ["OMR"] }]);
+    // The fixed order of the networks, not the order typed.
+    expect(picture.social).toEqual(["facebook", "instagram"]);
+    expect(picture.legalLabels).toEqual(["Privacy", "Terms", "Refund policy", "Sitemap"]);
+    expect(picture).not.toHaveProperty("about");
+    expect(picture.copyright).toBe("© Me");
   });
 });

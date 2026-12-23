@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mergeSiteSettings } from "@/features/site/merge";
 import { SITE_DEFAULTS } from "@/features/site/defaults";
 import { ActionError } from "@/server/actions/normalise-error";
@@ -66,11 +66,79 @@ describe("UT-site-content-service: what is stored (S7-T10)", () => {
   });
 
   it("stores emptied footer lists as empty lists (ADR-242)", () => {
-    const value = footerValue(footerInputSchema.parse({ links: [], companyLinks: [] }));
-    expect(value).toEqual({ links: [], companyLinks: [] });
+    const value = footerValue(footerInputSchema.parse({ groups: [], pageLinks: [] }));
+    expect(value).toEqual({ groups: [], pageLinks: [] });
     const merged = mergeSiteSettings([{ key: "footer", value }], { warn: () => {} } as never);
-    expect(merged.footer.links).toEqual([]);
-    expect(merged.footer.companyLinks).toEqual([]);
+    // Saved empty groups are "show none", not "never saved" (the standard lists do not come back).
+    expect(merged.footer.groups).toEqual([]);
+    expect(merged.footer.pageLinks).toEqual([]);
+  });
+
+  it("stores groups, only the networks that have an address, and page links, and the public side reads them back (ADR-262)", () => {
+    const value = footerValue(
+      footerInputSchema.parse({
+        groups: [{ heading: " Areas ", links: [{ label: "OMR", href: "/omr" }] }],
+        social: {
+          facebook: "https://facebook.com/findprop",
+          twitter: "",
+          linkedin: "",
+          youtube: "",
+          instagram: "https://instagram.com/findprop",
+          whatsapp: "",
+        },
+        pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
+      }),
+    );
+    expect(value).toEqual({
+      groups: [{ heading: "Areas", links: [{ label: "OMR", href: "/omr" }] }],
+      social: {
+        facebook: "https://facebook.com/findprop",
+        instagram: "https://instagram.com/findprop",
+      },
+      pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
+    });
+    const warn = vi.fn();
+    const merged = mergeSiteSettings([{ key: "footer", value }], { warn } as never);
+    expect(warn).not.toHaveBeenCalled();
+    expect(merged.footer.groups).toHaveLength(1);
+    expect(merged.footer.social?.facebook).toBe("https://facebook.com/findprop");
+  });
+
+  it("holds a save to 6 groups, 16 links a group and 12 page links, and refuses a social link that is not https", () => {
+    const link = { label: "A", href: "/a" };
+    const group = (links: unknown[]) => ({ heading: "G", links });
+    const parse = (input: Record<string, unknown>) => footerInputSchema.safeParse(input).success;
+    expect(parse({ groups: Array.from({ length: 6 }, () => group([])) })).toBe(true);
+    expect(parse({ groups: Array.from({ length: 7 }, () => group([])) })).toBe(false);
+    expect(parse({ groups: [group(Array.from({ length: 16 }, () => link))] })).toBe(true);
+    expect(parse({ groups: [group(Array.from({ length: 17 }, () => link))] })).toBe(false);
+    expect(parse({ pageLinks: Array.from({ length: 12 }, () => link) })).toBe(true);
+    expect(parse({ pageLinks: Array.from({ length: 13 }, () => link) })).toBe(false);
+    expect(parse({ groups: [{ heading: "", links: [] }] })).toBe(false);
+    expect(parse({ social: { facebook: "http://facebook.com/x" } })).toBe(false);
+    expect(parse({ social: { twitter: "javascript:alert(1)" } })).toBe(false);
+    expect(parse({ social: { twitter: "/relative" } })).toBe(false);
+    expect(parse({ social: { twitter: "https://x.com/findprop", youtube: "" } })).toBe(true);
+  });
+
+  it("still reads a footer saved before groups existed, with its two lists", () => {
+    const warn = vi.fn();
+    const merged = mergeSiteSettings(
+      [
+        {
+          key: "footer",
+          value: {
+            links: [{ label: "A", href: "/a" }],
+            companyLinks: [{ label: "B", href: "/b" }],
+          },
+        },
+      ],
+      { warn } as never,
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect(merged.footer.groups).toBeUndefined();
+    expect(merged.footer.links).toHaveLength(1);
+    expect(merged.footer.companyLinks).toHaveLength(1);
   });
 
   it("stores a header without the keys that hold nothing", () => {
@@ -101,22 +169,22 @@ describe("UT-site-content-service: what is stored (S7-T10)", () => {
 
   it("stores a footer's contact only when one of its boxes is filled", () => {
     const empty = footerValue(
-      footerInputSchema.parse({ contact: { address: "", email: "", phone: "" }, links: [] }),
+      footerInputSchema.parse({ contact: { address: "", email: "", phone: "" } }),
     );
-    expect(empty).toEqual({ links: [], companyLinks: [] });
+    expect(empty).toEqual({ groups: [], pageLinks: [] });
     const some = footerValue(
       footerInputSchema.parse({
         about: "About us",
         contact: { address: "", email: "hello@example.com", phone: "" },
-        links: [{ label: "Contact us", href: "/contact" }],
+        groups: [{ heading: "Explore", links: [{ label: "Contact us", href: "/contact" }] }],
         copyright: "© 2026",
       }),
     );
     expect(some).toEqual({
       about: "About us",
       contact: { email: "hello@example.com" },
-      links: [{ label: "Contact us", href: "/contact" }],
-      companyLinks: [],
+      groups: [{ heading: "Explore", links: [{ label: "Contact us", href: "/contact" }] }],
+      pageLinks: [],
       copyright: "© 2026",
     });
   });
@@ -153,7 +221,7 @@ describe("UT-site-content-service: saving (S7-T10)", () => {
     expect(await saveHeaderContent(store, headerInputSchema.parse({ links: [] }))).toEqual({
       key: "header",
     });
-    expect(await saveFooterContent(store, footerInputSchema.parse({ links: [] }))).toEqual({
+    expect(await saveFooterContent(store, footerInputSchema.parse({}))).toEqual({
       key: "footer",
     });
     expect(

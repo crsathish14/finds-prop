@@ -5,10 +5,10 @@
  *   design system. It is a picture, not a footer: nothing in it can be clicked, and it is hidden from screen readers
  *   (the boxes beside it say the same things). The page works out what the footer will show with the same rules the
  *   public footer uses, and passes the result in.
- * Props: brandName, about (left out when empty), contacts (the lines as shown: address, phone, email), links and
- *   companyLinks (the labels of the first two groups, in order; a drawn heading names each), headings ({ links,
- *   companyLinks }, the group headings; none drawn when left out), legalLabels (Privacy, Terms and Refund
- *   policy, as the public footer shows them; left out when none), gstin (the GST line), copyright, className.
+ * Props: brandName, about (left out when empty), contacts (the lines as shown: address, phone, email), groups ({
+ *   heading, labels }[], in order; a group with no labels is not drawn), social (the names of the networks that have
+ *   an address, drawn as one line), legalLabels (Privacy, Terms and Refund policy, then the page links, as the public
+ *   footer shows them; left out when none), gstin (the GST line), copyright, className.
  * Responsive: one column; long lines wrap. Links are drawn in a row with pipes between them, as the public footer does
  *   on wide screens (ADR-261).
  * Accessibility: aria-hidden; the real footer is read in the public pages.
@@ -23,9 +23,8 @@ type SiteFooterPreviewProps = {
   brandName: string;
   about?: string;
   contacts: readonly string[];
-  links: readonly string[];
-  companyLinks?: readonly string[];
-  headings?: { links: string; companyLinks: string };
+  groups: readonly { heading: string; labels: readonly string[] }[];
+  social?: readonly string[];
   legalLabels?: readonly string[];
   gstin?: string;
   copyright: string;
@@ -52,9 +51,8 @@ function SiteFooterPreview({
   brandName,
   about,
   contacts,
-  links,
-  companyLinks = [],
-  headings,
+  groups,
+  social = [],
   legalLabels = [],
   gstin,
   copyright,
@@ -77,8 +75,18 @@ function SiteFooterPreview({
           ))}
         </ul>
       ) : null}
-      <PreviewGroup heading={headings?.links} labels={links} />
-      <PreviewGroup heading={headings?.companyLinks} labels={companyLinks} />
+      {social.length > 0 ? (
+        <p data-slot="site-footer-preview-social" className="text-small text-on-dark/90">
+          {social.join(" · ")}
+        </p>
+      ) : null}
+      {groups.map((group, index) => (
+        <PreviewGroup
+          key={`${index}-${group.heading}`}
+          heading={group.heading}
+          labels={group.labels}
+        />
+      ))}
       <div className="flex flex-col gap-1 border-t border-dark-line pt-3 text-caption text-on-dark-muted">
         {legalLabels.length > 0 ? <p>{legalLabels.join(" · ")}</p> : null}
         <p>{copyright}</p>

@@ -359,6 +359,7 @@
     "reraAppliedDate": "Enter a date that is today or earlier.",
     "coordinatesTogether": "Give both the latitude and the longitude, or leave both empty.",
     "linkTarget": "Enter a page on this site, starting with /, or a full address starting with https://",
+    "httpsAddress": "Enter a full address starting with https://",
     "localityLabelTaken": "Another row already uses this name.",
     "outsideRegion": "This place is outside the area the site covers. Check the latitude and longitude.",
     "sponsorImageMissing": "We could not find this picture. Choose it again.",
@@ -614,7 +615,17 @@
       "readMore": "Read more",
       "readLess": "Read less",
       "seeMore": "See more",
-      "seeLess": "See less"
+      "seeLess": "See less",
+      "socialNavLabel": "Social media",
+      "socialLabel": "{brandName} on {platform}",
+      "social": {
+        "facebook": "Facebook",
+        "twitter": "X",
+        "linkedin": "LinkedIn",
+        "youtube": "YouTube",
+        "instagram": "Instagram",
+        "whatsapp": "WhatsApp"
+      }
     },
     "bottomBar": {
       "navLabel": "Primary",
@@ -3174,13 +3185,27 @@
           "title": "About and contact",
           "text": "Shown at the bottom of every page. An empty box is left out."
         },
-        "navigation": {
-          "title": "Links",
-          "text": "Shown in the footer, in this order. Remove every link to show none."
+        "groups": {
+          "title": "Link groups",
+          "text": "Each group is a heading with its links, shown in this order. A group with no links is not shown.",
+          "heading": "Group heading",
+          "add": "Add group",
+          "remove": "Remove group",
+          "full": "You can have 6 groups at most."
         },
-        "companyNavigation": {
-          "title": "Company links",
-          "text": "Shown in the footer under Company, in this order, in one column. Remove every link to show none."
+        "social": {
+          "title": "Social links",
+          "text": "One https address for each. An empty box is hidden.",
+          "facebook": "Facebook",
+          "twitter": "X",
+          "linkedin": "LinkedIn",
+          "youtube": "YouTube",
+          "instagram": "Instagram",
+          "whatsapp": "WhatsApp"
+        },
+        "pageLinks": {
+          "title": "Page links",
+          "text": "Shown beside Privacy, Terms and Refund policy, in this order."
         },
         "about": "About text",
         "phone": "Phone",
