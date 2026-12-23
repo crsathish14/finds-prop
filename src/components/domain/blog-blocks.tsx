@@ -11,7 +11,10 @@
  *   into the address it is shown from), sizes (next/image `sizes` for a picture; the default fits the article column),
  *   priorityImage (the first picture is the first thing seen: load it early), className. A block of a kind it does
  *   not know is left out, never drawn as text.
- * Responsive: one column about 68 characters wide, centred, at every width; a picture is the width of the column and
+ * Section ids: each level-2 heading gets the id `section-1`, `section-2` and so on, in order (titles may be Tamil or
+ *   repeat, so they are never used), and `scroll-mt-24` so a contents link does not land under the sticky header.
+ *   `blogSectionsOf` lists them for the contents (BlogContents). The admin's Markdown preview draws the same ids.
+ * Responsive: one column about 68 characters wide, centred, at every width (`className` can widen it to its parent); a picture is the width of the column and
  *   keeps a 16 : 10 shape; long words wrap instead of widening the page.
  * Accessibility: headings are level 2 and 3 (the article's title is the level 1, so the outline never skips a level);
  *   lists are real ul and ol lists; a quote is a blockquote with its credit in a cite element; a picture has the
@@ -40,6 +43,17 @@ type BlogBlocksProps = {
   priorityImage?: boolean;
   className?: string;
 };
+
+/** The level-2 headings of an article, with the id each one gets: what the contents list links to. */
+function blogSectionsOf(blocks: readonly BlogBlock[]): { id: string; text: string }[] {
+  const sections: { id: string; text: string }[] = [];
+  for (const block of blocks) {
+    if (block.type === "heading" && block.level === 2) {
+      sections.push({ id: `section-${sections.length + 1}`, text: block.text });
+    }
+  }
+  return sections;
+}
 
 const DEFAULT_SIZES = "(min-width: 1024px) 720px, 100vw";
 
@@ -80,6 +94,11 @@ function BlogBlocks({
   className,
 }: BlogBlocksProps) {
   const firstImage = blocks.findIndex((block) => block.type === "image");
+  const sectionIds = new Map(
+    blocks
+      .flatMap((block, index) => (block.type === "heading" && block.level === 2 ? [index] : []))
+      .map((index, order) => [index, `section-${order + 1}`] as const),
+  );
   return (
     <div
       data-slot="blog-blocks"
@@ -93,8 +112,10 @@ function BlogBlocks({
             return (
               <Level
                 key={key}
+                id={sectionIds.get(index)}
                 className={cn(
                   "mt-4 text-primary [overflow-wrap:anywhere]",
+                  block.level === 2 && "scroll-mt-24",
                   block.level === 2 ? "text-h2" : "text-h3",
                 )}
               >
@@ -166,5 +187,5 @@ function BlogBlocks({
   );
 }
 
-export { BlogBlocks };
+export { BlogBlocks, blogSectionsOf };
 export type { BlogBlock };

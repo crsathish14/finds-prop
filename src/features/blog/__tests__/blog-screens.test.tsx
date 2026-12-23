@@ -241,12 +241,74 @@ describe("BlogArticleScreen (ADR-143, ADR-144): the public article", () => {
         .getAllByRole("link")
         .map((link) => link.getAttribute("href")),
     ).toEqual(["/blog?tag=home-loans", "/blog?tag=chennai"]);
-    const share = screen.getByRole("region", { name: en.blog.article.share.title });
-    const whatsapp = within(share).getByRole("link", { name: /WhatsApp/ });
+    const shares = screen.getAllByRole("region", { name: en.blog.article.share.title });
+    expect(shares).toHaveLength(2);
+    const whatsapp = within(shares[1] as HTMLElement).getByRole("link", { name: /WhatsApp/ });
     expect(whatsapp).toHaveAttribute("target", "_blank");
     expect(whatsapp.getAttribute("href")).toContain(
       encodeURIComponent("https://findsprop.test/blog/stamp-duty"),
     );
+  });
+
+  it("puts the share links under the byline and again after the text, each with its own heading id", () => {
+    articleScreen();
+    const shares = screen.getAllByRole("region", { name: en.blog.article.share.title });
+    const ids = shares.map((share) => share.getAttribute("aria-labelledby"));
+    expect(new Set(ids).size).toBe(2);
+    const header = document.querySelector('[data-slot="blog-article-header"]') as HTMLElement;
+    expect(header.contains(shares[0] ?? null)).toBe(true);
+    expect(header.contains(shares[1] ?? null)).toBe(false);
+  });
+
+  it("has no contents list and a single centred column when there are fewer than three level-2 headings", () => {
+    articleScreen();
+    expect(
+      screen.queryByRole("navigation", { name: en.blog.article.contents.title }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector("[class*='w-detail-aside']")).toBeNull();
+  });
+
+  it("lists the level-2 headings in the rail and in the closed list for phones, linked to numbered ids", () => {
+    articleScreen({
+      article: {
+        ...ARTICLE,
+        body: [
+          { type: "heading", level: 2, text: "Charges" },
+          { type: "paragraph", text: "One." },
+          { type: "heading", level: 3, text: "A detail" },
+          { type: "heading", level: 2, text: "Charges" },
+          { type: "paragraph", text: "Two." },
+          { type: "heading", level: 2, text: "கட்டணம்" },
+        ],
+      },
+    });
+    const lists = screen.getAllByRole("navigation", { name: en.blog.article.contents.title });
+    expect(lists).toHaveLength(2);
+    for (const list of lists) {
+      expect(
+        within(list)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(["#section-1", "#section-2", "#section-3"]);
+    }
+    expect(document.querySelector("details")).not.toHaveAttribute("open");
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .filter((one) => one.id.startsWith("section-"));
+    expect(headings.map((one) => one.id)).toEqual(["section-1", "section-2", "section-3"]);
+    expect(document.querySelector("[class*='w-detail-aside']")).not.toBeNull();
+  });
+
+  it("says when the article was updated, only if that was a day or more after it was published", () => {
+    articleScreen();
+    expect(screen.getByText("Updated 12 November 2026")).toBeInTheDocument();
+  });
+
+  it("does not say updated for a change on the same day", () => {
+    articleScreen({
+      article: { ...ARTICLE, updatedAt: "2026-11-10T20:00:00+00:00" },
+    });
+    expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
   });
 
   it("writes the Article and BreadcrumbList documents with whole addresses", () => {

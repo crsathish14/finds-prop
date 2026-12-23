@@ -5582,7 +5582,8 @@
   "blog": {
     "meta": {
       "by": "By {name}",
-      "readMinutes": "{minutes} min read"
+      "readMinutes": "{minutes} min read",
+      "updated": "Updated {date}"
     },
     "search": {
       "label": "Search articles",
@@ -5638,6 +5639,9 @@
     },
     "article": {
       "tags": "Tags",
+      "contents": {
+        "title": "In this article"
+      },
       "loadingTitle": "Loading the article",
       "share": {
         "title": "Share this article",

@@ -32,22 +32,33 @@ export function BlogListSkeleton() {
   );
 }
 
-/** What an article page shows while the article is read: the title, the meta line, the cover and a few lines of text. */
+/**
+ * What an article page shows while the article is read: the breadcrumb line, then the two columns of a long article
+ * (title, meta line, share row, the cover at the width of the text, a few lines of text; beside them the contents card
+ * from 1024 px), so nothing jumps when the page arrives.
+ */
 export function BlogArticleSkeleton() {
   return (
-    <Container className="py-6 md:py-8">
+    <Container size="mid" className="py-6 md:py-8">
       <div aria-hidden="true" className="flex flex-col gap-6">
-        <div className="mx-auto flex w-full max-w-prose flex-col gap-4">
-          <Skeleton shape="text" className="w-24" />
-          <Skeleton shape="title" className="h-10 w-full" />
-          <Skeleton shape="text" className="w-4/5" />
-          <Skeleton shape="text" className="w-48" />
-        </div>
-        <Skeleton className="aspect-16/9 w-full rounded-xl" />
-        <div className="mx-auto flex w-full max-w-prose flex-col gap-3">
-          <Skeleton shape="text" className="w-full" />
-          <Skeleton shape="text" className="w-full" />
-          <Skeleton shape="text" className="w-3/5" />
+        <Skeleton shape="text" className="w-64 max-w-full" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--w-detail-aside)] lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex w-full flex-col gap-4">
+              <Skeleton shape="text" className="w-24" />
+              <Skeleton shape="title" className="h-10 w-full" />
+              <Skeleton shape="text" className="w-4/5" />
+              <Skeleton shape="text" className="w-48" />
+              <Skeleton className="h-9 w-full max-w-sm rounded-pill" />
+            </div>
+            <Skeleton className="aspect-16/9 w-full rounded-xl" />
+            <div className="flex w-full flex-col gap-3">
+              <Skeleton shape="text" className="w-full" />
+              <Skeleton shape="text" className="w-full" />
+              <Skeleton shape="text" className="w-3/5" />
+            </div>
+          </div>
+          <Skeleton className="hidden h-56 w-full rounded-lg lg:block" />
         </div>
       </div>
     </Container>
