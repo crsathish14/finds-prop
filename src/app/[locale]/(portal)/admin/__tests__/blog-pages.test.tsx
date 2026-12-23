@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   usage: vi.fn(),
   one: vi.fn(),
   categories: vi.fn(),
+  cities: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -39,6 +40,7 @@ vi.mock("@/features/blog", () => ({
   getAdminBlogCounts: mocks.counts,
   getBlogCategoryUsage: mocks.usage,
   getAdminBlogPost: mocks.one,
+  getBlogCityOptions: mocks.cities,
   createBlogPost: "create post",
   createBlogPostFromMarkdown: "create from markdown",
   updateBlogPost: "update post",
@@ -62,6 +64,11 @@ const { default: NewPage } = await import("../blog/new/page");
 const { default: EditPage } = await import("../blog/[id]/page");
 
 type Child = { type: unknown; props: Record<string, unknown> };
+const CITIES = [
+  { key: "chennai", name: "Chennai" },
+  { key: "madurai", name: "Madurai" },
+];
+
 const CATEGORIES = [
   { id: "c1", slug: "guides", name: "Guides", active: true },
   { id: "c2", slug: "news", name: "News", active: false },
@@ -72,6 +79,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.modules.mockResolvedValue(MODULES);
   mocks.categories.mockResolvedValue(CATEGORIES);
+  mocks.cities.mockResolvedValue(CITIES);
   mocks.list.mockResolvedValue({ rows: [{ id: "a" }], total: 41, page: 2, pageCount: 3 });
   mocks.counts.mockResolvedValue({ draft: 1, published: 2, archived: 0, trash: 3 });
   mocks.usage.mockResolvedValue({ c1: 2 });
@@ -146,6 +154,7 @@ describe("the admin new article page: the block editor (ADR-143, ADR-172)", () =
     })) as unknown as Child;
     expect(mocks.categories).toHaveBeenCalledWith("blog");
     expect(element.props["post"]).toBeNull();
+    expect(element.props["cities"]).toEqual(CITIES);
     expect(element.props["categories"]).toEqual([
       { id: "c1", slug: "guides", name: "Guides" },
       { id: "c2", slug: "news", name: "admin.blog.category.hidden" },
@@ -222,6 +231,7 @@ describe("the admin edit article page (ADR-143, ADR-144)", () => {
     const element = (await run(ID.toUpperCase())) as unknown as Child & { key: string };
     expect(mocks.one).toHaveBeenCalledWith(ID);
     expect(element.props["post"]).toMatchObject({ id: ID });
+    expect(element.props["cities"]).toEqual(CITIES);
     expect(element.key).toBe("2026-11-20T10:00:00Z");
     expect((element.props["actions"] as Record<string, string>)["update"]).toBe("update post");
   });

@@ -283,6 +283,8 @@ describe("UT-blog-view: rows become the shapes the pages draw", () => {
     updated_at: "2026-03-02T10:00:00+00:00",
     created_at: "2026-02-01T10:00:00+00:00",
     deleted_at: null,
+    city_key: null,
+    property_type: null,
   };
 
   it("draws an article page and the admin's row and editor", () => {

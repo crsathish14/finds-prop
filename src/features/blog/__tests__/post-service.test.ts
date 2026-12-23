@@ -97,6 +97,8 @@ function editor(overrides: Partial<UpdateBlogPostInput> = {}): UpdateBlogPostInp
     excerpt: "A guide.",
     body: [paragraph],
     categoryId: null,
+    cityKey: null,
+    propertyType: null,
     tags: ["chennai"],
     authorName: "Asha Rao",
     seoTitle: null,
@@ -175,6 +177,8 @@ describe("UT-blog-service: saving the editor", () => {
         excerpt: "A guide.",
         body: [paragraph],
         category_id: null,
+        city_key: null,
+        property_type: null,
         tags: ["chennai"],
         author_name: "Asha Rao",
         seo_title: null,
@@ -184,6 +188,14 @@ describe("UT-blog-service: saving the editor", () => {
     expect(done.slugs.sort()).toEqual(["guide", "guide-renamed"]);
     expect(Object.keys(calls.patches[0] ?? {})).not.toContain("status");
     expect(Object.keys(calls.patches[0] ?? {})).not.toContain("cover_path");
+  });
+
+  it("saves the optional city and property type, and clears them (ADR-263)", async () => {
+    const { store, calls } = harness({});
+    await savePost(store, editor({ cityKey: "chennai", propertyType: "apartment" }));
+    await savePost(store, editor({ cityKey: null, propertyType: null }));
+    expect(calls.patches[0]).toMatchObject({ city_key: "chennai", property_type: "apartment" });
+    expect(calls.patches[1]).toMatchObject({ city_key: null, property_type: null });
   });
 
   it("answers not found for an article that is not there, and for one in Trash", async () => {

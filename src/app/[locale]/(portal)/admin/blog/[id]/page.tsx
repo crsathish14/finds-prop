@@ -4,6 +4,7 @@ import {
   adminBlogHref,
   BlogEditor,
   createBlogPost,
+  getBlogCityOptions,
   getAdminBlogPost,
   setBlogCover,
   updateBlogPost,
@@ -30,9 +31,10 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function EditBlogPostPage({ params }: PageProps) {
   const { id } = await params;
   if (!ID.test(id)) notFound();
-  const [post, categories, translate] = await Promise.all([
+  const [post, categories, cities, translate] = await Promise.all([
     getAdminBlogPost(id.toLowerCase()),
     getAdminCategories("blog"),
+    getBlogCityOptions(),
     getTranslate(),
   ]);
   if (!post) notFound();
@@ -48,6 +50,7 @@ export default async function EditBlogPostPage({ params }: PageProps) {
           ? category.name
           : translate("admin.blog.category.hidden", { name: category.name }),
       }))}
+      cities={cities}
       actions={{ create: createBlogPost, update: updateBlogPost, setCover: setBlogCover }}
     />
   );
