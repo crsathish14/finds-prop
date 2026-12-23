@@ -7,12 +7,14 @@ import {
   BOXES_OF_STEP,
   STEP_OF_BOX,
   WIZARD_STEPS,
+  LATER_STEPS,
   boxesOfStep,
   lostByChange,
   openingStep,
   parseStep,
   problemsOfStep,
   startingValues,
+  stepHasAnswers,
   stepsOf,
   stepsWithProblems,
 } from "../wizard-state";
@@ -125,6 +127,16 @@ describe("UT-wizard-state: the steps of the builder's project flow (builder post
   it("lists the steps that hold problems in step order, and puts a missing extra box on the media step", () => {
     expect(stepsWithProblems({ price: "price", name: "name" }, [])).toEqual(["place", "price"]);
     expect(stepsWithProblems({}, ["extra-1"])).toEqual(["media"]);
+  });
+
+  it("says a later step has answers only when a box differs from a new project's own start (ADR-256)", () => {
+    expect(LATER_STEPS).toEqual(["price", "status", "media"]);
+    for (const step of LATER_STEPS) expect(stepHasAnswers(step, EMPTY_PROJECT_VALUES)).toBe(false);
+    const filled = { ...EMPTY_PROJECT_VALUES, price: "7800000", reraStatus: "applied" as const };
+    expect(stepHasAnswers("price", filled)).toBe(true);
+    expect(stepHasAnswers("status", filled)).toBe(true);
+    expect(stepHasAnswers("media", filled)).toBe(false);
+    expect(stepHasAnswers("media", { ...filled, amenities: ["Gym"] })).toBe(true);
   });
 });
 

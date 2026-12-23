@@ -180,6 +180,8 @@ describe("IT-project-wizard: a new project (builder posting plan PR 5)", () => {
     });
     expect(sent.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
     expect(sent).not.toHaveProperty("price");
+    // A project filled by hand has nothing on the later steps, so no step is saved after the draft is made.
+    expect(actions.saveStep).not.toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith(`/builder/projects/${PROJECT}?step=price`);
     expect(track).toHaveBeenCalledWith("builder_project_draft_created", {});
   });
