@@ -199,6 +199,8 @@ function articleScreen(extra: Partial<Parameters<typeof BlogArticleScreen>[0]> =
       related={[card("next-one"), card("next-two")]}
       imageUrl={(path) => `https://files.test/${path}`}
       origin="https://findsprop.test"
+      city={null}
+      postPropertyHref={null}
       {...extra}
     />,
   );
@@ -311,6 +313,66 @@ describe("BlogArticleScreen (ADR-143, ADR-144): the public article", () => {
       article: { ...ARTICLE, updatedAt: "2026-11-10T20:00:00+00:00" },
     });
     expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
+  });
+
+  describe("the side cards (ADR-264)", () => {
+    const chennai = { key: "chennai", name: "Chennai" };
+    const hrefs = (card: HTMLElement) =>
+      within(card)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+
+    it("shows homes links for the city and type, and the Post property card where the header's button goes", () => {
+      articleScreen({
+        article: { ...ARTICLE, cityKey: "chennai", propertyType: "apartment" },
+        city: chennai,
+        postPropertyHref: "/post-property",
+      });
+      const homes = screen.getByRole("region", { name: "Find homes in Chennai" });
+      expect(hrefs(homes)).toEqual([
+        "/resale-and-rent?city=chennai&propertyType=apartment",
+        "/resale-and-rent?city=chennai&listingType=sale&propertyType=apartment",
+        "/resale-and-rent?city=chennai&listingType=rent&propertyType=apartment",
+      ]);
+      expect(within(homes).getAllByRole("link")[0]).toHaveTextContent(
+        "Apartments for resale and rent in Chennai",
+      );
+      const post = screen.getByRole("region", { name: en.blog.article.postProperty.title });
+      expect(within(post).getByRole("link", { name: "Post property" })).toHaveAttribute(
+        "href",
+        "/post-property",
+      );
+    });
+
+    it("offers sale, rent and three kinds when the article has a city and no type", () => {
+      articleScreen({ article: { ...ARTICLE, cityKey: "chennai" }, city: chennai });
+      expect(hrefs(screen.getByRole("region", { name: "Find homes in Chennai" }))).toEqual([
+        "/resale-and-rent?city=chennai&listingType=sale",
+        "/resale-and-rent?city=chennai&listingType=rent",
+        "/resale-and-rent?city=chennai&propertyType=apartment",
+        "/resale-and-rent?city=chennai&propertyType=villa",
+        "/resale-and-rent?city=chennai&propertyType=plot",
+      ]);
+    });
+
+    it("has no homes card without a city, but still the Post property card, and a rail for a short article", () => {
+      articleScreen({
+        article: { ...ARTICLE, body: [{ type: "paragraph", text: "Short." }] },
+        postPropertyHref: "/post-property",
+      });
+      expect(screen.queryByRole("region", { name: /Find homes in/ })).toBeNull();
+      expect(
+        screen.getByRole("region", { name: en.blog.article.postProperty.title }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("navigation", { name: en.blog.article.contents.title })).toBeNull();
+      expect(document.querySelector("[class*='lg:sticky']")).not.toBeNull();
+    });
+
+    it("draws no cards and no rail for a short article with no city and no header button", () => {
+      articleScreen({ article: { ...ARTICLE, body: [{ type: "paragraph", text: "Short." }] } });
+      expect(screen.queryByRole("region", { name: en.blog.article.postProperty.title })).toBeNull();
+      expect(document.querySelector("[class*='lg:sticky']")).toBeNull();
+    });
   });
 
   it("writes the Article and BreadcrumbList documents with whole addresses", () => {

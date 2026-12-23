@@ -4,6 +4,7 @@ import { BlogArticleHeader } from "@/components/domain/blog-article-header";
 import { BlogBlocks, type BlogBlock } from "@/components/domain/blog-blocks";
 import { BlogContents } from "@/components/domain/blog-contents";
 import { BlogCategoryChips, BlogSearchBox, BlogTagList } from "@/components/domain/blog-filters";
+import { BlogHomesCard, BlogPostPropertyCard } from "@/components/domain/blog-rail-cards";
 import { BlogRelatedPosts } from "@/components/domain/blog-related-posts";
 import { PaginationBar } from "@/components/patterns/pagination-bar";
 import { Text } from "@/components/ui/text";
@@ -205,6 +206,33 @@ export function BlogArticlePartsDemo() {
         <div className="grid w-full max-w-5xl gap-6 md:grid-cols-2">
           <BlogContents sections={SECTIONS} title="In this article" variant="rail" />
           <BlogContents sections={SECTIONS} title="In this article" variant="collapsible" />
+        </div>
+      </Specimen>
+      <Specimen label="Side cards (ADR-264) under the contents list, as in the right column from 1024 px: homes of the article's city (with a property type, and without one), and the Post property card. Below 1024 px they follow the article.">
+        <div className="grid w-full max-w-5xl items-start gap-6 md:grid-cols-3">
+          <BlogHomesCard
+            title="Find homes in Chennai"
+            links={[
+              { label: "Apartments for resale and rent in Chennai", href: "#apartments" },
+              { label: "Apartments for sale in Chennai", href: "#apartments-sale" },
+              { label: "Apartments for rent in Chennai", href: "#apartments-rent" },
+            ]}
+          />
+          <BlogHomesCard
+            title="Find homes in Madurai"
+            links={[
+              { label: "Homes for sale in Madurai", href: "#sale" },
+              { label: "Homes for rent in Madurai", href: "#rent" },
+              { label: "Apartments for resale and rent in Madurai", href: "#apartments" },
+              { label: "Villas for resale and rent in Madurai", href: "#villas" },
+              { label: "Plots for resale and rent in Madurai", href: "#plots" },
+            ]}
+          />
+          <BlogPostPropertyCard
+            title="Selling or renting your property?"
+            actionLabel="Post property"
+            href="#post-property"
+          />
         </div>
       </Specimen>
       <Specimen label="Body: paragraphs, both heading sizes, a bulleted and a numbered list, a quote with its credit, a picture with a caption, and a paragraph with an outside link and a link inside the site">

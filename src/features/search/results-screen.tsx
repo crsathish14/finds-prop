@@ -14,6 +14,11 @@ import { SEARCH_PATH, type SearchParams } from "./schemas";
 
 type ResultsScreenProps = {
   params: SearchParams;
+  /**
+   * The name of the city the address names (ADR-264), found by the page from the key. It heads the page when no place
+   * is picked and is the city chip. Leave it out when the address has no city.
+   */
+  cityName?: string | undefined;
   /** "failed" when the read failed: the alert is drawn and the filters are kept. */
   status: "ok" | "failed";
   /** How many homes match in all (the function's own count). */
@@ -53,6 +58,7 @@ type ResultsScreenProps = {
  */
 export function ResultsScreen({
   params,
+  cityName,
   status,
   total,
   cards,
@@ -68,8 +74,8 @@ export function ResultsScreen({
 }: ResultsScreenProps) {
   const translate = useTranslations();
   const words = translate as unknown as Translate;
-  const heading = resultsHeading(params, words);
-  const place = resultsPlace(params);
+  const heading = resultsHeading(params, words, cityName);
+  const place = resultsPlace(params, cityName);
   const allLocalitiesLabel = regionName
     ? translate("results.allLocalitiesIn", { region: regionName })
     : translate("results.allLocalities");
@@ -84,7 +90,7 @@ export function ResultsScreen({
   }
 
   return (
-    <SearchNavigationProvider params={params} preview={preview}>
+    <SearchNavigationProvider params={params} cityName={cityName} preview={preview}>
       <Container className="py-6 md:py-8">
         <div className="mb-6 flex flex-col gap-2">
           <Breadcrumb

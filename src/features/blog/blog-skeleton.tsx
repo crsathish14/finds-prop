@@ -35,7 +35,7 @@ export function BlogListSkeleton() {
 /**
  * What an article page shows while the article is read: the breadcrumb line, then the two columns of a long article
  * (title, meta line, share row, the cover at the width of the text, a few lines of text; beside them the contents card
- * from 1024 px), so nothing jumps when the page arrives.
+ * and the two side cards from 1024 px), so nothing jumps when the page arrives.
  */
 export function BlogArticleSkeleton() {
   return (
@@ -58,7 +58,11 @@ export function BlogArticleSkeleton() {
               <Skeleton shape="text" className="w-3/5" />
             </div>
           </div>
-          <Skeleton className="hidden h-56 w-full rounded-lg lg:block" />
+          <div className="hidden flex-col gap-6 lg:flex">
+            <Skeleton className="h-56 w-full rounded-lg" />
+            <Skeleton className="h-40 w-full rounded-lg" />
+            <Skeleton className="h-32 w-full rounded-lg" />
+          </div>
         </div>
       </div>
     </Container>

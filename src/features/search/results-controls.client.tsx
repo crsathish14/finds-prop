@@ -115,7 +115,7 @@ export function ResultsToolbar({
   allLocalitiesLabel,
   total,
 }: FilterSource & { total: number | null }) {
-  const { params, go, pending, preview } = useSearchNavigation();
+  const { params, cityName, go, pending, preview } = useSearchNavigation();
   const translate = useTranslations() as unknown as Translate;
   const locale = useLocale();
   const values = filterValuesFromParams(params);
@@ -150,7 +150,7 @@ export function ResultsToolbar({
         }
       >
         <ActiveFilters
-          filters={appliedFilters(params, translate, locale)}
+          filters={appliedFilters(params, translate, locale, cityName)}
           onRemove={(id) => go(withoutFilter(params, id))}
           onClearAll={() => go(clearSearchFilters(params))}
         />

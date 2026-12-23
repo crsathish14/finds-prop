@@ -60,6 +60,8 @@ export function searchFromFilterValues(
   curated: readonly CuratedLocality[],
 ): SearchPatch {
   const next: SearchPatch = { sort: values.sort, view: params.view };
+  // The city of the page is not in the filter rail: it stays as it is until its chip is taken off (ADR-264).
+  if (params.city !== undefined) next.city = params.city;
   if (params.keyword !== undefined) next.keyword = params.keyword;
   if (params.label !== undefined) next.label = params.label;
   if (params.minPrice !== undefined) next.minPrice = params.minPrice;
@@ -112,17 +114,24 @@ export function withLabel(
 
 /** One applied filter, as a chip: an id to take it off by, and the words. */
 export type AppliedFilter = {
-  id: "place" | "propertyType" | "bhk" | "maxPrice" | "keyword";
+  id: "city" | "place" | "propertyType" | "bhk" | "maxPrice" | "keyword";
   label: string;
 };
 
-/** The applied filters in the UX order: place, kind of property, bedrooms, budget, then the keyword. */
+/**
+ * The applied filters in the UX order: city (only when the address names one, ADR-264), place, kind of property,
+ * bedrooms, budget, then the keyword. `cityName` is the name of the city the page checked the key against.
+ */
 export function appliedFilters(
   params: SearchParams,
   translate: Translate,
   locale: string,
+  cityName?: string,
 ): AppliedFilter[] {
   const chips: AppliedFilter[] = [];
+  if (params.city !== undefined && cityName !== undefined) {
+    chips.push({ id: "city", label: translate("results.cityChip", { city: cityName }) });
+  }
   const place = params.place ?? params.locality;
   if (place !== undefined) chips.push({ id: "place", label: place });
   if (params.propertyType !== undefined) {
@@ -150,6 +159,9 @@ export function withoutFilter(params: SearchParams, id: string): SearchPatch {
   const next: SearchPatch = { ...params };
   delete next.show;
   switch (id) {
+    case "city":
+      delete next.city;
+      break;
     case "place":
       delete next.place;
       delete next.locality;
@@ -212,11 +224,13 @@ const TITLE_WORDS = {
 export function resultsHeading(
   params: SearchParams,
   translate: Translate,
+  cityName?: string,
 ): { title: string; emphasis?: string } {
   const base = translate(TITLE_WORDS[params.listingType ?? "any"], {
     kind: translate(KIND_WORDS[params.propertyType ?? "any"]),
   });
-  const place = params.place ?? params.locality;
+  // A city alone names the page when no place is picked ("Apartments for sale in Chennai"); a place is narrower and wins.
+  const place = resultsPlace(params, cityName);
   if (place === undefined) return { title: base };
   return { title: translate("results.title.inPlace", { base, place }), emphasis: place };
 }
@@ -231,8 +245,9 @@ export function resultsMeta(
   params: SearchParams,
   translate: Translate,
   locale: string,
+  cityName?: string,
 ): { title: string; description: string } {
-  const heading = resultsHeading(params, translate).title;
+  const heading = resultsHeading(params, translate, cityName).title;
   const extras = appliedFilters(params, translate, locale)
     .filter((chip) => chip.id === "bhk" || chip.id === "maxPrice" || chip.id === "keyword")
     .map((chip) => chip.label);
@@ -248,9 +263,9 @@ export function resultsMeta(
   };
 }
 
-/** The place the results are about, for the count line and the breadcrumb. */
-export function resultsPlace(params: SearchParams): string | undefined {
-  return params.place ?? params.locality;
+/** The place the results are about, for the count line and the breadcrumb: the picked place, else the city of the address. */
+export function resultsPlace(params: SearchParams, cityName?: string): string | undefined {
+  return params.place ?? params.locality ?? (params.city === undefined ? undefined : cityName);
 }
 
 /**

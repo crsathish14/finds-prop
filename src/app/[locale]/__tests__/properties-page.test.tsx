@@ -11,7 +11,8 @@ function translate(key: string, values: Record<string, unknown> = {}): string {
 }
 
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+const redirect = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/features/site", () => ({
   getTranslate: async () => translate,
   getSiteSettings: async () => ({ region: {}, homepage: { localities: [] } }),
@@ -23,7 +24,11 @@ vi.mock("@/lib/public-env", () => ({
 vi.mock("@/components/domain/property-card", () => ({ PropertyCard: () => null }));
 vi.mock("@/components/domain/featured-project-card", () => ({ FeaturedProjectCard: () => null }));
 vi.mock("@/features/sponsored", () => ({ getFeaturedProject: async () => null }));
-vi.mock("@/features/cities", () => ({ getSelectedCity: async () => ({ key: "chennai" }) }));
+vi.mock("@/features/cities", () => ({
+  getSelectedCity: async () => ({ key: "chennai", name: "Chennai" }),
+  // The cities table: Madurai is a city, anything else is not.
+  getCityByKey: async (key: string) => (key === "madurai" ? { key, name: "Madurai" } : null),
+}));
 vi.mock("@/features/compare", () => ({ CompareCardToggle: () => null }));
 vi.mock("@/features/home", () => ({ toPropertyCard: () => ({}) }));
 vi.mock("@/components/domain/project-card", () => ({ ProjectCard: () => null }));
@@ -246,5 +251,50 @@ describe("the results page's projects for rent (ADR-219)", () => {
   it("gives no section when none fits", async () => {
     rentProjects.mockResolvedValue([]);
     expect((await render({ listingType: "rent" })).rentProjects).toBeUndefined();
+  });
+});
+
+describe("the results page's city parameter (ADR-264)", () => {
+  beforeEach(() => {
+    searchResults.mockReset();
+    searchResults.mockResolvedValue({ status: "ok", homes: [], total: 0 });
+    screenProps.mockReset();
+    rentProjects.mockClear();
+    redirect.mockClear();
+  });
+
+  async function drawn(raw: Record<string, string>) {
+    const element = await PropertiesPage(search(raw));
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    renderToStaticMarkup(createElement(() => element));
+    return screenProps.mock.calls.at(-1)?.[0] as { params: { city?: string }; cityName?: string };
+  }
+
+  it("searches that city, names it to the screen and uses it for the page's own city sections, not the visitor's", async () => {
+    const props = await drawn({ city: "madurai", propertyType: "apartment" });
+    expect(searchResults).toHaveBeenCalledWith(expect.objectContaining({ city: "madurai" }));
+    expect(props.cityName).toBe("Madurai");
+    expect(rentProjects).toHaveBeenCalledWith(expect.anything(), "madurai");
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("sends a key that is not a city to the address without it, and reads nothing for it", async () => {
+    await PropertiesPage(search({ city: "atlantis", bhk: "3" }));
+    expect(redirect).toHaveBeenCalledWith("/resale-and-rent?bhk=3");
+  });
+
+  it("titles the page with the city, and keeps the city in the canonical address", async () => {
+    const metadata = await generateMetadata(search({ city: "madurai", propertyType: "apartment" }));
+    expect(metadata.title).toBe("Apartments for resale and rent in Madurai");
+    expect(metadata.alternates?.canonical).toBe(
+      "/resale-and-rent?city=madurai&propertyType=apartment",
+    );
+    const unknown = await generateMetadata(search({ city: "atlantis" }));
+    expect(unknown.alternates?.canonical).toBe("/resale-and-rent");
+  });
+
+  it("leaves the screen without a city name when the address has none", async () => {
+    expect((await drawn({ bhk: "2" })).cityName).toBeUndefined();
+    expect(rentProjects).toHaveBeenCalledWith(expect.anything(), "chennai");
   });
 });
