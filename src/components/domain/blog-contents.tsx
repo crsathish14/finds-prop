@@ -1,6 +1,6 @@
 /**
  * BlogContents: the "In this article" list of an article page: one link for each level-2 heading of the body.
- * Purpose: long articles are easier to read when a reader can see the sections and jump to one (ADR-261). Owner: design
+ * Purpose: long articles are easier to read when a reader can see the sections and jump to one (ADR-262). Owner: design
  *   system. It holds no state and fetches nothing; the page passes the sections (BlogBlocks' `blogSectionsOf`, whose ids
  *   match the headings in the body, `section-1`, `section-2`, ...) and the words, already translated. The page leaves
  *   it out when an article has fewer than three sections.
@@ -13,8 +13,8 @@
  *   anchors carry `scroll-mt-24` in the body, so a jump does not land under the sticky header.
  * States: rail, collapsible closed and open, link hover and focus, one section or many, a long title.
  * Dependencies: Accordion item, Icon, Link, cn, React useId. Tests: blog-parts.test.tsx; Design Lab "Blog article parts"
- *   (ADR-261).
- * UX reference: none yet; drawn for the owner's approval (the Blog article page, ADR-261).
+ *   (ADR-262).
+ * UX reference: none yet; drawn for the owner's approval (the Blog article page, ADR-262).
  */
 import { ChevronDown } from "lucide-react";
 import { useId } from "react";

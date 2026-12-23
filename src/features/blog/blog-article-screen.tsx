@@ -28,7 +28,7 @@ type BlogArticleScreenProps = {
 };
 
 /**
- * The public article page below the header (ADR-143 section 4, ADR-144, ADR-261): breadcrumb, the top (category, title,
+ * The public article page below the header (ADR-143 section 4, ADR-144, ADR-262): breadcrumb, the top (category, title,
  * summary, author, dates, reading time, share links, cover), the body drawn from its blocks, the tags, the share links
  * and the "read next" cards. With three or more level-2 headings the page has two columns from 1024 px: the text, and
  * beside it a sticky "In this article" list; below 1024 px the list sits under the cover, closed until tapped. With

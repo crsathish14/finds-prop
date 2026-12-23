@@ -1,4 +1,4 @@
-# ADR-261 · Blog article reading layout: two columns and "In this article"
+# ADR-262 · Blog article reading layout: two columns and "In this article"
 
 - Status: Accepted for build on dev (step 1 of `BLOG_LAYOUT_PLAN.md`, asked for by the owner on 23 Dec 2026). The two new words are drafts until the owner approves them.
 - Date: 2026-12-23
