@@ -6,9 +6,10 @@ import type { ProjectFieldName, ProjectFieldValues } from "@/components/domain/p
 import { Alert } from "@/components/patterns/alert";
 import { trackAnalyticsEvent } from "@/features/analytics";
 import type { ActionResult } from "@/types/action";
-import { newAiUploadPath } from "./ai-fill-pdf";
+import { FILL_PDF_SOURCE_MAX_BYTES, newAiUploadPath } from "./ai-fill-pdf";
 import type { FillDone } from "./ai-fill-schema";
 import { createAiUploadStorage, type AiUploadStorage } from "./ai-upload-storage";
+import type { BrochureFailure, PrepareOptions, PreparedBrochure } from "./brochure-shrink";
 
 /**
  * What the paste and brochure fill-ins need from the page: the two server actions (builder or admin versions), the
@@ -22,16 +23,43 @@ export type AiFillConfig = {
   textMax: number;
   perDay: number;
   /** The brochure option (ADR-258): the action, the person's own folder and the limits. Without them it is not shown. */
-  fillPdf?: ((input: { path: string }) => Promise<ActionResult<FillDone>>) | undefined;
+  fillPdf?:
+    | ((input: { path: string; text?: string | undefined }) => Promise<ActionResult<FillDone>>)
+    | undefined;
   uploadFolder?: string | null | undefined;
   pdfMaxBytes?: number | undefined;
   pdfMaxPages?: number | undefined;
+  /** The largest brochure taken in to be made smaller; the upload limit above is for what is sent. Defaults to 60 MB. */
+  pdfSourceMaxBytes?: number | undefined;
+  /** Only for a test: checks the brochure and makes the small copy. The real one loads its libraries on first use. */
+  prepare?: ((file: File, options: PrepareOptions) => Promise<PreparedBrochure>) | undefined;
   /** Only for a test: the temporary upload. The real one is made on first use. */
   uploadStorage?: AiUploadStorage | undefined;
 };
 
 export type FillNotice =
-  "none" | "failed" | "limit" | "unavailable" | "notPdf" | "tooBig" | "tooLong" | "uploadFailed";
+  | "none"
+  | "failed"
+  | "limit"
+  | "unavailable"
+  | "notPdf"
+  | "tooBig"
+  | "tooLong"
+  | "uploadFailed"
+  | "cannotRead"
+  | "cannotShrink";
+
+/** Which page of the brochure is being made smaller; `null` when nothing is. */
+export type BrochureProgress = { readonly page: number; readonly pages: number };
+
+/** What the person is told for each way preparing a brochure can end. */
+const PREPARE_NOTICE = {
+  not_pdf: "notPdf",
+  too_big: "tooBig",
+  too_long: "tooLong",
+  cannot_read: "cannotRead",
+  cannot_shrink: "cannotShrink",
+} as const satisfies Record<BrochureFailure, FillNotice>;
 
 export const PDF_MAX_BYTES_DEFAULT = 10 * 1024 * 1024;
 export const PDF_MAX_PAGES_DEFAULT = 30;
@@ -58,15 +86,23 @@ export function useAiFill(
   const [notice, setNotice] = useState<FillNotice>("none");
   // One call at a time, even before the screen has redrawn: a double press is one paid call.
   const busy = useRef(false);
+  // Set from the moment a brochure is chosen to be read until its small copy is ready (the screen says "Preparing").
+  const [preparing, setPreparing] = useState(false);
+  const [progress, setProgress] = useState<BrochureProgress | null>(null);
   const pdfMaxBytes = config.pdfMaxBytes ?? PDF_MAX_BYTES_DEFAULT;
+  const pdfSourceMaxBytes = config.pdfSourceMaxBytes ?? FILL_PDF_SOURCE_MAX_BYTES;
 
-  /** The same two checks the server makes, so the person is told at once (the server's are the real ones). */
+  /**
+   * The first checks, so the person is told at once. A brochure over the upload limit is no longer refused here: it is
+   * made smaller on their computer (up to the most the browser takes in). The real checks are made again after that, and
+   * by the server.
+   */
   const acceptPdf = (file: File): boolean => {
     if (file.type !== "application/pdf") {
       setNotice("notPdf");
       return false;
     }
-    if (file.size > pdfMaxBytes) {
+    if (file.size > pdfSourceMaxBytes) {
       setNotice("tooBig");
       return false;
     }
@@ -100,23 +136,51 @@ export function useAiFill(
     }
   };
 
-  /** Sends the PDF to the person's own temporary folder, then asks the server to read it; the server deletes it. */
+  /**
+   * Makes the brochure ready on the person's computer (its words read; a small copy when it is over the upload limit),
+   * sends what is ready to the person's own temporary folder, then asks the server to read it; the server deletes it. The
+   * original is never uploaded when it is over the limit.
+   */
   const fillBrochure = async (pdf: File) => {
     const { fillPdf, uploadFolder } = config;
     if (busy.current || fillPdf === undefined) return;
     if (typeof uploadFolder !== "string" || uploadFolder === "") return;
     busy.current = true;
     setWorking(true);
+    setPreparing(true);
+    setProgress(null);
     setNotice("none");
     const storage = config.uploadStorage ?? createAiUploadStorage();
     const path = newAiUploadPath(uploadFolder);
+    let uploaded = false;
     try {
-      if (!(await storage.upload(path, pdf))) {
+      const prepare = config.prepare ?? (await import("./brochure-shrink")).prepareBrochure;
+      const prepared = await prepare(pdf, {
+        maxBytes: pdfMaxBytes,
+        ...(config.pdfMaxPages === undefined ? {} : { maxPages: config.pdfMaxPages }),
+        sourceMaxBytes: pdfSourceMaxBytes,
+        onProgress: (page, pages) => setProgress({ page, pages }),
+      });
+      if (!prepared.ok) {
+        trackAnalyticsEvent("builder_ai_fill", {
+          result: `prepare_${prepared.failure}`,
+          source: "pdf",
+        });
+        setNotice(PREPARE_NOTICE[prepared.failure]);
+        return;
+      }
+      setPreparing(false);
+      uploaded = true;
+      if (!(await storage.upload(path, prepared.file))) {
+        uploaded = false;
         trackAnalyticsEvent("builder_ai_fill", { result: "upload_failed", source: "pdf" });
         setNotice("uploadFailed");
         return;
       }
-      const result = await fillPdf({ path });
+      const result = await fillPdf({
+        path,
+        ...(prepared.text === null ? {} : { text: prepared.text }),
+      });
       if (!result.ok) {
         // The server never started: the file is still there, so take it away at once.
         await storage.remove(path);
@@ -128,31 +192,36 @@ export function useAiFill(
         result: result.data.status,
         boxes: result.data.marks.length,
         source: "pdf",
+        shrunk: prepared.shrunk,
       });
       if (result.data.status === "filled") onFilled(result.data.values, result.data.marks);
       else if (result.data.status === "nothing") setNotice("unavailable");
       else setNotice(result.data.status === "too_long" ? "tooLong" : "failed");
     } catch {
-      await storage.remove(path);
+      // Anything thrown before the upload leaves nothing behind; after it, take the file away.
+      if (uploaded) await storage.remove(path);
       setNotice("failed");
     } finally {
       busy.current = false;
       setWorking(false);
+      setPreparing(false);
+      setProgress(null);
     }
   };
 
-  return { working, notice, setNotice, acceptPdf, fillText, fillBrochure };
+  return { working, preparing, progress, notice, setNotice, acceptPdf, fillText, fillBrochure };
 }
 
 /** The alert for the last fill-in's notice, if there is one. */
 export function FillNotices({
   notice,
   perDay,
-  pdfMaxBytes = PDF_MAX_BYTES_DEFAULT,
+  pdfMaxBytes = FILL_PDF_SOURCE_MAX_BYTES,
   pdfMaxPages = PDF_MAX_PAGES_DEFAULT,
 }: {
   notice: FillNotice;
   perDay: number;
+  /** The most a chosen brochure may be: the size the "too big" words quote. */
   pdfMaxBytes?: number | undefined;
   pdfMaxPages?: number | undefined;
 }) {
@@ -188,6 +257,16 @@ export function FillNotices({
       {notice === "tooLong" ? (
         <Alert tone="warning" title={words("upload.tooLong", { pages: pdfMaxPages })}>
           {words("upload.tooLongText")}
+        </Alert>
+      ) : null}
+      {notice === "cannotRead" ? (
+        <Alert tone="warning" title={words("upload.cannotRead")}>
+          {words("upload.cannotReadText")}
+        </Alert>
+      ) : null}
+      {notice === "cannotShrink" ? (
+        <Alert tone="warning" title={words("upload.cannotShrink")}>
+          {words("upload.cannotShrinkText")}
         </Alert>
       ) : null}
       {notice === "uploadFailed" ? (

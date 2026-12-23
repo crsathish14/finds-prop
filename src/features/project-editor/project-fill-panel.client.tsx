@@ -9,10 +9,10 @@ import { FormField } from "@/components/patterns/form-field";
 import { UploadZone } from "@/components/patterns/upload-zone";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { FILL_PDF_SOURCE_MAX_BYTES } from "./ai-fill-pdf";
 import {
   canUploadBrochure,
   FillNotices,
-  PDF_MAX_BYTES_DEFAULT,
   PDF_MAX_PAGES_DEFAULT,
   useAiFill,
   type AiFillConfig,
@@ -38,19 +38,24 @@ export function ProjectFillPanel({ config, onFilled }: ProjectFillPanelProps) {
   const [choice, setChoice] = useState<Choice>("paste");
   const [text, setText] = useState("");
   const [pdf, setPdf] = useState<File | null>(null);
-  const { working, notice, setNotice, acceptPdf, fillText, fillBrochure } = useAiFill(
-    config,
-    (values, marks) => {
+  const { working, preparing, progress, notice, setNotice, acceptPdf, fillText, fillBrochure } =
+    useAiFill(config, (values, marks) => {
       // Back to the closed link; the next time the panel opens it is empty.
       setOpen(false);
       setText("");
       setPdf(null);
       onFilled(values, marks);
-    },
-  );
+    });
   const canUpload = canUploadBrochure(config);
-  const pdfMaxBytes = config.pdfMaxBytes ?? PDF_MAX_BYTES_DEFAULT;
+  // The hint quotes the largest brochure that can be chosen; a larger one than the upload limit is made smaller first.
+  const pdfSourceMaxBytes = config.pdfSourceMaxBytes ?? FILL_PDF_SOURCE_MAX_BYTES;
   const pdfMaxPages = config.pdfMaxPages ?? PDF_MAX_PAGES_DEFAULT;
+
+  const uploadWorking = preparing
+    ? progress === null
+      ? words("upload.preparing")
+      : words("upload.preparingPage", { page: progress.page, pages: progress.pages })
+    : words("upload.working");
 
   if (!open) {
     return (
@@ -128,7 +133,7 @@ export function ProjectFillPanel({ config, onFilled }: ProjectFillPanelProps) {
             labels={{
               title: words("upload.label"),
               hint: words("upload.hint", {
-                size: Math.round(pdfMaxBytes / (1024 * 1024)),
+                size: Math.round(pdfSourceMaxBytes / (1024 * 1024)),
                 pages: pdfMaxPages,
               }),
               cover: "",
@@ -143,7 +148,7 @@ export function ProjectFillPanel({ config, onFilled }: ProjectFillPanelProps) {
       <FillNotices
         notice={notice}
         perDay={config.perDay}
-        pdfMaxBytes={pdfMaxBytes}
+        pdfMaxBytes={pdfSourceMaxBytes}
         pdfMaxPages={pdfMaxPages}
       />
       <div className="flex flex-wrap gap-3">
@@ -165,7 +170,7 @@ export function ProjectFillPanel({ config, onFilled }: ProjectFillPanelProps) {
             loading={working}
             disabled={pdf === null}
           >
-            {working ? words("upload.working") : draftWords("uploadButton")}
+            {working ? uploadWorking : draftWords("uploadButton")}
           </Button>
         )}
         <Button variant="ghost" disabled={working} onClick={() => setOpen(false)}>

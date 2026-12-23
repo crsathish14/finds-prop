@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FILL_PDF_TEXT_MAX } from "./ai-fill-pdf";
 import { FILL_TEXT_MAX, FILL_TEXT_MIN } from "./ai-fill-schema";
 import { RERA_NUMBER_PATTERN, RERA_STATUSES } from "./constants";
 import { propertyTypeFits } from "./rules";
@@ -209,5 +210,10 @@ export type FillFromTextInput = z.infer<typeof fillFromTextSchema>;
  */
 export const fillFromPdfSchema = z.object({
   path: z.string({ error: "validation.required" }).trim().min(1).max(200),
+  /**
+   * The brochure's own words, read in the builder's browser (the smaller copy has no text layer). Optional: a scanned
+   * brochure has none. Size-limited here; the service cleans it (`cleanBrochureText`) and the model gets it as data.
+   */
+  text: z.string().max(FILL_PDF_TEXT_MAX, { error: "validation.tooLong" }).optional(),
 });
 export type FillFromPdfInput = z.infer<typeof fillFromPdfSchema>;

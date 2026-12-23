@@ -226,7 +226,7 @@ export const fillMyProjectFromPdf = defineAction({
   handler: async ({ input, session, requestId }) => {
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     return runPdfFillRequest(
-      { path: input.path, userId: session.userId, requestId },
+      { path: input.path, text: input.text, userId: session.userId, requestId },
       createPdfFillDeps(),
     );
   },
@@ -238,7 +238,7 @@ export const fillProjectFromPdf = defineAction({
   handler: async ({ input, session, requestId }) => {
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     return runPdfFillRequest(
-      { path: input.path, userId: session.userId, requestId },
+      { path: input.path, text: input.text, userId: session.userId, requestId },
       createPdfFillDeps(),
     );
   },

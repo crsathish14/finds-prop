@@ -10,10 +10,10 @@ import { FormField } from "@/components/patterns/form-field";
 import { UploadZone } from "@/components/patterns/upload-zone";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { FILL_PDF_SOURCE_MAX_BYTES } from "./ai-fill-pdf";
 import {
   canUploadBrochure,
   FillNotices,
-  PDF_MAX_BYTES_DEFAULT,
   PDF_MAX_PAGES_DEFAULT,
   useAiFill,
   type AiFillConfig,
@@ -39,7 +39,7 @@ type Choice = "steps" | "paste" | "upload" | "chat";
 export function ProjectStart({ wizard, chat, ...config }: ProjectStartProps) {
   const words = useTranslations("builderPortal.postProject.ai.start");
   const { textMin, textMax, perDay } = config;
-  const pdfMaxBytes = config.pdfMaxBytes ?? PDF_MAX_BYTES_DEFAULT;
+  const pdfSourceMaxBytes = config.pdfSourceMaxBytes ?? FILL_PDF_SOURCE_MAX_BYTES;
   const pdfMaxPages = config.pdfMaxPages ?? PDF_MAX_PAGES_DEFAULT;
   const [choice, setChoice] = useState<Choice>("steps");
   const [text, setText] = useState("");
@@ -52,7 +52,8 @@ export function ProjectStart({ wizard, chat, ...config }: ProjectStartProps) {
   } | null>(null);
   const open = (values: Partial<ProjectFieldValues>, marks: ProjectFieldName[]) =>
     setOpened({ values, marks });
-  const { working, notice, setNotice, acceptPdf, fillText, fillBrochure } = useAiFill(config, open);
+  const { working, preparing, progress, notice, setNotice, acceptPdf, fillText, fillBrochure } =
+    useAiFill(config, open);
 
   if (opened !== null) {
     return <ProjectWizard {...wizard} initialValues={opened.values} checkThis={opened.marks} />;
@@ -60,7 +61,13 @@ export function ProjectStart({ wizard, chat, ...config }: ProjectStartProps) {
 
   const readyToPaste = text.trim().length >= textMin;
   const canUpload = canUploadBrochure(config);
-  const megabytes = Math.round(pdfMaxBytes / (1024 * 1024));
+  // The hint quotes the largest brochure that can be chosen; a larger one than the upload limit is made smaller first.
+  const megabytes = Math.round(pdfSourceMaxBytes / (1024 * 1024));
+  const uploadWorking = preparing
+    ? progress === null
+      ? words("upload.preparing")
+      : words("upload.preparingPage", { page: progress.page, pages: progress.pages })
+    : words("upload.working");
 
   const choosePdf = (files: File[]) => {
     const file = files[0];
@@ -73,7 +80,7 @@ export function ProjectStart({ wizard, chat, ...config }: ProjectStartProps) {
     <FillNotices
       notice={notice}
       perDay={perDay}
-      pdfMaxBytes={pdfMaxBytes}
+      pdfMaxBytes={pdfSourceMaxBytes}
       pdfMaxPages={pdfMaxPages}
     />
   );
@@ -180,7 +187,7 @@ export function ProjectStart({ wizard, chat, ...config }: ProjectStartProps) {
               loading={working}
               disabled={pdf === null}
             >
-              {working ? words("upload.working") : words("upload.button")}
+              {working ? uploadWorking : words("upload.button")}
             </Button>
           )}
         </div>
