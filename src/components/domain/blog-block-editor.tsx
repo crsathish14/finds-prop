@@ -476,7 +476,7 @@ function TableFields({ block, place, error, disabled, onChange }: TableFieldsPro
         tabIndex={0}
         role="region"
         aria-label={translate("admin.blog.editor.tableScroll", { place })}
-        className="max-w-full overflow-x-auto pb-2"
+        className="w-0 min-w-full overflow-x-auto pb-2"
       >
         <div className="flex w-max flex-col gap-2">
           <div className="flex items-center gap-2">

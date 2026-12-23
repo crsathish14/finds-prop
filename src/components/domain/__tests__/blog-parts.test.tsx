@@ -489,7 +489,7 @@ describe("BlogBlocks: a table block (ADR-265)", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(3);
     const box = container.querySelector("[data-slot='blog-table']") as HTMLElement;
     expect(box.className).toContain("overflow-x-auto");
-    expect(box.className).toContain("max-w-full");
+    expect(box.className).toContain("min-w-full");
     expect(box.getAttribute("tabindex")).toBe("0");
     expect(box).toHaveAccessibleName("Table 1");
     expect(box.contains(table)).toBe(true);
