@@ -101,6 +101,19 @@ export function boxesOfStep(
   return Object.fromEntries(BOXES_OF_STEP[step].map((name) => [name, values[name]]));
 }
 
+/** The saved steps a new project cannot reach before its draft exists: only the AI can fill them there (ADR-256). */
+export const LATER_STEPS: readonly DraftStep[] = ["price", "status", "media"];
+
+/**
+ * True when a step's boxes hold something other than a new project's own starting answers. Used to save only the later
+ * steps the AI filled when a new project's draft is made, so a project filled by hand makes no extra calls.
+ */
+export function stepHasAnswers(step: DraftStep, values: ProjectFieldValues): boolean {
+  return BOXES_OF_STEP[step].some(
+    (name) => JSON.stringify(values[name]) !== JSON.stringify(EMPTY_PROJECT_VALUES[name]),
+  );
+}
+
 /** A step key from the address, or null when it is not one the person may open. */
 export function parseStep(
   raw: string | null | undefined,

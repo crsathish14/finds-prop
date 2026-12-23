@@ -68,18 +68,21 @@ import { priceTypesFor, propertyTypesFor } from "./rules";
 import type { BuilderOption, FormOption, ProjectEditView } from "./view";
 import {
   boxesOfStep,
+  LATER_STEPS,
   lostByChange,
   openingStep,
   parseStep,
   problemsOfStep,
   startingValues,
   STEP_OF_BOX,
+  stepHasAnswers,
   stepsOf,
   type LostBox,
   type WizardStep,
 } from "./wizard-state";
 import { useBuyersSee, useWizardWords } from "./wizard-words.client";
 import { DRAFT_STEPS, type DraftStep } from "./draft-steps";
+import { dropCarry, holdCarry, peekCarry, type WizardCarry } from "./wizard-carry";
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
 
@@ -134,6 +137,16 @@ export type ProjectWizardProps = {
 
 type Errors = Partial<Record<ProjectErrorField, string>>;
 
+/** A new project's draft, made: where to open it and what its wizard is told (ADR-256). */
+type StartedDraft = {
+  projectId: string;
+  carry: WizardCarry;
+  /** A later step's save was refused. */
+  refused: boolean;
+  /** The step to open: the first one the server refused, otherwise the price step. */
+  landing: WizardStep;
+};
+
 /** The builder's steps have no admin step; the admin's has one, before the review. */
 const BUILDER_STEPS = stepsOf(false);
 const ADMIN_STEPS = stepsOf(true);
@@ -182,18 +195,25 @@ export function ProjectWizard({
   const admin = scope === "admin";
   const steps = admin ? ADMIN_STEPS : BUILDER_STEPS;
 
+  // What the wizard of a new project handed on when it made this draft (ADR-256); none for any other way in.
+  const [carry] = useState<WizardCarry | undefined>(() =>
+    projectId === null ? undefined : peekCarry(projectId),
+  );
   const [values, setValues] = useState<ProjectFieldValues>(() =>
-    reconcile({ ...startingValues(project), ...(project === null ? initialValues : {}) }),
+    reconcile({
+      ...startingValues(project),
+      ...(project === null ? initialValues : carry?.values),
+    }),
   );
   // Boxes the AI filled that the person has not checked yet: a box leaves the list when it is changed, or when its step is passed.
   const [unchecked, setUnchecked] = useState<ProjectFieldName[]>(() =>
-    project === null ? [...checkThis] : [],
+    project === null ? [...checkThis] : [...(carry?.checkThis ?? [])],
   );
   // What a fill-in of this draft did: how many empty boxes it filled and how many answers it left alone.
   const [fillNote, setFillNote] = useState<{ added: number; kept: number } | null>(null);
   const [extras, setExtras] = useState<ExtraAnswers>(project?.extraFields ?? {});
-  const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
-  const [errors, setErrors] = useState<Errors>({});
+  const [extraErrors, setExtraErrors] = useState<Record<string, string>>(carry?.extraErrors ?? {});
+  const [errors, setErrors] = useState<Errors>(carry?.errors ?? {});
   const [formId, setFormId] = useState(project?.formId ?? "");
   const [trends, setTrends] = useState<PriceTrendRow[]>(() => trendRowsOf(project));
   const [trendErrors, setTrendErrors] = useState<ReturnType<typeof trendProblems>>({});
@@ -216,7 +236,7 @@ export function ProjectWizard({
   } | null>(null);
   const attemptKey = useRef<string | null>(null);
   // Steps that were left with Back and so not saved: they are saved before the project is sent.
-  const unsaved = useRef<Set<DraftStep>>(new Set());
+  const unsaved = useRef<Set<DraftStep>>(new Set(carry?.unsaved));
   const firstRender = useRef(true);
   // The Admin step's boxes (page title, address, description, enquiry form, price trends) are saved by their own action.
   const adminTouched = useRef(false);
@@ -235,6 +255,11 @@ export function ProjectWizard({
     heading?.focus?.();
     heading?.scrollIntoView?.({ block: "start" });
   }, [step, mode]);
+
+  // The notes of the new project's wizard are used once: this wizard has them now.
+  useEffect(() => {
+    if (projectId !== null) dropCarry(projectId);
+  }, [projectId]);
 
   useEffect(() => {
     const onPop = () => {
@@ -346,8 +371,10 @@ export function ProjectWizard({
     return true;
   };
 
-  /** What the server said about boxes, put on the boxes. Returns the first step it is about, or null. */
-  const showServerErrors = (failure: Failure): WizardStep | null => {
+  /** What the server said about boxes, in words, and the first step it is about. Changes nothing on the page. */
+  const readServerErrors = (
+    failure: Failure,
+  ): { mapped: Errors; extraMapped: Record<string, string>; target: WizardStep | null } => {
     const mapped: Errors = {};
     const extraMapped: Record<string, string> = {};
     for (const [path, problems] of Object.entries(failure.fieldErrors ?? {})) {
@@ -360,14 +387,20 @@ export function ProjectWizard({
       const field = errorFieldOf(path);
       if (field && mapped[field] === undefined) mapped[field] = fieldErrorText(everything, first);
     }
-    if (Object.keys(mapped).length === 0 && Object.keys(extraMapped).length === 0) return null;
-    setErrors((now) => ({ ...now, ...mapped }));
-    setExtraErrors((now) => ({ ...now, ...extraMapped }));
     const where = new Set<WizardStep>([
       ...(Object.keys(mapped) as ProjectErrorField[]).map(stepOfField),
       ...(Object.keys(extraMapped).length > 0 ? (["media"] as const) : []),
     ]);
-    return steps.find((one) => where.has(one)) ?? null;
+    return { mapped, extraMapped, target: steps.find((one) => where.has(one)) ?? null };
+  };
+
+  /** What the server said about boxes, put on the boxes. Returns the first step it is about, or null. */
+  const showServerErrors = (failure: Failure): WizardStep | null => {
+    const { mapped, extraMapped, target } = readServerErrors(failure);
+    if (Object.keys(mapped).length === 0 && Object.keys(extraMapped).length === 0) return null;
+    setErrors((now) => ({ ...now, ...mapped }));
+    setExtraErrors((now) => ({ ...now, ...extraMapped }));
+    return target;
   };
 
   /** A failure that is not about a box is said in a toast; the draft cap has its own message on the page. */
@@ -456,8 +489,12 @@ export function ProjectWizard({
     return true;
   };
 
-  /** Makes the draft from steps 1 and 2. */
-  const startDraft = async (): Promise<string | null> => {
+  /**
+   * Makes the draft from steps 1 and 2, then saves the later steps' answers the AI filled (a new project holds them in
+   * the browser, and the page is about to be replaced by the draft's own). A step the server refuses is not lost and
+   * does not stop the rest: its boxes and the server's words go to the draft's wizard (ADR-256).
+   */
+  const startDraft = async (): Promise<StartedDraft | null> => {
     attemptKey.current ??= crypto.randomUUID();
     const result = await actions.create({
       idempotencyKey: attemptKey.current,
@@ -472,7 +509,53 @@ export function ProjectWizard({
       return null;
     }
     trackAnalyticsEvent("builder_project_draft_created", {});
-    return result.data.projectId;
+    const draftId = result.data.projectId;
+
+    const refused: DraftStep[] = [];
+    const mapped: Errors = {};
+    const extraMapped: Record<string, string> = {};
+    const where = new Set<WizardStep>();
+    let said = false;
+    for (const which of LATER_STEPS) {
+      if (!stepHasAnswers(which, values)) continue;
+      let failure: Failure | null = null;
+      try {
+        const saved = await actions.saveStep({ projectId: draftId, ...payloadOfStep(which) });
+        if (!saved.ok) failure = saved;
+      } catch {
+        failure = { ok: false, code: "INTERNAL" };
+      }
+      if (failure === null) continue;
+      refused.push(which);
+      const read = readServerErrors(failure);
+      Object.assign(mapped, read.mapped);
+      Object.assign(extraMapped, read.extraMapped);
+      where.add(read.target ?? which);
+      // A failure that is not about a box is said once, in a toast.
+      if (read.target === null && !said) {
+        said = true;
+        reportFailure(failure);
+      }
+    }
+    const carry: WizardCarry = {
+      checkThis: [...unchecked],
+      unsaved: refused,
+      values: Object.assign({}, ...refused.map((which) => boxesOfStep(which, values))),
+      errors: mapped,
+      extraErrors: extraMapped,
+    };
+    return {
+      projectId: draftId,
+      carry,
+      refused: refused.length > 0,
+      landing: steps.find((one) => where.has(one)) ?? "price",
+    };
+  };
+
+  /** Goes to the new draft's own address, handing on what the first wizard knows (the marks, a refused step). */
+  const openDraft = (started: StartedDraft) => {
+    holdCarry(started.projectId, started.carry);
+    router.replace(`${editBase}/${started.projectId}?step=${started.landing}`);
   };
 
   const onContinue = async () => {
@@ -499,8 +582,8 @@ export function ProjectWizard({
       }
       setSaving(true);
       try {
-        const id = await startDraft();
-        if (id !== null) router.replace(`${editBase}/${id}?step=price`);
+        const started = await startDraft();
+        if (started !== null) openDraft(started);
       } finally {
         setSaving(false);
       }
@@ -561,8 +644,12 @@ export function ProjectWizard({
       if (!checkStep("place")) return;
       setSaving(true);
       try {
-        const id = await startDraft();
-        if (id !== null) {
+        const started = await startDraft();
+        if (started !== null && started.refused) {
+          // The draft is made and what it accepted is saved; the refused step opens with its message instead of
+          // being dropped by leaving.
+          openDraft(started);
+        } else if (started !== null) {
           notify.success(words.toast.draftSaved.title, {
             description: words.toast.draftSaved.text,
           });
