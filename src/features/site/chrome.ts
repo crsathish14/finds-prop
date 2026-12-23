@@ -58,6 +58,9 @@ export type FooterContactModel = {
   href?: string;
 };
 
+/** A footer link group: a heading and its links (ADR-261). */
+export type FooterGroupModel = { heading: string; links: FooterLinkModel[] };
+
 export type FooterModel = {
   brandName: string;
   about?: string;
@@ -65,6 +68,8 @@ export type FooterModel = {
   links: FooterLinkModel[];
   companyHeading: string;
   companyLinks: FooterLinkModel[];
+  /** Today's Explore and Company lists as groups, in that order; a group with no links is left out. */
+  groups: FooterGroupModel[];
   contacts: FooterContactModel[];
   legalLinks: { label: string; href: string }[];
   copyright: string;
@@ -247,14 +252,21 @@ export function buildFooter(
     (saved ?? standard).filter((link) => isRouteEnabled(link.href, flags, modules)).map(toModel);
   const links = shown(footer.links, defaultFooterLinks(translate));
   const companyLinks = shown(footer.companyLinks, defaultCompanyLinks(translate));
+  const columnHeading = translate("site.footer.exploreHeading");
+  const companyHeading = translate("site.footer.companyHeading");
+  const groups = [
+    { heading: columnHeading, links },
+    { heading: companyHeading, links: companyLinks },
+  ].filter((group) => group.links.length > 0);
 
   return {
     brandName,
     ...(footer.about ? { about: footer.about } : {}),
-    columnHeading: translate("site.footer.exploreHeading"),
+    columnHeading,
     links,
-    companyHeading: translate("site.footer.companyHeading"),
+    companyHeading,
     companyLinks,
+    groups,
     contacts: buildFooterContacts(footer),
     legalLinks: [
       { label: translate("site.footer.privacy"), href: "/privacy" },

@@ -176,6 +176,12 @@ export interface StandardFooter {
   links: FormLink[];
   companyLinks: FormLink[];
   copyright: string;
+  /** The words the public footer shows around the links (group headings, Privacy/Terms/Refund policy, GST line); the picture draws them. */
+  words?: {
+    headings: { links: string; companyLinks: string };
+    legalLabels: string[];
+    gstin: string;
+  };
 }
 
 /** The standard footer from what `buildFooter` returned for a footer with no links and no copyright line saved. */
@@ -184,12 +190,28 @@ export function standardFooterOf(model: {
   links: readonly FormLink[];
   companyLinks: readonly FormLink[];
   copyright: string;
+  columnHeading?: string;
+  companyHeading?: string;
+  legalLinks?: readonly { label: string }[];
+  gstin?: string;
 }): StandardFooter {
   return {
     brandName: model.brandName,
     links: linksOf(model.links),
     companyLinks: linksOf(model.companyLinks),
     copyright: model.copyright,
+    ...(model.columnHeading !== undefined &&
+    model.companyHeading !== undefined &&
+    model.legalLinks !== undefined &&
+    model.gstin !== undefined
+      ? {
+          words: {
+            headings: { links: model.columnHeading, companyLinks: model.companyHeading },
+            legalLabels: model.legalLinks.map((link) => link.label),
+            gstin: model.gstin,
+          },
+        }
+      : {}),
   };
 }
 
@@ -277,6 +299,9 @@ export interface FooterPicture {
   links: string[];
   companyLinks: string[];
   copyright: string;
+  headings?: { links: string; companyLinks: string };
+  legalLabels?: string[];
+  gstin?: string;
 }
 
 /** The small picture of the footer: the contact lines in the public order (address, phone, email), the links and the line. */
@@ -308,6 +333,13 @@ export function footerPictureOf(
     links: typedLinks,
     companyLinks: typedCompany,
     copyright: values.copyright.trim() || standard.copyright,
+    ...(standard.words
+      ? {
+          headings: standard.words.headings,
+          legalLabels: standard.words.legalLabels,
+          gstin: standard.words.gstin,
+        }
+      : {}),
   };
 }
 
