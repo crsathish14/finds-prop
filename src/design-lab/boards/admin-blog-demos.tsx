@@ -32,6 +32,14 @@ const ALL_KINDS: BlogBlock[] = [
     alt: "Drawn placeholder: a house with a pitched roof",
     caption: "A drawn placeholder",
   },
+  {
+    type: "table",
+    header: ["Cost", "Usually paid to"],
+    rows: [
+      ["Stamp duty", "The state"],
+      ["Registration charges", "The sub-registrar"],
+    ],
+  },
 ];
 
 function EditorTryIt({

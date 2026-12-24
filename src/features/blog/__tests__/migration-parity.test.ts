@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  TABLE_CELL_MAX,
+  TABLE_COLUMNS_MAX,
+  TABLE_HEADER_CELL_MAX,
+  TABLE_ROWS_MAX,
   BLOCKS_BYTES_MAX,
   BLOCKS_MAX,
   BLOCK_TYPES,
@@ -32,6 +36,12 @@ import {
  */
 const SQL = readFileSync(
   join(process.cwd(), "supabase/migrations/20261120110000_blog_posts.sql"),
+  "utf8",
+);
+
+/** The newest function that checks a block (ADR-265): it names every kind, the table too. */
+const TABLES_SQL = readFileSync(
+  join(process.cwd(), "supabase/migrations/20261223140000_blog_tables.sql"),
   "utf8",
 );
 
@@ -71,7 +81,22 @@ describe("UT-blog-migration-parity: the form's limits are the table's", () => {
 
   it("names the same statuses and the same kinds of block", () => {
     expect(SQL).toContain(`status in (${BLOG_STATUSES.map((status) => `'${status}'`).join(", ")})`);
-    for (const type of BLOCK_TYPES) expect(SQL).toContain(`when '${type}' then`);
+    for (const type of BLOCK_TYPES) expect(TABLES_SQL).toContain(`when '${type}' then`);
+  });
+
+  it("holds a table to the same limits as the form (ADR-265)", () => {
+    expect(TABLES_SQL).toContain(
+      `jsonb_array_length(block -> 'header') between 1 and ${TABLE_COLUMNS_MAX}`,
+    );
+    expect(TABLES_SQL).toContain(
+      `jsonb_array_length(block -> 'rows') between 1 and ${TABLE_ROWS_MAX}`,
+    );
+    expect(TABLES_SQL).toContain(
+      `char_length(btrim(head_cell.entry #>> '{}')) <= ${TABLE_HEADER_CELL_MAX}`,
+    );
+    expect(TABLES_SQL).toContain(
+      `char_length(btrim(body_cell.entry #>> '{}')) <= ${TABLE_CELL_MAX}`,
+    );
   });
 
   it("checks the same picture path as the form (both the cover and an image block)", () => {

@@ -155,6 +155,7 @@ const WARNING_WORDS = {
   linkDropped: "admin.blog.markdown.warning.linkDropped",
   codeBlock: "admin.blog.markdown.warning.codeBlock",
   table: "admin.blog.markdown.warning.table",
+  tableCells: "admin.blog.markdown.warning.tableCells",
   image: "admin.blog.markdown.warning.image",
   html: "admin.blog.markdown.warning.html",
   split: "admin.blog.markdown.warning.split",
@@ -168,6 +169,7 @@ const SPLIT_WORDS = {
   quote: "admin.blog.markdown.warning.splitQuote",
   item: "admin.blog.markdown.warning.splitItem",
   list: "admin.blog.markdown.warning.splitList",
+  table: "admin.blog.markdown.warning.splitTable",
 } as const;
 const ERROR_WORDS = {
   headingTooLong: "admin.blog.markdown.error.headingTooLong",

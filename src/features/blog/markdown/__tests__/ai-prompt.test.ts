@@ -7,6 +7,10 @@ import {
   LIST_ITEMS_MAX,
   LIST_ITEM_MAX,
   PARAGRAPH_MAX,
+  TABLE_CELL_MAX,
+  TABLE_COLUMNS_MAX,
+  TABLE_HEADER_CELL_MAX,
+  TABLE_ROWS_MAX,
 } from "../../constants";
 import { AI_PROMPT_EXAMPLE, buildAiPrompt } from "../ai-prompt";
 import { convertMarkdown } from "../convert";
@@ -21,6 +25,17 @@ describe("buildAiPrompt: the prompt for any AI tool (ADR-173)", () => {
     expect(prompt).toContain(`${LIST_ITEMS_MAX} items`);
     expect(prompt).toContain(`${BLOCKS_MAX} blocks`);
     expect(prompt).toContain(`${BLOG_ALT_MAX} characters`);
+    expect(prompt).toContain(
+      `at most ${TABLE_COLUMNS_MAX} columns and at most ${TABLE_ROWS_MAX} rows`,
+    );
+    expect(prompt).toContain(
+      `at most ${TABLE_HEADER_CELL_MAX} characters and any other cell at most ${TABLE_CELL_MAX}`,
+    );
+  });
+
+  it("describes the pipe table and no longer forbids tables", () => {
+    expect(prompt).toContain("| --- | --- |");
+    expect(prompt).not.toContain("Do NOT use tables");
   });
 
   it("asks for the picture places, https links and one code block, and says to add nothing else", () => {
@@ -49,7 +64,17 @@ describe("buildAiPrompt: the prompt for any AI tool (ADR-173)", () => {
       "heading",
       "list",
       "quote",
+      "table",
       "paragraph",
     ]);
+    const table = result.blocks.find((block) => block.type === "table");
+    expect(table).toEqual({
+      type: "table",
+      header: ["Document", "Where to get it"],
+      rows: [
+        ["Sale deed", "The [sub-registrar office](https://example.com/offices)"],
+        ["Encumbrance certificate", "The registration department"],
+      ],
+    });
   });
 });

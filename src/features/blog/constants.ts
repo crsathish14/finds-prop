@@ -6,7 +6,7 @@ export const BLOG_STATUSES = ["draft", "published", "archived"] as const;
 export type BlogStatus = (typeof BLOG_STATUSES)[number];
 
 /** The kinds of block an article body is made of. Nothing else is stored or drawn: no raw HTML. */
-export const BLOCK_TYPES = ["heading", "paragraph", "list", "quote", "image"] as const;
+export const BLOCK_TYPES = ["heading", "paragraph", "list", "quote", "image", "table"] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const BLOG_TITLE_MIN = 3;
@@ -41,6 +41,11 @@ export const LIST_ITEMS_MAX = 50;
 export const LIST_ITEM_MAX = 500;
 export const QUOTE_MAX = 1000;
 export const QUOTE_CITE_MAX = 120;
+/** A table block (ADR-265): a header row and 1 to 30 rows, 1 to 5 columns, plain text and inline links in each cell. */
+export const TABLE_COLUMNS_MAX = 5;
+export const TABLE_ROWS_MAX = 30;
+export const TABLE_HEADER_CELL_MAX = 120;
+export const TABLE_CELL_MAX = 300;
 
 /** The public bucket the covers and the article pictures live in, under `blog/<post id>/` (ADR-144). */
 export const BLOG_IMAGE_BUCKET = "site-assets";

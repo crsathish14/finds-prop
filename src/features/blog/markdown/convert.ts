@@ -18,6 +18,10 @@ import {
   PARAGRAPH_MAX,
   QUOTE_CITE_MAX,
   QUOTE_MAX,
+  TABLE_CELL_MAX,
+  TABLE_COLUMNS_MAX,
+  TABLE_HEADER_CELL_MAX,
+  TABLE_ROWS_MAX,
 } from "../constants";
 import { slugFromTitle } from "../slug";
 
@@ -28,7 +32,7 @@ import { slugFromTitle } from "../slug";
  * are then checked by the same Zod schema as any saved article, so what the preview showed is what is stored.
  *
  * Supported: `#` title (the first one is the article's title), `##` and `###` headings, paragraphs, bullet and numbered
- * lists, `>` quotes (a last `— Name` line is the credit) and `[label](address)` links under ADR-169's rules. Everything
+ * lists, `>` quotes (a last `— Name` line is the credit), pipe tables (ADR-265) and `[label](address)` links under ADR-169's rules. Everything
  * else is kept as plain words where there are words to keep, and each loss is reported as a warning that names the
  * line, so nothing disappears quietly. The text is never stored: only the blocks it made.
  *
@@ -47,6 +51,7 @@ export type MarkdownWarningCode =
   | "linkDropped"
   | "codeBlock"
   | "table"
+  | "tableCells"
   | "image"
   | "html"
   | "split"
@@ -340,10 +345,45 @@ function excerptOf(blocks: readonly BlogBlock[]): string {
   return `${(lastSpace > BLOG_EXCERPT_MAX / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
-/** Splits one table row into its cells. */
+/** Splits one table row into its cells; a pipe written `\|` stays inside its cell. */
 function cellsOf(row: string): string[] {
-  const trimmed = row.trim().replace(/^\|/, "").replace(/\|$/, "");
-  return trimmed.split("|");
+  const trimmed = row
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "");
+  return trimmed.split(/(?<!\\)\|/);
+}
+
+/**
+ * The table blocks of a pipe table's cells (the first row is the header), or null when the format cannot hold it. Rows of a
+ * different length than the widest are filled with empty cells (one warning); more than 30 rows make several tables
+ * that each repeat the header (one warning).
+ */
+function tableBlocksOf(
+  parsed: readonly (readonly string[])[],
+  line: number,
+  context: Context,
+): BlogBlock[] | null {
+  const header = parsed[0] ?? [];
+  const body = parsed.slice(1);
+  const columns = Math.max(header.length, ...body.map((cells) => cells.length));
+  if (body.length === 0 || columns < 1 || columns > TABLE_COLUMNS_MAX) return null;
+  const fill = (cells: readonly string[]): string[] =>
+    Array.from({ length: columns }, (_, column) => cells[column] ?? "");
+  const head = fill(header);
+  const filled = body.map(fill);
+  if (
+    head.some((cell) => cell.length > TABLE_HEADER_CELL_MAX) ||
+    filled.some((cells) => cells.some((cell) => cell.length > TABLE_CELL_MAX))
+  )
+    return null;
+  if ([header, ...body].some((cells) => cells.length !== columns))
+    warn(context, "tableCells", line);
+  const tables: BlogBlock[] = [];
+  for (let at = 0; at < filled.length; at += TABLE_ROWS_MAX)
+    tables.push({ type: "table", header: head, rows: filled.slice(at, at + TABLE_ROWS_MAX) });
+  if (tables.length > 1) warn(context, "split", line, { detail: "table", count: tables.length });
+  return tables;
 }
 
 /**
@@ -513,13 +553,13 @@ export function convertMarkdown(
       continue;
     }
 
-    // A table: each row becomes one plain paragraph of its cells.
+    // A table (ADR-265): a header row and its rows become table blocks. A table the format cannot hold (more than 5
+    // columns, a cell over the limit, no row under the header) becomes plain paragraphs, one per row, with a warning.
     if (
       line.includes("|") &&
       TABLE_SEPARATOR.test(lines[index + 1] ?? "") &&
       (lines[index + 1] ?? "").includes("|")
     ) {
-      warn(context, "table", number);
       const rows: string[] = [line];
       index += 2;
       while (
@@ -530,12 +570,17 @@ export function convertMarkdown(
         rows.push(lines[index] ?? "");
         index += 1;
       }
-      for (const row of rows) {
-        const cells = cellsOf(row)
-          .map((cell) => inline(cell, number, context, { keepLinks: true }))
-          .filter((cell) => cell !== "");
-        addParagraphs(cells.join(" · "), number);
+      const parsed = rows.map((row) =>
+        cellsOf(row).map((cell) => inline(cell, number, context, { keepLinks: true })),
+      );
+      const table = tableBlocksOf(parsed, number, context);
+      if (table !== null) {
+        blocks.push(...table);
+        continue;
       }
+      warn(context, "table", number);
+      for (const cells of parsed)
+        addParagraphs(cells.filter((cell) => cell !== "").join(" · "), number);
       continue;
     }
 
