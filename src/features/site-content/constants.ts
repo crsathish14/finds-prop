@@ -3,6 +3,8 @@
  * row of `site_settings`, so saving the hero never touches the header, the footer or the sponsors (S7-T11). The
  * `region` row has no editor in the approved design and stays as it was seeded.
  */
+import type { FooterSocialKey } from "@/features/site";
+
 export const EDITABLE_SETTINGS = [
   "header",
   "hero",
@@ -19,10 +21,21 @@ export type EditableSetting = (typeof EDITABLE_SETTINGS)[number];
 
 /** How many links the header and the footer may hold (the same limits the public side reads with). */
 export const HEADER_LINKS_MAX = 12;
-/** The footer shows 3 columns of 6 links at most. The public read still accepts 20, so a longer stored list stays readable. */
-export const FOOTER_LINKS_MAX = 18;
-/** The footer's Company column holds one column of 6 links at most. */
-export const FOOTER_COMPANY_LINKS_MAX = 6;
+/** The footer holds 6 link groups of 16 links at most, and 12 page links beside Privacy, Terms and Refund policy (ADR-267). */
+export const FOOTER_GROUPS_MAX = 6;
+export const FOOTER_GROUP_LINKS_MAX = 16;
+export const FOOTER_PAGE_LINKS_MAX = 12;
+/** The social networks of the footer, in the order it shows them. */
+export const FOOTER_SOCIAL_NETWORKS = [
+  "facebook",
+  "twitter",
+  "linkedin",
+  "youtube",
+  "instagram",
+  "whatsapp",
+] as const satisfies readonly FooterSocialKey[];
+/** A group's heading is as long as a link label. */
+export const FOOTER_GROUP_HEADING_MAX = 60;
 
 /**
  * How many curated localities the admin may keep (ADD-11, owner decision 9 Nov 2026). The public side still reads up

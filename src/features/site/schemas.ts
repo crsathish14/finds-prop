@@ -21,6 +21,24 @@ const linkTarget = z
     message: "A link must be a path on this site or an https address.",
   });
 
+/** The social networks the footer can show, in the order it shows them (ADR-267). */
+export const FOOTER_SOCIAL_KEYS = [
+  "facebook",
+  "twitter",
+  "linkedin",
+  "youtube",
+  "instagram",
+  "whatsapp",
+] as const;
+export type FooterSocialKey = (typeof FOOTER_SOCIAL_KEYS)[number];
+
+const httpsAddress = z
+  .string()
+  .max(2000)
+  .refine((value) => /^https:\/\/[^\s]+$/.test(value), {
+    message: "A social link must be an https address.",
+  });
+
 const navigationLink = z.object({ label: z.string().min(1).max(60), href: linkTarget });
 
 /**
@@ -45,6 +63,19 @@ const footerSchema = z.object({
   links: z.array(navigationLink).max(20).optional(),
   /** The Company column (owner change, 26 Nov 2026): at most 6 links, one column. Absent in rows saved before it existed. */
   companyLinks: z.array(navigationLink).max(6).optional(),
+  /**
+   * The link groups (ADR-267): at most 6, each with a heading and at most 16 links. Absent means "never saved with
+   * groups": the footer reads `links` and `companyLinks` as its first two groups. Present (even empty) means these
+   * groups are all there is.
+   */
+  groups: z
+    .array(z.object({ heading: z.string().min(1).max(60), links: z.array(navigationLink).max(16) }))
+    .max(6)
+    .optional(),
+  /** One https address per network; a network left out is hidden. */
+  social: z.partialRecord(z.enum(FOOTER_SOCIAL_KEYS), httpsAddress).optional(),
+  /** Extra page links beside Privacy, Terms and Refund policy. */
+  pageLinks: z.array(navigationLink).max(12).optional(),
   copyright: z.string().max(200).optional(),
 });
 

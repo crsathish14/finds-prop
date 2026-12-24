@@ -54,7 +54,21 @@ export async function PublicFooter() {
         seeMore: translate("site.footer.seeMore"),
         seeLess: translate("site.footer.seeLess"),
       }}
-      legal={{ copyright: footer.copyright, note: footer.gstin, links: footer.legalLinks }}
+      social={{
+        links: footer.social.map((entry) => ({
+          network: entry.key,
+          href: entry.href,
+          label: entry.label,
+        })),
+        label: translate("site.footer.socialNavLabel"),
+        newTabLabel: translate("common.opensInNewTab"),
+      }}
+      legal={{
+        copyright: footer.copyright,
+        note: footer.gstin,
+        // Privacy, Terms and Refund policy always come first; the admin's own page links follow.
+        links: [...footer.legalLinks, ...footer.pageLinks],
+      }}
     />
   );
 }

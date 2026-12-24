@@ -5,8 +5,10 @@
  * Props: logo (a Link around Logo with tone "on-dark"), about (the short description; folds with "Read more"), groups
  *   ({ heading, links: { label, href, external? }[] }[]), contacts ({ icon, text, href? }[], the address, phone and
  *   email lines), contactHeading (a small heading over the contact lines, phones only), disclaimer (plain text the super
- *   admin writes; none when empty), legal ({ copyright, note, links }; note is the GST number line and is always shown),
- *   words ({ readMore, readLess, seeMore, seeLess }, already translated), navLabel (required, already-translated, names
+ *   admin writes; none when empty), legal ({ copyright, note, links }; note is the GST number line and is always shown; links are Privacy, Terms and
+ *   Refund policy followed by the admin's page links),
+ *   words ({ readMore, readLess, seeMore, seeLess }, already translated), social ({ links: { network, href, label }[],
+ *   label, newTabLabel }, already translated; icons under the about text, nothing drawn without links), navLabel (required, already-translated, names
  *   the link groups), className.
  * Type sizes: group headings 16 px semi-bold, links 14 px, disclaimer and copyright 12.5 px.
  * Link groups: each group's links sit in one row separated by pipes from 768 px and in two columns on phones. A group
@@ -15,7 +17,7 @@
  * Accessibility: a contentinfo landmark; the link groups are in a labelled nav; every link and button is at least 44 px
  *   tall.
  * States: default, hover, focus (the focus ring switches to the light copper on dark surfaces), folded, open.
- * Dependencies: Container, Link, FoldedText, FoldedList, cn. Tests: layout.test.tsx; Design Lab "Navigation" (S2-T07).
+ * Dependencies: Container, Link, FoldedText, FoldedList, SocialLinks, cn. Tests: layout.test.tsx; Design Lab "Navigation" (S2-T07).
  * UX reference: ds-navigation, footer (c-nav.css .ftr); the approved change is recorded in ADR-261.
  */
 import type { ReactNode } from "react";
@@ -23,6 +25,7 @@ import { Link } from "@/components/ui/link";
 import { cn } from "@/lib/cn";
 import { Container } from "./container";
 import { FoldedList, FoldedText } from "./site-footer-fold.client";
+import { SocialLinks, type SocialLinkItem } from "./site-footer-social";
 
 type FooterLink = { label: string; href: string; external?: boolean; newTabLabel?: string };
 type FooterGroup = { heading: string; links: FooterLink[] };
@@ -39,6 +42,7 @@ type SiteFooterProps = {
   disclaimer?: string;
   legal: { copyright: string; note: string; links?: FooterLink[] };
   words: FooterWords;
+  social?: { links: SocialLinkItem[]; label: string; newTabLabel: string };
   className?: string;
 };
 
@@ -76,6 +80,7 @@ function SiteFooter({
   disclaimer,
   legal,
   words,
+  social,
   className,
 }: SiteFooterProps) {
   return (
@@ -93,6 +98,14 @@ function SiteFooter({
                   className="text-small text-on-dark-muted"
                 />
               </div>
+            ) : null}
+            {social && social.links.length > 0 ? (
+              <SocialLinks
+                links={social.links}
+                navLabel={social.label}
+                newTabLabel={social.newTabLabel}
+                className="mt-3 -ml-3"
+              />
             ) : null}
             {contacts.length > 0 ? (
               <div className="mt-4 border-t border-dark-line pt-4 md:border-t-0 md:pt-0">

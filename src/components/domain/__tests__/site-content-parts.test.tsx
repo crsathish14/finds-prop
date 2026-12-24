@@ -205,8 +205,29 @@ describe("UT-site-header-fields: the Header page's boxes (S7-T10)", () => {
 
 const FOOTER_WORDS: SiteFooterFieldsWords = {
   contact: { title: "About and contact", description: "Shown at the bottom." },
-  links: { title: "Links", description: "Shown in the footer." },
-  companyLinks: { title: "Company links", description: "Shown under Company." },
+  groups: {
+    title: "Link groups",
+    description: "Shown in the footer.",
+    heading: "Group heading",
+    add: "Add group",
+    remove: "Remove group",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    full: "You can have 6 groups at most.",
+  },
+  social: {
+    title: "Social links",
+    description: "One https address each.",
+    networks: {
+      facebook: "Facebook",
+      twitter: "X",
+      linkedin: "LinkedIn",
+      youtube: "YouTube",
+      instagram: "Instagram",
+      whatsapp: "WhatsApp",
+    },
+  },
+  pageLinks: { title: "Page links", description: "Shown beside Privacy." },
   about: "About text",
   phone: "Phone",
   email: "Email",
@@ -221,10 +242,20 @@ const FOOTER: SiteFooterValues = {
   phone: "",
   email: "",
   address: "",
-  links: [],
-  companyLinks: [],
+  groups: [
+    {
+      id: "g1",
+      heading: "Explore",
+      links: [{ id: "l1", label: "Buy", href: "/buy" }],
+    },
+    { id: "g2", heading: "Company", links: [] },
+  ],
+  social: { facebook: "", twitter: "", linkedin: "", youtube: "", instagram: "", whatsapp: "" },
+  pageLinks: [],
   copyright: "",
 };
+
+const FOOTER_LIMITS = { groupsMax: 6, groupLinksMax: 16, pageLinksMax: 12 };
 
 describe("UT-site-footer-fields: the Footer page's boxes (S7-T10)", () => {
   function Stateful() {
@@ -234,12 +265,13 @@ describe("UT-site-footer-fields: the Footer page's boxes (S7-T10)", () => {
         <SiteFooterFields
           values={values}
           onChange={setValues}
-          linksMax={18}
-          companyLinksMax={6}
+          {...FOOTER_LIMITS}
           words={FOOTER_WORDS}
         />
         <output data-testid="copyright">{values.copyright}</output>
         <output data-testid="phone">{values.phone}</output>
+        <output data-testid="order">{values.groups.map((group) => group.heading).join(",")}</output>
+        <output data-testid="facebook">{values.social.facebook}</output>
       </>
     );
   }
@@ -253,14 +285,91 @@ describe("UT-site-footer-fields: the Footer page's boxes (S7-T10)", () => {
     expect(screen.getByRole("textbox", { name: /About text/ })).toHaveValue("About us");
   });
 
+  it("adds, renames, reorders and removes groups", async () => {
+    render(<Stateful />);
+    await userEvent.click(screen.getByRole("button", { name: "Add group" }));
+    expect(screen.getByTestId("order")).toHaveTextContent("Explore,Company,");
+    await userEvent.type(screen.getByRole("textbox", { name: "Group heading 3" }), "Areas");
+    expect(screen.getByTestId("order")).toHaveTextContent("Explore,Company,Areas");
+    await userEvent.click(screen.getByRole("button", { name: "Move up: Areas" }));
+    expect(screen.getByTestId("order")).toHaveTextContent("Explore,Areas,Company");
+    expect(screen.getByRole("button", { name: "Move up: Explore" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move down: Company" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Remove group: Areas" }));
+    expect(screen.getByTestId("order")).toHaveTextContent("Explore,Company");
+  });
+
+  it("stops adding groups at the limit", () => {
+    render(
+      <SiteFooterFields
+        values={FOOTER}
+        onChange={() => undefined}
+        {...FOOTER_LIMITS}
+        groupsMax={2}
+        words={FOOTER_WORDS}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Add group" })).toBeDisabled();
+    expect(screen.getByText("You can have 6 groups at most.")).toBeInTheDocument();
+  });
+
+  it("has one address box per network and shows a problem on its box", async () => {
+    render(
+      <SiteFooterFields
+        values={FOOTER}
+        errors={{ social: { twitter: "Enter a full address starting with https://" } }}
+        onChange={() => undefined}
+        {...FOOTER_LIMITS}
+        words={FOOTER_WORDS}
+      />,
+    );
+    for (const name of ["Facebook", "X", "LinkedIn", "YouTube", "Instagram", "WhatsApp"]) {
+      expect(screen.getByRole("textbox", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("textbox", { name: /^X/ })).toHaveAccessibleDescription(
+      "Enter a full address starting with https://",
+    );
+  });
+
+  it("types a social address and keeps the other boxes", async () => {
+    render(<Stateful />);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /^Facebook/ }),
+      "https://fb.example/p",
+    );
+    expect(screen.getByTestId("facebook")).toHaveTextContent("https://fb.example/p");
+    expect(screen.getByRole("textbox", { name: /About text/ })).toHaveValue("About us");
+  });
+
+  it("shows a group's problems on its heading and its link rows", () => {
+    render(
+      <SiteFooterFields
+        values={FOOTER}
+        errors={{
+          groups: {
+            g1: { heading: "This field is required.", links: { l1: { href: "Bad link." } } },
+          },
+        }}
+        onChange={() => undefined}
+        {...FOOTER_LIMITS}
+        words={FOOTER_WORDS}
+      />,
+    );
+    expect(screen.getByRole("textbox", { name: /Group heading 1/ })).toHaveAccessibleDescription(
+      "This field is required.",
+    );
+    expect(screen.getByRole("textbox", { name: /Link address 1/ })).toHaveAccessibleDescription(
+      "Bad link.",
+    );
+  });
+
   it("shows a box's problem with the box and marks it invalid", () => {
     render(
       <SiteFooterFields
         values={FOOTER}
         errors={{ email: "Enter a valid email address." }}
         onChange={() => undefined}
-        linksMax={18}
-        companyLinksMax={6}
+        {...FOOTER_LIMITS}
         words={FOOTER_WORDS}
       />,
     );
@@ -366,7 +475,7 @@ describe("UT-site-previews: the drawings beside the boxes (S7-T10)", () => {
       <SiteFooterPreview
         brandName="Find Prop"
         contacts={[]}
-        links={[]}
+        groups={[]}
         copyright="© 2026 Find Prop"
       />,
     );
@@ -381,10 +490,12 @@ describe("UT-site-previews: the drawings beside the boxes (S7-T10)", () => {
       <SiteFooterPreview
         brandName="Find Prop"
         contacts={[]}
-        links={["Buy", "Rent"]}
-        companyLinks={["Blog"]}
-        headings={{ links: "Explore", companyLinks: "Company" }}
-        legalLabels={["Privacy", "Terms", "Refund policy"]}
+        groups={[
+          { heading: "Explore", labels: ["Buy", "Rent"] },
+          { heading: "Company", labels: ["Blog"] },
+        ]}
+        social={["Facebook", "X"]}
+        legalLabels={["Privacy", "Terms", "Refund policy", "Sitemap"]}
         gstin="GSTIN: 123"
         copyright="© 2026"
       />,
@@ -392,7 +503,8 @@ describe("UT-site-previews: the drawings beside the boxes (S7-T10)", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("ExploreBuy | Rent");
     expect(text).toContain("CompanyBlog");
-    expect(text).toContain("Privacy · Terms · Refund policy");
+    expect(text).toContain("Privacy · Terms · Refund policy · Sitemap");
+    expect(text).toContain("Facebook · X");
     expect(text).toContain("GSTIN: 123");
   });
 
@@ -402,7 +514,7 @@ describe("UT-site-previews: the drawings beside the boxes (S7-T10)", () => {
         brandName="Find Prop"
         about="About us"
         contacts={["Chennai", "+91 90000 00000"]}
-        links={["Contact us"]}
+        groups={[{ heading: "Explore", labels: ["Contact us"] }]}
         copyright="© 2026"
       />,
     );

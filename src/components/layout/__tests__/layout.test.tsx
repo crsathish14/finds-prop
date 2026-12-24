@@ -397,6 +397,48 @@ describe("SiteFooter", () => {
     expect(screen.getByRole("link", { name: "Privacy" })).toBeInTheDocument();
   });
 
+  it("draws one icon link per network, named by its label, and none without links", () => {
+    const { rerender } = render(<Example />);
+    expect(screen.queryByRole("list", { name: "Social media" })).toBeNull();
+    rerender(
+      <SiteFooter
+        logo={<Logo name="Find Prop" tone="on-dark" />}
+        navLabel="Footer"
+        groups={[]}
+        words={WORDS}
+        social={{
+          label: "Social media",
+          newTabLabel: "(opens in a new tab)",
+          links: [
+            {
+              network: "facebook",
+              href: "https://facebook.com/findprop",
+              label: "Find Prop on Facebook",
+            },
+            { network: "twitter", href: "https://x.com/findprop", label: "Find Prop on X" },
+          ],
+        }}
+        legal={{
+          ...LEGAL,
+          links: [
+            { label: "Privacy", href: "/privacy" },
+            { label: "Sitemap", href: "/sitemap" },
+          ],
+        }}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "Social media" });
+    const facebook = within(list).getByRole("link", {
+      name: "Find Prop on Facebook (opens in a new tab)",
+    });
+    expect(facebook).toHaveAttribute("href", "https://facebook.com/findprop");
+    expect(facebook).toHaveAttribute("rel", "noopener");
+    expect(within(list).getAllByRole("link")).toHaveLength(2);
+    expect(list.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    // The admin's page links sit beside the fixed ones.
+    expect(screen.getByRole("link", { name: "Sitemap" })).toHaveAttribute("href", "/sitemap");
+  });
+
   it("sets headings at 16 px semi-bold, links at 14 px and the copyright at 12.5 px", () => {
     render(<Example />);
     expect(screen.getByRole("heading", { name: "Explore" })).toHaveClass(

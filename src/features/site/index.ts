@@ -35,11 +35,12 @@ export { getContentModuleOn, requireContentModule } from "./modules.server";
 export { SITE_DEFAULTS } from "./defaults";
 export { mergeSiteSettings } from "./merge";
 export {
+  FOOTER_SOCIAL_KEYS,
   PROJECT_FIELD_ID,
   PROJECT_FIELD_PROPERTY_TYPES,
   PROJECT_FIELD_VALUE_MAX,
   SITE_SETTING_SCHEMAS,
 } from "./schemas";
-export type { SiteSettingKey, SiteSettings } from "./schemas";
+export type { FooterSocialKey, SiteSettingKey, SiteSettings } from "./schemas";
 export { getSponsorAds, getSponsorStyle } from "./sponsors.server";
 export { toSponsorAds, toSponsorStyle, sponsorProjectHref, SPONSOR_BUCKET } from "./sponsors";

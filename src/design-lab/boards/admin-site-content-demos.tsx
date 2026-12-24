@@ -7,6 +7,7 @@ import {
   SiteFooterFields,
   type SiteFooterErrors,
   type SiteFooterFieldsWords,
+  type SiteFooterNetwork,
   type SiteFooterValues,
 } from "@/components/domain/site-footer-fields";
 import { SiteFooterPreview } from "@/components/domain/site-footer-preview";
@@ -69,8 +70,32 @@ const FOOTER_WORDS: SiteFooterFieldsWords = {
     title: "About and contact",
     description: "Shown at the bottom of every page. An empty box is left out.",
   },
-  links: { title: "Links", description: "Shown in the footer, in this order." },
-  companyLinks: { title: "Company links", description: "Shown under Company." },
+  groups: {
+    title: "Link groups",
+    description: "Each group is a heading with its links, shown in this order.",
+    heading: "Group heading",
+    add: "Add group",
+    remove: "Remove group",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    full: "You can have 6 groups at most.",
+  },
+  social: {
+    title: "Social links",
+    description: "One https address for each. An empty box is hidden.",
+    networks: {
+      facebook: "Facebook",
+      twitter: "X",
+      linkedin: "LinkedIn",
+      youtube: "YouTube",
+      instagram: "Instagram",
+      whatsapp: "WhatsApp",
+    },
+  },
+  pageLinks: {
+    title: "Page links",
+    description: "Shown beside Privacy, Terms and Refund policy, in this order.",
+  },
   about: "About text",
   phone: "Phone",
   email: "Email",
@@ -111,14 +136,35 @@ const HEADER_FILLED: SiteHeaderValues = {
 
 const HEADER_STANDARD: SiteHeaderValues = { name: "", links: [], ctaLabel: "", ctaHref: "" };
 
+const NO_SOCIAL: SiteFooterValues["social"] = {
+  facebook: "",
+  twitter: "",
+  linkedin: "",
+  youtube: "",
+  instagram: "",
+  whatsapp: "",
+};
+
 const FOOTER_FILLED: SiteFooterValues = {
   about:
     "Search, shortlist and compare homes across Tamil Nadu, and enquire directly with owners and builders.",
   phone: "+91 90000 00000",
   email: "hello@findprop.example",
   address: "Chennai, Tamil Nadu",
-  links: [row("f1", "Contact us", "/contact"), row("f2", "Builder sign in", "/builder/login")],
-  companyLinks: [row("c1", "Blog", "/blog"), row("c2", "FAQ", "/faq")],
+  groups: [
+    {
+      id: "g1",
+      heading: "Explore",
+      links: [row("f1", "Contact us", "/contact"), row("f2", "Builder sign in", "/builder/login")],
+    },
+    { id: "g2", heading: "Company", links: [row("c1", "Blog", "/blog"), row("c2", "FAQ", "/faq")] },
+  ],
+  social: {
+    ...NO_SOCIAL,
+    facebook: "https://www.facebook.com/findsprop.example",
+    twitter: "https://x.com/findsprop",
+  },
+  pageLinks: [row("p1", "Sitemap", "/sitemap")],
   copyright: "© 2026 findsprop",
 };
 
@@ -127,8 +173,9 @@ const FOOTER_STANDARD: SiteFooterValues = {
   phone: "",
   email: "",
   address: "",
-  links: [],
-  companyLinks: [],
+  groups: [],
+  social: NO_SOCIAL,
+  pageLinks: [],
   copyright: "",
 };
 
@@ -169,10 +216,21 @@ function footerPreview(values: SiteFooterValues): ReactNode {
       contacts={[values.address, values.phone, values.email]
         .map((line) => line.trim())
         .filter(Boolean)}
-      links={values.links.map((link) => link.label.trim()).filter(Boolean)}
-      companyLinks={values.companyLinks.map((link) => link.label.trim()).filter(Boolean)}
-      headings={{ links: "Explore", companyLinks: "Company" }}
-      legalLabels={["Privacy", "Terms", "Refund policy"]}
+      groups={values.groups
+        .map((group) => ({
+          heading: group.heading.trim(),
+          labels: group.links.map((link) => link.label.trim()).filter(Boolean),
+        }))
+        .filter((group) => group.labels.length > 0)}
+      social={Object.entries(values.social)
+        .filter(([, address]) => address.trim() !== "")
+        .map(([network]) => FOOTER_WORDS.social.networks[network as SiteFooterNetwork])}
+      legalLabels={[
+        "Privacy",
+        "Terms",
+        "Refund policy",
+        ...values.pageLinks.map((link) => link.label.trim()).filter(Boolean),
+      ]}
       gstin="GSTIN: 33EWFPP3165J1ZA"
       copyright={values.copyright.trim() || "© 2026 findsprop"}
     />
@@ -232,8 +290,9 @@ function FooterPage({ initial, errors }: { initial: SiteFooterValues; errors?: S
         values={values}
         {...(errors ? { errors } : {})}
         onChange={setValues}
-        linksMax={18}
-        companyLinksMax={6}
+        groupsMax={6}
+        groupLinksMax={16}
+        pageLinksMax={12}
         words={FOOTER_WORDS}
       />
     </SiteContentLayout>
@@ -364,11 +423,21 @@ export function SiteFooterDemo() {
           initial={{
             ...FOOTER_FILLED,
             email: "hello@",
-            links: [row("g1", "", "/contact")],
+            groups: [
+              { id: "g1", heading: "", links: [row("l1", "", "/contact")] },
+              ...FOOTER_FILLED.groups.slice(1),
+            ],
+            social: { ...NO_SOCIAL, facebook: "facebook.com/findsprop" },
           }}
           errors={{
             email: "Enter a valid email address, like name@example.com.",
-            links: { g1: { label: "This field is required." } },
+            groups: {
+              g1: {
+                heading: "This field is required.",
+                links: { l1: { label: "This field is required." } },
+              },
+            },
+            social: { facebook: "Enter a full address starting with https://" },
           }}
         />
       </Specimen>
@@ -383,7 +452,7 @@ export function SiteFooterDemo() {
           <SiteFooterPreview
             brandName="findsprop"
             contacts={[]}
-            links={[]}
+            groups={[]}
             copyright="© 2026 findsprop"
           />
         </div>

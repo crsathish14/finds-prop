@@ -11,7 +11,7 @@ import {
 } from "@/components/domain/site-footer-fields";
 import { SiteFooterPreview } from "@/components/domain/site-footer-preview";
 import { Alert } from "@/components/patterns/alert";
-import { FOOTER_COMPANY_LINKS_MAX, FOOTER_LINKS_MAX } from "./constants";
+import { FOOTER_GROUPS_MAX, FOOTER_GROUP_LINKS_MAX, FOOTER_PAGE_LINKS_MAX } from "./constants";
 import {
   footerPayloadOf,
   footerPictureOf,
@@ -45,14 +45,25 @@ const startOf = (initial: FooterFormValues): SiteFooterValues => ({
   phone: initial.phone,
   email: initial.email,
   address: initial.address,
-  links: linkRowsOf(initial.links, "link"),
-  companyLinks: linkRowsOf(initial.companyLinks, "company"),
+  groups: initial.groups.map((group, index) => ({
+    id: `group-${index + 1}`,
+    heading: group.heading,
+    links: linkRowsOf(group.links, `group-${index + 1}-link`),
+  })),
+  social: { ...initial.social },
+  pageLinks: linkRowsOf(initial.pageLinks, "page"),
   copyright: initial.copyright,
 });
 
+/** The values the save sends: the rows without their ids. */
+const valuesOf = (values: SiteFooterValues): FooterFormValues => ({
+  ...values,
+  groups: values.groups.map((group) => ({ heading: group.heading, links: group.links })),
+});
+
 /**
- * The admin's Footer page (S7-T10, FR-ADM-10): the about text, the contact details, the links and the copyright line
- * beside a live picture of the footer. It works like the Header page: it keeps what is typed, sends it to the save
+ * The admin's Footer page (S7-T10, FR-ADM-10): the about text, the contact details, the link groups, the social links, the page
+ * links and the copyright line beside a live picture of the footer. It works like the Header page: it keeps what is typed, sends it to the save
  * action, shows the server's problems on their boxes, and Discard puts the boxes back to what was loaded.
  */
 export function FooterForm({ initial, standard, save }: FooterFormProps) {
@@ -70,21 +81,40 @@ export function FooterForm({ initial, standard, save }: FooterFormProps) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (flow.saving) return;
-    setProblems(await flow.submit(footerPayloadOf(values)));
+    setProblems(await flow.submit(footerPayloadOf(valuesOf(values))));
   };
 
+  const socialNames = {
+    facebook: translate("footer.social.facebook"),
+    twitter: translate("footer.social.twitter"),
+    linkedin: translate("footer.social.linkedin"),
+    youtube: translate("footer.social.youtube"),
+    instagram: translate("footer.social.instagram"),
+    whatsapp: translate("footer.social.whatsapp"),
+  };
   const words: SiteFooterFieldsWords = {
     contact: {
       title: translate("footer.contact.title"),
       description: translate("footer.contact.text"),
     },
-    links: {
-      title: translate("footer.navigation.title"),
-      description: translate("footer.navigation.text"),
+    groups: {
+      title: translate("footer.groups.title"),
+      description: translate("footer.groups.text"),
+      heading: translate("footer.groups.heading"),
+      add: translate("footer.groups.add"),
+      remove: translate("footer.groups.remove"),
+      moveUp: linkWords.moveUp,
+      moveDown: linkWords.moveDown,
+      full: translate("footer.groups.full"),
     },
-    companyLinks: {
-      title: translate("footer.companyNavigation.title"),
-      description: translate("footer.companyNavigation.text"),
+    social: {
+      title: translate("footer.social.title"),
+      description: translate("footer.social.text"),
+      networks: socialNames,
+    },
+    pageLinks: {
+      title: translate("footer.pageLinks.title"),
+      description: translate("footer.pageLinks.text"),
     },
     about: translate("footer.about"),
     phone: translate("footer.phone"),
@@ -95,9 +125,9 @@ export function FooterForm({ initial, standard, save }: FooterFormProps) {
     linkList: linkWords,
   };
 
-  const found = footerProblemsOf(problems, values.links, values.companyLinks);
+  const found = footerProblemsOf(problems, values.groups, values.pageLinks);
   const count = Object.keys(problems).length;
-  const picture = footerPictureOf(values, standard);
+  const picture = footerPictureOf(valuesOf(values), standard);
 
   return (
     <form onSubmit={submit} noValidate>
@@ -112,9 +142,8 @@ export function FooterForm({ initial, standard, save }: FooterFormProps) {
             brandName={picture.brandName}
             {...(picture.about ? { about: picture.about } : {})}
             contacts={picture.contacts}
-            links={picture.links}
-            companyLinks={picture.companyLinks}
-            {...(picture.headings ? { headings: picture.headings } : {})}
+            groups={picture.groups}
+            social={picture.social.map((network) => socialNames[network])}
             {...(picture.legalLabels ? { legalLabels: picture.legalLabels } : {})}
             {...(picture.gstin ? { gstin: picture.gstin } : {})}
             copyright={picture.copyright}
@@ -145,8 +174,9 @@ export function FooterForm({ initial, standard, save }: FooterFormProps) {
           values={values}
           errors={found}
           onChange={setValues}
-          linksMax={FOOTER_LINKS_MAX}
-          companyLinksMax={FOOTER_COMPANY_LINKS_MAX}
+          groupsMax={FOOTER_GROUPS_MAX}
+          groupLinksMax={FOOTER_GROUP_LINKS_MAX}
+          pageLinksMax={FOOTER_PAGE_LINKS_MAX}
           disabled={flow.saving}
           words={words}
         />

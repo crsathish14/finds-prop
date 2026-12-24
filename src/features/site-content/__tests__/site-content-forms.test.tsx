@@ -35,14 +35,23 @@ const STANDARD_FOOTER: StandardFooter = {
   links: [{ label: "Contact us", href: "/contact" }],
   companyLinks: [{ label: "Blog", href: "/blog" }],
   copyright: "© 2026 Find Prop",
+  words: {
+    headings: { links: "Explore", companyLinks: "Company" },
+    legalLabels: ["Privacy", "Terms", "Refund policy"],
+    gstin: "GSTIN: 1",
+  },
 };
 const FOOTER = {
   about: "",
   phone: "",
   email: "",
   address: "",
-  links: STANDARD_FOOTER.links,
-  companyLinks: STANDARD_FOOTER.companyLinks,
+  groups: [
+    { heading: "Explore", links: STANDARD_FOOTER.links },
+    { heading: "Company", links: STANDARD_FOOTER.companyLinks },
+  ],
+  social: { facebook: "", twitter: "", linkedin: "", youtube: "", instagram: "", whatsapp: "" },
+  pageLinks: [],
   copyright: "",
 };
 
@@ -191,9 +200,10 @@ describe("UT-footer-form: the Footer page (S7-T10)", () => {
   it("opens with the standard links and the contact boxes empty, with Footer as the current tab", () => {
     open();
     expect(screen.getByRole("heading", { level: 1, name: "Footer" })).toBeInTheDocument();
-    const links = within(screen.getByRole("group", { name: "Links" }));
-    expect(links.getByRole("textbox", { name: "Label 1" })).toHaveValue("Contact us");
-    const company = within(screen.getByRole("group", { name: "Company links" }));
+    const explore = within(screen.getByRole("group", { name: "Explore" }));
+    expect(screen.getByRole("textbox", { name: "Group heading 1" })).toHaveValue("Explore");
+    expect(explore.getByRole("textbox", { name: "Label 1" })).toHaveValue("Contact us");
+    const company = within(screen.getByRole("group", { name: "Company" }));
     expect(company.getByRole("textbox", { name: "Label 1" })).toHaveValue("Blog");
     expect(screen.getByRole("textbox", { name: /Phone/ })).toHaveValue("");
     expect(
@@ -222,8 +232,12 @@ describe("UT-footer-form: the Footer page (S7-T10)", () => {
     expect(save).toHaveBeenCalledWith({
       about: "",
       contact: { address: "", email: "hello@example.com", phone: "" },
-      links: [{ label: "Contact us", href: "/contact" }],
-      companyLinks: [{ label: "Blog", href: "/blog" }],
+      groups: [
+        { heading: "Explore", links: [{ label: "Contact us", href: "/contact" }] },
+        { heading: "Company", links: [{ label: "Blog", href: "/blog" }] },
+      ],
+      social: FOOTER.social,
+      pageLinks: [],
       copyright: "",
     });
     await waitFor(() =>
@@ -239,7 +253,7 @@ describe("UT-footer-form: the Footer page (S7-T10)", () => {
       code: "VALIDATION",
       fieldErrors: {
         "contact.email": [{ key: "validation.emailInvalid" }],
-        "links.0.label": [{ key: "validation.required" }],
+        "groups.0.links.0.label": [{ key: "validation.required" }],
       },
     } satisfies ActionResult<unknown>);
     open(save);
@@ -247,10 +261,56 @@ describe("UT-footer-form: the Footer page (S7-T10)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("2 things need attention");
     expect(screen.getByRole("textbox", { name: /Email/ })).toBeInvalid();
     expect(
-      within(screen.getByRole("group", { name: "Links" })).getByRole("textbox", {
+      within(screen.getByRole("group", { name: "Explore" })).getByRole("textbox", {
         name: "Label 1",
       }),
     ).toBeInvalid();
     expect(screen.getByText(en.validation.emailInvalid)).toBeInTheDocument();
+  });
+
+  it("adds a group, a social address and a page link, sends them, and draws them in the preview", async () => {
+    const save = open();
+    await userEvent.click(screen.getByRole("button", { name: "Add group" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Group heading 3" }), "Areas");
+    const areas = within(screen.getByRole("group", { name: "Areas" }));
+    await userEvent.click(areas.getByRole("button", { name: "Add link" }));
+    await userEvent.type(areas.getByRole("textbox", { name: "Label 1" }), "OMR");
+    await userEvent.type(areas.getByRole("textbox", { name: "Link address 1" }), "/omr");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /^Facebook/ }),
+      "https://facebook.com/findprop",
+    );
+    const pages = within(screen.getByRole("group", { name: "Page links" }));
+    await userEvent.click(pages.getByRole("button", { name: "Add link" }));
+    await userEvent.type(pages.getByRole("textbox", { name: "Label 1" }), "Sitemap");
+    await userEvent.type(pages.getByRole("textbox", { name: "Link address 1" }), "/sitemap");
+    const text = picture("site-footer-preview")?.textContent ?? "";
+    expect(text).toContain("AreasOMR");
+    expect(text).toContain("Facebook");
+    expect(text).toContain("Privacy · Terms · Refund policy · Sitemap");
+
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]?.[0]).toMatchObject({
+      groups: [
+        { heading: "Explore" },
+        { heading: "Company" },
+        { heading: "Areas", links: [{ label: "OMR", href: "/omr" }] },
+      ],
+      social: { facebook: "https://facebook.com/findprop", twitter: "" },
+      pageLinks: [{ label: "Sitemap", href: "/sitemap" }],
+    });
+  });
+
+  it("puts a social-address problem on its box", async () => {
+    const save = vi.fn().mockResolvedValue({
+      ok: false,
+      code: "VALIDATION",
+      fieldErrors: { "social.twitter": [{ key: "validation.httpsAddress" }] },
+    } satisfies ActionResult<unknown>);
+    open(save);
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("textbox", { name: /^X/ })).toBeInvalid();
+    expect(screen.getByText(en.validation.httpsAddress)).toBeInTheDocument();
   });
 });
