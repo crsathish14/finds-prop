@@ -41,6 +41,8 @@ type BlogEditorProps = {
   categories: { id: string; name: string; slug: string }[];
   /** The cities an article may name, as the search page knows them. */
   cities: { key: string; name: string }[];
+  /** The published articles an "Also read" block may point at (ADR-266); this article itself is left out here. */
+  alsoReadChoices?: { id: string; slug: string; title: string }[];
   /** The category to start a new article in, when the list was narrowed to one. */
   initialCategory?: string;
   actions: BlogEditorActions;
@@ -95,6 +97,7 @@ export function BlogEditor({
   post,
   categories,
   cities,
+  alsoReadChoices = [],
   initialCategory = "",
   actions,
   storage,
@@ -139,6 +142,11 @@ export function BlogEditor({
     [],
   );
 
+  // An article never points at itself; the preview draws a pick with its title now (it has no page to open here).
+  const pickable = alsoReadChoices.filter((choice) => choice.id !== post?.id);
+  const alsoReadPreview = Object.fromEntries(
+    pickable.map((choice) => [choice.id, { title: choice.title, href: "#" }]),
+  );
   const imageUrl = (path: string): string => pending[path]?.url ?? storedUrl(path);
   const coverUrl =
     coverPath === null
@@ -334,7 +342,11 @@ export function BlogEditor({
                     coverUrl ? { src: coverUrl, alt: values.coverAlt.trim() || values.title } : null
                   }
                 />
-                <BlogBlocks blocks={values.blocks.filter(drawable)} imageUrl={imageUrl} />
+                <BlogBlocks
+                  blocks={values.blocks.filter(drawable)}
+                  imageUrl={imageUrl}
+                  alsoRead={alsoReadPreview}
+                />
               </>
             )}
           </div>
@@ -346,6 +358,7 @@ export function BlogEditor({
             cities={cities}
             coverUrl={coverUrl}
             imageUrl={imageUrl}
+            alsoReadChoices={pickable}
             onChooseCover={() => choose({ kind: "cover" })}
             onRemoveCover={() => {
               setCoverPath(null);
@@ -379,5 +392,8 @@ export function BlogEditor({
 
 /** A picture block with no picture chosen yet has nothing to draw in the preview. */
 function drawable(block: BlogBlock): boolean {
-  return block.type !== "image" || block.path !== "";
+  return (
+    (block.type !== "image" || block.path !== "") &&
+    (block.type !== "also_read" || block.post_id !== "")
+  );
 }

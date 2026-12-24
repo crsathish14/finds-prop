@@ -4069,7 +4069,9 @@
           "list": "List",
           "quote": "Quote",
           "image": "Picture",
-          "table": "Table"
+          "table": "Table",
+          "key_points": "Key points",
+          "also_read": "Also read"
         },
         "add": {
           "heading": "Add heading",
@@ -4077,7 +4079,9 @@
           "list": "Add list",
           "quote": "Add quote",
           "image": "Add picture",
-          "table": "Add table"
+          "table": "Add table",
+          "key_points": "Add key points",
+          "also_read": "Add also read"
         },
         "addTitle": "Add a block",
         "moveUp": "Move block {place} up",
@@ -4113,6 +4117,12 @@
         "tableCell": "Block {place}, row {row}, column {column}",
         "tableRemoveColumn": "Delete column {column} of block {place}",
         "tableRemoveRow": "Delete row {row} of block {place}",
+        "keyPointsText": "Key points",
+        "keyPointsHint": "One point on each line: {min} to {max} points, up to {length} characters each. To make a link, type [words](address).",
+        "alsoReadPick": "Article to link to",
+        "alsoReadHint": "Only a published article can be picked. If it is unpublished or moved to Trash later, readers see nothing here. The box always shows the article's current title.",
+        "alsoReadNone": "Choose an article",
+        "alsoReadGone": "This article is not published any more",
         "tableAddRow": "Add row",
         "tableAddColumn": "Add column",
         "tableSize": "{columns, plural, one {# column} other {# columns}} and {rows, plural, one {# row} other {# rows}}.",
@@ -4382,6 +4392,8 @@
           "linkDropped": "Line {line}: a link was removed and its words kept, because its address ({detail}) is not allowed. A link must start with https:// or be a page of this site starting with /.",
           "codeBlock": "Line {line}: a code block became a plain paragraph. Its line breaks and spacing were lost.",
           "table": "Line {line}: a table with more than 5 columns, no rows under its heading or a very long cell could not be kept as a table. It became plain paragraphs, one per row, and its columns and borders were lost.",
+          "keyPointsCount": "Line {line}: a Key points box needs 3 to 5 points of up to 200 characters, and this one had {count} (or a longer one). It became a plain bullet list.",
+          "alsoReadMissing": "Line {line}: the Also read line ({detail}) was left out, because no published article of this site has that address.",
           "tableCells": "Line {line}: the rows of a table did not all have the same number of cells, so the short ones were filled with empty cells.",
           "image": "Line {line}: a picture inside a sentence was removed ({detail}). Put a picture on a line of its own, like ![what it shows](IMAGE-1), to keep a place for it.",
           "imageFromAddress": "Line {line}: this picture pointed to {detail}. Pictures are never fetched from the internet, so it became the place IMAGE-{count}. Choose the picture file for it.",
@@ -5664,6 +5676,8 @@
     },
     "article": {
       "tableLabel": "Table {place}",
+      "keyPoints": "Key points",
+      "alsoRead": "Also read",
       "tags": "Tags",
       "contents": {
         "title": "In this article"

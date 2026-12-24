@@ -26,6 +26,8 @@ export {
   getAdminBlogCounts,
   getAdminBlogList,
   getAdminBlogPost,
+  getAlsoReadChoices,
+  getAlsoReadTargets,
   getBlogCityOptions,
   getBlogArticle,
   getBlogCategoryUsage,
@@ -37,6 +39,8 @@ export {
   getRelatedPosts,
 } from "./queries";
 export type {
+  AlsoReadChoice,
+  AlsoReadTarget,
   BlogCityOption,
   AdminBlogCounts,
   AdminBlogList,

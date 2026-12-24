@@ -40,6 +40,21 @@ const ALL_KINDS: BlogBlock[] = [
       ["Registration charges", "The sub-registrar"],
     ],
   },
+  {
+    type: "key_points",
+    items: [
+      "Stamp duty is paid before registration",
+      "Registration charges are a smaller, separate cost",
+      "Keep every receipt",
+    ],
+  },
+  { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a1" },
+];
+
+/** The published articles the demo's "Also read" list offers. */
+const ALSO_READ_CHOICES = [
+  { id: "00000000-0000-4000-8000-0000000000a1", title: "Registration charges explained" },
+  { id: "00000000-0000-4000-8000-0000000000a2", title: "How to check a title deed" },
 ];
 
 function EditorTryIt({
@@ -58,6 +73,7 @@ function EditorTryIt({
         blocks={blocks}
         onChange={setBlocks}
         imageUrl={BLOG_IMAGE_URL}
+        alsoReadChoices={ALSO_READ_CHOICES}
         onChooseImage={(index) =>
           setBlocks((current) =>
             current.map((block, place) =>

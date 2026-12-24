@@ -39,9 +39,9 @@ const SQL = readFileSync(
   "utf8",
 );
 
-/** The newest function that checks a block (ADR-265): it names every kind, the table too. */
+/** The newest function that checks a block (ADR-266, which copies ADR-265's table check): it names every kind. */
 const TABLES_SQL = readFileSync(
-  join(process.cwd(), "supabase/migrations/20261223140000_blog_tables.sql"),
+  join(process.cwd(), "supabase/migrations/20261223170000_blog_key_points.sql"),
   "utf8",
 );
 

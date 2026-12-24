@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   postLink: vi.fn(),
   article: vi.fn(),
   related: vi.fn(),
+  alsoRead: vi.fn(),
   metadata: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
@@ -28,6 +29,7 @@ vi.mock("@/features/blog", () => ({
   blogImageUrl: "the image address",
   getBlogArticle: mocks.article,
   getRelatedPosts: mocks.related,
+  getAlsoReadTargets: mocks.alsoRead,
   parseBlogSlug: (value: string) => (/^[a-z0-9-]+$/.test(value) ? value : null),
 }));
 
@@ -35,7 +37,7 @@ const { default: ArticlePage, generateMetadata } = await import("../page");
 
 type Element = { props: { children: { props: Record<string, unknown> } } };
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
-const ARTICLE = { slug: "stamp-duty", title: "Stamp duty" };
+const ARTICLE = { slug: "stamp-duty", title: "Stamp duty", body: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,6 +45,7 @@ beforeEach(() => {
   mocks.moduleOn.mockResolvedValue(true);
   mocks.article.mockResolvedValue(ARTICLE);
   mocks.related.mockResolvedValue([{ slug: "other" }]);
+  mocks.alsoRead.mockResolvedValue({});
   mocks.city.mockResolvedValue({ key: "chennai", name: "Chennai" });
   mocks.postLink.mockResolvedValue({ label: "Post property", href: "/post-property" });
 });
@@ -77,6 +80,7 @@ describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
       origin: "https://findsprop.test",
       city: null,
       postPropertyHref: "/post-property",
+      alsoRead: {},
     });
     // No city on the article: the city table is not asked.
     expect(mocks.city).not.toHaveBeenCalled();
@@ -90,6 +94,23 @@ describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
     expect(element.props.children.props).toMatchObject({
       city: { key: "chennai", name: "Chennai" },
       postPropertyHref: null,
+    });
+  });
+
+  it("asks for the articles behind the Also read blocks and hands them to the screen (ADR-266)", async () => {
+    const other = "00000000-0000-4000-8000-0000000000a1";
+    mocks.article.mockResolvedValue({
+      ...ARTICLE,
+      body: [
+        { type: "paragraph", text: "x" },
+        { type: "also_read", post_id: other },
+      ],
+    });
+    mocks.alsoRead.mockResolvedValue({ [other]: { title: "Other", slug: "other" } });
+    const element = (await ArticlePage(params("stamp-duty"))) as unknown as Element;
+    expect(mocks.alsoRead).toHaveBeenCalledWith([other]);
+    expect(element.props.children.props).toMatchObject({
+      alsoRead: { [other]: { title: "Other", slug: "other" } },
     });
   });
 

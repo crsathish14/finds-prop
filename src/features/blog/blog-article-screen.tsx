@@ -32,6 +32,8 @@ type BlogArticleScreenProps = {
   city: { key: string; name: string } | null;
   /** Where the header's "Post property" button goes; null hides the card, as it hides the header's button. */
   postPropertyHref: string | null;
+  /** The published article behind each "Also read" block, by article id (ADR-266); an id with no entry draws nothing. */
+  alsoRead?: Readonly<Record<string, { title: string; slug: string }>>;
 };
 
 /**
@@ -49,6 +51,7 @@ export function BlogArticleScreen({
   origin,
   city,
   postPropertyHref,
+  alsoRead = {},
 }: BlogArticleScreenProps) {
   const translate = useTranslations("blog.article");
   const crumbs = useTranslations("blog.page.crumb");
@@ -144,6 +147,15 @@ export function BlogArticleScreen({
           <BlogBlocks
             blocks={article.body}
             imageUrl={imageUrl}
+            alsoRead={Object.fromEntries(
+              Object.entries(alsoRead)
+                // An article never points at itself.
+                .filter(([id]) => id !== article.id)
+                .map(([id, target]) => [
+                  id,
+                  { title: target.title, href: blogArticlePath(target.slug) },
+                ]),
+            )}
             className={cn(withRail && "mx-0 max-w-none")}
           />
           <div

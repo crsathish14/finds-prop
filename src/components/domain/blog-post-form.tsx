@@ -67,6 +67,8 @@ type BlogPostFormProps = {
   onChooseCover: () => void;
   onRemoveCover: () => void;
   onChooseImage: (index: number) => void;
+  /** The published articles an "Also read" block may point at (ADR-266). */
+  alsoReadChoices?: readonly { id: string; title: string }[];
   onSuggestSlug?: (() => void) | undefined;
   published?: boolean;
   errors?: Readonly<Partial<Record<string, string>>>;
@@ -94,6 +96,7 @@ function BlogPostForm({
   onChooseCover,
   onRemoveCover,
   onChooseImage,
+  alsoReadChoices = [],
   onSuggestSlug,
   published = false,
   errors = {},
@@ -320,6 +323,7 @@ function BlogPostForm({
           onChange={(blocks) => set("blocks", blocks)}
           imageUrl={imageUrl}
           onChooseImage={onChooseImage}
+          alsoReadChoices={alsoReadChoices}
           errors={blockErrors}
           disabled={disabled}
         />

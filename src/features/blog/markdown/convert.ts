@@ -22,6 +22,9 @@ import {
   TABLE_COLUMNS_MAX,
   TABLE_HEADER_CELL_MAX,
   TABLE_ROWS_MAX,
+  KEY_POINTS_MAX,
+  KEY_POINTS_MIN,
+  KEY_POINT_MAX,
 } from "../constants";
 import { slugFromTitle } from "../slug";
 
@@ -32,7 +35,7 @@ import { slugFromTitle } from "../slug";
  * are then checked by the same Zod schema as any saved article, so what the preview showed is what is stored.
  *
  * Supported: `#` title (the first one is the article's title), `##` and `###` headings, paragraphs, bullet and numbered
- * lists, `>` quotes (a last `— Name` line is the credit), pipe tables (ADR-265) and `[label](address)` links under ADR-169's rules. Everything
+ * lists, `>` quotes (a last `— Name` line is the credit), pipe tables (ADR-265), the two marker lines of ADR-266 (`:::key-points` with its bullets, `:::also-read /blog/address`) and `[label](address)` links under ADR-169's rules. Everything
  * else is kept as plain words where there are words to keep, and each loss is reported as a warning that names the
  * line, so nothing disappears quietly. The text is never stored: only the blocks it made.
  *
@@ -58,7 +61,9 @@ export type MarkdownWarningCode =
   | "rule"
   | "imageFromAddress"
   | "imageSlotEmpty"
-  | "imageSlotRepeated";
+  | "imageSlotRepeated"
+  | "keyPointsCount"
+  | "alsoReadMissing";
 
 export type MarkdownErrorCode = "headingTooLong" | "tooManyBlocks" | "tooBig" | "inputTooBig";
 
@@ -91,8 +96,16 @@ export type MarkdownSlot = {
 /** A picture the admin chose for a place: where its file is (a stored path, or any name for the preview) and what it shows. */
 export type MarkdownPicture = { path: string; alt: string };
 
+/** A published article an "Also read" marker may name: its id and address (ADR-266). */
+export type MarkdownArticle = { id: string; slug: string };
+
+/** An "Also read" marker the text holds: the address it names and its line, whether or not an article was found for it. */
+export type MarkdownAlsoRead = { slug: string; line: number };
+
 export type MarkdownConversion = {
   blocks: BlogBlock[];
+  /** Every "Also read" marker of the text, in order. The caller looks the articles up when this is not empty. */
+  alsoReads: MarkdownAlsoRead[];
   /** Every place for a picture, in the order of the text, whether or not a picture was chosen for it. */
   slots: MarkdownSlot[];
   /** The first `# Title` line, or "". */
@@ -130,6 +143,11 @@ const QUOTE = /^ {0,3}>/;
 const PICTURE_LINE = /^ {0,3}!\[([^\]]*)\]\(([^)]*)\)[ \t]*$/;
 const LIST = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(\S.*)$/;
 const TABLE_SEPARATOR = /^[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)*\|?[ \t]*$/;
+/** `:::key-points` opens a Key points box (its bullets follow); `:::also-read /blog/address` is a whole block on one line (ADR-266). */
+const KEY_POINTS_MARKER = /^ {0,3}:::[ \t]*key-points[ \t]*$/i;
+const ALSO_READ_MARKER = /^ {0,3}:::[ \t]*also-read[ \t]+(\S+)[ \t]*$/i;
+const MARKER_CLOSE = /^ {0,3}:::[ \t]*$/;
+const MARKER_ANY = /^ {0,3}:::[ \t]*(?:key-points|also-read)\b/i;
 const CITE = /^(?:—|–|―|--)[ \t]*(\S.*)$/;
 
 type Context = {
@@ -389,21 +407,32 @@ function tableBlocksOf(
 /**
  * Pictures (ADR-173): a line that is only `![what it shows](IMAGE-1)` is a place for a picture. `pictures` holds the
  * ones the admin has chosen so far, by place name; a place with a picture becomes an image block at that spot, a place
- * without one is left out (with a note). A picture line that points at any other address becomes a place too, named
+ * without one is left out (with a note). `articles` are the published articles an "Also read" marker may name (by address). A picture line that points at any other address becomes a place too, named
  * for it here: the address is never fetched (no picture is read from the internet), the admin chooses the file.
  */
 export function convertMarkdown(
   source: string,
   pictures: Readonly<Record<string, MarkdownPicture>> = {},
+  articles: readonly MarkdownArticle[] = [],
 ): MarkdownConversion {
   const context: Context = { warnings: [], errors: [], formatting: 0, rules: 0 };
   const blocks: BlogBlock[] = [];
   const slots: MarkdownSlot[] = [];
+  const alsoReads: MarkdownAlsoRead[] = [];
   let title = "";
 
   if (source.length > MARKDOWN_MAX_CHARS) {
     context.errors.push({ code: "inputTooBig", line: null, count: MARKDOWN_MAX_CHARS });
-    return { blocks, slots, title, slug: "", excerpt: "", warnings: [], errors: context.errors };
+    return {
+      blocks,
+      slots,
+      alsoReads,
+      title,
+      slug: "",
+      excerpt: "",
+      warnings: [],
+      errors: context.errors,
+    };
   }
 
   const lines = (source.charCodeAt(0) === 0xfeff ? source.slice(1) : source)
@@ -427,7 +456,7 @@ export function convertMarkdown(
 
   const startsBlock = (index: number): boolean => {
     const line = lines[index] ?? "";
-    if (PICTURE_LINE.test(line)) return true;
+    if (PICTURE_LINE.test(line) || MARKER_ANY.test(line)) return true;
     if (FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line)) return true;
     const item = LIST.exec(line);
     if (item && (/^[-*+]$/.test(item[2] ?? "") || /^1[.)]$/.test(item[2] ?? ""))) return true;
@@ -521,6 +550,53 @@ export function convertMarkdown(
         });
       } else {
         warn(context, "imageSlotEmpty", number, { count: Number(id.slice(6)) });
+      }
+      continue;
+    }
+
+    // "Also read" (ADR-266): one line naming another article of this site by its address, `/blog/the-address`.
+    const alsoRead = ALSO_READ_MARKER.exec(line);
+    if (alsoRead) {
+      index += 1;
+      const address = /^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(alsoRead[1] ?? "")?.[1];
+      alsoReads.push({ slug: address ?? "", line: number });
+      const found =
+        address === undefined ? undefined : articles.find((one) => one.slug === address);
+      if (found) blocks.push({ type: "also_read", post_id: found.id });
+      else warn(context, "alsoReadMissing", number, { detail: shorten(alsoRead[1] ?? "", 80) });
+      continue;
+    }
+
+    // Key points (ADR-266): `:::key-points`, then 3 to 5 bullet lines (a closing `:::` is allowed). Anything the box cannot
+    // hold (fewer or more lines, a line over the limit) is kept as a plain bullet list, with a note.
+    if (KEY_POINTS_MARKER.test(line)) {
+      index += 1;
+      const raw: string[] = [];
+      while (index < lines.length && (lines[index] ?? "").trim() !== "") {
+        const next = lines[index] ?? "";
+        index += 1;
+        if (MARKER_CLOSE.test(next)) break;
+        raw.push(next.replace(/^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/, ""));
+      }
+      const points = raw
+        .map((point) => inline(point, number, context, { keepLinks: true }))
+        .filter((point) => point !== "");
+      if (points.length === 0) continue;
+      if (
+        points.length >= KEY_POINTS_MIN &&
+        points.length <= KEY_POINTS_MAX &&
+        points.every((point) => point.length <= KEY_POINT_MAX)
+      ) {
+        blocks.push({ type: "key_points", items: points });
+      } else {
+        warn(context, "keyPointsCount", number, { count: points.length });
+        const items = points.flatMap((point) => splitText(point, LIST_ITEM_MAX, number, context));
+        for (let at = 0; at < items.length; at += LIST_ITEMS_MAX)
+          blocks.push({
+            type: "list",
+            ordered: false,
+            items: items.slice(at, at + LIST_ITEMS_MAX),
+          });
       }
       continue;
     }
@@ -699,6 +775,7 @@ export function convertMarkdown(
   return {
     blocks,
     slots,
+    alsoReads,
     title,
     slug: slugFromTitle(title),
     excerpt: excerptOf(blocks),
