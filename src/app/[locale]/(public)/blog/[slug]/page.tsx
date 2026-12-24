@@ -16,6 +16,7 @@ import {
   getPostPropertyLink,
   getTranslate,
   requireContentModule,
+  SearchLinks,
 } from "@/features/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -58,16 +59,19 @@ export default async function BlogArticlePage({ params }: PageProps) {
     ),
   ]);
   return (
-    <main id="main" className="flex-1">
-      <BlogArticleScreen
-        article={article}
-        related={related}
-        imageUrl={blogImageUrl}
-        origin={siteOrigin()}
-        city={city}
-        postPropertyHref={postProperty?.href ?? null}
-        alsoRead={alsoRead}
-      />
-    </main>
+    <>
+      <main id="main" className="flex-1">
+        <BlogArticleScreen
+          article={article}
+          related={related}
+          imageUrl={blogImageUrl}
+          origin={siteOrigin()}
+          city={city}
+          postPropertyHref={postProperty?.href ?? null}
+          alsoRead={alsoRead}
+        />
+      </main>
+      <SearchLinks page="blog" />
+    </>
   );
 }

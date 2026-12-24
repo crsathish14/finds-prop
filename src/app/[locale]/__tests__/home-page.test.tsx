@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/site", async () => ({
+  // The search link block has its own tests (ADR-268).
+  SearchLinks: () => null,
   getTranslate: async () => (key: string) => key,
   getSiteSettings: async () => ({
     homepage: state.homepage,

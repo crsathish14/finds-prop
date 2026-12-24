@@ -8,6 +8,7 @@ import {
   homepageInputSchema,
   projectFieldsInputSchema,
   projectPrimeInputSchema,
+  searchLinksInputSchema,
   sponsoredBuildersInputSchema,
   topDevelopersInputSchema,
 } from "./schemas";
@@ -48,6 +49,15 @@ export const saveHomepageConfig = {
 export const saveFooterConfig = {
   name: "saveFooter",
   input: footerInputSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+  invalidate: () => tagsAfterSiteSettingsChange(),
+};
+
+/** The search link block above the footer (ADR-268): its own row of `site_settings`, so saving it never touches the footer. Same limits and cache tag. */
+export const saveSearchLinksConfig = {
+  name: "saveSearchLinks",
+  input: searchLinksInputSchema,
   auth: { role: "super_admin" as const },
   rateLimit: { scope: "admin_edit" as const },
   invalidate: () => tagsAfterSiteSettingsChange(),

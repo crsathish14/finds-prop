@@ -210,6 +210,12 @@ export function buildAdminNav(
           icon: "footer",
         },
         {
+          key: "search-links",
+          href: "/admin/search-links",
+          label: translate("admin.nav.searchLinks"),
+          icon: "footer",
+        },
+        {
           key: "disclaimers",
           href: "/admin/disclaimers",
           label: translate("admin.nav.disclaimers"),

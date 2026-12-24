@@ -34,6 +34,7 @@ import {
   type StandardHeader,
   type StandardHero,
 } from "./form";
+import { searchLinksFormOf, type SearchLinksFormValues } from "./search-links-form";
 import { sponsorEditViewsOf, type SponsorEditView } from "./sponsor-view";
 
 /**
@@ -214,4 +215,14 @@ function sponsorsPageOf(settings: SiteSettings): SponsorsPage {
   );
   if (skipped > 0) logger.warn("sponsors the editor could not read were left out", { skipped });
   return { sponsors, skipped };
+}
+
+export interface SearchLinksPage {
+  initial: SearchLinksFormValues;
+}
+
+/** What the Search links page opens with: the saved block (every page ticked and no tabs where nothing is saved, ADR-268). */
+export async function getSearchLinksPage(): Promise<SearchLinksPage> {
+  const { settings } = await getSiteContent();
+  return { initial: searchLinksFormOf(settings.footer_search_links) };
 }

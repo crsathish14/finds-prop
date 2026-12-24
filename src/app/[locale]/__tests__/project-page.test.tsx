@@ -31,6 +31,8 @@ vi.mock("@/features/buyer-interest", () => ({
   },
 }));
 vi.mock("@/features/site", () => ({
+  // The search link block has its own tests (ADR-268).
+  SearchLinks: () => null,
   getFeatureFlags: () => ({
     aiSearch: false,
     mapView: false,

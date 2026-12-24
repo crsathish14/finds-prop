@@ -1,7 +1,7 @@
 import { ActionError } from "@/server/actions/normalise-error";
 import { SITE_SETTING_SCHEMAS } from "@/features/site";
 import { compactDates, type PromotionDates } from "@/lib/promotion-dates";
-import { FOOTER_SOCIAL_NETWORKS, type EditableSetting } from "./constants";
+import { FOOTER_SOCIAL_NETWORKS, SEARCH_LINK_PAGE_KEYS, type EditableSetting } from "./constants";
 import type {
   ContentModulesInput,
   DisclaimersInput,
@@ -12,6 +12,7 @@ import type {
   HomepageInput,
   ProjectFieldsInput,
   ProjectPrimeInput,
+  SearchLinksInput,
   SponsoredBuildersInput,
 } from "./schemas";
 
@@ -113,6 +114,20 @@ export function footerValue(input: FooterInput): Record<string, unknown> {
   });
 }
 
+/** The search link block: the chosen pages in the admin's fixed order (each once), and the tabs as typed (ADR-268). */
+export function searchLinksValue(input: SearchLinksInput): Record<string, unknown> {
+  return {
+    pages: SEARCH_LINK_PAGE_KEYS.filter((page) => input.pages.includes(page)),
+    tabs: input.tabs.map((tab) => ({
+      name: tab.name,
+      groups: tab.groups.map((group) => ({
+        heading: group.heading,
+        links: group.links.map((link) => ({ label: link.label, href: link.href })),
+      })),
+    })),
+  };
+}
+
 /** The two disclaimers: a blank one is left out, so nothing shows for it (ADR-152). */
 export function disclaimersValue(input: DisclaimersInput): Record<string, unknown> {
   return compact({ footer: input.footer, aiSearch: input.aiSearch });
@@ -192,6 +207,14 @@ export function saveHeaderContent(store: ContentStore, input: HeaderInput): Prom
 
 export function saveFooterContent(store: ContentStore, input: FooterInput): Promise<ContentDone> {
   return publish(store, "footer", footerValue(input));
+}
+
+/** Saves the search link block above the footer (ADR-268). */
+export function saveSearchLinksContent(
+  store: ContentStore,
+  input: SearchLinksInput,
+): Promise<ContentDone> {
+  return publish(store, "footer_search_links", searchLinksValue(input));
 }
 
 /** Switches the Blog, FAQ and Careers modules on or off (ADR-143). */

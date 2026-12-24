@@ -23,7 +23,7 @@ import {
   PROPERTIES_PATH,
 } from "@/features/property";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
-import { getFeatureFlags, getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate, SearchLinks } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -84,62 +84,68 @@ export default async function PropertyPage({ params }: PageProps) {
 
   // `pb-24` leaves room under the last section for the phone's sticky bar (hidden from 1024 px).
   return (
-    <main id="main" className="flex-1 pb-24 lg:pb-0">
-      <MetaViewContent
-        type="property"
-        id={property.shortId}
-        category={property.listingType}
-        propertyType={property.propertyType}
-        price={property.price}
-        city={property.city}
-      />
-      {getFeatureFlags().buyerInterest ? (
-        <InterestTracker item={{ kind: "home", key: property.shortId, action: "page_view" }} />
-      ) : null}
-      <JsonLd data={propertyStructuredData(property, { url, images: photoSources })} />
-      <JsonLd
-        data={breadcrumbList([
-          { name: translate("property.page.crumb.home"), url: absoluteUrl("/") },
-          { name: translate("property.page.crumb.properties"), url: absoluteUrl(PROPERTIES_PATH) },
-          { name: property.title, url },
-        ])}
-      />
-      <PropertyScreen
-        property={property}
-        photoSources={photoSources}
-        actions={
-          <>
-            <SaveHomeAction shortId={property.shortId} />
-            <AskAboutButton subject={{ kind: "home", shortId: property.shortId }} />
-            <CompareButton
-              shortId={property.shortId}
-              title={property.title}
-              cover={photoSources[0] ?? null}
-            />
-          </>
-        }
-        enquiry={
-          <Suspense fallback={<EnquiryCardSkeleton />}>
-            <EnquiryPanel
-              shortId={property.shortId}
-              signInHref={signInHref}
-              createAccountHref={createAccountHref}
-            />
-          </Suspense>
-        }
-        mobileEnquiry={
-          <Suspense fallback={null}>
-            <MobileEnquirySlot
-              shortId={property.shortId}
-              signInHref={signInHref}
-              createAccountHref={createAccountHref}
-              rupees={property.price}
-              listingType={property.listingType}
-              perSqftRupees={perSqft}
-            />
-          </Suspense>
-        }
-      />
-    </main>
+    <>
+      <main id="main" className="flex-1 pb-24 lg:pb-0">
+        <MetaViewContent
+          type="property"
+          id={property.shortId}
+          category={property.listingType}
+          propertyType={property.propertyType}
+          price={property.price}
+          city={property.city}
+        />
+        {getFeatureFlags().buyerInterest ? (
+          <InterestTracker item={{ kind: "home", key: property.shortId, action: "page_view" }} />
+        ) : null}
+        <JsonLd data={propertyStructuredData(property, { url, images: photoSources })} />
+        <JsonLd
+          data={breadcrumbList([
+            { name: translate("property.page.crumb.home"), url: absoluteUrl("/") },
+            {
+              name: translate("property.page.crumb.properties"),
+              url: absoluteUrl(PROPERTIES_PATH),
+            },
+            { name: property.title, url },
+          ])}
+        />
+        <PropertyScreen
+          property={property}
+          photoSources={photoSources}
+          actions={
+            <>
+              <SaveHomeAction shortId={property.shortId} />
+              <AskAboutButton subject={{ kind: "home", shortId: property.shortId }} />
+              <CompareButton
+                shortId={property.shortId}
+                title={property.title}
+                cover={photoSources[0] ?? null}
+              />
+            </>
+          }
+          enquiry={
+            <Suspense fallback={<EnquiryCardSkeleton />}>
+              <EnquiryPanel
+                shortId={property.shortId}
+                signInHref={signInHref}
+                createAccountHref={createAccountHref}
+              />
+            </Suspense>
+          }
+          mobileEnquiry={
+            <Suspense fallback={null}>
+              <MobileEnquirySlot
+                shortId={property.shortId}
+                signInHref={signInHref}
+                createAccountHref={createAccountHref}
+                rupees={property.price}
+                listingType={property.listingType}
+                perSqftRupees={perSqft}
+              />
+            </Suspense>
+          }
+        />
+      </main>
+      <SearchLinks page="property" />
+    </>
   );
 }

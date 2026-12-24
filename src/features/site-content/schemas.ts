@@ -30,6 +30,11 @@ import {
   PROJECT_FIELD_PROPERTY_TYPES,
   PROJECT_FIELD_HINT_MAX,
   PROJECT_FIELD_LABEL_MAX,
+  SEARCH_LINKS_GROUPS_MAX,
+  SEARCH_LINKS_LINKS_MAX,
+  SEARCH_LINKS_NAME_MAX,
+  SEARCH_LINKS_TABS_MAX,
+  SEARCH_LINK_PAGE_KEYS,
   SITE_NAME_MAX,
 } from "./constants";
 
@@ -164,6 +169,31 @@ export const footerInputSchema = z.object({
   copyright: optionalLine(FOOTER_COPYRIGHT_MAX),
 });
 export type FooterInput = z.infer<typeof footerInputSchema>;
+
+/**
+ * The search link block (ADR-268): up to 4 tabs, each with up to 4 headings of up to 15 links, and the pages it shows
+ * on. A tab has a name and a heading has a name; the links are checked like every link. A box left empty is a mistake
+ * on that box; a tab or heading with no links is allowed (it is simply not shown).
+ */
+export const searchLinksInputSchema = z.object({
+  pages: z.array(z.enum(SEARCH_LINK_PAGE_KEYS)).max(SEARCH_LINK_PAGE_KEYS.length),
+  tabs: z
+    .array(
+      z.object({
+        name: requiredLine(SEARCH_LINKS_NAME_MAX),
+        groups: z
+          .array(
+            z.object({
+              heading: requiredLine(SEARCH_LINKS_NAME_MAX),
+              links: z.array(navigationLink).max(SEARCH_LINKS_LINKS_MAX),
+            }),
+          )
+          .max(SEARCH_LINKS_GROUPS_MAX),
+      }),
+    )
+    .max(SEARCH_LINKS_TABS_MAX),
+});
+export type SearchLinksInput = z.infer<typeof searchLinksInputSchema>;
 
 /**
  * One disclaimer (ADR-152): plain text, up to a few short paragraphs. Line breaks are kept (a Windows line break counts

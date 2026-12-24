@@ -14,6 +14,8 @@ vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 const redirect = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/features/site", () => ({
+  // The search link block has its own tests (ADR-268).
+  SearchLinks: () => null,
   getTranslate: async () => translate,
   getSiteSettings: async () => ({ region: {}, homepage: { localities: [] } }),
   getFeatureFlags: () => ({ aiSearch: false }),
