@@ -107,7 +107,7 @@ describe("UT-site-content-form: the boxes start where the page really is (S7-T10
     expect(headerFormOf({}, withoutButton)).toMatchObject({ ctaLabel: "", ctaHref: "" });
   });
 
-  it("opens the standard Explore and Company lists as the first two groups when nothing was saved with groups (ADR-263)", () => {
+  it("opens the standard Explore and Company lists as the first two groups when nothing was saved with groups (ADR-265)", () => {
     expect(footerFormOf({}, STANDARD_FOOTER).groups).toEqual([
       { heading: "Explore", links: STANDARD_FOOTER.links },
       { heading: "Company", links: STANDARD_FOOTER.companyLinks },

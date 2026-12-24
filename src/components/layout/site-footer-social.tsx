@@ -1,7 +1,7 @@
 /**
  * SocialIcon and SocialLinks: the footer's row of social network icons.
  * Purpose: our own small one-colour drawings of Facebook, X, LinkedIn, YouTube, Instagram and WhatsApp, so the footer
- *   needs no icon package and no brand colours (ADR-263). Owner: design system. Each drawing uses `currentColor`, so
+ *   needs no icon package and no brand colours (ADR-265). Owner: design system. Each drawing uses `currentColor`, so
  *   the link's text colour paints it (light on the dark footer, copper on hover).
  * Props: SocialIcon: network (one of the six names), className. SocialLinks: links ({ network, href, label }[]; the
  *   label is the spoken name, already translated, e.g. "Find Prop on Facebook"), newTabLabel (already translated),
@@ -11,7 +11,7 @@
  *   notice); a list of links with no links draws nothing.
  * States: default, hover, focus (the focus ring of the dark surface).
  * Dependencies: Link, cn. Tests: layout.test.tsx; Design Lab "Navigation" (footer).
- * UX reference: ADR-263 (the approved footer plan, 23 Dec 2026).
+ * UX reference: ADR-265 (the approved footer plan, 23 Dec 2026).
  */
 import type { ReactNode } from "react";
 import { Link } from "@/components/ui/link";

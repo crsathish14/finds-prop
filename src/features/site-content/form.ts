@@ -242,7 +242,7 @@ const groupsOf = (groups: readonly FormGroup[]): FormGroup[] =>
 /**
  * Where the Footer page's boxes start. Saved groups open as they are (an empty list starts empty, ADR-242). Before the
  * first save with groups, the two standard lists (Explore and Company) open as the first two groups, filled with what
- * was saved for them or, where nothing was, the links visitors see today (ADR-263).
+ * was saved for them or, where nothing was, the links visitors see today (ADR-265).
  */
 export function footerFormOf(
   saved: SiteSettings["footer"],

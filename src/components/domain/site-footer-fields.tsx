@@ -2,7 +2,7 @@
  * SiteFooterFields: the boxes of the admin's Footer page: the about text, the contact details, the link groups, the
  * social links, the page links and the copyright line.
  * Purpose: what the admin types to change the footer of every public page (S7-T10, FR-ADM-10; groups, social links and
- *   page links from ADR-263). Owner: design system. It holds no state: the page keeps the values and the errors and
+ *   page links from ADR-265). Owner: design system. It holds no state: the page keeps the values and the errors and
  *   passes the words, already translated. An empty box is left out of the footer, or replaced by the standard line
  *   where there is one (BR-81).
  * Props: values ({ about, phone, email, address, groups, social, pageLinks, copyright }; a group is { id, heading,
@@ -19,7 +19,7 @@
  * Dependencies: FormSection, FormField, LinkListField, Input, Textarea, Button, IconButton, Icon, cn. Tests:
  *   site-content-parts.test.tsx; Design Lab "Site content" (S7-T10).
  * UX reference: admin-cms screen (#footer: About and contact, Links); groups, social links and page links are the
- *   additions approved on 23 Dec 2026 (ADR-263).
+ *   additions approved on 23 Dec 2026 (ADR-265).
  */
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { FormField } from "@/components/patterns/form-field";

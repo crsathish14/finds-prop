@@ -102,7 +102,7 @@ export function footerValue(input: FooterInput): Record<string, unknown> {
   return compact({
     about: input.about,
     contact: Object.keys(contact).length > 0 ? contact : null,
-    // Saved groups are all the footer shows: the old `links` and `companyLinks` are no longer written (ADR-263).
+    // Saved groups are all the footer shows: the old `links` and `companyLinks` are no longer written (ADR-265).
     groups: input.groups.map((group) => ({
       heading: group.heading,
       links: group.links.map((link) => ({ label: link.label, href: link.href })),

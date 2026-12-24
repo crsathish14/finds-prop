@@ -1,4 +1,4 @@
-# ADR-263 · Footer link groups, social links and page links from the admin (PR 2 of the footer plan)
+# ADR-265 · Footer link groups, social links and page links from the admin (PR 2 of the footer plan)
 
 - Status: Accepted. Owner approved the plan, including the new fixed words, on 23 Dec 2026 (`FOOTER_PLAN.md`).
 - Date: 2026-12-23
