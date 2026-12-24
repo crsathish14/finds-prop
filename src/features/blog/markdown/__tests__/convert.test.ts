@@ -50,8 +50,7 @@ describe("convertMarkdown: a pasted article (ADR-172)", () => {
       "heading",
       "list",
       "quote",
-      "paragraph",
-      "paragraph",
+      "table",
       "paragraph",
     ]);
     expect(result.blocks[2]).toEqual({
@@ -85,17 +84,90 @@ describe("convertMarkdown: a pasted article (ADR-172)", () => {
     });
   });
 
-  it("warns once about all the formatting it took off, and about the table", () => {
+  it("warns once about all the formatting it took off, and not about a table that fits", () => {
     const result = convertMarkdown(ARTICLE);
     expect(codes(result).filter((code) => code === "formatting")).toHaveLength(1);
     expect(result.warnings.find((warning) => warning.code === "formatting")?.count).toBe(2);
-    expect(result.warnings).toContainEqual({ code: "table", line: 20 });
+    expect(codes(result)).not.toContain("table");
   });
 
-  it("turns each table row into one plain paragraph of its cells", () => {
+  it("turns a pipe table into a table block (ADR-265)", () => {
     const result = convertMarkdown(ARTICLE);
-    expect(result.blocks).toContainEqual({ type: "paragraph", text: "Paper · Where" });
-    expect(result.blocks).toContainEqual({ type: "paragraph", text: "EC · Sub-registrar" });
+    expect(result.blocks).toContainEqual({
+      type: "table",
+      header: ["Paper", "Where"],
+      rows: [["EC", "Sub-registrar"]],
+    });
+  });
+});
+
+describe("convertMarkdown: tables (ADR-265)", () => {
+  const rowsOf = (count: number): string =>
+    Array.from({ length: count }, (_, row) => `| r${row + 1} | v${row + 1} |`).join("\n");
+
+  it("keeps links in cells, the escaped pipe and the empty cell", () => {
+    const result = convertMarkdown(
+      "| A | B |\n|:--|--:|\n| [the guide](https://example.com/g) | a \\| b |\n|  | **bold** |",
+    );
+    expect(result.warnings.filter((warning) => warning.code !== "formatting")).toEqual([]);
+    expect(result.blocks).toEqual([
+      {
+        type: "table",
+        header: ["A", "B"],
+        rows: [
+          ["[the guide](https://example.com/g)", "a | b"],
+          ["", "bold"],
+        ],
+      },
+    ]);
+    expect(accepted(result)).toBe(true);
+  });
+
+  it("fills short rows and widens for long ones, with one warning", () => {
+    const result = convertMarkdown("| A | B |\n| -- | -- |\n| 1 |\n| 1 | 2 | 3 |");
+    expect(result.blocks).toEqual([
+      {
+        type: "table",
+        header: ["A", "B", ""],
+        rows: [
+          ["1", "", ""],
+          ["1", "2", "3"],
+        ],
+      },
+    ]);
+    expect(result.warnings).toEqual([{ code: "tableCells", line: 1 }]);
+  });
+
+  it("splits more than 30 rows into tables that each repeat the heading row", () => {
+    const result = convertMarkdown(`| H1 | H2 |\n| -- | -- |\n${rowsOf(65)}`);
+    const tables = result.blocks.flatMap((block) => (block.type === "table" ? [block] : []));
+    expect(tables.map((table) => table.rows.length)).toEqual([30, 30, 5]);
+    expect(tables.every((table) => table.header.join() === "H1,H2")).toBe(true);
+    expect(result.warnings).toContainEqual({ code: "split", line: 1, detail: "table", count: 3 });
+    expect(accepted(result)).toBe(true);
+  });
+
+  it("keeps a table of exactly 5 columns and 30 rows as one table", () => {
+    const row = "| a | b | c | d | e |";
+    const result = convertMarkdown(
+      `${row}\n| -- | -- | -- | -- | -- |\n${Array.from({ length: 30 }, () => row).join("\n")}`,
+    );
+    expect(result.blocks.map((block) => block.type)).toEqual(["table"]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it.each([
+    [
+      "more than 5 columns",
+      "| a | b | c | d | e | f |\n| -- | -- | -- | -- | -- | -- |\n| 1 | 2 | 3 | 4 | 5 | 6 |",
+    ],
+    ["no row under the heading", "| a | b |\n| -- | -- |"],
+    ["a cell over the limit", `| a | b |\n| -- | -- |\n| ${"x".repeat(301)} | y |`],
+  ])("falls back to plain paragraphs with a warning for %s", (_name, markdown) => {
+    const result = convertMarkdown(markdown);
+    expect(result.blocks.every((block) => block.type === "paragraph")).toBe(true);
+    expect(result.blocks.length).toBeGreaterThan(0);
+    expect(result.warnings).toContainEqual({ code: "table", line: 1 });
   });
 });
 
@@ -502,6 +574,7 @@ describe("convertMarkdown: empty input, address and excerpt", () => {
       expect(convertMarkdown(text)).toEqual({
         blocks: [],
         slots: [],
+        alsoReads: [],
         title: "",
         slug: "",
         excerpt: "",
@@ -687,5 +760,74 @@ After.
     });
     expect(result.warnings).toEqual([]);
     expect(accepted(result)).toBe(true);
+  });
+});
+
+describe("convertMarkdown: Key points and Also read markers (ADR-266)", () => {
+  const ARTICLE_ID = "00000000-0000-4000-8000-0000000000a1";
+  const articles = [{ id: ARTICLE_ID, slug: "registration-charges" }];
+
+  it("makes a Key points block of 3 to 5 bullets, with or without the closing line", () => {
+    const closed = convertMarkdown(
+      ":::key-points\n- One\n- Two\n- See [the guide](/blog)\n:::\n\nAfter.",
+    );
+    expect(closed.warnings).toEqual([]);
+    expect(closed.blocks).toEqual([
+      { type: "key_points", items: ["One", "Two", "See [the guide](/blog)"] },
+      { type: "paragraph", text: "After." },
+    ]);
+    expect(accepted(closed)).toBe(true);
+    const open = convertMarkdown(":::key-points\n- One\n- Two\n- Three\n- Four\n- Five\n\nAfter.");
+    expect(open.blocks[0]).toEqual({
+      type: "key_points",
+      items: ["One", "Two", "Three", "Four", "Five"],
+    });
+  });
+
+  it("keeps the words of a box that is too short or too long as a plain list, with a note", () => {
+    const short = convertMarkdown(":::key-points\n- One\n- Two\n:::");
+    expect(short.blocks).toEqual([{ type: "list", ordered: false, items: ["One", "Two"] }]);
+    expect(codes(short)).toEqual(["keyPointsCount"]);
+    const long = convertMarkdown(":::key-points\n- 1\n- 2\n- 3\n- 4\n- 5\n- 6\n:::");
+    expect(long.blocks[0]?.type).toBe("list");
+    expect(codes(long)).toEqual(["keyPointsCount"]);
+    const wide = convertMarkdown(`:::key-points\n- a\n- b\n- ${"x".repeat(201)}\n:::`);
+    expect(wide.blocks[0]?.type).toBe("list");
+    expect(accepted(wide)).toBe(true);
+  });
+
+  it("ends a paragraph at a marker line and does not read a marker inside a code fence", () => {
+    const result = convertMarkdown("Intro\n:::key-points\n- a\n- b\n- c\n:::");
+    expect(result.blocks.map((block) => block.type)).toEqual(["paragraph", "key_points"]);
+    const fenced = convertMarkdown("```\n:::key-points\n- a\n```");
+    expect(fenced.blocks.map((block) => block.type)).toEqual(["paragraph"]);
+  });
+
+  it("makes an Also read block from the address of a published article", () => {
+    const result = convertMarkdown(":::also-read /blog/registration-charges", {}, articles);
+    expect(result.warnings).toEqual([]);
+    expect(result.blocks).toEqual([{ type: "also_read", post_id: ARTICLE_ID }]);
+    expect(result.alsoReads).toEqual([{ slug: "registration-charges", line: 1 }]);
+    expect(accepted(result)).toBe(true);
+  });
+
+  it("leaves out an Also read line whose article is not published, or whose address is not an article's, with a note", () => {
+    const unknown = convertMarkdown(":::also-read /blog/draft-article", {}, articles);
+    expect(unknown.blocks).toEqual([]);
+    expect(codes(unknown)).toEqual(["alsoReadMissing"]);
+    expect(unknown.alsoReads).toHaveLength(1);
+    const outside = convertMarkdown(":::also-read https://example.com/blog/x", {}, articles);
+    expect(codes(outside)).toEqual(["alsoReadMissing"]);
+    expect(outside.alsoReads).toEqual([{ slug: "", line: 1 }]);
+    const none = convertMarkdown(":::also-read /blog/registration-charges");
+    expect(codes(none)).toEqual(["alsoReadMissing"]);
+  });
+
+  it("adds no Also read or Key points from ordinary text", () => {
+    const result = convertMarkdown(
+      "Also read: [a page](/blog/registration-charges)\n\nKey points are nice.",
+    );
+    expect(result.blocks.map((block) => block.type)).toEqual(["paragraph", "paragraph"]);
+    expect(result.alsoReads).toEqual([]);
   });
 });

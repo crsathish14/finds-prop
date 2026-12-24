@@ -124,6 +124,34 @@ const BODY: BlogBlock[] = [
     alt: "Drawn placeholder: a house with a pitched roof",
     caption: "A drawn placeholder picture with its caption",
   },
+  {
+    type: "table",
+    header: ["Cost", "Paid to", "When", "Where to read more"],
+    rows: [
+      [
+        "Stamp duty",
+        "The state",
+        "Before registration",
+        "[Registration guide](https://example.com/registration)",
+      ],
+      [
+        "Registration charges",
+        "The sub-registrar",
+        "At registration",
+        "[Our search](/resale-and-rent)",
+      ],
+      ["Legal check of the title", "A lawyer", "Before the agreement", ""],
+    ],
+  },
+  {
+    type: "key_points",
+    items: [
+      "Stamp duty is paid before registration",
+      "Registration charges are a separate, smaller cost",
+      "Get a legal check of the title before you sign the agreement",
+    ],
+  },
+  { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a1" },
   { type: "heading", level: 3, text: "In what order" },
   {
     type: "list",
@@ -237,7 +265,16 @@ export function BlogArticlePartsDemo() {
       </Specimen>
       <Specimen label="Body: paragraphs, both heading sizes, a bulleted and a numbered list, a quote with its credit, a picture with a caption, and a paragraph with an outside link and a link inside the site">
         <div className="w-full max-w-5xl">
-          <BlogBlocks blocks={BODY} imageUrl={BLOG_IMAGE_URL} />
+          <BlogBlocks
+            blocks={BODY}
+            imageUrl={BLOG_IMAGE_URL}
+            alsoRead={{
+              "00000000-0000-4000-8000-0000000000a1": {
+                title: "Registration charges explained",
+                href: "#also-read",
+              },
+            }}
+          />
         </div>
       </Specimen>
       <Specimen label="Read next with three articles">

@@ -462,3 +462,113 @@ describe("BlogHomesCard and BlogPostPropertyCard (ADR-264)", () => {
     expect(action.className).toContain("bg-cta");
   });
 });
+
+describe("BlogBlocks: a table block (ADR-265)", () => {
+  const TABLE: BlogBlock = {
+    type: "table",
+    header: ["Cost", "Where to read"],
+    rows: [
+      ["Stamp duty", "See [the guide](https://example.com/g) or [our search](/resale-and-rent)"],
+      ["Fee", "<b>plain</b>"],
+    ],
+  };
+
+  it("draws real table markup with column headings, inside its own scrolling box", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={[TABLE]} imageUrl={imageUrl} />);
+    const table = screen.getByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Cost", "Where to read"]);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .every((cell) => cell.getAttribute("scope") === "col"),
+    ).toBe(true);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    const box = container.querySelector("[data-slot='blog-table']") as HTMLElement;
+    expect(box.className).toContain("overflow-x-auto");
+    expect(box.className).toContain("min-w-full");
+    // Positioned, so the hidden "(opens in a new tab)" note of a link cannot escape the box and widen the page.
+    expect(box.className).toContain("relative");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box).toHaveAccessibleName("Table 1");
+    expect(box.contains(table)).toBe(true);
+  });
+
+  it("draws links in cells as links and markup in cells as plain text", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={[TABLE]} imageUrl={imageUrl} />);
+    const external = screen.getByRole("link", { name: /the guide/ });
+    expect(external).toHaveAttribute("href", "https://example.com/g");
+    expect(external.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByRole("link", { name: "our search" })).toHaveAttribute(
+      "href",
+      "/resale-and-rent",
+    );
+    expect(screen.getByText("<b>plain</b>")).toBeInTheDocument();
+    expect(container.querySelector("b")).toBeNull();
+  });
+});
+
+describe("BlogBlocks: Key points and Also read (ADR-266)", () => {
+  const ID = "00000000-0000-4000-8000-0000000000a1";
+  const BODY: BlogBlock[] = [
+    { type: "heading", level: 2, text: "Section" },
+    {
+      type: "key_points",
+      items: ["First point", "See [the guide](/blog/guide)", "Third point"],
+    },
+    { type: "also_read", post_id: ID },
+  ];
+
+  it("draws Key points as a named box with a visible title and one list item per line, links included", () => {
+    renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    const box = screen.getByRole("region", { name: "Key points" });
+    expect(within(box).getByText("Key points")).toBeVisible();
+    expect(within(box).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(box).getByRole("link", { name: "the guide" })).toHaveAttribute(
+      "href",
+      "/blog/guide",
+    );
+  });
+
+  it("does not add a heading, so the article's outline and contents are unchanged", () => {
+    renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Section",
+    ]);
+    expect(blogSectionsOf(BODY)).toEqual([{ id: "section-1", text: "Section" }]);
+  });
+
+  it("draws Also read as a link with the other article's current title", () => {
+    renderWithMessages(
+      <BlogBlocks
+        blocks={BODY}
+        imageUrl={imageUrl}
+        alsoRead={{ [ID]: { title: "Registration charges explained", href: "/blog/charges" } }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Registration charges explained" });
+    expect(link).toHaveAttribute("href", "/blog/charges");
+    expect(screen.getByText("Also read")).toBeInTheDocument();
+  });
+
+  it("draws nothing for an Also read block whose article is not public (no entry)", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    expect(container.querySelector("[data-slot='blog-also-read']")).toBeNull();
+    expect(screen.queryByText("Also read")).not.toBeInTheDocument();
+  });
+
+  it("draws a title as plain text, never as markup", () => {
+    const { container } = renderWithMessages(
+      <BlogBlocks
+        blocks={[{ type: "also_read", post_id: ID }]}
+        imageUrl={imageUrl}
+        alsoRead={{ [ID]: { title: "<img src=x onerror=alert(1)>", href: "/blog/x" } }}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link")).toHaveTextContent("<img src=x onerror=alert(1)>");
+  });
+});

@@ -188,7 +188,7 @@ describe("BlogMarkdownFlow: the paste screen (ADR-172)", () => {
     setup();
     paste("# whatever");
     expect(await screen.findByText("3 changes were made")).toBeInTheDocument();
-    expect(screen.getByText(/Line 4: a table became plain paragraphs/)).toBeInTheDocument();
+    expect(screen.getByText(/Line 4: a table with more than 5 columns/)).toBeInTheDocument();
     expect(screen.getByText(/removed in 3 places/)).toBeInTheDocument();
     expect(
       screen.getByText(/Line 2: a list of more than 50 items was split into 2 lists/),
@@ -280,11 +280,11 @@ describe("BlogMarkdownFlow: the paste screen (ADR-172)", () => {
     paste("# a");
     paste("# ab");
     paste("# abc");
-    expect(convert).not.toHaveBeenCalledWith("# abc", {});
+    expect(convert).not.toHaveBeenCalledWith("# abc", {}, []);
     act(() => {
       vi.advanceTimersByTime(260);
     });
-    expect(convert).toHaveBeenCalledWith("# abc", {});
+    expect(convert).toHaveBeenCalledWith("# abc", {}, []);
     expect(convert.mock.calls.filter(([text]) => text === "# a" || text === "# ab")).toHaveLength(
       0,
     );
@@ -356,9 +356,11 @@ describe("BlogMarkdownFlow: the paste screen (ADR-172)", () => {
       }),
     );
     // The preview was asked for the picture at its place, with the description the admin typed.
-    expect(convert).toHaveBeenLastCalledWith("PICS", {
-      "IMAGE-1": { path: "slot/IMAGE-1", alt: "The gate at dusk" },
-    });
+    expect(convert).toHaveBeenLastCalledWith(
+      "PICS",
+      { "IMAGE-1": { path: "slot/IMAGE-1", alt: "The gate at dusk" } },
+      [],
+    );
   });
 
   it("refuses a picture of the wrong kind at once, and one with no description", async () => {

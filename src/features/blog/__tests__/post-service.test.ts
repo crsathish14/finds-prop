@@ -79,6 +79,7 @@ function harness(
       calls.fetched.push(path);
       return Promise.resolve(options.files?.[path] ?? null);
     },
+    publishedArticles: () => Promise.resolve([]),
     removeFiles(paths) {
       calls.removed.push(...paths);
       return options.removeFails ? Promise.reject(new Error("down")) : Promise.resolve();
@@ -167,6 +168,18 @@ describe("UT-blog-service: making an article", () => {
 });
 
 describe("UT-blog-service: saving the editor", () => {
+  it("refuses an Also read block that points at the article itself, and saves one that points at another (ADR-266)", async () => {
+    const { store, calls } = harness();
+    const own = await failure(
+      savePost(store, editor({ body: [paragraph, { type: "also_read", post_id: POST }] })),
+    );
+    expect(own.fieldErrors?.body?.[0]?.key).toBe("validation.invalid");
+    expect(calls.patches).toHaveLength(0);
+    const other = "00000000-0000-4000-b500-0000000000f9";
+    await savePost(store, editor({ body: [paragraph, { type: "also_read", post_id: other }] }));
+    expect(calls.patches).toHaveLength(1);
+  });
+
   it("saves the words and the blocks, and answers the old and the new address for the cache", async () => {
     const { store, calls } = harness();
     const done = await savePost(store, editor({ slug: "guide-renamed" }));
