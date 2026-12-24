@@ -11,6 +11,9 @@ import {
   TABLE_COLUMNS_MAX,
   TABLE_HEADER_CELL_MAX,
   TABLE_ROWS_MAX,
+  KEY_POINTS_MAX,
+  KEY_POINTS_MIN,
+  KEY_POINT_MAX,
 } from "../../constants";
 import { AI_PROMPT_EXAMPLE, buildAiPrompt } from "../ai-prompt";
 import { convertMarkdown } from "../convert";
@@ -33,6 +36,21 @@ describe("buildAiPrompt: the prompt for any AI tool (ADR-173)", () => {
     );
   });
 
+  it("teaches the two boxes, with their limits, and only when the original has them (ADR-266)", () => {
+    expect(prompt).toContain(":::key-points");
+    expect(prompt).toContain(":::also-read /blog/");
+    expect(prompt).toContain(
+      `at least ${KEY_POINTS_MIN} and at most ${KEY_POINTS_MAX} points, and each point is at most ${KEY_POINT_MAX} characters`,
+    );
+    expect(prompt).toContain("use these only when the original article really has them");
+    expect(prompt).toContain("Do NOT make a Key points box from the article's own text");
+    expect(prompt).toContain("Never invent an address");
+    // The rule of ADR-173 stays: the author's words, nothing added.
+    expect(prompt).toContain(
+      "Keep the author's words. Do not rewrite, shorten, summarise or add anything.",
+    );
+  });
+
   it("describes the pipe table and no longer forbids tables", () => {
     expect(prompt).toContain("| --- | --- |");
     expect(prompt).not.toContain("Do NOT use tables");
@@ -49,15 +67,18 @@ describe("buildAiPrompt: the prompt for any AI tool (ADR-173)", () => {
   it("includes an example that converts with no change reported and makes a body the schema accepts", () => {
     expect(prompt).toContain(AI_PROMPT_EXAMPLE);
     const folder = "blog/00000000-0000-4000-8000-000000000001/";
-    const result = convertMarkdown(AI_PROMPT_EXAMPLE, {
-      "IMAGE-1": { path: `${folder}gate.jpg`, alt: "The front gate of the project" },
-    });
+    const result = convertMarkdown(
+      AI_PROMPT_EXAMPLE,
+      { "IMAGE-1": { path: `${folder}gate.jpg`, alt: "The front gate of the project" } },
+      [{ id: "00000000-0000-4000-8000-0000000000a1", slug: "registration-charges" }],
+    );
     expect(result.errors).toEqual([]);
     expect(result.warnings).toEqual([]);
     expect(result.title).toBe("Five things to check before you buy a flat");
     expect(bodySchema.safeParse(result.blocks).success).toBe(true);
     expect(result.blocks.map((block) => block.type)).toEqual([
       "paragraph",
+      "key_points",
       "image",
       "heading",
       "list",
@@ -66,7 +87,20 @@ describe("buildAiPrompt: the prompt for any AI tool (ADR-173)", () => {
       "quote",
       "table",
       "paragraph",
+      "also_read",
     ]);
+    expect(result.blocks.find((block) => block.type === "key_points")).toEqual({
+      type: "key_points",
+      items: [
+        "Check the title deed",
+        "Check the approved plan",
+        "Ask for the occupancy certificate",
+      ],
+    });
+    expect(result.blocks.at(-1)).toEqual({
+      type: "also_read",
+      post_id: "00000000-0000-4000-8000-0000000000a1",
+    });
     const table = result.blocks.find((block) => block.type === "table");
     expect(table).toEqual({
       type: "table",

@@ -4,6 +4,7 @@ import {
   BlogArticleScreen,
   blogArticleMetadata,
   blogImageUrl,
+  getAlsoReadTargets,
   getBlogArticle,
   getRelatedPosts,
   parseBlogSlug,
@@ -47,10 +48,14 @@ export default async function BlogArticlePage({ params }: PageProps) {
   if (article === null) notFound();
   // The side cards (ADR-264): homes of the article's city, when it has one that is still a city, and Post property
   // where the header's button goes (no card when the header has none).
-  const [related, city, postProperty] = await Promise.all([
+  const [related, city, postProperty, alsoRead] = await Promise.all([
     getRelatedPosts(article),
     article.cityKey ? getCityByKey(article.cityKey) : null,
     getPostPropertyLink(),
+    // "Also read" blocks hold only an article id; the title and address are read as they are now, published ones only (ADR-266).
+    getAlsoReadTargets(
+      article.body.flatMap((block) => (block.type === "also_read" ? [block.post_id] : [])),
+    ),
   ]);
   return (
     <main id="main" className="flex-1">
@@ -61,6 +66,7 @@ export default async function BlogArticlePage({ params }: PageProps) {
         origin={siteOrigin()}
         city={city}
         postPropertyHref={postProperty?.href ?? null}
+        alsoRead={alsoRead}
       />
     </main>
   );

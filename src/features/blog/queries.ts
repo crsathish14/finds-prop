@@ -10,6 +10,7 @@ import { createPublicSupabase } from "@/server/supabase/public";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { Database } from "@/types/database.types";
 import {
+  ALSO_READ_CHOICES_MAX,
   BLOG_ADMIN_PAGE_SIZE,
   BLOG_IMAGE_BUCKET,
   BLOG_PAGE_SIZE,
@@ -161,6 +162,75 @@ export async function getPublishedBlogPostById(id: string): Promise<BlogArticleV
   cacheLife("minutes");
 
   return readPublishedArticle("id", id);
+}
+
+/** What an "Also read" block shows and links to: the other article's title and address as they are now (ADR-266). */
+export interface AlsoReadTarget {
+  title: string;
+  slug: string;
+}
+
+/**
+ * The published articles behind a page's "Also read" blocks, by article id (ADR-266). Public data read with the cookie-less
+ * client, so the row policy decides: an id whose article is a draft, archived, in Trash or gone has no entry, and its title
+ * and address never leave the database. Cached under the Blog's tag, which every publish, unpublish, rename and move to
+ * Trash refreshes, so a link follows the other article's current title and disappears when it is no longer public.
+ * Ids that are not UUIDs are dropped first (a malformed one is a database error, not a "no such article").
+ */
+export async function getAlsoReadTargets(
+  ids: readonly string[],
+): Promise<Record<string, AlsoReadTarget>> {
+  "use cache";
+  cacheTag(CACHE_TAGS.blog);
+  cacheLife("minutes");
+
+  const wanted = [...new Set(ids.filter((id) => UUID.test(id)))].sort();
+  if (wanted.length === 0) return {};
+  const { data, error } = await createPublicSupabase()
+    .from("blog_posts")
+    .select("id, slug, title")
+    .in("id", wanted)
+    .eq("status", "published");
+  if (error) {
+    logger.error("the blog's also-read links could not be read", { errorCode: error.code });
+    return {};
+  }
+  return Object.fromEntries(data.map((row) => [row.id, { title: row.title, slug: row.slug }]));
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** One published article the admin may pick for an "Also read" block, or that a pasted marker may name. */
+export interface AlsoReadChoice {
+  id: string;
+  slug: string;
+  title: string;
+}
+
+/**
+ * The newest published articles, for the editor's "Also read" list and the Markdown paste screen (ADR-266). Read as the
+ * signed-in admin; never cached; Trash and every other status are left out.
+ */
+export async function readAlsoReadChoices(
+  supabase: SupabaseClient<Database>,
+): Promise<AlsoReadChoice[]> {
+  const { data, error } = await supabase
+    .from("blog_posts")
+    .select("id, slug, title")
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(ALSO_READ_CHOICES_MAX);
+  if (error) {
+    logger.error("the blog's also-read choices could not be read", { errorCode: error.code });
+    throw error;
+  }
+  return data.map((row) => ({ id: row.id, slug: row.slug, title: row.title }));
+}
+
+export async function getAlsoReadChoices(): Promise<AlsoReadChoice[]> {
+  return readAlsoReadChoices(await createServerSupabase());
 }
 
 /**

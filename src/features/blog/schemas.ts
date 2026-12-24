@@ -29,6 +29,9 @@ import {
   TABLE_COLUMNS_MAX,
   TABLE_HEADER_CELL_MAX,
   TABLE_ROWS_MAX,
+  KEY_POINTS_MAX,
+  KEY_POINTS_MIN,
+  KEY_POINT_MAX,
 } from "./constants";
 import { PROPERTY_TYPES } from "@/config/search-options";
 import { findLinkProblem } from "@/lib/inline-links";
@@ -73,8 +76,8 @@ const linked = (min: number, max: number) =>
   });
 
 /** One cell of a table: text on a single line (it may be empty), with links under the same rules as a paragraph's. */
-const cellOf = (text: typeof plain, max: number) =>
-  text(0, max).refine((cell) => !/[\r\n]/.test(cell), { error: "validation.invalid" });
+const cellOf = (text: typeof plain, max: number, min = 0) =>
+  text(min, max).refine((cell) => !/[\r\n]/.test(cell), { error: "validation.invalid" });
 
 /** An optional piece of a block (a quote's credit, a caption): empty means "none". */
 const optionalPart = (max: number) =>
@@ -155,9 +158,21 @@ function buildBlocks(text: typeof plain) {
       error: "validation.invalid",
       path: ["rows"],
     });
-  const block = z.discriminatedUnion("type", [heading, paragraph, list, quote, image, table], {
-    error: "validation.invalid",
+  // ADR-266: 3 to 5 short lines, each one line of text with links under the paragraph's rules.
+  const keyPoints = z.strictObject({
+    type: z.literal("key_points"),
+    items: z
+      .array(cellOf(text, KEY_POINT_MAX, 1), { error: "validation.invalid" })
+      .min(KEY_POINTS_MIN, { error: "validation.invalid" })
+      .max(KEY_POINTS_MAX, { error: "validation.invalid" }),
   });
+  // ADR-266: only the id of another article; its title and address are read when the page is drawn.
+  const alsoRead = z.strictObject({ type: z.literal("also_read"), post_id: uuid });
+  const block = z.discriminatedUnion(
+    "type",
+    [heading, paragraph, list, quote, image, table, keyPoints, alsoRead],
+    { error: "validation.invalid" },
+  );
   /** The whole body: at most 100 blocks and 100,000 bytes once stored as JSON. */
   const body = z
     .array(block, { error: "validation.invalid" })
@@ -166,7 +181,7 @@ function buildBlocks(text: typeof plain) {
       (blocks) => new TextEncoder().encode(JSON.stringify(blocks)).length <= BLOCKS_BYTES_MAX,
       { error: "validation.invalid" },
     );
-  return { heading, paragraph, list, quote, image, table, block, body };
+  return { heading, paragraph, list, quote, image, table, keyPoints, alsoRead, block, body };
 }
 
 const saved = buildBlocks(linked);
@@ -176,6 +191,8 @@ export const listBlockSchema = saved.list;
 export const quoteBlockSchema = saved.quote;
 export const imageBlockSchema = saved.image;
 export const tableBlockSchema = saved.table;
+export const keyPointsBlockSchema = saved.keyPoints;
+export const alsoReadBlockSchema = saved.alsoRead;
 export const blockSchema = saved.block;
 export const bodySchema = saved.body;
 /** For reading a stored body back: the same shapes, without refusing link-shaped text (ADR-169). */
@@ -188,6 +205,8 @@ export type ListBlock = z.infer<typeof listBlockSchema>;
 export type QuoteBlock = z.infer<typeof quoteBlockSchema>;
 export type ImageBlock = z.infer<typeof imageBlockSchema>;
 export type TableBlock = z.infer<typeof tableBlockSchema>;
+export type KeyPointsBlock = z.infer<typeof keyPointsBlockSchema>;
+export type AlsoReadBlock = z.infer<typeof alsoReadBlockSchema>;
 
 const slug = z
   .string({ error: "validation.blogSlugInvalid" })

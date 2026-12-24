@@ -437,3 +437,37 @@ describe("BlogShareLinks and the skeletons", () => {
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("BlogArticleScreen: Also read (ADR-266)", () => {
+  const OTHER = "00000000-0000-4000-8000-0000000000a1";
+  const withAlsoRead: BlogArticleView = {
+    ...ARTICLE,
+    body: [...ARTICLE.body, { type: "also_read", post_id: OTHER }],
+  };
+
+  it("links to the other article by its current address, with its current title", () => {
+    articleScreen({
+      article: withAlsoRead,
+      alsoRead: {
+        [OTHER]: { title: "Registration charges explained", slug: "registration-charges" },
+      },
+    });
+    expect(screen.getByRole("link", { name: "Registration charges explained" })).toHaveAttribute(
+      "href",
+      "/blog/registration-charges",
+    );
+  });
+
+  it("shows nothing when the other article is not public (no entry for its id)", () => {
+    articleScreen({ article: withAlsoRead, alsoRead: {} });
+    expect(screen.queryByText("Also read")).not.toBeInTheDocument();
+  });
+
+  it("never links an article to itself", () => {
+    articleScreen({
+      article: { ...ARTICLE, body: [{ type: "also_read", post_id: ARTICLE.id }] },
+      alsoRead: { [ARTICLE.id]: { title: "Stamp duty explained", slug: "stamp-duty" } },
+    });
+    expect(screen.queryByText("Also read")).not.toBeInTheDocument();
+  });
+});

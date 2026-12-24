@@ -256,3 +256,50 @@ describe("BlogBlockEditor: a table block (ADR-265)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Check the links.");
   });
 });
+
+describe("BlogBlockEditor: Key points and Also read blocks (ADR-266)", () => {
+  const CHOICES = [
+    { id: "00000000-0000-4000-8000-0000000000a1", title: "Registration charges explained" },
+    { id: "00000000-0000-4000-8000-0000000000a2", title: "How to check a title deed" },
+  ];
+
+  it("starts a Key points block with three empty lines and an Also read block with no article", () => {
+    expect(emptyBlock("key_points")).toEqual({ type: "key_points", items: ["", "", ""] });
+    expect(emptyBlock("also_read")).toEqual({ type: "also_read", post_id: "" });
+    const { onChange } = setup([]);
+    fireEvent.click(screen.getByRole("button", { name: "Add key points" }));
+    expect(onChange).toHaveBeenLastCalledWith([emptyBlock("key_points")]);
+    fireEvent.click(screen.getByRole("button", { name: "Add also read" }));
+    expect(onChange).toHaveBeenLastCalledWith([emptyBlock("also_read")]);
+  });
+
+  it("writes Key points one line each, with the limits in the hint", () => {
+    const { onChange } = setup([{ type: "key_points", items: ["One", "Two", "Three"] }]);
+    expect(screen.getByRole("group", { name: "Block 1: Key points" })).toBeInTheDocument();
+    expect(screen.getByText(/3 to 5 points, up to 200 characters each/)).toBeInTheDocument();
+    const box = screen.getByDisplayValue(/One/);
+    fireEvent.change(box, { target: { value: "One\nTwo\nThree\nFour" } });
+    expect(onChange).toHaveBeenLastCalledWith([
+      { type: "key_points", items: ["One", "Two", "Three", "Four"] },
+    ]);
+  });
+
+  it("offers the published articles to pick from and stores only the id", () => {
+    const { onChange } = setup([{ type: "also_read", post_id: "" }], { alsoReadChoices: CHOICES });
+    expect(screen.getByRole("group", { name: "Block 1: Also read" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(screen.getByRole("option", { name: "How to check a title deed" }));
+    expect(onChange).toHaveBeenLastCalledWith([
+      { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a2" },
+    ]);
+  });
+
+  it("says so when the picked article is no longer in the list of published ones", () => {
+    setup([{ type: "also_read", post_id: "00000000-0000-4000-8000-0000000000ff" }], {
+      alsoReadChoices: CHOICES,
+    });
+    expect(screen.getByRole("combobox")).toHaveTextContent(
+      "This article is not published any more",
+    );
+  });
+});

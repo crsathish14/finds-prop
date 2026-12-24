@@ -510,3 +510,65 @@ describe("BlogBlocks: a table block (ADR-265)", () => {
     expect(container.querySelector("b")).toBeNull();
   });
 });
+
+describe("BlogBlocks: Key points and Also read (ADR-266)", () => {
+  const ID = "00000000-0000-4000-8000-0000000000a1";
+  const BODY: BlogBlock[] = [
+    { type: "heading", level: 2, text: "Section" },
+    {
+      type: "key_points",
+      items: ["First point", "See [the guide](/blog/guide)", "Third point"],
+    },
+    { type: "also_read", post_id: ID },
+  ];
+
+  it("draws Key points as a named box with a visible title and one list item per line, links included", () => {
+    renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    const box = screen.getByRole("region", { name: "Key points" });
+    expect(within(box).getByText("Key points")).toBeVisible();
+    expect(within(box).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(box).getByRole("link", { name: "the guide" })).toHaveAttribute(
+      "href",
+      "/blog/guide",
+    );
+  });
+
+  it("does not add a heading, so the article's outline and contents are unchanged", () => {
+    renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Section",
+    ]);
+    expect(blogSectionsOf(BODY)).toEqual([{ id: "section-1", text: "Section" }]);
+  });
+
+  it("draws Also read as a link with the other article's current title", () => {
+    renderWithMessages(
+      <BlogBlocks
+        blocks={BODY}
+        imageUrl={imageUrl}
+        alsoRead={{ [ID]: { title: "Registration charges explained", href: "/blog/charges" } }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Registration charges explained" });
+    expect(link).toHaveAttribute("href", "/blog/charges");
+    expect(screen.getByText("Also read")).toBeInTheDocument();
+  });
+
+  it("draws nothing for an Also read block whose article is not public (no entry)", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    expect(container.querySelector("[data-slot='blog-also-read']")).toBeNull();
+    expect(screen.queryByText("Also read")).not.toBeInTheDocument();
+  });
+
+  it("draws a title as plain text, never as markup", () => {
+    const { container } = renderWithMessages(
+      <BlogBlocks
+        blocks={[{ type: "also_read", post_id: ID }]}
+        imageUrl={imageUrl}
+        alsoRead={{ [ID]: { title: "<img src=x onerror=alert(1)>", href: "/blog/x" } }}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link")).toHaveTextContent("<img src=x onerror=alert(1)>");
+  });
+});

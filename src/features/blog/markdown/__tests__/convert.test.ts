@@ -574,6 +574,7 @@ describe("convertMarkdown: empty input, address and excerpt", () => {
       expect(convertMarkdown(text)).toEqual({
         blocks: [],
         slots: [],
+        alsoReads: [],
         title: "",
         slug: "",
         excerpt: "",
@@ -759,5 +760,74 @@ After.
     });
     expect(result.warnings).toEqual([]);
     expect(accepted(result)).toBe(true);
+  });
+});
+
+describe("convertMarkdown: Key points and Also read markers (ADR-266)", () => {
+  const ARTICLE_ID = "00000000-0000-4000-8000-0000000000a1";
+  const articles = [{ id: ARTICLE_ID, slug: "registration-charges" }];
+
+  it("makes a Key points block of 3 to 5 bullets, with or without the closing line", () => {
+    const closed = convertMarkdown(
+      ":::key-points\n- One\n- Two\n- See [the guide](/blog)\n:::\n\nAfter.",
+    );
+    expect(closed.warnings).toEqual([]);
+    expect(closed.blocks).toEqual([
+      { type: "key_points", items: ["One", "Two", "See [the guide](/blog)"] },
+      { type: "paragraph", text: "After." },
+    ]);
+    expect(accepted(closed)).toBe(true);
+    const open = convertMarkdown(":::key-points\n- One\n- Two\n- Three\n- Four\n- Five\n\nAfter.");
+    expect(open.blocks[0]).toEqual({
+      type: "key_points",
+      items: ["One", "Two", "Three", "Four", "Five"],
+    });
+  });
+
+  it("keeps the words of a box that is too short or too long as a plain list, with a note", () => {
+    const short = convertMarkdown(":::key-points\n- One\n- Two\n:::");
+    expect(short.blocks).toEqual([{ type: "list", ordered: false, items: ["One", "Two"] }]);
+    expect(codes(short)).toEqual(["keyPointsCount"]);
+    const long = convertMarkdown(":::key-points\n- 1\n- 2\n- 3\n- 4\n- 5\n- 6\n:::");
+    expect(long.blocks[0]?.type).toBe("list");
+    expect(codes(long)).toEqual(["keyPointsCount"]);
+    const wide = convertMarkdown(`:::key-points\n- a\n- b\n- ${"x".repeat(201)}\n:::`);
+    expect(wide.blocks[0]?.type).toBe("list");
+    expect(accepted(wide)).toBe(true);
+  });
+
+  it("ends a paragraph at a marker line and does not read a marker inside a code fence", () => {
+    const result = convertMarkdown("Intro\n:::key-points\n- a\n- b\n- c\n:::");
+    expect(result.blocks.map((block) => block.type)).toEqual(["paragraph", "key_points"]);
+    const fenced = convertMarkdown("```\n:::key-points\n- a\n```");
+    expect(fenced.blocks.map((block) => block.type)).toEqual(["paragraph"]);
+  });
+
+  it("makes an Also read block from the address of a published article", () => {
+    const result = convertMarkdown(":::also-read /blog/registration-charges", {}, articles);
+    expect(result.warnings).toEqual([]);
+    expect(result.blocks).toEqual([{ type: "also_read", post_id: ARTICLE_ID }]);
+    expect(result.alsoReads).toEqual([{ slug: "registration-charges", line: 1 }]);
+    expect(accepted(result)).toBe(true);
+  });
+
+  it("leaves out an Also read line whose article is not published, or whose address is not an article's, with a note", () => {
+    const unknown = convertMarkdown(":::also-read /blog/draft-article", {}, articles);
+    expect(unknown.blocks).toEqual([]);
+    expect(codes(unknown)).toEqual(["alsoReadMissing"]);
+    expect(unknown.alsoReads).toHaveLength(1);
+    const outside = convertMarkdown(":::also-read https://example.com/blog/x", {}, articles);
+    expect(codes(outside)).toEqual(["alsoReadMissing"]);
+    expect(outside.alsoReads).toEqual([{ slug: "", line: 1 }]);
+    const none = convertMarkdown(":::also-read /blog/registration-charges");
+    expect(codes(none)).toEqual(["alsoReadMissing"]);
+  });
+
+  it("adds no Also read or Key points from ordinary text", () => {
+    const result = convertMarkdown(
+      "Also read: [a page](/blog/registration-charges)\n\nKey points are nice.",
+    );
+    expect(result.blocks.map((block) => block.type)).toEqual(["paragraph", "paragraph"]);
+    expect(result.alsoReads).toEqual([]);
   });
 });

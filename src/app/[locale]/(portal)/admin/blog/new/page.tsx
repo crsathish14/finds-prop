@@ -10,6 +10,7 @@ import {
   BlogEditor,
   BlogMarkdownScreen,
   createBlogPost,
+  getAlsoReadChoices,
   getBlogCityOptions,
   createBlogPostFromMarkdown,
   setBlogCover,
@@ -38,11 +39,12 @@ const first = (value: string | string[] | undefined): string | undefined =>
  * categories are read as the signed-in admin.
  */
 export default async function NewBlogPostPage({ searchParams }: PageProps) {
-  const [raw, translate, categories, cities] = await Promise.all([
+  const [raw, translate, categories, cities, alsoReadChoices] = await Promise.all([
     searchParams,
     getTranslate(),
     getAdminCategories("blog"),
     getBlogCityOptions(),
+    getAlsoReadChoices(),
   ]);
   const asked = first(raw["category"]);
   const method = first(raw["method"]);
@@ -62,6 +64,7 @@ export default async function NewBlogPostPage({ searchParams }: PageProps) {
         post={null}
         categories={choices}
         cities={cities}
+        alsoReadChoices={alsoReadChoices}
         {...(initialCategory ? { initialCategory } : {})}
         actions={{ create: createBlogPost, update: updateBlogPost, setCover: setBlogCover }}
       />
@@ -71,6 +74,7 @@ export default async function NewBlogPostPage({ searchParams }: PageProps) {
     return (
       <BlogMarkdownScreen
         categories={choices.map(({ id, name }) => ({ id, name }))}
+        articles={alsoReadChoices}
         {...(initialCategory ? { initialCategory } : {})}
         actions={{ create: createBlogPostFromMarkdown }}
       />

@@ -8,7 +8,7 @@
  *   a list of every change the conversion made. "Create draft" asks the page to make the draft; the page opens it in the
  *   block editor. The pasted text is never stored. Part of the Markdown flow's files, so it goes with them.
  *   Owner: design system. It keeps the typed text and the boxes; the conversion and the saving are the page's (props).
- * Props: categories ({ id, name }), initialCategory, convert (text in, a preview out: the blocks, the title, the
+ * Props: categories ({ id, name }), initialCategory, articles (the published articles a pasted "Also read" marker may name), convert (text in, a preview out: the blocks, the title, the
  *   address, the summary, the changes and the problems; must be a stable function), onCreate (asks the page to make the
  *   draft; answers `{ ok: true }` or the problems by box name, already translated), backHref, defaultMarkdown (the paste box's first text), headingAs (h1 by default), debounceMs (how long the
  *   preview waits after typing; 250 by default), className. ADR-173: aiPrompt (the text a writer gives an AI tool to
@@ -50,6 +50,9 @@ import { BlogArticleHeader } from "./blog-article-header";
 import { BlogBlocks, type BlogBlock } from "./blog-blocks";
 import { BlogLinkTextField } from "./blog-link-text-field";
 import { ImageReduceFlow } from "./image-reduce-flow";
+
+/** One shared empty list, so a flow with no articles does not make a new list on every render. */
+const NO_ARTICLES: readonly { id: string; slug: string; title: string }[] = [];
 
 /** A copy of a record without one key. */
 const without = <Value,>(record: Record<string, Value>, key: string): Record<string, Value> =>
@@ -126,7 +129,10 @@ type BlogMarkdownFlowProps = {
   convert: (
     markdown: string,
     pictures?: Readonly<Record<string, { path: string; alt: string }>>,
+    articles?: readonly { id: string; slug: string }[],
   ) => MarkdownPreview;
+  /** The published articles an "Also read" marker may name (ADR-266); the preview draws each with its title. */
+  articles?: readonly { id: string; slug: string; title: string }[];
   /** The prompt to give an AI tool (ADR-173). */
   aiPrompt: string;
   pictureRules: MarkdownPictureRules;
@@ -163,6 +169,8 @@ const WARNING_WORDS = {
   imageFromAddress: "admin.blog.markdown.warning.imageFromAddress",
   imageSlotEmpty: "admin.blog.markdown.warning.imageSlotEmpty",
   imageSlotRepeated: "admin.blog.markdown.warning.imageSlotRepeated",
+  keyPointsCount: "admin.blog.markdown.warning.keyPointsCount",
+  alsoReadMissing: "admin.blog.markdown.warning.alsoReadMissing",
 } as const;
 const SPLIT_WORDS = {
   paragraph: "admin.blog.markdown.warning.splitParagraph",
@@ -196,6 +204,7 @@ function BlogMarkdownFlow({
   categories,
   initialCategory = "",
   convert,
+  articles = NO_ARTICLES,
   aiPrompt,
   pictureRules,
   onCreate,
@@ -252,7 +261,10 @@ function BlogMarkdownFlow({
       ),
     [chosen],
   );
-  const preview = useMemo(() => convert(settled, placed), [convert, settled, placed]);
+  const preview = useMemo(
+    () => convert(settled, placed, articles),
+    [convert, settled, placed, articles],
+  );
   const title = typed.title ?? preview.title;
   const slug = typed.slug ?? preview.slug;
   const excerpt = typed.excerpt ?? preview.excerpt;
@@ -762,6 +774,9 @@ function BlogMarkdownFlow({
                 <BlogBlocks
                   blocks={preview.blocks}
                   imageUrl={(path) => chosen[path.slice(SLOT_PATH.length)]?.url ?? ""}
+                  alsoRead={Object.fromEntries(
+                    articles.map((one) => [one.id, { title: one.title, href: "#" }]),
+                  )}
                 />
               </>
             )}

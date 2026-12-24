@@ -2,7 +2,7 @@
 
 /**
  * BlogBlockEditor: the editor of an article's body, block by block.
- * Purpose: ADR-143 and ADR-144 store an article as blocks (heading, paragraph, list, quote, image, table). This lets the admin add a
+ * Purpose: ADR-143 and ADR-144 store an article as blocks (heading, paragraph, list, quote, image, table, key points, also read). This lets the admin add a
  *   block of each kind, write its fields, move it up or down and delete it, with no markup to learn. Owner: design
  *   system. It keeps nothing but what the person is typing into a box: the page keeps the blocks and passes the
  *   words, and the connected page decides how a picture is chosen and sent.
@@ -11,7 +11,7 @@
  *   sets the block's `path`), errors (a message for a block by its place, already translated), max (how many blocks
  *   the article may hold, default 100), disabled, className. A heading is level 2 or 3, a list is bulleted or numbered
  *   and takes one item a line, a quote may have a credit, a paragraph, a list and a quote have an "Add link" control
- *   (ADR-169), a table is a grid of one-line boxes with add and remove buttons for rows and columns (ADR-265), a heading says the article's title is already the page's main heading, a picture has a required description and an optional caption.
+ *   (ADR-169), a table is a grid of one-line boxes with add and remove buttons for rows and columns (ADR-265), Key points take one line a box line, 3 to 5 of them (ADR-266), an Also read block is a list of the published articles (`alsoReadChoices`, never this article) to pick one from, and a heading says the article's title is already the page's main heading, a picture has a required description and an optional caption.
  * Responsive: one column of cards at every width; the Add buttons wrap; the move and delete buttons keep 44 px targets.
  * Accessibility: each block is a group named by its kind and place ("Block 2: Paragraph"); every button says which block
  *   it acts on ("Move block 2 up"); the first block's Up and the last block's Down are disabled; a block that is
@@ -26,9 +26,11 @@
 import {
   ArrowDown,
   ArrowUp,
+  BookOpen,
   Heading2,
   Image as ImageIcon,
   List,
+  ListChecks,
   Pilcrow,
   Plus,
   Quote,
@@ -43,6 +45,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/cn";
 import type { BlogBlock } from "./blog-blocks";
@@ -56,6 +59,8 @@ type BlogBlockEditorProps = {
   onChange: (blocks: BlogBlock[]) => void;
   imageUrl: (path: string) => string;
   onChooseImage: (index: number) => void;
+  /** The published articles an "Also read" block may point at (never the article being edited), newest first. */
+  alsoReadChoices?: readonly { id: string; title: string }[];
   errors?: Readonly<Record<number, string>>;
   max?: number;
   disabled?: boolean;
@@ -69,6 +74,8 @@ const KINDS: readonly { kind: BlockKind; icon: LucideIcon }[] = [
   { kind: "quote", icon: Quote },
   { kind: "image", icon: ImageIcon },
   { kind: "table", icon: Table2 },
+  { kind: "key_points", icon: ListChecks },
+  { kind: "also_read", icon: BookOpen },
 ];
 
 /** The limits of a table block (ADR-265); the schema and the database hold the same ones. */
@@ -85,6 +92,8 @@ const KIND_WORDS = {
   quote: "admin.blog.editor.kinds.quote",
   image: "admin.blog.editor.kinds.image",
   table: "admin.blog.editor.kinds.table",
+  key_points: "admin.blog.editor.kinds.key_points",
+  also_read: "admin.blog.editor.kinds.also_read",
 } as const satisfies Record<BlockKind, string>;
 
 const ADD_WORDS = {
@@ -94,6 +103,8 @@ const ADD_WORDS = {
   quote: "admin.blog.editor.add.quote",
   image: "admin.blog.editor.add.image",
   table: "admin.blog.editor.add.table",
+  key_points: "admin.blog.editor.add.key_points",
+  also_read: "admin.blog.editor.add.also_read",
 } as const satisfies Record<BlockKind, string>;
 
 /** What a new block of each kind starts as. */
@@ -111,6 +122,10 @@ function emptyBlock(kind: BlockKind): BlogBlock {
       return { type: "image", path: "", alt: "" };
     case "table":
       return { type: "table", header: ["", ""], rows: [["", ""]] };
+    case "key_points":
+      return { type: "key_points", items: ["", "", ""] };
+    case "also_read":
+      return { type: "also_read", post_id: "" };
   }
 }
 
@@ -119,6 +134,7 @@ function BlogBlockEditor({
   onChange,
   imageUrl,
   onChooseImage,
+  alsoReadChoices = [],
   errors = {},
   max = 100,
   disabled = false,
@@ -196,6 +212,7 @@ function BlogBlockEditor({
                     error={error}
                     disabled={disabled}
                     imageUrl={imageUrl}
+                    alsoReadChoices={alsoReadChoices}
                     onChange={(next) => replace(index, next)}
                     onChooseImage={() => onChooseImage(index)}
                   />
@@ -240,6 +257,7 @@ type BlockFieldsProps = {
   error: string | undefined;
   disabled: boolean;
   imageUrl: (path: string) => string;
+  alsoReadChoices: readonly { id: string; title: string }[];
   onChange: (block: BlogBlock) => void;
   onChooseImage: () => void;
 };
@@ -250,6 +268,7 @@ function BlockFields({
   error,
   disabled,
   imageUrl,
+  alsoReadChoices,
   onChange,
   onChooseImage,
 }: BlockFieldsProps) {
@@ -363,6 +382,47 @@ function BlockFields({
         disabled={disabled}
         onChange={onChange}
       />
+    );
+  }
+
+  if (block.type === "key_points") {
+    return (
+      <BlogLinkTextField
+        label={translate("admin.blog.editor.keyPointsText")}
+        hint={translate("admin.blog.editor.keyPointsHint", { min: 3, max: 5, length: 200 })}
+        value={block.items.join("\n")}
+        disabled={disabled}
+        place={place}
+        error={error}
+        onValueChange={(text) => onChange({ ...block, items: text.split("\n") })}
+      />
+    );
+  }
+
+  if (block.type === "also_read") {
+    const known = alsoReadChoices.some((choice) => choice.id === block.post_id);
+    return (
+      <FormField
+        label={translate("admin.blog.editor.alsoReadPick")}
+        hint={translate("admin.blog.editor.alsoReadHint")}
+        {...problem}
+      >
+        <Select
+          value={block.post_id}
+          disabled={disabled}
+          onChange={(event) => onChange({ ...block, post_id: event.target.value })}
+        >
+          <option value="">{translate("admin.blog.editor.alsoReadNone")}</option>
+          {block.post_id !== "" && !known ? (
+            <option value={block.post_id}>{translate("admin.blog.editor.alsoReadGone")}</option>
+          ) : null}
+          {alsoReadChoices.map((choice) => (
+            <option key={choice.id} value={choice.id}>
+              {choice.title}
+            </option>
+          ))}
+        </Select>
+      </FormField>
     );
   }
 

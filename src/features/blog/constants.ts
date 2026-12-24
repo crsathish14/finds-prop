@@ -6,7 +6,16 @@ export const BLOG_STATUSES = ["draft", "published", "archived"] as const;
 export type BlogStatus = (typeof BLOG_STATUSES)[number];
 
 /** The kinds of block an article body is made of. Nothing else is stored or drawn: no raw HTML. */
-export const BLOCK_TYPES = ["heading", "paragraph", "list", "quote", "image", "table"] as const;
+export const BLOCK_TYPES = [
+  "heading",
+  "paragraph",
+  "list",
+  "quote",
+  "image",
+  "table",
+  "key_points",
+  "also_read",
+] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 export const BLOG_TITLE_MIN = 3;
@@ -46,6 +55,12 @@ export const TABLE_COLUMNS_MAX = 5;
 export const TABLE_ROWS_MAX = 30;
 export const TABLE_HEADER_CELL_MAX = 120;
 export const TABLE_CELL_MAX = 300;
+/** A Key points block (ADR-266): 3 to 5 short lines of plain text and inline links. */
+export const KEY_POINTS_MIN = 3;
+export const KEY_POINTS_MAX = 5;
+export const KEY_POINT_MAX = 200;
+/** The most published articles the editor's "Also read" list and the Markdown paste flow offer (the newest first). */
+export const ALSO_READ_CHOICES_MAX = 500;
 
 /** The public bucket the covers and the article pictures live in, under `blog/<post id>/` (ADR-144). */
 export const BLOG_IMAGE_BUCKET = "site-assets";

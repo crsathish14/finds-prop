@@ -3,7 +3,7 @@ import type { Block } from "./schemas";
 
 /**
  * The plain text of an article body, in reading order: each block's text, a quote's credit, an image's caption and its
- * description, each list item (ADR-144), and each cell of a table, the header first and then row by row (ADR-265). It matches the database's `blog_body_text`, which feeds the search, so a
+ * description, each list item and Key points line (ADR-144, ADR-266), and each cell of a table, the header first and then row by row (ADR-265). It matches the database's `blog_body_text`, which feeds the search, so a
  * word found by the search is a word this returns. A link `[label](address)` in a paragraph, a list item or a quote
  * counts as its label only (ADR-169): the address is never searched, counted, shown in a snippet or sent to the AI. The AI assistant's article tool (a later phase) reads the same text.
  * Pure: no framework, no storage.
@@ -27,7 +27,11 @@ export function blocksToPlainText(blocks: readonly Block[]): string {
         pieces.push(block.alt);
         break;
       case "list":
+      case "key_points":
         pieces.push(...block.items.map(stripLinks));
+        break;
+      case "also_read":
+        // Only an id: the other article's title is never part of this article's text (ADR-266).
         break;
       case "table":
         // The header, then each row left to right; an empty cell adds nothing (the database skips it too, ADR-265).

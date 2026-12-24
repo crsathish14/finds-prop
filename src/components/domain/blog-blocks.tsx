@@ -1,15 +1,20 @@
 /**
  * BlogBlocks: the body of a Blog article, drawn from its blocks.
- * Purpose: ADR-143 and ADR-144 store an article as a list of blocks (heading, paragraph, list, quote, image, table) and never as
+ * Purpose: ADR-143 and ADR-144 store an article as a list of blocks (heading, paragraph, list, quote, image, table, key points, also read) and never as
  *   HTML. This draws them as the page's own elements, so the text is always React text and nothing the admin typed
  *   can become markup (R-SEC-10). Owner: design system. It holds no state and fetches nothing.
  * Links: a piece of text in a paragraph, a list item or a quote may hold `[label](address)` (ADR-169). It is drawn as
  *   an anchor built by React (never HTML): an address of this site as the site's own Link, an `https://` address in a new
  *   tab with rel="noopener noreferrer nofollow ugc" and a screen-reader notice "(opens in a new tab)". Anything that is
  *   not an allowed link stays text. Headings never hold links.
+ * Key points (ADR-266): 3 to 5 short lines in a tinted box under a visible title ("Key points"). The title is a paragraph,
+ *   not a heading, so the article's outline and its contents list are unchanged; the box is a named region.
+ * Also read (ADR-266): the block holds only an article id. `alsoRead` maps an id to the title and address of that article
+ *   as it is now; the page builds it from published articles only. An id with no entry (the article is a draft, archived,
+ *   in Trash, gone, or this article itself) draws nothing, so a title that is not public is never shown.
  * Props: blocks (the article's blocks; the shapes are the ones in features/blog), imageUrl (turns a stored picture path
  *   into the address it is shown from), sizes (next/image `sizes` for a picture; the default fits the article column),
- *   priorityImage (the first picture is the first thing seen: load it early), className. A block of a kind it does
+ *   priorityImage (the first picture is the first thing seen: load it early), alsoRead (see above), className. A block of a kind it does
  *   not know is left out, never drawn as text.
  * Section ids: each level-2 heading gets the id `section-1`, `section-2` and so on, in order (titles may be Tamil or
  *   repeat, so they are never used), and `scroll-mt-24` so a contents link does not land under the sticky header.
@@ -35,13 +40,20 @@ type BlogBlock =
   | { type: "list"; ordered: boolean; items: readonly string[] }
   | { type: "quote"; text: string; cite?: string | undefined }
   | { type: "image"; path: string; alt: string; caption?: string | undefined }
-  | { type: "table"; header: readonly string[]; rows: readonly (readonly string[])[] };
+  | { type: "table"; header: readonly string[]; rows: readonly (readonly string[])[] }
+  | { type: "key_points"; items: readonly string[] }
+  | { type: "also_read"; post_id: string };
+
+/** An article an "Also read" block can link to: its title and address as they are now. */
+type AlsoReadTarget = { title: string; href: string };
 
 type BlogBlocksProps = {
   blocks: readonly BlogBlock[];
   imageUrl: (path: string) => string;
   sizes?: string;
   priorityImage?: boolean;
+  /** The published article behind each "Also read" block, by article id. A block whose id is missing here is not drawn. */
+  alsoRead?: Readonly<Record<string, AlsoReadTarget>>;
   className?: string;
 };
 
@@ -92,6 +104,7 @@ function BlogBlocks({
   imageUrl,
   sizes = DEFAULT_SIZES,
   priorityImage = false,
+  alsoRead = {},
   className,
 }: BlogBlocksProps) {
   const translate = useTranslations();
@@ -204,6 +217,44 @@ function BlogBlocks({
                 </table>
               </div>
             );
+          case "key_points":
+            return (
+              <section
+                key={key}
+                data-slot="blog-key-points"
+                aria-label={translate("blog.article.keyPoints")}
+                className="flex flex-col gap-3 rounded-lg border border-line bg-primary-tint p-5"
+              >
+                <p aria-hidden="true" className="text-h3 text-primary">
+                  {translate("blog.article.keyPoints")}
+                </p>
+                <ul className="list-disc space-y-2 pl-6 text-body marker:text-primary">
+                  {block.items.map((item, itemIndex) => (
+                    <li key={itemIndex} className="[overflow-wrap:anywhere]">
+                      <InlineText text={item} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          case "also_read": {
+            const target = alsoRead[block.post_id];
+            if (!target) return null;
+            return (
+              <aside
+                key={key}
+                data-slot="blog-also-read"
+                className="flex flex-col gap-1 rounded-lg border border-line bg-cta-tint p-4"
+              >
+                <p className="text-caption font-semibold text-muted">
+                  {translate("blog.article.alsoRead")}
+                </p>
+                <Link href={target.href} className="text-h3 [overflow-wrap:anywhere]">
+                  {target.title}
+                </Link>
+              </aside>
+            );
+          }
           case "image": {
             const priority = priorityImage && index === firstImage;
             return (
@@ -231,4 +282,4 @@ function BlogBlocks({
 }
 
 export { BlogBlocks, blogSectionsOf };
-export type { BlogBlock };
+export type { AlsoReadTarget, BlogBlock };
