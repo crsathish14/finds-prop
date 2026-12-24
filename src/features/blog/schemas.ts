@@ -26,6 +26,7 @@ import {
   QUOTE_CITE_MAX,
   QUOTE_MAX,
 } from "./constants";
+import { PROPERTY_TYPES } from "@/config/search-options";
 import { findLinkProblem } from "@/lib/inline-links";
 import { tagFromText } from "./slug";
 
@@ -184,6 +185,23 @@ const tags = z
   .max(BLOG_TAGS_MAX, { error: "validation.invalid" })
   .transform((list) => [...new Set(list)]);
 
+/**
+ * The optional city and kind of property an article's home links are about (ADR-263). Empty means "none". The city is
+ * a key of the cities table (the key the header picker and the search use); the table's foreign key refuses an
+ * unknown one. The kind is one of the search page's.
+ */
+const cityKey = z.preprocess(
+  (typed) => (tidy(typed) === "" || typed === undefined ? null : tidy(typed)),
+  z
+    .string({ error: "validation.invalid" })
+    .regex(/^[a-z0-9]{2,80}$/, { error: "validation.invalid" })
+    .nullable(),
+);
+const propertyType = z.preprocess(
+  (typed) => (tidy(typed) === "" || typed === undefined ? null : typed),
+  z.enum(PROPERTY_TYPES, { error: "validation.invalid" }).nullable(),
+);
+
 /** The summary of an article: tidied, at most 320 characters, empty allowed. */
 const excerpt = z.preprocess(
   tidy,
@@ -207,6 +225,8 @@ export const updateBlogPostSchema = z.object({
   excerpt,
   body: bodySchema,
   categoryId: uuid.nullable(),
+  cityKey,
+  propertyType,
   tags,
   authorName,
   seoTitle: optional(BLOG_SEO_TITLE_MAX),

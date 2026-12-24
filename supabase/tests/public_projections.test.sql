@@ -57,7 +57,7 @@ from (values
   ('blog_posts', array[
     'id', 'slug', 'title', 'excerpt', 'body', 'cover_path', 'cover_alt', 'category_id', 'tags', 'author_name',
     'status', 'published_at', 'seo_title', 'seo_description', 'read_minutes', 'search_vector', 'deleted_at',
-    'created_at', 'updated_at'
+    'created_at', 'updated_at', 'city_key', 'property_type'
   ]),
   ('content_categories', array[
     'id', 'module', 'slug', 'name', 'sort_order', 'active', 'created_at', 'updated_at'

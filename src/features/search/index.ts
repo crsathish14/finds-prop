@@ -33,4 +33,4 @@ export { ListingLocationField } from "./listing-location-field.client";
 export { LISTINGS_TAG, listingRowSchema, type ListingRow } from "./listing-row";
 export { getSearchResults, type SearchResults } from "./results";
 export { ResultsScreen } from "./results-screen";
-export { canonicalRedirect, resultsMeta } from "./results-view";
+export { canonicalRedirect, resultsHeading, resultsMeta } from "./results-view";
