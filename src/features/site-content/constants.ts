@@ -21,7 +21,7 @@ export type EditableSetting = (typeof EDITABLE_SETTINGS)[number];
 
 /** How many links the header and the footer may hold (the same limits the public side reads with). */
 export const HEADER_LINKS_MAX = 12;
-/** The footer holds 6 link groups of 16 links at most, and 12 page links beside Privacy, Terms and Refund policy (ADR-265). */
+/** The footer holds 6 link groups of 16 links at most, and 12 page links beside Privacy, Terms and Refund policy (ADR-267). */
 export const FOOTER_GROUPS_MAX = 6;
 export const FOOTER_GROUP_LINKS_MAX = 16;
 export const FOOTER_PAGE_LINKS_MAX = 12;

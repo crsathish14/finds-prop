@@ -21,7 +21,7 @@ const linkTarget = z
     message: "A link must be a path on this site or an https address.",
   });
 
-/** The social networks the footer can show, in the order it shows them (ADR-265). */
+/** The social networks the footer can show, in the order it shows them (ADR-267). */
 export const FOOTER_SOCIAL_KEYS = [
   "facebook",
   "twitter",
@@ -64,7 +64,7 @@ const footerSchema = z.object({
   /** The Company column (owner change, 26 Nov 2026): at most 6 links, one column. Absent in rows saved before it existed. */
   companyLinks: z.array(navigationLink).max(6).optional(),
   /**
-   * The link groups (ADR-265): at most 6, each with a heading and at most 16 links. Absent means "never saved with
+   * The link groups (ADR-267): at most 6, each with a heading and at most 16 links. Absent means "never saved with
    * groups": the footer reads `links` and `companyLinks` as its first two groups. Present (even empty) means these
    * groups are all there is.
    */

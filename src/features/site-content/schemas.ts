@@ -139,7 +139,7 @@ export const footerInputSchema = z.object({
       phone: optionalLine(FOOTER_PHONE_MAX),
     })
     .optional(),
-  /** Saved groups replace the standard Explore and Company lists; an empty list shows none (ADR-242, ADR-265). */
+  /** Saved groups replace the standard Explore and Company lists; an empty list shows none (ADR-242, ADR-267). */
   groups: z
     .array(
       z.object({
