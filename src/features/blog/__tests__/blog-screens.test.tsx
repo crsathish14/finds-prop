@@ -415,6 +415,17 @@ describe("BlogArticleScreen (ADR-143, ADR-144): the public article", () => {
 });
 
 describe("BlogShareLinks and the skeletons", () => {
+  it("draws each share link as an icon with the service's name for screen readers", () => {
+    renderWithMessages(<BlogShareLinks url="https://findsprop.test/blog/a" title="Buy" />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      expect(link.querySelector("svg")).not.toBeNull();
+      expect(link).toHaveAccessibleName(/WhatsApp|Facebook|X|LinkedIn|Email/);
+      expect(link).toHaveTextContent(/^(\(.*\))?$/);
+    }
+  });
+
   it("builds each share address from the article's address and title, encoded", () => {
     renderWithMessages(<BlogShareLinks url="https://findsprop.test/blog/a" title="Buy & sell" />);
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
