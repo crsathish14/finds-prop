@@ -439,6 +439,32 @@ describe("SiteFooter", () => {
     expect(screen.getByRole("link", { name: "Sitemap" })).toHaveAttribute("href", "/sitemap");
   });
 
+  it("draws link groups as columns of vertical lists, with no pipes, in two link columns on phones", () => {
+    render(<Example />);
+    const nav = screen.getByRole("navigation", { name: "Footer" });
+    expect(nav).toHaveClass("md:grid-cols-3", "lg:grid-cols-4");
+    const list = within(nav).getAllByRole("list")[0];
+    expect(list).toHaveClass("grid-cols-2", "md:grid-cols-1");
+    for (const item of within(nav).getAllByRole("listitem")) {
+      expect(item.className).not.toContain("border-l");
+    }
+    expect(nav.textContent).not.toContain("|");
+  });
+
+  it("keeps 44 px link rows on touch and 28 px rows with a precise pointer from 768 px", () => {
+    render(<Example />);
+    expect(screen.getByRole("link", { name: "Buy a home" })).toHaveClass(
+      "min-h-11",
+      "md:pointer-fine:min-h-7",
+    );
+  });
+
+  it("gives the brand column about 1.6 parts beside the groups from 1024 px", () => {
+    render(<Example />);
+    const nav = screen.getByRole("navigation", { name: "Footer" });
+    expect(nav.parentElement?.className).toContain("lg:grid-cols-[minmax(0,1.6fr)");
+  });
+
   it("sets headings at 16 px semi-bold, links at 14 px and the copyright at 12.5 px", () => {
     render(<Example />);
     expect(screen.getByRole("heading", { name: "Explore" })).toHaveClass(

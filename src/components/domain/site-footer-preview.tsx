@@ -9,8 +9,8 @@
  *   heading, labels }[], in order; a group with no labels is not drawn), social (the names of the networks that have
  *   an address, drawn as one line), legalLabels (Privacy, Terms and Refund policy, then the page links, as the public
  *   footer shows them; left out when none), gstin (the GST line), copyright, className.
- * Responsive: one column; long lines wrap. Links are drawn in a row with pipes between them, as the public footer does
- *   on wide screens (ADR-261).
+ * Responsive: the brand lines on top, then the link groups side by side as columns (a heading over a vertical list,
+ *   two across on a narrow card, three from 768 px), then the bottom strip, as the public footer does (ADR-269).
  * Accessibility: aria-hidden; the real footer is read in the public pages.
  * States: full, with only a copyright line.
  * Dependencies: Logo, cn. Tests: site-content-parts.test.tsx; Design Lab "Site content" (S7-T10).
@@ -40,9 +40,13 @@ function PreviewGroup({
 }) {
   if (labels.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       {heading ? <p className="text-small font-semibold text-on-dark">{heading}</p> : null}
-      <p className="text-small text-on-dark/90">{labels.join(" | ")}</p>
+      {labels.map((label, index) => (
+        <p key={`${index}-${label}`} className="text-small break-words text-on-dark/90">
+          {label}
+        </p>
+      ))}
     </div>
   );
 }
@@ -80,13 +84,17 @@ function SiteFooterPreview({
           {social.join(" · ")}
         </p>
       ) : null}
-      {groups.map((group, index) => (
-        <PreviewGroup
-          key={`${index}-${group.heading}`}
-          heading={group.heading}
-          labels={group.labels}
-        />
-      ))}
+      {groups.some((group) => group.labels.length > 0) ? (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3">
+          {groups.map((group, index) => (
+            <PreviewGroup
+              key={`${index}-${group.heading}`}
+              heading={group.heading}
+              labels={group.labels}
+            />
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1 border-t border-dark-line pt-3 text-caption text-on-dark-muted">
         {legalLabels.length > 0 ? <p>{legalLabels.join(" · ")}</p> : null}
         <p>{copyright}</p>

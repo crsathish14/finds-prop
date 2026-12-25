@@ -11,14 +11,17 @@
  *   label, newTabLabel }, already translated; icons under the about text, nothing drawn without links), navLabel (required, already-translated, names
  *   the link groups), className.
  * Type sizes: group headings 16 px semi-bold, links 14 px, disclaimer and copyright 12.5 px.
- * Link groups: each group's links sit in one row separated by pipes from 768 px and in two columns on phones. A group
- *   with more than 8 links folds to its first 8 behind "See more"; folded links stay in the HTML (hidden with CSS only).
- * Responsive: one column on phones; brand, about and contact on the left and the groups on the right from 768 px.
- * Accessibility: a contentinfo landmark; the link groups are in a labelled nav; every link and button is at least 44 px
- *   tall.
+ * Link groups: each group is a column, a heading over a vertical list of links (no pipes), two columns of links on
+ *   phones. A group with more than 8 links folds to its first 8 behind "See more"; folded links stay in the HTML
+ *   (hidden with CSS only).
+ * Responsive: one column on phones; from 1024 px the brand column (about 1.6 parts) on the left and the groups as
+ *   columns on the right (2 across on phones, 3 from 768 px, 4 from 1024 px, more groups wrap to a second row). The
+ *   footer sits directly under the search link block on the same dark surface (ADR-269).
+ * Accessibility: a contentinfo landmark; the link groups are in a labelled nav; every link and button is 44 px tall,
+ *   except that links are 28 px tall from 768 px on devices with a precise pointer.
  * States: default, hover, focus (the focus ring switches to the light copper on dark surfaces), folded, open.
  * Dependencies: Container, Link, FoldedText, FoldedList, SocialLinks, cn. Tests: layout.test.tsx; Design Lab "Navigation" (S2-T07).
- * UX reference: ds-navigation, footer (c-nav.css .ftr); the approved change is recorded in ADR-261.
+ * UX reference: ds-navigation, footer (c-nav.css .ftr); the approved changes are recorded in ADR-261 and ADR-269.
  */
 import type { ReactNode } from "react";
 import { Link } from "@/components/ui/link";
@@ -50,12 +53,10 @@ type SiteFooterProps = {
 const VISIBLE_LINKS = 8;
 
 const LINK_STYLES =
-  "inline-flex min-h-11 items-center text-small font-normal text-on-dark/90 no-underline hover:text-on-dark hover:underline hover:underline-offset-4";
+  "inline-flex min-h-11 items-center text-small font-normal text-on-dark/90 no-underline hover:text-on-dark hover:underline hover:underline-offset-4 md:pointer-fine:min-h-7";
 
-/** Two columns on phones; one wrapping row with a pipe between links from 768 px. */
-const GROUP_LIST_STYLES = "grid grid-cols-2 gap-x-4 md:flex md:flex-wrap md:gap-x-0";
-const GROUP_ITEM_STYLES =
-  "md:border-l md:border-dark-line md:px-3 md:first:border-l-0 md:first:pl-0";
+/** Two columns of links on phones; one vertical list from 768 px. */
+const GROUP_LIST_STYLES = "grid grid-cols-2 gap-x-4 md:grid-cols-1";
 
 function FooterLinkItem({ link, className }: { link: FooterLink; className?: string }) {
   const styles = cn(LINK_STYLES, className);
@@ -85,12 +86,12 @@ function SiteFooter({
 }: SiteFooterProps) {
   return (
     <footer data-slot="site-footer" className={cn("on-dark bg-dark text-on-dark", className)}>
-      <Container className="pt-8 pb-4 md:pt-10 md:pb-6">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] md:gap-10">
+      <Container className="pt-6 pb-3 md:pt-8 md:pb-4">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,4.4fr)] lg:gap-10">
           <div>
             {logo}
             {about ? (
-              <div className="mt-4 max-w-[48ch]">
+              <div className="mt-3 max-w-[48ch]">
                 <FoldedText
                   text={about}
                   readMoreLabel={words.readMore}
@@ -108,7 +109,7 @@ function SiteFooter({
               />
             ) : null}
             {contacts.length > 0 ? (
-              <div className="mt-4 border-t border-dark-line pt-4 md:border-t-0 md:pt-0">
+              <div className="mt-3 border-t border-dark-line pt-3 md:border-t-0 md:pt-0">
                 {contactHeading ? (
                   <h2 className="mb-2 text-body font-semibold text-on-dark md:hidden">
                     {contactHeading}
@@ -140,10 +141,15 @@ function SiteFooter({
             ) : null}
           </div>
           {groups.length > 0 ? (
-            <nav aria-label={navLabel} className="flex flex-col gap-6">
+            <nav
+              aria-label={navLabel}
+              className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-3 lg:grid-cols-4"
+            >
               {groups.map((group) => (
                 <div key={group.heading}>
-                  <h2 className="mb-1 text-body font-semibold text-on-dark">{group.heading}</h2>
+                  <h2 className="mb-1 text-body font-semibold text-on-dark md:mb-2">
+                    {group.heading}
+                  </h2>
                   <FoldedList
                     items={group.links.map((link) => ({
                       key: `${link.href}|${link.label}`,
@@ -153,17 +159,16 @@ function SiteFooter({
                     seeMoreLabel={words.seeMore}
                     seeLessLabel={words.seeLess}
                     listClassName={GROUP_LIST_STYLES}
-                    itemClassName={GROUP_ITEM_STYLES}
                   />
                 </div>
               ))}
             </nav>
           ) : (
             // No link groups (the content team removed them all): an empty cell keeps the left side in its place.
-            <div className="hidden md:block" />
+            <div className="hidden lg:block" />
           )}
         </div>
-        <div className="mt-8 border-t border-dark-line pt-2 md:mt-10">
+        <div className="mt-5 border-t border-dark-line pt-2 md:mt-6">
           {legal.links && legal.links.length > 0 ? (
             <ul className="flex flex-wrap gap-x-6">
               {legal.links.map((link) => (
@@ -176,12 +181,12 @@ function SiteFooter({
           {disclaimer ? (
             <p
               data-slot="site-footer-disclaimer"
-              className="mt-2 text-caption whitespace-pre-line text-on-dark-muted"
+              className="mt-1 text-caption whitespace-pre-line text-on-dark-muted"
             >
               {disclaimer}
             </p>
           ) : null}
-          <div className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-caption text-on-dark-muted">
+          <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-1 text-caption text-on-dark-muted">
             <p>{legal.copyright}</p>
             <p data-slot="site-footer-note">{legal.note}</p>
           </div>
