@@ -27,6 +27,8 @@ vi.mock("@/features/cities", () => ({
   getSelectedCity: async () => ({ key: "chennai", name: "Chennai", count: 0 }),
 }));
 vi.mock("@/features/site", () => ({
+  // The search link block has its own tests (ADR-268).
+  SearchLinks: () => null,
   getTranslate: async () => (key: string) => key,
   getSiteSettings: async () => ({ region: state.region }),
 }));

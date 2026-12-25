@@ -648,6 +648,9 @@
       "adminPortal": "Admin portal",
       "roleAdmin": "Admin",
       "roleBuilder": "Builder"
+    },
+    "searchLinks": {
+      "label": "Search links"
     }
   },
   "results": {
@@ -1732,7 +1735,8 @@
       "aiAssistant": "AI assistant",
       "aiProblems": "AI problems",
       "aiUsage": "AI usage",
-      "buyerInterest": "Buyer interest"
+      "buyerInterest": "Buyer interest",
+      "searchLinks": "Search links"
     },
     "emails": {
       "metaTitle": "Emails",
@@ -3215,6 +3219,39 @@
         "copyright": "Copyright line",
         "saved": {
           "title": "Footer saved",
+          "text": "The change is live on the public site."
+        }
+      },
+      "searchLinks": {
+        "metaTitle": "Site content: Search links",
+        "title": "Search links",
+        "description": "The tabs, headings and links in the block just above the footer.",
+        "nothing": "No tabs yet, so the block is not shown.",
+        "pages": {
+          "title": "Show on these pages",
+          "text": "The block shows only on the pages ticked here, to guests and signed-in visitors alike. It never shows on any other page.",
+          "home": "Home",
+          "project": "Project detail",
+          "property": "Property detail",
+          "propertyList": "Resale and rent list",
+          "projectList": "Projects list",
+          "blog": "Blog (list and articles)",
+          "builder": "Builder profile",
+          "agent": "Agent profile"
+        },
+        "tabs": {
+          "title": "Tabs",
+          "text": "Each tab has up to 4 headings, each with up to 15 links. A tab or heading with no links is not shown.",
+          "name": "Tab name",
+          "add": "Add tab",
+          "remove": "Remove tab",
+          "full": "You can have 4 tabs at most."
+        },
+        "groups": {
+          "full": "You can have 4 headings in a tab at most."
+        },
+        "saved": {
+          "title": "Search links saved",
           "text": "The change is live on the public site."
         }
       },

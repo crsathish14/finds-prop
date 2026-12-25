@@ -31,7 +31,7 @@ import { enquiryLinks } from "@/features/property";
 import { SaveProjectAction } from "@/features/saved";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
 import { InterestTracker } from "@/features/buyer-interest";
-import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
+import { getFeatureFlags, getSiteSettings, getTranslate, SearchLinks } from "@/features/site";
 import { isPrimeProject } from "@/lib/project-prime";
 import { publicEnv } from "@/lib/public-env";
 
@@ -109,97 +109,100 @@ export default async function ProjectPage({ params }: PageProps) {
     floors: false,
   });
 
+  // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
   return (
-    // `pb-24` leaves room under the last section for the phone's bar (hidden from 1024 px).
-    <main id="main" className="flex-1 pb-24 lg:pb-0">
-      <ProjectViewTracker slug={project.slug} />
-      <MetaViewContent
-        type="project"
-        id={project.slug}
-        category={project.propertyType ?? "project"}
-        price={META_TOTAL_PRICES.has(project.priceType) ? project.price : null}
-        city={project.city ?? null}
-      />
-      {getFeatureFlags().buyerInterest ? (
-        <InterestTracker item={{ kind: "project", key: project.slug, action: "page_view" }} />
-      ) : null}
-      <JsonLd data={projectStructuredData(project, { url, images: imageSources })} />
-      <JsonLd
-        data={breadcrumbList([
-          { name: translate("projects.page.crumb.home"), url: absoluteUrl("/") },
-          { name: translate("projects.page.crumb.projects"), url: absoluteUrl(PROJECTS_PATH) },
-          { name: project.name, url },
-        ])}
-      />
-      <ProjectScreen
-        project={project}
-        actions={
-          <>
-            <SaveProjectAction slug={project.slug} />
-            <AskAboutButton subject={{ kind: "project", slug: project.slug }} />
-            {explore3d ? (
-              <Link href={inExplore} variant="nav" className="inline-flex items-center gap-2">
-                <Icon icon={Box} size="sm" />
-                {translate("explore3d.seeIn3d")}
-              </Link>
-            ) : null}
-          </>
-        }
-        hero={
-          explore3d ? (
-            <ProjectTurntableSlot
-              builderId={project.developer.id}
-              slug={project.slug}
-              photoSrc={imageSources[0] ?? null}
-              photoCount={imageSources.length}
-            />
-          ) : null
-        }
-        imageSources={imageSources}
-        floorPlanSources={project.floorPlans.map(source)}
-        // Call, WhatsApp and Brochure are for a visitor signed in with a phone: a guest's page holds no number and no
-        // brochure address, only buttons that open the sign-in. While the check runs, the guest's buttons stand in, so
-        // nothing moves when the real links arrive.
-        contactActions={
-          <Suspense
-            fallback={
-              <ProjectContactFallback
+    <>
+      <main id="main" className="flex-1 pb-24 lg:pb-0">
+        <ProjectViewTracker slug={project.slug} />
+        <MetaViewContent
+          type="project"
+          id={project.slug}
+          category={project.propertyType ?? "project"}
+          price={META_TOTAL_PRICES.has(project.priceType) ? project.price : null}
+          city={project.city ?? null}
+        />
+        {getFeatureFlags().buyerInterest ? (
+          <InterestTracker item={{ kind: "project", key: project.slug, action: "page_view" }} />
+        ) : null}
+        <JsonLd data={projectStructuredData(project, { url, images: imageSources })} />
+        <JsonLd
+          data={breadcrumbList([
+            { name: translate("projects.page.crumb.home"), url: absoluteUrl("/") },
+            { name: translate("projects.page.crumb.projects"), url: absoluteUrl(PROJECTS_PATH) },
+            { name: project.name, url },
+          ])}
+        />
+        <ProjectScreen
+          project={project}
+          actions={
+            <>
+              <SaveProjectAction slug={project.slug} />
+              <AskAboutButton subject={{ kind: "project", slug: project.slug }} />
+              {explore3d ? (
+                <Link href={inExplore} variant="nav" className="inline-flex items-center gap-2">
+                  <Icon icon={Box} size="sm" />
+                  {translate("explore3d.seeIn3d")}
+                </Link>
+              ) : null}
+            </>
+          }
+          hero={
+            explore3d ? (
+              <ProjectTurntableSlot
+                builderId={project.developer.id}
+                slug={project.slug}
+                photoSrc={imageSources[0] ?? null}
+                photoCount={imageSources.length}
+              />
+            ) : null
+          }
+          imageSources={imageSources}
+          floorPlanSources={project.floorPlans.map(source)}
+          // Call, WhatsApp and Brochure are for a visitor signed in with a phone: a guest's page holds no number and no
+          // brochure address, only buttons that open the sign-in. While the check runs, the guest's buttons stand in, so
+          // nothing moves when the real links arrive.
+          contactActions={
+            <Suspense
+              fallback={
+                <ProjectContactFallback
+                  contact={contact}
+                  brochureSource={brochureSource}
+                  siteKey={siteKey}
+                />
+              }
+            >
+              <ProjectContactSlot
                 contact={contact}
                 brochureSource={brochureSource}
                 siteKey={siteKey}
+                slug={project.slug}
               />
-            }
-          >
-            <ProjectContactSlot
-              contact={contact}
-              brochureSource={brochureSource}
-              siteKey={siteKey}
-              slug={project.slug}
-            />
-          </Suspense>
-        }
-        enquiry={
-          <Suspense fallback={<EnquiryCardSkeleton />}>
-            <ProjectEnquirySlot
-              slug={project.slug}
-              developerName={project.developer.name}
-              signInHref={signInHref}
-              createAccountHref={createAccountHref}
-            />
-          </Suspense>
-        }
-        extras={extraRows(
-          settings.project_fields.fields,
-          project.propertyType,
-          project.extraFields,
-        )}
-        mobileEnquiry={
-          <Suspense fallback={<ProjectMobileBarFallback contact={contact} siteKey={siteKey} />}>
-            <ProjectMobileBarSlot contact={contact} siteKey={siteKey} slug={project.slug} />
-          </Suspense>
-        }
-        prime={isPrimeProject(settings.project_prime, project)}
-      />
-    </main>
+            </Suspense>
+          }
+          enquiry={
+            <Suspense fallback={<EnquiryCardSkeleton />}>
+              <ProjectEnquirySlot
+                slug={project.slug}
+                developerName={project.developer.name}
+                signInHref={signInHref}
+                createAccountHref={createAccountHref}
+              />
+            </Suspense>
+          }
+          extras={extraRows(
+            settings.project_fields.fields,
+            project.propertyType,
+            project.extraFields,
+          )}
+          mobileEnquiry={
+            <Suspense fallback={<ProjectMobileBarFallback contact={contact} siteKey={siteKey} />}>
+              <ProjectMobileBarSlot contact={contact} siteKey={siteKey} slug={project.slug} />
+            </Suspense>
+          }
+          prime={isPrimeProject(settings.project_prime, project)}
+        />
+      </main>
+      <SearchLinks page="project" />
+    </>
   );
 }

@@ -8,7 +8,7 @@ import { isSignedOut, LoginWallScreen, loginWallMetadata } from "@/features/logi
 import { getProjects, PROJECTS_PATH, ProjectsScreen, toProjectCard } from "@/features/projects";
 import { getSelectedCity } from "@/features/cities";
 import { pageMetadata } from "@/features/seo";
-import { getSiteSettings, getTranslate } from "@/features/site";
+import { getSiteSettings, getTranslate, SearchLinks } from "@/features/site";
 import { SaveProjectButton } from "@/features/saved";
 import { getFeaturedProject, trackSponsorEvent } from "@/features/sponsored";
 import { publicEnv } from "@/lib/public-env";
@@ -37,10 +37,14 @@ export default async function ProjectsPage() {
   await connection();
   // The list is for signed-in visitors (ADR-171): anyone else gets the wall and no read at all.
   if (await isSignedOut()) {
+    // The search links sit below the sign-in screen: a guest sees them too.
     return (
-      <main id="main" className="flex-1">
-        <LoginWallScreen kind="projects" siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
-      </main>
+      <>
+        <main id="main" className="flex-1">
+          <LoginWallScreen kind="projects" siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
+        </main>
+        <SearchLinks page="projectList" />
+      </>
     );
   }
   const city = await getSelectedCity();
@@ -60,30 +64,33 @@ export default async function ProjectsPage() {
     />
   ));
   return (
-    <main id="main" className="flex-1">
-      <MetaSearch type="project" city={city.name} />
-      <ProjectsScreen
-        status={list.status}
-        regionName={settings.region.name}
-        browseHref="/resale-and-rent"
-        cards={
-          featured
-            ? [
-                ...cards.slice(0, RESULTS_SPONSOR_AFTER),
-                <SponsorTracker
-                  key="featured"
-                  className="col-span-full"
-                  slot="results"
-                  sponsorKey={featured.builderId}
-                  record={trackSponsorEvent}
-                >
-                  <FeaturedProjectCard project={featured} />
-                </SponsorTracker>,
-                ...cards.slice(RESULTS_SPONSOR_AFTER),
-              ]
-            : cards
-        }
-      />
-    </main>
+    <>
+      <main id="main" className="flex-1">
+        <MetaSearch type="project" city={city.name} />
+        <ProjectsScreen
+          status={list.status}
+          regionName={settings.region.name}
+          browseHref="/resale-and-rent"
+          cards={
+            featured
+              ? [
+                  ...cards.slice(0, RESULTS_SPONSOR_AFTER),
+                  <SponsorTracker
+                    key="featured"
+                    className="col-span-full"
+                    slot="results"
+                    sponsorKey={featured.builderId}
+                    record={trackSponsorEvent}
+                  >
+                    <FeaturedProjectCard project={featured} />
+                  </SponsorTracker>,
+                  ...cards.slice(RESULTS_SPONSOR_AFTER),
+                ]
+              : cards
+          }
+        />
+      </main>
+      <SearchLinks page="projectList" />
+    </>
   );
 }

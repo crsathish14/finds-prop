@@ -1,5 +1,5 @@
 import { PROJECT_PRIME_DEFAULTS } from "@/lib/project-prime";
-import type { SiteSettings } from "./schemas";
+import { SEARCH_LINK_PAGES, type SiteSettings } from "./schemas";
 
 /**
  * What the site shows when `site_settings` is empty or a row is unusable (BR-81). No visitor-facing
@@ -10,6 +10,8 @@ export const SITE_DEFAULTS: SiteSettings = {
   // No links or button key: nothing was saved, so the chrome builders show the standard ones. A saved `links: []` or `cta: null` means none (ADR-242).
   header: {},
   footer: {},
+  // No search links until the super admin adds some (ADR-268); every page is ticked from the start.
+  footer_search_links: { pages: [...SEARCH_LINK_PAGES], tabs: [] },
   hero: { layout: "search_desk" },
   homepage: {
     showFeatured: true,

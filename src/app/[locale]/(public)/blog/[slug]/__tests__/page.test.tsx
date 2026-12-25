@@ -20,6 +20,8 @@ vi.mock("@/features/site", () => ({
   getContentModuleOn: mocks.moduleOn,
   getPostPropertyLink: mocks.postLink,
   getTranslate: async () => (key: string) => key,
+  // The search link block has its own tests (ADR-268).
+  SearchLinks: () => null,
 }));
 vi.mock("@/features/cities", () => ({ getCityByKey: mocks.city }));
 vi.mock("@/features/seo", () => ({ siteOrigin: () => "https://findsprop.test" }));
@@ -35,7 +37,10 @@ vi.mock("@/features/blog", () => ({
 
 const { default: ArticlePage, generateMetadata } = await import("../page");
 
-type Element = { props: { children: { props: Record<string, unknown> } } };
+// The page is the main landmark followed by the search link block (ADR-268); the screen is the main's only child.
+type Element = {
+  props: { children: [{ props: { children: { props: Record<string, unknown> } } }, unknown] };
+};
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const ARTICLE = { slug: "stamp-duty", title: "Stamp duty", body: [] };
 
@@ -73,7 +78,7 @@ describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
     const element = (await ArticlePage(params("stamp-duty"))) as unknown as Element;
     expect(mocks.article).toHaveBeenCalledWith("stamp-duty");
     expect(mocks.related).toHaveBeenCalledWith(ARTICLE);
-    expect(element.props.children.props).toEqual({
+    expect(element.props.children[0].props.children.props).toEqual({
       article: ARTICLE,
       related: [{ slug: "other" }],
       imageUrl: "the image address",
@@ -91,7 +96,7 @@ describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
     mocks.postLink.mockResolvedValue(undefined);
     const element = (await ArticlePage(params("stamp-duty"))) as unknown as Element;
     expect(mocks.city).toHaveBeenCalledWith("chennai");
-    expect(element.props.children.props).toMatchObject({
+    expect(element.props.children[0].props.children.props).toMatchObject({
       city: { key: "chennai", name: "Chennai" },
       postPropertyHref: null,
     });
@@ -109,7 +114,7 @@ describe("the public /blog/[slug] page (ADR-143, ADR-144)", () => {
     mocks.alsoRead.mockResolvedValue({ [other]: { title: "Other", slug: "other" } });
     const element = (await ArticlePage(params("stamp-duty"))) as unknown as Element;
     expect(mocks.alsoRead).toHaveBeenCalledWith([other]);
-    expect(element.props.children.props).toMatchObject({
+    expect(element.props.children[0].props.children.props).toMatchObject({
       alsoRead: { [other]: { title: "Other", slug: "other" } },
     });
   });

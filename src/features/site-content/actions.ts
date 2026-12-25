@@ -11,6 +11,7 @@ import {
   saveHomepageConfig,
   saveProjectFieldsConfig,
   saveProjectPrimeConfig,
+  saveSearchLinksConfig,
   saveSponsorsConfig,
   saveSponsoredBuildersConfig,
   saveTopDevelopersConfig,
@@ -24,6 +25,7 @@ import {
   saveHomepageContent,
   saveProjectFieldsContent,
   saveProjectPrimeContent,
+  saveSearchLinksContent,
   saveSponsoredBuildersContent,
   saveTopDevelopersContent,
 } from "./content-service";
@@ -72,6 +74,17 @@ export const saveFooter = defineAction({
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const done = await saveFooterContent(await createContentStore(), input);
     log.info("site content saved", { setting: done.key });
+    return done;
+  },
+});
+
+/** Saves the search link block above the footer: its tabs, headings, links and the pages it shows on (ADR-268). */
+export const saveSearchLinks = defineAction({
+  ...saveSearchLinksConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveSearchLinksContent(await createContentStore(), input);
+    log.info("site content saved", { setting: done.key, count: input.tabs.length });
     return done;
   },
 });

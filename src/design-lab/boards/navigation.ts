@@ -3,6 +3,7 @@ import {
   HeaderDemo,
   BottomBarDemo,
   FooterDemo,
+  SearchLinksDemo,
   PortalDemo,
   TabsDemo,
   MenuDemo,
@@ -39,6 +40,14 @@ export const NAVIGATION: LabEntry[] = [
       "layout/site-footer-social.tsx",
     ],
     Demo: FooterDemo,
+  },
+  {
+    id: "search-link-block",
+    name: "Search link block",
+    description:
+      "The block of search links just above the footer (ADR-268): tabs, headings (16 px semi-bold) and links (14 px); two columns with See more on phones, every link in the HTML.",
+    sources: ["layout/search-link-block.tsx", "layout/search-link-block.client.tsx"],
+    Demo: SearchLinksDemo,
   },
   {
     id: "portal-shell",

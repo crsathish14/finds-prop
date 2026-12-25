@@ -6,6 +6,7 @@ export const PREVIEW_NAMES = [
   "bottom-bar",
   "bottom-bar-chat",
   "footer",
+  "search-links",
   "portal-admin",
   "hero-a-one-ad",
   "hero-a-three-ads",

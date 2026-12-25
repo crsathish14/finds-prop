@@ -13,7 +13,7 @@ import {
 } from "@/features/builder-page";
 import { exploreHref } from "@/features/explore";
 import { pageMetadata } from "@/features/seo";
-import { getFeatureFlags, getTranslate } from "@/features/site";
+import { getFeatureFlags, getTranslate, SearchLinks } from "@/features/site";
 import { publicEnv } from "@/lib/public-env";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -51,35 +51,38 @@ export default async function BuilderPage({ params }: PageProps) {
   }
   const translate = await getTranslate();
   return (
-    <main id="main" className="flex-1">
-      <BuilderProfile
-        builder={builder}
-        supabaseUrl={publicEnv.NEXT_PUBLIC_SUPABASE_URL}
-        contact={
-          <RevealBuilderContact
-            builderId={builder.id}
-            builderName={builder.name}
-            reveal={revealBuilderContact}
-          />
-        }
-        translate={translate}
-        projectsHref={PROJECTS_PATH}
-        exploreHref={
-          getFeatureFlags().explore3d
-            ? exploreHref({
-                city: null,
-                pick: null,
-                builder: builder.id,
-                project: null,
-                floors: false,
-              })
-            : null
-        }
-      />
-      {/* Behind its own Suspense boundary: the save and compare buttons read the visitor's cookies. */}
-      <Suspense fallback={null}>
-        <BuilderListings builderId={builder.id} />
-      </Suspense>
-    </main>
+    <>
+      <main id="main" className="flex-1">
+        <BuilderProfile
+          builder={builder}
+          supabaseUrl={publicEnv.NEXT_PUBLIC_SUPABASE_URL}
+          contact={
+            <RevealBuilderContact
+              builderId={builder.id}
+              builderName={builder.name}
+              reveal={revealBuilderContact}
+            />
+          }
+          translate={translate}
+          projectsHref={PROJECTS_PATH}
+          exploreHref={
+            getFeatureFlags().explore3d
+              ? exploreHref({
+                  city: null,
+                  pick: null,
+                  builder: builder.id,
+                  project: null,
+                  floors: false,
+                })
+              : null
+          }
+        />
+        {/* Behind its own Suspense boundary: the save and compare buttons read the visitor's cookies. */}
+        <Suspense fallback={null}>
+          <BuilderListings builderId={builder.id} />
+        </Suspense>
+      </main>
+      <SearchLinks page="builder" />
+    </>
   );
 }

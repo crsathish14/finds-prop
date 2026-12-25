@@ -3,13 +3,14 @@
  * row of `site_settings`, so saving the hero never touches the header, the footer or the sponsors (S7-T11). The
  * `region` row has no editor in the approved design and stays as it was seeded.
  */
-import type { FooterSocialKey } from "@/features/site";
+import type { FooterSocialKey, SearchLinkPage } from "@/features/site";
 
 export const EDITABLE_SETTINGS = [
   "header",
   "hero",
   "homepage",
   "footer",
+  "footer_search_links",
   "content_modules",
   "disclaimers",
   "project_fields",
@@ -34,6 +35,25 @@ export const FOOTER_SOCIAL_NETWORKS = [
   "instagram",
   "whatsapp",
 ] as const satisfies readonly FooterSocialKey[];
+/**
+ * The search link block holds 4 tabs, each with 4 headings of 15 links at most (ADR-268). A tab name and a heading are as
+ * long as a link label.
+ */
+export const SEARCH_LINKS_TABS_MAX = 4;
+export const SEARCH_LINKS_GROUPS_MAX = 4;
+export const SEARCH_LINKS_LINKS_MAX = 15;
+export const SEARCH_LINKS_NAME_MAX = 60;
+/** The pages the block can show on, in the order the admin sees them (the public side holds the same list; a test keeps them equal). */
+export const SEARCH_LINK_PAGE_KEYS = [
+  "home",
+  "project",
+  "property",
+  "propertyList",
+  "projectList",
+  "blog",
+  "builder",
+  "agent",
+] as const satisfies readonly SearchLinkPage[];
 /** A group's heading is as long as a link label. */
 export const FOOTER_GROUP_HEADING_MAX = 60;
 

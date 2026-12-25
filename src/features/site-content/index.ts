@@ -7,6 +7,7 @@ export {
   saveHomepage,
   saveProjectFields,
   saveProjectPrime,
+  saveSearchLinks,
   saveSponsoredBuilders,
   saveSponsors,
   saveTopDevelopers,
@@ -20,6 +21,7 @@ export {
   saveHomepageConfig,
   saveProjectFieldsConfig,
   saveProjectPrimeConfig,
+  saveSearchLinksConfig,
   saveSponsoredBuildersConfig,
   saveSponsorsConfig,
   saveTopDevelopersConfig,
@@ -31,6 +33,7 @@ export {
   getHeroPage,
   getProjectFieldsPage,
   getHomepagePage,
+  getSearchLinksPage,
   getSiteContent,
   getSponsorsPage,
 } from "./queries";
@@ -41,6 +44,7 @@ export type {
   HeroPage,
   ProjectFieldsPage,
   HomepagePage,
+  SearchLinksPage,
   SiteContent,
   SponsorsPage,
 } from "./queries";
@@ -63,6 +67,8 @@ export { ProjectFieldsForm } from "./project-fields-form.client";
 export type { ProjectFieldsFormProps } from "./project-fields-form.client";
 export { DisclaimersForm } from "./disclaimers-form.client";
 export type { DisclaimersFormProps } from "./disclaimers-form.client";
+export { SearchLinksForm } from "./search-links-form.client";
+export type { SearchLinksFormProps } from "./search-links-form.client";
 export { FooterForm } from "./footer-form.client";
 export type { FooterFormProps } from "./footer-form.client";
 export { HeaderForm } from "./header-form.client";
@@ -88,6 +94,7 @@ export {
   homepageInputSchema,
   projectFieldsInputSchema,
   projectPrimeInputSchema,
+  searchLinksInputSchema,
   sponsoredBuildersInputSchema,
   topDevelopersInputSchema,
 } from "./schemas";
@@ -100,6 +107,7 @@ export type {
   HomepageInput,
   ProjectFieldsInput,
   ProjectPrimeInput,
+  SearchLinksInput,
   TopDevelopersInput,
 } from "./schemas";
 export { sponsorsInputSchema } from "./sponsor-schemas";

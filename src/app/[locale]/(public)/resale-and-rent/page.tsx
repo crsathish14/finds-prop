@@ -29,7 +29,7 @@ import {
 } from "@/features/search";
 import { isSignedOut, LoginWallScreen, loginWallMetadata } from "@/features/login-wall";
 import { pageMetadata } from "@/features/seo";
-import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
+import { getFeatureFlags, getSiteSettings, getTranslate, SearchLinks } from "@/features/site";
 import { getFeaturedProject, trackSponsorEvent } from "@/features/sponsored";
 import { publicEnv } from "@/lib/public-env";
 import { RESULTS_SPONSOR_AFTER } from "@/lib/sponsors";
@@ -98,10 +98,14 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
   // all. The phone sign-in is inside the wall, and after the code this same page, with this same search, draws
   // the list.
   if (await isSignedOut()) {
+    // The search links sit below the sign-in screen: a guest sees them too.
     return (
-      <main id="main" className="flex-1 bg-canvas-sunken">
-        <LoginWallScreen kind="properties" siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
-      </main>
+      <>
+        <main id="main" className="flex-1 bg-canvas-sunken">
+          <LoginWallScreen kind="properties" siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
+        </main>
+        <SearchLinks page="propertyList" />
+      </>
     );
   }
 
@@ -173,55 +177,58 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
   };
 
   return (
-    <main id="main" className="flex-1 bg-canvas-sunken">
-      {/* Meta `Search` (ADR-244): only the values picked from lists and the header's city, never the keyword or a typed place. */}
-      <MetaSearch
-        type="property"
-        city={city.name}
-        listingType={params.listingType}
-        propertyType={params.propertyType}
-        bhk={params.bhk}
-        minPrice={params.minPrice}
-        maxPrice={params.maxPrice}
-      />
-      <ResultsScreen
-        params={params}
-        cityName={addressCity?.name}
-        status={results.status}
-        total={results.status === "ok" ? results.total : 0}
-        shown={homes.length}
-        localities={settings.homepage.localities}
-        regionName={settings.region.name}
-        describeHref={flags.aiSearch ? "/ai-search" : undefined}
-        cards={withBanner(homes.map((home, index) => card(home, index < PRIORITY_CARDS)))}
-        rentProjects={
-          rentProjects.length === 0
-            ? undefined
-            : {
-                seeAllHref: PROJECTS_PATH,
-                cards: rentProjects.map((project) => (
-                  <ProjectCard
-                    key={project.slug}
-                    project={toProjectCard(
-                      project,
-                      publicEnv.NEXT_PUBLIC_SUPABASE_URL,
-                      settings.project_prime,
-                    )}
-                    save={<SaveProjectButton slug={project.slug} />}
-                  />
-                )),
-              }
-        }
-        nearby={
-          nearbyHomes.length === 0
-            ? undefined
-            : {
-                count: nearbyHomes.length,
-                radiusKm: NEARBY_RADIUS_KM,
-                cards: nearbyHomes.map((home) => card(home, false)),
-              }
-        }
-      />
-    </main>
+    <>
+      <main id="main" className="flex-1 bg-canvas-sunken">
+        {/* Meta `Search` (ADR-244): only the values picked from lists and the header's city, never the keyword or a typed place. */}
+        <MetaSearch
+          type="property"
+          city={city.name}
+          listingType={params.listingType}
+          propertyType={params.propertyType}
+          bhk={params.bhk}
+          minPrice={params.minPrice}
+          maxPrice={params.maxPrice}
+        />
+        <ResultsScreen
+          params={params}
+          cityName={addressCity?.name}
+          status={results.status}
+          total={results.status === "ok" ? results.total : 0}
+          shown={homes.length}
+          localities={settings.homepage.localities}
+          regionName={settings.region.name}
+          describeHref={flags.aiSearch ? "/ai-search" : undefined}
+          cards={withBanner(homes.map((home, index) => card(home, index < PRIORITY_CARDS)))}
+          rentProjects={
+            rentProjects.length === 0
+              ? undefined
+              : {
+                  seeAllHref: PROJECTS_PATH,
+                  cards: rentProjects.map((project) => (
+                    <ProjectCard
+                      key={project.slug}
+                      project={toProjectCard(
+                        project,
+                        publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+                        settings.project_prime,
+                      )}
+                      save={<SaveProjectButton slug={project.slug} />}
+                    />
+                  )),
+                }
+          }
+          nearby={
+            nearbyHomes.length === 0
+              ? undefined
+              : {
+                  count: nearbyHomes.length,
+                  radiusKm: NEARBY_RADIUS_KM,
+                  cards: nearbyHomes.map((home) => card(home, false)),
+                }
+          }
+        />
+      </main>
+      <SearchLinks page="propertyList" />
+    </>
   );
 }

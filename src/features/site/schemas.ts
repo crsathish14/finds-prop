@@ -79,6 +79,46 @@ const footerSchema = z.object({
   copyright: z.string().max(200).optional(),
 });
 
+/**
+ * The pages the search link block can show on (ADR-268). All are ticked until the super admin saves a different choice;
+ * a page that is not in the list never shows the block. The block is never on any other page.
+ */
+export const SEARCH_LINK_PAGES = [
+  "home",
+  "project",
+  "property",
+  "propertyList",
+  "projectList",
+  "blog",
+  "builder",
+  "agent",
+] as const;
+export type SearchLinkPage = (typeof SEARCH_LINK_PAGES)[number];
+
+/**
+ * The search link block above the footer (ADR-268): at most 4 tabs, each with at most 4 headings of at most 15 links.
+ * It has its own key, so saving it never touches the footer. A tab, heading or link with nothing to show is left out
+ * when the block is drawn.
+ */
+const searchLinksSchema = z.object({
+  pages: z.array(z.enum(SEARCH_LINK_PAGES)).max(SEARCH_LINK_PAGES.length).optional(),
+  tabs: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(60),
+        groups: z
+          .array(
+            z.object({
+              heading: z.string().min(1).max(60),
+              links: z.array(navigationLink).max(15),
+            }),
+          )
+          .max(4),
+      }),
+    )
+    .max(4),
+});
+
 const heroSchema = z.object({
   eyebrow: z.string().max(80).optional(),
   title: z.string().min(1).max(120).optional(),
@@ -224,6 +264,7 @@ const projectPrimeSchema = z.object({
 export const SITE_SETTING_SCHEMAS = {
   header: headerSchema,
   footer: footerSchema,
+  footer_search_links: searchLinksSchema,
   hero: heroSchema,
   homepage: homepageSchema,
   region: regionSchema,

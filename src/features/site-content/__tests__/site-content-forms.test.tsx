@@ -76,7 +76,7 @@ describe("UT-header-form: the Header page (S7-T10)", () => {
     expect(screen.getByText("Leave the name empty to use Find Prop.")).toBeInTheDocument();
   });
 
-  it("shows the eight tabs as links with Header as the current page", () => {
+  it("shows the nine tabs as links with Header as the current page", () => {
     open();
     const nav = screen.getByRole("navigation", { name: "Site content" });
     expect(
@@ -88,6 +88,7 @@ describe("UT-header-form: the Header page (S7-T10)", () => {
       "/admin/hero",
       "/admin/homepage",
       "/admin/footer",
+      "/admin/search-links",
       "/admin/disclaimers",
       "/admin/privacy",
       "/admin/terms",

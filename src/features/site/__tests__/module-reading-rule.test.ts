@@ -33,6 +33,8 @@ const MAY_NAME_THE_SETTING = new Set([
   "features/site/chrome.ts",
   "features/site/public-header.tsx",
   "features/site/public-footer.tsx",
+  // The search link block hands the same three booleans to the same route rule (ADR-268).
+  "features/site/search-links-block.tsx",
   "features/site-content/constants.ts",
   "features/site-content/content-service.ts",
 ]);
