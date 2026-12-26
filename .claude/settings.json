@@ -15,6 +15,7 @@
       "Bash(npm run db:stop)",
       "Bash(npm run db:reset)",
       "Bash(npm run gen:types)",
+      "Bash(node scripts/task-brief.mjs *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -117,6 +118,17 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-naming.mjs\""
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "brief-reviewer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/record-review.mjs\""
           }
         ]
       }

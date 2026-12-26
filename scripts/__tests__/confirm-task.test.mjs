@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { respond } from "../../.claude/hooks/confirm-task.mjs";
 import { judge } from "../../.claude/hooks/guard-developer.mjs";
+import { CHECKLIST_FILE } from "../lib/brief-check.mjs";
 import {
   BRIEF_HEADINGS,
   briefState,
@@ -13,9 +14,18 @@ import {
   missingHeadings,
 } from "../lib/task-brief.mjs";
 
-const COMPLETE = BRIEF_HEADINGS.map((heading) => `## ${heading}\n\nEnough words to count.\n`).join(
-  "\n",
-);
+const ANSWERS = {
+  "Task type": "wording",
+  "Questions and answers": ["wording-text", "wording-places", "wording-agreed"]
+    .map((topic) => `- [${topic}] Settled with the developer.`)
+    .join("\n"),
+  Plan: "### Steps\n\n1. Change the text.\n\n### Tests\n\nRead the page.\n\n### Undo\n\nRevert the change.",
+  Files: "- src/i18n/messages/en.json",
+  "Used by": "- Nothing else uses these files.",
+};
+const COMPLETE = BRIEF_HEADINGS.map(
+  (heading) => `## ${heading}\n\n${ANSWERS[heading] ?? "Enough words to count."}\n`,
+).join("\n");
 
 describe("isPlainYes", () => {
   it.each([
@@ -60,7 +70,7 @@ describe("the whole step in a real repository", () => {
       {
         cwd: repository,
         tool_name: "Edit",
-        tool_input: { file_path: path.join(repository, "src", "page.tsx") },
+        tool_input: { file_path: path.join(repository, "src", "i18n", "messages", "en.json") },
       },
       repository,
     );
@@ -78,6 +88,10 @@ describe("the whole step in a real repository", () => {
   beforeEach(() => {
     fs.rmSync(path.join(repository, ".task-briefs"), { recursive: true, force: true });
     fs.mkdirSync(path.join(repository, ".task-briefs"));
+    for (const file of [CHECKLIST_FILE, "src/i18n/messages/en.json"]) {
+      fs.mkdirSync(path.dirname(path.join(repository, file)), { recursive: true });
+      fs.copyFileSync(file, path.join(repository, file));
+    }
   });
   afterAll(() => fs.rmSync(folder, { recursive: true, force: true }));
 
@@ -90,6 +104,14 @@ describe("the whole step in a real repository", () => {
     expect(respond("yes", checkout())).toContain("in one go");
     expect(editPage()).toBeNull();
     expect(respond("how is it going?", checkout())).toBe("");
+  });
+
+  it("does not record a yes for a brief with an open topic, and says which", () => {
+    fs.writeFileSync(briefFile(), COMPLETE.replace("[wording-places]", "[other]"));
+    const answer = respond("yes", checkout());
+    expect(answer).toContain("NOT recorded");
+    expect(answer).toContain("wording-places");
+    expect(briefState(checkout()).state).toBe("waiting");
   });
 
   it("asks again when the brief changes after the yes", () => {

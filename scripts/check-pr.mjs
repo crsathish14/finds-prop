@@ -69,12 +69,20 @@ export function section(body, heading) {
 /** The extra rules for a pull request that the owner did not open. */
 function checkDeveloperPr({ text, changedFiles, add }) {
   const agreed = section(text, "Requirement and impact") ?? "";
-  for (const label of ["Agreed requirement", "What else it affects", "Questions and answers"]) {
-    const answer = new RegExp(`^[-*\\s]*${label}:[^\\S\\n]*(\\S.{9,})`, "im");
+  const labels = {
+    "Unsure answers": 4,
+    "Agreed requirement": 10,
+    "What else it affects": 10,
+    "Questions and answers": 10,
+    Plan: 10,
+    "Second review": 4,
+  };
+  for (const [label, fewest] of Object.entries(labels)) {
+    const answer = new RegExp(`^[-*\\s]*${label}:[^\\S\\n]*(\\S.{${fewest - 1},})`, "im");
     if (!answer.test(agreed))
       add(
         "PR-REQUIREMENT",
-        `fill in "${label}:" under "## Requirement and impact" (at least 10 characters, on the same line)`,
+        `fill in "${label}:" under "## Requirement and impact" (at least ${fewest} characters, on the same line)`,
       );
   }
   const { blocked, warned } = groupByArea(changedFiles);

@@ -25,11 +25,11 @@ This repository is **public**. Never put a password, key, customer name, phone n
 
 1. Open a **new chat** for each task, in the project folder.
 2. Say what you want in plain words. Name the page, what it shows now and what it should show. For example: "On the contact page, the button says 'Submit'. Change it to 'Send message'."
-3. **Claude does not start building.** It reads the project, checks what else uses that part, and asks you its questions. Answer all of them. If you do not know an answer, ask the owner; do not guess.
-4. Claude shows a short **task brief**: what it will build, what else it affects, what stays the same and the risks. Read it.
+3. **Claude does not start building.** It reads the project, checks what else uses that part, and asks you its questions. Answer all of them. If you do not know an answer, ask the owner. If you are only partly sure, say "not sure"; Claude shows that to the owner.
+4. Claude shows a short **task brief**: what it will build, what else it affects, what stays the same, the risks and the plan. A second Claude has already looked for missing questions, so this can take a few minutes. Read it.
    - If it is right, reply **yes**.
    - If something is wrong, say what. Claude changes the brief and shows it again.
-5. After your yes, Claude does everything in one go: it builds, tests, pushes and opens the pull request, and fixes checks that fail.
+5. After your yes, Claude does everything in one go: it builds, tests, pushes and opens the pull request, and fixes checks that fail. If it finds that something else must change too, it stops and asks you again.
 6. Look at the result. Ask Claude to start the site and show you the page.
 7. Send the owner the pull request link. **The owner reviews and merges.** You cannot merge it yourself, and that is on purpose.
 

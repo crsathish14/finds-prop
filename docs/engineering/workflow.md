@@ -146,7 +146,7 @@ Write the plan first and wait for approval before creating any file.
 Request: $ARGUMENTS
 ```
 
-Not created, with reasons: skills for `new-action` and `new-component` (the router already points to the playbook, and they are used inside `new-slice`); subagents (`.claude/agents/`) because no task has yet needed isolated tools or a model choice; custom commands under `.claude/commands/` (superseded by skills).
+Not created, with reasons: skills for `new-action` and `new-component` (the router already points to the playbook, and they are used inside `new-slice`); subagents (`.claude/agents/`), except `brief-reviewer` (26 Dec 2026), which reads a developer's task brief with fresh eyes and read-only tools; custom commands under `.claude/commands/` (superseded by skills).
 
 ## Sessions, context and parallel work
 

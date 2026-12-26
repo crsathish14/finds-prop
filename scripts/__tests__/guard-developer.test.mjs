@@ -4,7 +4,16 @@ import { developerArea, groupByArea } from "../policy/developer-areas.mjs";
 
 const BRANCH = "feat/contact-button";
 const BRIEF = ".task-briefs/feat-contact-button.md";
-const agreed = { state: "agreed", brief: BRIEF };
+const planned = [
+  "src/app/page.tsx",
+  "src/features/legal/",
+  "supabase/migrations/20270101000000_new.sql",
+];
+const agreed = {
+  state: "agreed",
+  brief: BRIEF,
+  planned: planned.map((file) => ({ file, isNew: false })),
+};
 const waiting = { state: "waiting", brief: BRIEF };
 const missing = { state: "missing", brief: BRIEF };
 const edit = (file, brief = agreed) => decideEdit(file, { branch: BRANCH, brief });
@@ -71,6 +80,16 @@ describe("guard-developer edits", () => {
     expect(edit("src/features/legal/words.ts")).toBeNull();
   });
 
+  it("refuses a file the agreed plan does not name, but not its tests or documents", () => {
+    expect(edit("src/features/search/queries.ts")).toContain("does not name");
+    expect(edit("src/features/search/__tests__/queries.test.ts")).toBeNull();
+    expect(edit("docs/runbooks/dev-seed.md")).toBeNull();
+    expect(shell("git push", agreed, ["src/app/page.tsx"])).toBeNull();
+    expect(shell("git push", agreed, ["src/features/search/queries.ts"])).toContain(
+      "does not name",
+    );
+  });
+
   it("tells Claude which headings are empty", () => {
     const reason = briefReason({ state: "incomplete", brief: BRIEF, missing: ["Risks"] });
     expect(reason).toContain("Risks");
@@ -107,10 +126,11 @@ describe("guard-developer commands", () => {
 
   it("refuses to push blocked files that were written another way", () => {
     expect(shell("git push", agreed, ["src/proxy.ts"])).toContain("sign-in");
-    expect(shell("git push", agreed, ["supabase/migrations/1_x.sql"])).toBeNull();
+    expect(shell("git push", agreed, ["supabase/migrations/20270101000000_new.sql"])).toBeNull();
   });
 
   it("refuses a command that touches the record of the yes", () => {
     expect(shell("echo abc > .task-briefs/feat-contact-button.confirmed")).toContain("own message");
+    expect(shell("touch .task-briefs/feat-contact-button.reviewed")).toContain("reviewer");
   });
 });

@@ -3,14 +3,17 @@
 // sees what the person typed and Claude cannot write that record itself. Until then it reminds Claude
 // to understand and ask first. Never blocks a message.
 // Tested in scripts/__tests__/confirm-task.test.mjs.
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { briefProblems } from "../../scripts/lib/brief-check.mjs";
 import {
   briefState,
   checkoutOf,
   isOwner,
   isPlainYes,
   recordAgreement,
+  wasReviewed,
 } from "../../scripts/lib/task-brief.mjs";
 
 /** @returns {string} what Claude is told along with the message; empty for nothing */
@@ -19,10 +22,14 @@ export function respond(prompt, checkout) {
   const { state, brief } = briefState(checkout);
   if (state === "agreed") return "";
   if (state === "waiting" && isPlainYes(prompt)) {
+    const text = fs.readFileSync(path.join(checkout.top, brief), "utf8");
+    const problems = briefProblems(text, { root: checkout.top, reviewed: wasReviewed(checkout) });
+    if (problems.length > 0)
+      return `The developer said yes, but it is NOT recorded, because ${brief} is not ready. Put these right, ask the developer whatever is still open, show the brief again and ask for a new yes:\n${problems.map((problem) => `- ${problem}`).join("\n")}`;
     recordAgreement(checkout);
-    return `The developer agreed ${brief}. Build all of it now in one go: implement, test, commit, push and open the pull request into develop. Stop only if you find something that changes the brief.`;
+    return `The developer agreed ${brief}. Follow its plan and build all of it now in one go: implement, test, commit, push and open the pull request into develop. Stop only if you find something that changes the brief.`;
   }
-  return "This person is a developer, not the owner. If the message asks for a change to the project, follow docs/engineering/playbooks/start-task.md first: understand it, check what else uses it, ask every question together, write the brief and wait for their yes. Questions that change nothing need no brief.";
+  return "This person is a developer, not the owner. If the message asks for a change to the project, follow docs/engineering/playbooks/start-task.md first: understand it, check what else uses it, ask every question together, write the brief with its plan, have it reviewed and wait for their yes. Questions that change nothing need no brief.";
 }
 
 function main() {

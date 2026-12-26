@@ -130,9 +130,12 @@ describe("G-17 check-pr", () => {
     const agreed = ({ warning = "none" } = {}) =>
       [
         "## Requirement and impact",
+        "- Unsure answers: none",
         "- Agreed requirement: the contact button says Send message",
         "- What else it affects: only the contact page uses this text",
         "- Questions and answers: phone layout too? Yes, the same text",
+        "- Plan: change the text, test the page, undo by reverting",
+        "- Second review: Not needed, only words",
         "",
         `Owner-warning: ${warning}`,
         "",
@@ -142,7 +145,7 @@ describe("G-17 check-pr", () => {
 
     it("needs the agreed requirement; the owner's does not", () => {
       expect(developer()).toEqual([]);
-      expect(developer({ body: body() })).toEqual(Array(3).fill("PR-REQUIREMENT"));
+      expect(developer({ body: body() })).toEqual(Array(6).fill("PR-REQUIREMENT"));
       const empty = agreed().replace(/(What else it affects:).*/, "$1");
       expect(developer({ body: empty })).toEqual(["PR-REQUIREMENT"]);
       expect(run({ actor: "CRSathish14" })).toEqual([]);

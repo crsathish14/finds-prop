@@ -1,21 +1,31 @@
 // The task brief: what a developer agreed with Claude before anything is built
 // (docs/engineering/playbooks/start-task.md). Shared by the hooks guard-developer.mjs, which refuses to
-// build without an agreed brief, and confirm-task.mjs, which records the developer's own "yes".
-// The brief and the record live in .task-briefs/, which Git ignores.
+// build without an agreed brief, confirm-task.mjs, which records the developer's own "yes", and
+// record-review.mjs, which records that the second reviewer read the brief. brief-check.mjs judges what
+// the brief says. The brief and the records live in .task-briefs/, which Git ignores.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { plannedFiles, sectionsOf } from "./brief-check.mjs";
 import { OWNER_LOGIN } from "../policy/developer-areas.mjs";
 
 export const BRIEF_FOLDER = ".task-briefs";
-export const BRIEF_HEADINGS = [
-  "Requirement",
-  "What it affects",
-  "What stays the same",
-  "Risks",
-  "Questions and answers",
-];
+/** Each heading with the fewest characters that can be an answer. */
+const HEADING_LENGTHS = {
+  Request: 10,
+  "Task type": 3,
+  Requirement: 10,
+  "What it affects": 10,
+  "What stays the same": 10,
+  Risks: 4,
+  "Questions and answers": 10,
+  Plan: 30,
+  Files: 5,
+  "Used by": 3,
+  "Second review": 4,
+};
+export const BRIEF_HEADINGS = Object.keys(HEADING_LENGTHS);
 
 function lines(command, args, cwd) {
   return execFileSync(command, args, {
@@ -60,18 +70,19 @@ export function checkoutOf(folder, projectRoot) {
 
 export function briefPaths(branch) {
   const name = branch.replace(/[^\w.-]+/g, "-");
-  return { brief: `${BRIEF_FOLDER}/${name}.md`, record: `${BRIEF_FOLDER}/${name}.confirmed` };
+  return {
+    brief: `${BRIEF_FOLDER}/${name}.md`,
+    record: `${BRIEF_FOLDER}/${name}.confirmed`,
+    review: `${BRIEF_FOLDER}/${name}.reviewed`,
+  };
 }
 
 /** The headings that are missing or have almost nothing under them. */
 export function missingHeadings(text) {
-  const plain = text.replace(/\r\n/g, "\n").replace(/<!--[\s\S]*?-->/g, "");
-  const filled = new Map();
-  for (const part of plain.split(/^##\s+/m).slice(1)) {
-    const [heading, ...rest] = part.split("\n");
-    filled.set(heading.trim().toLowerCase(), rest.join("\n").trim().length);
-  }
-  return BRIEF_HEADINGS.filter((heading) => (filled.get(heading.toLowerCase()) ?? 0) < 10);
+  const sections = sectionsOf(text);
+  return BRIEF_HEADINGS.filter(
+    (heading) => (sections.get(heading.toLowerCase()) ?? "").length < HEADING_LENGTHS[heading],
+  );
 }
 
 export function fingerprint(text) {
@@ -83,7 +94,8 @@ export function fingerprint(text) {
  * - `incomplete`: a heading is empty
  * - `waiting`: complete, but the developer has not said yes, or it changed after the yes
  * - `agreed`: the developer said yes to exactly this text
- * @returns {{ state: "missing"|"incomplete"|"waiting"|"agreed", brief: string, missing?: string[] }}
+ * `planned` are the files the brief names.
+ * @returns {{ state: "missing"|"incomplete"|"waiting"|"agreed", brief: string, missing?: string[], planned?: object[] }}
  */
 export function briefState({ top, branch }) {
   const { brief, record } = briefPaths(branch);
@@ -95,13 +107,26 @@ export function briefState({ top, branch }) {
   const recordFile = path.join(top, record);
   const agreed =
     fs.existsSync(recordFile) && fs.readFileSync(recordFile, "utf8").trim() === fingerprint(text);
-  return { state: agreed ? "agreed" : "waiting", brief };
+  return { state: agreed ? "agreed" : "waiting", brief, planned: plannedFiles(text) };
 }
 
 export function recordAgreement({ top, branch }) {
   const { brief, record } = briefPaths(branch);
   const text = fs.readFileSync(path.join(top, brief), "utf8");
   fs.writeFileSync(path.join(top, record), `${fingerprint(text)}\n`);
+}
+
+/** Keeps the reviewer's report. Only a finished review of a written brief counts. */
+export function recordReview({ top, branch }, report) {
+  const { brief, review } = briefPaths(branch);
+  if (!/^\W*Verdict:\s*(not )?ready\b/im.test(report ?? "")) return false;
+  if (!fs.existsSync(path.join(top, brief))) return false;
+  fs.writeFileSync(path.join(top, review), `${report.trim()}\n`);
+  return true;
+}
+
+export function wasReviewed({ top, branch }) {
+  return fs.existsSync(path.join(top, briefPaths(branch).review));
 }
 
 const YES = new Set(
