@@ -35,7 +35,10 @@ const itemStyles = cva(
   ],
   {
     variants: {
-      size: { md: "h-(--size-btn-sm) px-5 text-small", sm: "h-(--size-btn-sm) px-4 text-caption" },
+      size: {
+        md: "h-(--size-btn-sm) px-3 text-small md:px-5",
+        sm: "h-(--size-btn-sm) px-4 text-caption",
+      },
       block: { true: "flex-1 px-2", false: "" },
     },
     defaultVariants: { size: "md", block: false },

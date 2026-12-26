@@ -150,13 +150,13 @@ function TagListField({
       {tags.length > 0 ? (
         <ul aria-label={label} className="flex flex-wrap gap-2">
           {tags.map((tag) => (
-            <li key={tag} className="max-w-full">
+            <li key={tag} className="max-w-full min-w-0">
               <RemovableChip
                 removeLabel={`${words.remove}: ${tag}`}
                 onRemove={() =>
                   disabled ? undefined : onChange(tags.filter((one) => one !== tag))
                 }
-                className="h-auto min-h-(--size-chip) max-w-full py-1 whitespace-normal"
+                className="h-auto min-h-(--size-chip) max-w-full py-1 [overflow-wrap:anywhere] whitespace-normal"
               >
                 {tag}
               </RemovableChip>

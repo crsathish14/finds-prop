@@ -128,9 +128,9 @@
 
   /* Type */
   /* The three --font-* family variables come from next/font (src/styles/fonts.ts) */
-  --font-display: var(--font-plex-serif), var(--font-noto-sans-tamil), Georgia, serif;
+  --font-display: var(--font-poppins), var(--font-noto-sans-tamil), system-ui, sans-serif;
   --font-ui:
-    var(--font-plex-sans), var(--font-noto-sans-tamil), system-ui, -apple-system, "Segoe UI",
+    var(--font-poppins), var(--font-noto-sans-tamil), system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --display-weight: 500;
   --display-tracking: -0.02em;

@@ -124,19 +124,19 @@ export function CompareBarView({ entries, placement, onRemove, onClear }: Compar
           {translate("bar.clearAll")}
         </Button>
         {ready ? (
-          <Button asChild size="sm" className="max-md:ml-auto">
+          <Button asChild size="sm" className="max-md:ml-auto max-md:px-3">
             <Link
               href={compareHref(entries.map((entry) => entry.id))}
               className="text-on-primary no-underline hover:text-on-primary"
             >
               {translate("bar.compareNow")}
-              <Icon icon={ArrowRight} size="sm" />
+              <Icon icon={ArrowRight} size="sm" className="max-md:hidden" />
             </Link>
           </Button>
         ) : (
-          <Button size="sm" disabled className="max-md:ml-auto">
+          <Button size="sm" disabled className="max-md:ml-auto max-md:px-3">
             {translate("bar.compareNow")}
-            <Icon icon={ArrowRight} size="sm" />
+            <Icon icon={ArrowRight} size="sm" className="max-md:hidden" />
           </Button>
         )}
       </div>
