@@ -7,6 +7,7 @@ import {
   FieldsDemo,
   SpecialFieldsDemo,
   ComboboxDemo,
+  MultiComboboxDemo,
   UploadDemo,
   ChipsDemo,
   BadgesDemo,
@@ -75,6 +76,14 @@ export const COMPONENTS: LabEntry[] = [
       "Locality search: suggestions 300 ms after typing stops, from 3 characters, keyboard and screen reader operable (ADR-037).",
     sources: ["patterns/combobox.tsx"],
     Demo: ComboboxDemo,
+  },
+  {
+    id: "multi-combobox",
+    name: "Multi-select combobox",
+    description:
+      "A list to choose several things from, narrowed by typing, each row with a checkbox (the projects page's Builders). Nothing chosen, two chosen and open; keyboard and screen reader operable.",
+    sources: ["patterns/multi-combobox.tsx"],
+    Demo: MultiComboboxDemo,
   },
   {
     id: "upload-zone",

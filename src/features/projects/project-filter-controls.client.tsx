@@ -1,15 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useTransition } from "react";
+import { useId } from "react";
 import {
   NO_PROJECT_FILTERS,
   PROGRESS_WORDS,
   KIND_WORDS,
   ProjectFilterRail,
   ProjectFilterSheet,
+  type ProjectBuilderOption,
   type ProjectFilterValues,
+  type ProjectPlaceField,
 } from "@/components/domain/project-filters";
 import { ActiveFilters } from "@/components/domain/results-bar";
 import { EmptyState } from "@/components/patterns/empty-state";
@@ -17,13 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
 import { formatPrice, type Translate } from "@/lib/format";
-import { PROJECTS_PATH } from "./address";
-import {
-  DEFAULT_PROJECT_SORT,
-  PROJECT_SORTS,
-  projectFiltersToQuery,
-  type ProjectFilters,
-} from "./filter-schemas";
+import { DEFAULT_PROJECT_SORT, PROJECT_SORTS, type ProjectFilters } from "./filter-schemas";
+import { useProjectsNavigation, type ProjectPlaceBox } from "./projects-navigation.client";
 
 /**
  * The parts of the projects page that change its address (WEB-BL-019, R-FE-11): the filter rail (wide screens), the bar
@@ -39,18 +35,19 @@ const SORT_WORDS = {
   price_desc: "domain.filters.sort.priceDesc",
 } as const satisfies Record<ProjectFilters["sort"], string>;
 
-export type ProjectAreaChoices = {
-  /** The areas that have projects. */
-  areas: readonly string[];
-  /** The zones of the city that have projects. */
-  zones: readonly string[];
+export type ProjectFilterChoices = {
+  /** The builders that have projects in the city: only these are offered. */
+  builders: readonly ProjectBuilderOption[];
 };
 
 /** The shared panel's values for the filters read from the address. */
 function valuesOf(filters: ProjectFilters): ProjectFilterValues {
   return {
     keyword: filters.keyword ?? "",
-    area: filters.area ?? null,
+    locality: filters.locality ?? null,
+    point: filters.point ?? null,
+    radiusKm: filters.radiusKm ?? null,
+    builders: filters.builders ?? [],
     type: filters.type ?? null,
     bhk: filters.bhk ?? null,
     max: filters.max ?? null,
@@ -64,7 +61,13 @@ function filtersOf(values: ProjectFilterValues, sort: ProjectFilters["sort"]): P
   return {
     sort,
     ...(keyword === "" ? {} : { keyword }),
-    ...(values.area === null ? {} : { area: values.area }),
+    ...(values.locality === null ? {} : { locality: values.locality }),
+    // A point and a distance mean something only with a place.
+    ...(values.locality === null || values.point === null ? {} : { point: values.point }),
+    ...(values.locality === null || values.point === null || values.radiusKm === null
+      ? {}
+      : { radiusKm: values.radiusKm }),
+    ...(values.builders.length === 0 ? {} : { builders: values.builders }),
     ...(values.type === null ? {} : { type: values.type }),
     ...(values.bhk === null ? {} : { bhk: values.bhk }),
     ...(values.max === null ? {} : { max: values.max }),
@@ -72,32 +75,25 @@ function filtersOf(values: ProjectFilterValues, sort: ProjectFilters["sort"]): P
   };
 }
 
-/** One address change: replaced for a rail, chip or sort change (keeps the scroll), pushed by the phone sheet. */
-function useGo() {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  function go(next: ProjectFilters, mode: "replace" | "push" = "replace") {
-    const query = projectFiltersToQuery(next);
-    const href = query === "" ? PROJECTS_PATH : `${PROJECTS_PATH}?${query}`;
-    startTransition(() => {
-      if (mode === "push") router.push(href);
-      else router.replace(href, { scroll: false });
-    });
-  }
-  return { go, pending };
-}
-
 type AppliedChip = { id: string; label: string };
+
+/** A builder's chip is "builder:" and the id, so taking it off knows which one. */
+const BUILDER_CHIP = "builder:";
 
 /** The chips of the filters that are set, in the order of the panel. */
 function appliedChips(
   filters: ProjectFilters,
   translate: Translate,
   locale: string,
+  builders: readonly ProjectBuilderOption[] = [],
 ): AppliedChip[] {
   const chips: AppliedChip[] = [];
   if (filters.keyword !== undefined) chips.push({ id: "keyword", label: filters.keyword });
-  if (filters.area !== undefined) chips.push({ id: "area", label: filters.area });
+  if (filters.locality !== undefined) chips.push({ id: "locality", label: filters.locality });
+  for (const id of filters.builders ?? []) {
+    const builder = builders.find((option) => option.id === id);
+    if (builder) chips.push({ id: `${BUILDER_CHIP}${id}`, label: builder.name });
+  }
   if (filters.type !== undefined)
     chips.push({ id: "type", label: translate(KIND_WORDS[filters.type]) });
   if (filters.bhk !== undefined) {
@@ -123,7 +119,9 @@ type BarProps = {
   sort: ProjectFilters["sort"];
   /** How many projects the filters leave. */
   count: number;
-  choices: ProjectAreaChoices;
+  choices: ProjectFilterChoices;
+  /** The place search box for the phone sheet (the page gives it; the Design Lab leaves it out). */
+  placeField?: ProjectPlaceField | undefined;
   onApply: (values: ProjectFilterValues) => void;
   onSort: (sort: ProjectFilters["sort"]) => void;
   onRemove: (id: string) => void;
@@ -141,6 +139,7 @@ export function ProjectFilterBar({
   sort,
   count,
   choices,
+  placeField,
   onApply,
   onSort,
   onRemove,
@@ -157,9 +156,8 @@ export function ProjectFilterBar({
           <ProjectFilterSheet
             values={values}
             onApply={onApply}
-            areas={choices.areas}
-            zones={choices.zones}
-            allAreasLabel={translate("projects.list.allAreas")}
+            builders={choices.builders}
+            placeField={placeField}
           />
         </div>
         <Text as="p" role="status" tone="muted" className="font-semibold">
@@ -204,7 +202,18 @@ export function ProjectFilterBar({
 function without(filters: ProjectFilters, id: string): ProjectFilters {
   const next = { ...filters };
   if (id === "keyword") delete next.keyword;
-  if (id === "area") delete next.area;
+  if (id === "locality") {
+    delete next.locality;
+    delete next.point;
+    delete next.radiusKm;
+  }
+  if (id.startsWith(BUILDER_CHIP)) {
+    const left = (next.builders ?? []).filter(
+      (builder) => builder !== id.slice(BUILDER_CHIP.length),
+    );
+    if (left.length === 0) delete next.builders;
+    else next.builders = left;
+  }
   if (id === "type") delete next.type;
   if (id === "bhk") delete next.bhk;
   if (id === "max") delete next.max;
@@ -212,24 +221,27 @@ function without(filters: ProjectFilters, id: string): ProjectFilters {
   return next;
 }
 
+/** The place box for the rail (every change reloads the list) or the sheet (a draft until Show is pressed). */
+function placeFieldFor(
+  PlaceBox: ProjectPlaceBox | undefined,
+  applyWhileTyping: boolean,
+): ProjectPlaceField | undefined {
+  if (PlaceBox === undefined) return undefined;
+  return function ProjectPlaceBoxField(field) {
+    return <PlaceBox {...field} applyWhileTyping={applyWhileTyping} />;
+  };
+}
+
 /** The filter panel beside the list on a wide screen (hidden below 1024 px). */
-export function ProjectsRail({
-  filters,
-  choices,
-}: {
-  filters: ProjectFilters;
-  choices: ProjectAreaChoices;
-}) {
-  const translate = useTranslations();
-  const { go } = useGo();
+export function ProjectsRail({ choices }: { choices: ProjectFilterChoices }) {
+  const { filters, go, placeBox } = useProjectsNavigation();
   return (
     <ProjectFilterRail
       values={valuesOf(filters)}
       onChange={(values) => go(filtersOf(values, filters.sort))}
       onClearAll={() => go(filtersOf(NO_PROJECT_FILTERS, filters.sort))}
-      areas={choices.areas}
-      zones={choices.zones}
-      allAreasLabel={translate("projects.list.allAreas")}
+      builders={choices.builders}
+      placeField={placeFieldFor(placeBox, false)}
       className="hidden lg:flex"
     />
   );
@@ -237,24 +249,23 @@ export function ProjectsRail({
 
 /** The bar above the list, joined to the address. */
 export function ProjectsToolbar({
-  filters,
   choices,
   count,
 }: {
-  filters: ProjectFilters;
-  choices: ProjectAreaChoices;
+  choices: ProjectFilterChoices;
   count: number;
 }) {
   const translate = useTranslations() as unknown as Translate;
   const locale = useLocale();
-  const { go, pending } = useGo();
+  const { filters, go, pending, placeBox } = useProjectsNavigation();
   return (
     <ProjectFilterBar
       values={valuesOf(filters)}
       sort={filters.sort}
       count={count}
       choices={choices}
-      chips={appliedChips(filters, translate, locale)}
+      placeField={placeFieldFor(placeBox, true)}
+      chips={appliedChips(filters, translate, locale, choices.builders)}
       pending={pending}
       onApply={(values) => go(filtersOf(values, filters.sort), "push")}
       onSort={(sort) => go({ ...filters, sort })}
@@ -265,9 +276,9 @@ export function ProjectsToolbar({
 }
 
 /** "No projects match these filters", with Clear all. The city's "coming soon" state is a different one. */
-export function ProjectsNoMatch({ filters }: { filters: ProjectFilters }) {
+export function ProjectsNoMatch() {
   const translate = useTranslations();
-  const { go } = useGo();
+  const { filters, go } = useProjectsNavigation();
   return (
     <div role="status" data-slot="projects-no-match">
       <EmptyState

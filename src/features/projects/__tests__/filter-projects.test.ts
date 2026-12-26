@@ -2,15 +2,18 @@ import { describe, expect, it } from "vitest";
 import { CITY_ZONES } from "@/config/zones";
 import {
   filterProjects,
-  projectAreaOptions,
+  projectBuilderOptions,
   projectFiltersNeedKinds,
+  withKnownBuilders,
   type FilterContext,
 } from "../filter-projects";
 import {
   PROJECT_SEARCH_ADDRESS_NAME,
   parseProjectFilters,
+  projectFiltersToQuery,
   type ProjectFilters,
 } from "../filter-schemas";
+const RADIUS = "r";
 import type { ProjectKind } from "../queries";
 import type { ProjectListItem } from "../types";
 
@@ -19,6 +22,7 @@ function project(slug: string, extra: Partial<ProjectListItem> = {}): ProjectLis
     slug,
     name: `Project ${slug}`,
     developerName: "Acme Builders",
+    builderId: "acme",
     status: "under_construction",
     offerType: null,
     price: 80_00_000,
@@ -37,6 +41,8 @@ const kind = (extra: Partial<ProjectKind> = {}): ProjectKind => ({
   areaMinSqft: null,
   areaMaxSqft: null,
   createdAt: null,
+  latitude: null,
+  longitude: null,
   ...extra,
 });
 
@@ -67,18 +73,18 @@ describe("name search", () => {
     project("c", { name: "Hill Top", developerName: "Sun Homes" }),
   ];
 
-  it("matches the project name or the builder name, in any case", () => {
+  it("matches the project name only, in any case: the builder has its own filter", () => {
     expect(
       slugs(filterProjects(list, filters({ [PROJECT_SEARCH_ADDRESS_NAME]: "GREEN" }), context())),
-    ).toEqual(["a", "b"]);
+    ).toEqual(["a"]);
   });
 
   it("ignores spacing and punctuation", () => {
     expect(
       slugs(
-        filterProjects(list, filters({ [PROJECT_SEARCH_ADDRESS_NAME]: "sun  homes." }), context()),
+        filterProjects(list, filters({ [PROJECT_SEARCH_ADDRESS_NAME]: "lake  view." }), context()),
       ),
-    ).toEqual(["a", "c"]);
+    ).toEqual(["b"]);
   });
 
   it("finds nothing for a name nobody has", () => {
@@ -88,7 +94,7 @@ describe("name search", () => {
   });
 });
 
-describe("area", () => {
+describe("place", () => {
   const list = [
     project("velachery", { locality: "Velachery" }),
     project("adyar", { locality: "Adyar" }),
@@ -96,15 +102,164 @@ describe("area", () => {
     project("annaeast", { locality: "Anna Nagar East" }),
   ];
 
-  it("matches one area exactly, however it is spelt", () => {
-    expect(slugs(filterProjects(list, filters({ area: "anna  nagar" }), context()))).toEqual([
+  it("matches a locality by its name, however it is spelt, including the areas named after it", () => {
+    expect(slugs(filterProjects(list, filters({ locality: "anna  nagar" }), context()))).toEqual([
       "annanagar",
+      "annaeast",
     ]);
   });
 
   it("matches every area of a zone when a zone is named", () => {
-    const south = slugs(filterProjects(list, filters({ area: "South Chennai" }), context()));
+    const south = slugs(filterProjects(list, filters({ locality: "South Chennai" }), context()));
     expect(south).toEqual(["velachery", "adyar"]);
+  });
+
+  it("still reads an old area= link, as a locality with no point", () => {
+    expect(slugs(filterProjects(list, filters({ area: "South Chennai" }), context()))).toEqual([
+      "velachery",
+      "adyar",
+    ]);
+    expect(filters({ area: "Adyar" })).toEqual({ sort: "featured", locality: "Adyar" });
+  });
+
+  describe("a place picked from the search, with its point", () => {
+    const VELACHERY = { lat: 12.9791, lng: 80.2212 };
+    const near = project("near", { locality: "Guindy" });
+    const far = project("far", { locality: "Porur" });
+    const unplaced = project("unplaced", { locality: "Madipakkam" });
+    const same = project("same", { locality: "Velachery" });
+    const pointList = [near, far, unplaced, same];
+    const extras = context({
+      near: kind({ latitude: 13.0067, longitude: 80.2206 }),
+      far: kind({ latitude: 13.0382, longitude: 80.1565 }),
+      same: kind({ latitude: null, longitude: null }),
+    });
+    const place = (extra: Record<string, string> = {}) =>
+      filters({
+        locality: "Velachery",
+        lat: String(VELACHERY.lat),
+        lng: String(VELACHERY.lng),
+        ...extra,
+      });
+
+    it("keeps a project within the distance and one in the place by name, and leaves the rest", () => {
+      expect(slugs(filterProjects(pointList, place(), extras))).toEqual(["near", "same"]);
+    });
+
+    it("widens with the distance: 15 km reaches the far one, 2 km does not reach the near one", () => {
+      expect(slugs(filterProjects(pointList, place({ [RADIUS]: "15" }), extras))).toEqual([
+        "near",
+        "far",
+        "same",
+      ]);
+      expect(slugs(filterProjects(pointList, place({ [RADIUS]: "2" }), extras))).toEqual(["same"]);
+    });
+
+    it("matches a project with no point by its locality name alone", () => {
+      const result = filterProjects(pointList, place({ [RADIUS]: "15" }), extras);
+      expect(slugs(result)).not.toContain("unplaced");
+      expect(slugs(result)).toContain("same");
+    });
+
+    it("needs the points of the projects, so the page reads them", () => {
+      expect(projectFiltersNeedKinds(place())).toBe(true);
+      expect(projectFiltersNeedKinds(filters({ locality: "Velachery" }))).toBe(false);
+    });
+  });
+});
+
+describe("builders", () => {
+  const orphan = project("e");
+  delete orphan.builderId;
+  const list = [
+    project("a", { builderId: "kadal", developerName: "Kadal Homes" }),
+    project("b", { builderId: "nila", developerName: "Nila Habitats" }),
+    project("c", { builderId: "kadal", developerName: "Kadal Homes" }),
+    project("d", { builderId: "olive", developerName: "Olive Builders" }),
+    orphan,
+  ];
+
+  it("keeps the projects of any of the chosen builders", () => {
+    expect(slugs(filterProjects(list, filters({ builders: "kadal,olive" }), context()))).toEqual([
+      "a",
+      "c",
+      "d",
+    ]);
+  });
+
+  it("lists only the builders that have projects, once each, in name order, with their counts", () => {
+    expect(projectBuilderOptions(list)).toEqual([
+      { id: "kadal", name: "Kadal Homes", count: 2 },
+      { id: "nila", name: "Nila Habitats", count: 1 },
+      { id: "olive", name: "Olive Builders", count: 1 },
+    ]);
+    expect(projectBuilderOptions([])).toEqual([]);
+  });
+
+  it("drops a builder the city has no projects for, so a link from another city filters nothing", () => {
+    const options = projectBuilderOptions(list);
+    expect(withKnownBuilders(filters({ builders: "kadal,ghost" }), options).builders).toEqual([
+      "kadal",
+    ]);
+    expect(withKnownBuilders(filters({ builders: "ghost" }), options).builders).toBeUndefined();
+    expect(withKnownBuilders(filters(), options)).toEqual({ sort: "featured" });
+  });
+
+  it("is kept in the address by id, each once, and bad ids are dropped", () => {
+    expect(
+      filters({ builders: "kadal, olive ,kadal,bad id!,,x".replace("x", "nila") }).builders,
+    ).toEqual(["kadal", "olive", "nila"]);
+    expect(filters({ builders: "!!,<>" }).builders).toBeUndefined();
+    expect(projectFiltersToQuery({ sort: "featured", builders: ["kadal", "olive"] })).toBe(
+      "builders=kadal%2Colive",
+    );
+  });
+
+  it("takes no more than twelve builders", () => {
+    const many = Array.from({ length: 20 }, (_unused, index) => `b${index}`).join(",");
+    expect(filters({ builders: many }).builders).toHaveLength(12);
+  });
+});
+
+describe("the address of a place", () => {
+  it("is written as the resale page writes it, and read back the same", () => {
+    const query = projectFiltersToQuery({
+      sort: "featured",
+      locality: "Velachery",
+      point: { lat: 12.9791, lng: 80.2212 },
+      radiusKm: 10,
+    });
+    expect(query).toBe("locality=Velachery&lat=12.9791&lng=80.2212&r=10");
+    expect(parseProjectFilters(Object.fromEntries(new URLSearchParams(query)))).toEqual({
+      sort: "featured",
+      locality: "Velachery",
+      point: { lat: 12.9791, lng: 80.2212 },
+      radiusKm: 10,
+    });
+  });
+
+  it("leaves the default distance out, and drops a point with no locality or one coordinate, and a distance with no point", () => {
+    expect(
+      projectFiltersToQuery({
+        sort: "featured",
+        locality: "Adyar",
+        point: { lat: 13, lng: 80.2 },
+        radiusKm: 5,
+      }),
+    ).toBe("locality=Adyar&lat=13&lng=80.2");
+    expect(filters({ lat: "13", lng: "80.2" })).toEqual({ sort: "featured" });
+    expect(filters({ locality: "Adyar", lat: "13" })).toEqual({
+      sort: "featured",
+      locality: "Adyar",
+    });
+    expect(filters({ locality: "Adyar", [RADIUS]: "10" })).toEqual({
+      sort: "featured",
+      locality: "Adyar",
+    });
+    expect(
+      filters({ locality: "Adyar", lat: "13", lng: "80", [RADIUS]: "7" }).radiusKm,
+    ).toBeUndefined();
+    expect(filters({ locality: "Adyar", lat: "95", lng: "80" }).point).toBeUndefined();
   });
 });
 
@@ -212,7 +367,7 @@ describe("combinations", () => {
       list,
       filters({
         [PROJECT_SEARCH_ADDRESS_NAME]: "sea",
-        area: "Adyar",
+        locality: "Adyar",
         bhk: "3",
         status: "new_launch",
       }),
@@ -294,7 +449,9 @@ describe("bad values", () => {
     expect(
       parseProjectFilters({
         [PROJECT_SEARCH_ADDRESS_NAME]: "x".repeat(81),
+        locality: "  ",
         area: "  ",
+        builders: "###",
         type: "house",
         bhk: "5",
         max: "12345",
@@ -308,7 +465,7 @@ describe("bad values", () => {
     expect(
       parseProjectFilters({
         [PROJECT_SEARCH_ADDRESS_NAME]: [" lake ", "other"],
-        area: "Adyar",
+        locality: "Adyar",
         type: "villa",
         bhk: "3",
         max: "10000000",
@@ -317,7 +474,7 @@ describe("bad values", () => {
       }),
     ).toEqual({
       keyword: "lake",
-      area: "Adyar",
+      locality: "Adyar",
       type: "villa",
       bhk: 3,
       max: 10_000_000,
@@ -340,7 +497,8 @@ describe("projectFiltersNeedKinds", () => {
       projectFiltersNeedKinds(
         filters({
           [PROJECT_SEARCH_ADDRESS_NAME]: "x",
-          area: "Adyar",
+          locality: "Adyar",
+          builders: "kadal",
           bhk: "2",
           status: "new_launch",
         }),
@@ -353,39 +511,5 @@ describe("projectFiltersNeedKinds", () => {
     expect(projectFiltersNeedKinds(filters({ max: "7500000" }))).toBe(true);
     expect(projectFiltersNeedKinds(filters({ sort: "newest" }))).toBe(true);
     expect(projectFiltersNeedKinds(filters({ sort: "price_desc" }))).toBe(true);
-  });
-});
-
-describe("projectAreaOptions", () => {
-  it("lists each area once, whatever its spelling, in name order", () => {
-    const list = [
-      project("a", { locality: "Porur" }),
-      project("b", { locality: " porur " }),
-      project("c", { locality: "Adyar" }),
-    ];
-    expect(projectAreaOptions(list, CITY_ZONES, "chennai").areas).toEqual(["Adyar", "Porur"]);
-  });
-
-  it("lists only the zones of the city that hold a project", () => {
-    const south = projectAreaOptions(
-      [project("a", { locality: "Velachery" })],
-      CITY_ZONES,
-      "chennai",
-    );
-    expect(south.zones).toContain("South Chennai");
-    const none = projectAreaOptions(
-      [project("a", { locality: "Mogappair" })],
-      CITY_ZONES,
-      "chennai",
-    );
-    expect(none.zones).not.toContain("South Chennai");
-    expect(projectAreaOptions([project("a")], CITY_ZONES, "madurai").zones).toEqual([]);
-  });
-
-  it("gives nothing for an empty city, and skips a project with no locality", () => {
-    expect(projectAreaOptions([], CITY_ZONES, "chennai")).toEqual({ areas: [], zones: [] });
-    expect(
-      projectAreaOptions([project("a", { locality: "" })], CITY_ZONES, "chennai").areas,
-    ).toEqual([]);
   });
 });

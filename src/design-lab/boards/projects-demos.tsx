@@ -8,7 +8,8 @@ import { ProjectFilterBar } from "@/features/projects/project-filter-controls.cl
 import { ProjectsScreen } from "@/features/projects/projects-screen";
 import { ProjectsSkeleton } from "@/features/projects/projects-skeleton";
 import { Specimen } from "../frame";
-import { PROJECT_AREAS, PROJECT_ZONES } from "./domain-demos-project-filters";
+import { ProjectsListLoading } from "@/features/projects/projects-navigation.client";
+import { PROJECT_BUILDERS } from "./domain-demos-project-filters";
 
 const PICTURES = "/design-lab/listings";
 
@@ -90,7 +91,10 @@ const FRAME = "w-full rounded-xl border border-line bg-canvas";
 
 const FILTERED: ProjectFilterValues = {
   keyword: "",
-  area: "OMR",
+  locality: "Navalur",
+  point: { lat: 12.8449, lng: 80.2266 },
+  radiusKm: 5,
+  builders: ["kadal"],
   type: null,
   bhk: 2,
   max: 1_50_00_000,
@@ -98,7 +102,7 @@ const FILTERED: ProjectFilterValues = {
 };
 
 /** The filter rail and bar as the page draws them; nothing in them navigates. */
-function filterParts(values: ProjectFilterValues, count: number) {
+function filterParts(values: ProjectFilterValues, count: number, pending = false) {
   const nothing = () => undefined;
   return {
     rail: (
@@ -106,9 +110,7 @@ function filterParts(values: ProjectFilterValues, count: number) {
         values={values}
         onChange={nothing}
         onClearAll={nothing}
-        areas={PROJECT_AREAS}
-        zones={PROJECT_ZONES}
-        allAreasLabel="All areas"
+        builders={PROJECT_BUILDERS}
         className="hidden lg:flex"
       />
     ),
@@ -117,9 +119,14 @@ function filterParts(values: ProjectFilterValues, count: number) {
         values={values}
         sort="featured"
         count={count}
-        choices={{ areas: PROJECT_AREAS, zones: PROJECT_ZONES }}
+        choices={{ builders: PROJECT_BUILDERS }}
+        pending={pending}
         chips={[
-          ...(values.area === null ? [] : [{ id: "area", label: values.area }]),
+          ...(values.locality === null ? [] : [{ id: "locality", label: values.locality }]),
+          ...values.builders.flatMap((id) => {
+            const builder = PROJECT_BUILDERS.find((option) => option.id === id);
+            return builder ? [{ id: `builder:${id}`, label: builder.name }] : [];
+          }),
           ...(values.bhk === null ? [] : [{ id: "bhk", label: `${values.bhk} BHK` }]),
           ...(values.max === null ? [] : [{ id: "max", label: "Up to ₹1.5 Cr" }]),
         ]}
@@ -202,6 +209,20 @@ export function ProjectsPageDemo() {
         className="w-full"
       >
         <Screen count={0} regionName="Chennai" filters={FILTERED} noMatch />
+      </Specimen>
+      <Specimen
+        label="Filtering: a filter, chip, sort or Clear all change shows loading cards at once, while the new list is on its way"
+        className="w-full"
+      >
+        <div className={FRAME}>
+          <div className="grid gap-8 p-6 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+            <div className="hidden self-start lg:block">{filterParts(FILTERED, 3, true).rail}</div>
+            <div className="flex min-w-0 flex-col gap-5">
+              {filterParts(FILTERED, 3, true).toolbar}
+              <ProjectsListLoading />
+            </div>
+          </div>
+        </div>
       </Specimen>
       <Specimen label="One project, with no region name in the site content" className="w-full">
         <Screen count={1} />

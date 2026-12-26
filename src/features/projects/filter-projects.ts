@@ -2,7 +2,8 @@ import { fitsBudget, priceSpan, type PriceSpan } from "@/lib/project-price-span"
 import { projectIsKind } from "@/lib/project-kind";
 import { localityKey } from "@/lib/locality-key";
 import { inZone, zoneIn, type Zone } from "@/lib/zone-match";
-import type { ProjectFilters } from "./filter-schemas";
+import { distanceKm } from "@/lib/distance";
+import { DEFAULT_PROJECT_RADIUS_KM, type ProjectFilters } from "./filter-schemas";
 import type { ProjectKind } from "./queries";
 import type { ProjectListItem } from "./types";
 import { bhkSizes } from "./view";
@@ -29,18 +30,40 @@ function spanOf(
   return priceSpan(project, extras.get(project.slug));
 }
 
-/** The words of a name for a search: case, spacing and marks do not matter. */
+/** The words of a project's name for a search: case, spacing and marks do not matter. The builder has its own filter. */
 function matchesName(project: ProjectListItem, query: string): boolean {
   const wanted = localityKey(query);
   if (wanted === "") return true;
-  return [project.name, project.developerName].some((name) => localityKey(name).includes(wanted));
+  return localityKey(project.name).includes(wanted);
 }
 
-/** The chosen area is a zone's name, or one area: a project's locality must be that area (or inside that zone). */
-function inArea(project: ProjectListItem, area: string, context: FilterContext): boolean {
-  const zone = zoneIn(context.zones, area, context.cityKey);
+/** Whether a project's locality is the one named: the same name, or one that holds it as whole words ("Anna Nagar East"). */
+function sameLocality(locality: string, wanted: string): boolean {
+  const have = ` ${localityKey(locality)} `;
+  const key = localityKey(wanted);
+  return key !== "" && have.includes(` ${key} `);
+}
+
+/**
+ * The place the visitor chose. A zone's name (typed, or from an old `area=` link) means the areas of that zone. A place
+ * picked from the search has a point: a project is in it when its locality has the place's name, or its own point lies
+ * within the distance (a project without a point goes by its locality name alone). Any other text is a locality name.
+ */
+function inPlace(
+  project: ProjectListItem,
+  filters: ProjectFilters,
+  context: FilterContext,
+): boolean {
+  const { locality, point } = filters;
+  if (locality === undefined) return true;
+  const zone = zoneIn(context.zones, locality, context.cityKey);
   if (zone !== null) return inZone(zone, project.locality);
-  return localityKey(project.locality) === localityKey(area);
+  if (sameLocality(project.locality, locality)) return true;
+  if (point === undefined) return false;
+  const where = context.extras.get(project.slug);
+  if (where?.latitude == null || where.longitude == null) return false;
+  const radius = filters.radiusKm ?? DEFAULT_PROJECT_RADIUS_KM;
+  return distanceKm(point, { lat: where.latitude, lng: where.longitude }) <= radius;
 }
 
 /** With a budget: only a project for sale that has a total, or a rate with a size to estimate from, within it. */
@@ -59,11 +82,14 @@ function narrow(
   filters: ProjectFilters,
   context: FilterContext,
 ): ProjectListItem[] {
-  const { keyword, area, type, bhk, max, status } = filters;
+  const { keyword, builders, type, bhk, max, status } = filters;
   return projects.filter(
     (project) =>
       (keyword === undefined || matchesName(project, keyword)) &&
-      (area === undefined || inArea(project, area, context)) &&
+      inPlace(project, filters, context) &&
+      (builders === undefined ||
+        builders.length === 0 ||
+        (project.builderId !== undefined && builders.includes(project.builderId))) &&
       (type === undefined || projectIsKind(context.extras.get(project.slug), type)) &&
       (bhk === undefined || bhkSizes(project.bhkOptions).includes(bhk)) &&
       (max === undefined || withinBudget(project, max, context.extras)) &&
@@ -124,28 +150,51 @@ export function filterProjects(
 
 /** Whether the filters or the sort need `getProjectKinds` (kind, sizes and dates); without them the read is skipped. */
 export function projectFiltersNeedKinds(filters: ProjectFilters): boolean {
-  return filters.type !== undefined || filters.max !== undefined || filters.sort !== "featured";
+  return (
+    filters.type !== undefined ||
+    filters.max !== undefined ||
+    filters.point !== undefined ||
+    filters.sort !== "featured"
+  );
 }
 
+/** One builder the Builders list offers: its id, its name and how many of the listed projects it has. */
+export type ProjectBuilderChoice = { id: string; name: string; count: number };
+
 /**
- * What the Area list offers: only the areas that have projects now (one entry for each spelling of the same area), and
- * the zones of the city that hold at least one project. Both in name order.
+ * What the Builders list offers: only the builders that have projects in the list (one city's), once each, in name
+ * order, with their number of projects. A project whose builder has no id is left out (a list from the database
+ * always has one).
  */
-export function projectAreaOptions(
+export function projectBuilderOptions(
   projects: readonly ProjectListItem[],
-  zones: readonly Zone[],
-  cityKey: string,
-): { areas: string[]; zones: string[] } {
-  const areas = new Map<string, string>();
+): ProjectBuilderChoice[] {
+  const builders = new Map<string, ProjectBuilderChoice>();
   for (const project of projects) {
-    const key = localityKey(project.locality);
-    if (key !== "" && !areas.has(key)) areas.set(key, project.locality.trim());
+    if (project.builderId === undefined) continue;
+    const known = builders.get(project.builderId);
+    if (known) known.count += 1;
+    else
+      builders.set(project.builderId, {
+        id: project.builderId,
+        name: project.developerName,
+        count: 1,
+      });
   }
-  const named = zones
-    .filter(
-      (zone) => zone.city === cityKey && projects.some((project) => inZone(zone, project.locality)),
-    )
-    .map((zone) => zone.name);
-  const byName = (first: string, second: string) => first.localeCompare(second, "en");
-  return { areas: [...areas.values()].sort(byName), zones: named.sort(byName) };
+  return [...builders.values()].sort((first, second) =>
+    first.name.localeCompare(second.name, "en"),
+  );
+}
+
+/** The filters without the builder ids the city's list does not offer: a link from another city does not filter on nobody. */
+export function withKnownBuilders(
+  filters: ProjectFilters,
+  options: readonly ProjectBuilderChoice[],
+): ProjectFilters {
+  if (filters.builders === undefined) return filters;
+  const known = filters.builders.filter((id) => options.some((option) => option.id === id));
+  const next: ProjectFilters = { ...filters };
+  if (known.length === 0) delete next.builders;
+  else next.builders = known;
+  return next;
 }

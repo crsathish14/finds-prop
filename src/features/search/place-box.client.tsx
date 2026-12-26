@@ -4,7 +4,6 @@ import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { usePlacePanel } from "@/components/domain/place-panel";
-import type { PlaceFieldContext } from "@/components/domain/filters";
 import { Combobox } from "@/components/patterns/combobox";
 import type { Translate } from "@/lib/format";
 import { PLACE_MIN_CHARACTERS, usePlaceSuggestions } from "./use-place-suggestions.client";
@@ -15,7 +14,17 @@ const KEYWORD_ROW = "keyword";
 /** More letters than any name has: a box whose text is the place already chosen opens no panel. */
 const NEVER = 1000;
 
-type PlaceBoxProps = PlaceFieldContext & {
+/** The part of a filter set the box reads and writes: the place's name and, when it was picked, its point. */
+type PlaceValues = {
+  locality: string | null;
+  point?: { lat: number; lng: number } | null | undefined;
+};
+
+/** What the page gives the box: the id of its label, the filters now and the way to change them (the results page's and the projects page's both fit). */
+type PlaceBoxProps<Values extends PlaceValues> = {
+  id: string;
+  values: Values;
+  onChange: (next: Values) => void;
   /**
    * True where the choices are only a draft until a button applies them (the phone's filter sheet): the
    * typed text is then part of the draft at once. False on the rail, where every change reloads the
@@ -25,14 +34,19 @@ type PlaceBoxProps = PlaceFieldContext & {
 };
 
 /**
- * The Locality field of the results filters (the rail and the phone sheet) as a place search box
- * (ADR-136): the suggestions and panel of the place search. Picking a suggestion sets the
+ * The Locality field of the results filters and of the projects page's (the rail and the phone sheet) as a place
+ * search box (ADR-136): the suggestions and panel of the place search. Picking a suggestion sets the
  * locality to its name and its point; the keyword row, or Enter on typed text, sets the text alone (a
  * text match); an empty box takes the place off. If suggestions are unavailable the box is a text field
  * and Enter searches what is typed. It holds only the text in the box; the choice goes up through
  * `onChange`, and the page decides what the address becomes.
  */
-export function PlaceBox({ id, values, onChange, applyWhileTyping = false }: PlaceBoxProps) {
+export function PlaceBox<Values extends PlaceValues>({
+  id,
+  values,
+  onChange,
+  applyWhileTyping = false,
+}: PlaceBoxProps<Values>) {
   const translate = useTranslations() as unknown as Translate;
   const current = values.locality ?? "";
   const [text, setText] = useState(current);
