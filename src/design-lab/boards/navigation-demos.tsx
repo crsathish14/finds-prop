@@ -82,10 +82,11 @@ export function SearchLinksDemo() {
   return (
     <div className="flex flex-col gap-8">
       <Text tone="muted">
-        The block sits just above the footer on the pages the admin ticked: tabs, up to four
-        headings under each tab and up to fifteen links under each heading. Arrow keys, Home and End
-        move between tabs. On a phone each heading&apos;s links sit in two columns and fold behind
-        See more; every link stays in the page&apos;s HTML.
+        The block sits on the footer&apos;s dark surface, directly above it with only a thin line
+        between, on the pages the admin ticked: tabs, up to four headings under each tab and up to
+        fifteen links under each heading. Arrow keys, Home and End move between tabs. On a phone
+        each heading&apos;s links sit in two columns and fold behind See more; every link stays in
+        the page&apos;s HTML.
       </Text>
       <Row>
         <DeviceFrame preview="search-links" size="phone" height="h-200" />
