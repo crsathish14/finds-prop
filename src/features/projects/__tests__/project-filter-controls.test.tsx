@@ -200,7 +200,7 @@ describe("ProjectsRail: changes the address, never keeps filters of its own", ()
 
   it("writes the builders chosen by id, adding to the ones already in the address", async () => {
     renderPage(<ProjectsRail choices={choices} />, parseProjectFilters({ builders: "olive" }));
-    await userEvent.click(screen.getByRole("button", { name: own.builders }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${own.builders}: `) }));
     await userEvent.click(await screen.findByRole("option", { name: /Kadal Homes/ }));
     expect(router.replace).toHaveBeenLastCalledWith("/projects?builders=olive%2Ckadal", {
       scroll: false,

@@ -57,7 +57,7 @@ function renderRail(
 
 const search = () => screen.getByRole("searchbox", { name: own.search });
 const locality = () => screen.getByRole("textbox", { name: card.locality.label });
-const builders = () => screen.getByRole("button", { name: own.builders });
+const builders = () => screen.getByRole("button", { name: new RegExp(`^${own.builders}: `) });
 const type = () => screen.getByRole("combobox", { name: card.propertyType.label });
 const budget = () => screen.getByRole("combobox", { name: card.budget.label });
 const status = () => screen.getByRole("combobox", { name: own.status });
@@ -374,14 +374,18 @@ describe("Builders: a list to tick, narrowed by typing, with a chip for each one
         builders={[]}
       />,
     );
-    expect(screen.queryByRole("button", { name: own.builders })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: new RegExp(`^${own.builders}: `) }),
+    ).not.toBeInTheDocument();
   });
 
   it("is in the phone sheet too, kept as a draft until Show projects is pressed", async () => {
     const onApply = renderSheet(NO_PROJECT_FILTERS);
     await userEvent.click(screen.getByRole("button", { name: words.button }));
     const dialog = await screen.findByRole("dialog", { name: words.title });
-    await userEvent.click(within(dialog).getByRole("button", { name: own.builders }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: new RegExp(`^${own.builders}: `) }),
+    );
     await userEvent.click(await screen.findByRole("option", { name: /Nila Habitats/ }));
     expect(onApply).not.toHaveBeenCalled();
     await userEvent.keyboard("{Escape}");

@@ -40,7 +40,7 @@ function Example({
   );
 }
 
-const trigger = () => screen.getByRole("button", { name: "Builders" });
+const trigger = () => screen.getByRole("button", { name: /^Builders: / });
 
 describe("MultiCombobox", () => {
   it("is a button that says what is chosen, and announces whether its list is open", async () => {
@@ -64,13 +64,11 @@ describe("MultiCombobox", () => {
     ).toEqual(["false", "true", "false"]);
   });
 
-  it("keeps the checkbox out of the tab order: the row is the control", async () => {
+  it("draws the tick box as a picture, not as a second control inside the row", async () => {
     render(<Example defaultOpen />);
-    await screen.findByRole("listbox");
-    for (const checkbox of document.querySelectorAll('[data-slot="checkbox"]')) {
-      expect(checkbox).toHaveAttribute("tabindex", "-1");
-      expect(checkbox).toHaveAttribute("aria-hidden", "true");
-    }
+    const list = await screen.findByRole("listbox", { name: "Builders" });
+    expect(within(list).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(list.querySelectorAll("button")).toHaveLength(0);
   });
 
   it("starts the list from the full set again after it was narrowed and closed", async () => {

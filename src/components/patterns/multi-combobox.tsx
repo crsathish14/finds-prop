@@ -3,7 +3,7 @@
 /**
  * MultiCombobox: a list to choose several things from, narrowed by typing, each with a checkbox.
  * Purpose: a filter that takes more than one value, such as the builders of the projects page. Built from the same
- *   parts as Combobox: a Radix Popover, a cmdk list and the Checkbox. Owner: design system. For one choice use
+ *   parts as Combobox: a Radix Popover, a cmdk list and a tick box. Owner: design system. For one choice use
  *   Select (a short list) or Combobox (suggestions from the server).
  * Props: options ({ value, label, hint? }), selected (the chosen values), onSelectedChange (the whole new list),
  *   aria-label (required, names the button and the list), placeholder (the button's text while nothing is chosen),
@@ -12,17 +12,17 @@
  * Responsive: the button fills its column; the panel is as wide as the button; rows are at least 52 px for touch.
  * Accessibility: the button is a haspopup listbox with aria-expanded; the panel holds a labelled search box and a
  *   multi-select listbox whose options carry aria-checked. Arrow keys move, Enter or a click toggles, Escape closes
- *   and returns to the button; typing narrows the list. The checkbox is the picture of the state, not a second stop
- *   for the keyboard. The panel stays open while choosing, so several can be picked in a row.
+ *   and returns to the button; typing narrows the list. The tick box is only a picture of the state (a span styled
+ *   like Checkbox), because a real checkbox inside an option is a nested control; the button's name is the label
+ *   followed by its visible text. The panel stays open while choosing, so several can be picked in a row.
  * States: closed (none, some chosen), open, narrowed, no results, disabled.
- * Dependencies: Popover, Checkbox, Input, Button, Icon, cmdk. Tests: multi-combobox.test.tsx; Design Lab "Combobox".
+ * Dependencies: Popover, Input, Button, Icon, cmdk. Tests: multi-combobox.test.tsx; Design Lab "Combobox".
  * UX reference: ds-components, Fields; the projects filters rail (WEB-BL-019).
  */
 import { Command } from "cmdk";
-import { ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
@@ -93,7 +93,7 @@ function MultiCombobox({
           type="button"
           variant="secondary"
           disabled={disabled}
-          aria-label={ariaLabel}
+          aria-label={`${ariaLabel}: ${chosen ? summary : placeholder}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           data-slot="multi-combobox"
@@ -146,12 +146,13 @@ function MultiCombobox({
                   onSelect={() => toggle(option.value)}
                   className="group flex min-h-(--size-control) cursor-pointer items-center gap-3 rounded-md px-3 text-title-sm text-ink data-[selected=true]:bg-canvas-sunken"
                 >
-                  <Checkbox
-                    checked={checked}
-                    tabIndex={-1}
+                  <span
                     aria-hidden="true"
-                    className="pointer-events-none"
-                  />
+                    data-state={checked ? "checked" : "unchecked"}
+                    className="pointer-events-none grid size-(--size-check) shrink-0 place-content-center rounded-xs border-[length:var(--bw-field)] border-line-input bg-surface text-on-primary data-[state=checked]:border-primary data-[state=checked]:bg-primary"
+                  >
+                    {checked ? <Check className="size-4" strokeWidth={3} /> : null}
+                  </span>
                   <span className="min-w-0 flex-1 truncate">{option.label}</span>
                   {option.hint ? (
                     <span className="text-caption font-medium text-muted">{option.hint}</span>
