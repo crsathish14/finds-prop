@@ -57,3 +57,6 @@ CLAUDE.local.md
 
 # created and removed by scripts/__tests__/lint-rules.test.mjs
 src/features/zz-lint-fixture/
+
+# what a developer agreed before a task was built (docs/engineering/playbooks/start-task.md)
+/.task-briefs/

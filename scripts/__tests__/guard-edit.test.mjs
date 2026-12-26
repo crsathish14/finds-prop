@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { decide, toRelative } from "../../.claude/hooks/guard-edit.mjs";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { branchOf, decide, toRelative } from "../../.claude/hooks/guard-edit.mjs";
 
 const ROOT = "C:\\Users\\kavya priya\\OneDrive\\Documents\\Sathish\\finds-prop\\findsprop";
 const onBase = (set) => (rel) => set.has(rel);
@@ -104,7 +108,66 @@ describe("guard-edit decide()", () => {
     expect(toRelative("./src/app/page.tsx", ROOT)).toBe("src/app/page.tsx");
   });
 
+  it.each(["main", "develop"])("denies every edit while the checkout is on %s", (branch) => {
+    for (const file of ["src/app/page.tsx", "README.md", "AGENTS.md"]) {
+      const result = decide(file, { root: ROOT, branch, existsOnBase: () => false });
+      expect(result.decision).toBe("deny");
+      expect(result.reason).toContain("git switch -c");
+    }
+  });
+
+  it.each(["feat/x", "fix/main", "claude/develop-x", "HEAD", null])(
+    "has no opinion on an ordinary file when the branch is %s",
+    (branch) => {
+      expect(
+        decide("src/app/page.tsx", { root: ROOT, branch, existsOnBase: () => false }).decision,
+      ).toBe("none");
+    },
+  );
+
   it("gives a reason for every block", () => {
     expect(decide(".env.local", { root: ROOT }).reason.length).toBeGreaterThan(10);
+  });
+});
+
+describe("guard-edit branchOf()", () => {
+  let folder;
+  let repository;
+  let worktree;
+  const git = (...args) => execFileSync("git", args, { cwd: repository, stdio: "ignore" });
+
+  beforeAll(() => {
+    folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "guard-edit-")));
+    repository = path.join(folder, "repository");
+    worktree = path.join(repository, ".claude", "worktrees", "task");
+    fs.mkdirSync(repository);
+    git("init", "--initial-branch=develop");
+    git(
+      "-c",
+      "user.name=test",
+      "-c",
+      "user.email=test@example.com",
+      "commit",
+      "--allow-empty",
+      "--no-gpg-sign",
+      "-m",
+      "test: start",
+    );
+    git("worktree", "add", "-b", "feat/task", worktree);
+  });
+
+  afterAll(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  it("reads the main checkout's branch, also for a folder that does not exist yet", () => {
+    expect(branchOf(path.join(repository, "README.md"), repository)).toBe("develop");
+    expect(branchOf("src/new/file.ts", repository)).toBe("develop");
+  });
+
+  it("reads the worktree's own branch when the session's root is the main checkout", () => {
+    expect(branchOf(path.join(worktree, "src", "page.tsx"), repository)).toBe("feat/task");
+  });
+
+  it("returns null for a file outside the repository", () => {
+    expect(branchOf(path.join(folder, "notes.md"), repository)).toBeNull();
   });
 });

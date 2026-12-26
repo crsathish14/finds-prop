@@ -11,6 +11,7 @@ Stubs are written in Stage 1; each is completed in the stage shown (plan 09 sect
 | SMS DLT and template change                                       | S3 and S9                 |
 | Phone-code hook and Ping4SMS (`send-sms-hook.md`)                 | S3 (written)              |
 | New machine and session handoff (`new-machine-and-handoff.md`)    | S3 (written, 1 Nov 2026)  |
+| Team mate guide: small tasks with Claude (`team-mate-guide.md`)   | 26 Dec 2026               |
 | Before User Created guard (`before-user-created-hook.md`)         | S3 (written, 2 Nov 2026)  |
 | Staff Google sign-in (`staff-google-sign-in.md`)                  | S3 (written, 2 Nov 2026)  |
 | Environment variables (`environment-variables.md`)                | S3 (written, 2 Nov 2026)  |
