@@ -2,6 +2,7 @@
 // The owner's sessions (GitHub CLI signed in as the owner) are never affected.
 //  - nothing is edited, committed, pushed or opened as a pull request until the developer has agreed
 //    a task brief (docs/engineering/playbooks/start-task.md)
+//  - one chat builds one pull request; a second task needs a new chat
 //  - only the files that the agreed plan names are changed; anything else goes back to the developer
 //  - sign-in, packages and project settings are not built for a developer (scripts/policy/developer-areas.mjs)
 //  - PowerShell commands get the same guard as Bash commands (guard-bash.mjs)
@@ -11,7 +12,13 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { outsidePlan } from "../../scripts/lib/brief-check.mjs";
-import { briefPaths, briefState, checkoutOf, isOwner } from "../../scripts/lib/task-brief.mjs";
+import {
+  briefPaths,
+  briefState,
+  chatBranch,
+  checkoutOf,
+  isOwner,
+} from "../../scripts/lib/task-brief.mjs";
 import { developerArea, groupByArea } from "../../scripts/policy/developer-areas.mjs";
 import { decide as decideCommand, splitSegments } from "./guard-bash.mjs";
 
@@ -25,6 +32,12 @@ const PUBLISHES = /\bgit(\s+-\S+(\s+\S+)?)*\s+push\b|\bgh(\.exe)?\s+pr\s+create\
 
 const blockedMessage = (area) =>
   `A developer's task cannot change ${area}. Do not build it and do not work around it. Tell the developer that only the owner can do this part, and offer to write the request down for the owner.`;
+
+const NEW_BRANCH =
+  /\bgit(\s+-\S+(\s+\S+)?)*\s+(switch\s+(-c|-C|--create)|checkout\s+(-b|-B)|worktree\s+add)\b/;
+
+const newChatMessage = (ownBranch) =>
+  `This chat already builds ${ownBranch}, and one chat builds one pull request. Do not start another task here. Tell the developer to open a new chat for it, and give them a sentence they can paste there.`;
 
 const outsideMessage = (files, brief) =>
   `The agreed plan does not name ${files.slice(0, 8).join(", ")}${files.length > 8 ? ", ..." : ""}. Do not work around it. If the task does not need the change, leave it out. If it does, add the file and the reason to ${brief}, run "node scripts/task-brief.mjs impact" on it, tell the developer in plain words what else would change, and ask for a new yes.`;
@@ -41,7 +54,8 @@ export function briefReason({ state, brief, missing = [] }) {
 }
 
 /** @returns {string|null} the reason to block, or null */
-export function decideEdit(file, { branch, brief }) {
+export function decideEdit(file, { branch, brief, ownBranch = null }) {
+  if (ownBranch && ownBranch !== branch) return newChatMessage(ownBranch);
   const paths = briefPaths(branch);
   if (file === paths.brief) return null;
   if (file.startsWith(".task-briefs/"))
@@ -55,8 +69,8 @@ export function decideEdit(file, { branch, brief }) {
 }
 
 /** @returns {string|null} the reason to block, or null */
-export function decideShell(command, { brief, changedFiles = () => [] }) {
-  if (/\.(confirmed|reviewed)\b/i.test(command))
+export function decideShell(command, { branch, brief, ownBranch = null, changedFiles = () => [] }) {
+  if (/\.(confirmed|reviewed)\b|\btask-chats\b/i.test(command))
     return 'The records of the developer\'s "yes" and of the review are made by their own message and by the reviewer, never by a command.';
   for (const segment of splitSegments(command)) {
     const words = segment.split(/\s+/);
@@ -65,7 +79,9 @@ export function decideShell(command, { brief, changedFiles = () => [] }) {
     if (PACKAGE_CHANGE.has(action.toLowerCase()))
       return `${blockedMessage("packages")} To install what the project already uses, run "npm ci".`;
   }
+  if (ownBranch && NEW_BRANCH.test(command)) return newChatMessage(ownBranch);
   if (!NEEDS_BRIEF.test(command)) return null;
+  if (ownBranch && ownBranch !== branch) return newChatMessage(ownBranch);
   const reason = briefReason(brief);
   if (reason) return reason;
   if (PUBLISHES.test(command)) {
@@ -103,6 +119,8 @@ export function judge(input, projectRoot) {
       if (result.decision === "deny") return result.reason;
     }
     return decideShell(command, {
+      branch: checkout.branch,
+      ownBranch: chatBranch(checkout, input.session_id),
       brief: briefState(checkout),
       changedFiles: () => changedSinceDevelop(cwd),
     });
@@ -113,7 +131,11 @@ export function judge(input, projectRoot) {
   const checkout = checkoutOf(path.dirname(absolute), projectRoot);
   if (!checkout) return null; // outside this repository
   const file = path.relative(checkout.top, absolute).replace(/\\/g, "/");
-  return decideEdit(file, { branch: checkout.branch, brief: briefState(checkout) });
+  return decideEdit(file, {
+    branch: checkout.branch,
+    ownBranch: chatBranch(checkout, input.session_id),
+    brief: briefState(checkout),
+  });
 }
 
 function main() {

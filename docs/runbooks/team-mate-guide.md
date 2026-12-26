@@ -23,7 +23,7 @@ This repository is **public**. Never put a password, key, customer name, phone n
 
 ## 2. Do a task
 
-1. Open a **new chat** for each task, in the project folder.
+1. Open a **new chat** for each task, in the project folder. One chat makes one pull request. If you ask for a second task in the same chat, Claude will not start it; it gives you a sentence to paste into a new chat. Corrections to the same pull request stay in the same chat.
 2. Say what you want in plain words. Name the page, what it shows now and what it should show. For example: "On the contact page, the button says 'Submit'. Change it to 'Send message'."
 3. **Claude does not start building.** It reads the project, checks what else uses that part, and asks you its questions. Answer all of them. If you do not know an answer, ask the owner. If you are only partly sure, say "not sure"; Claude shows that to the owner.
 4. Claude shows a short **task brief**: what it will build, what else it affects, what stays the same, the risks and the plan. A second Claude has already looked for missing questions, so this can take a few minutes. Read it.

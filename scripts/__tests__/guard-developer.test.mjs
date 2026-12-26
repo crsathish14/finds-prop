@@ -129,6 +129,25 @@ describe("guard-developer commands", () => {
     expect(shell("git push", agreed, ["supabase/migrations/20270101000000_new.sql"])).toBeNull();
   });
 
+  it("keeps a chat to its own branch", () => {
+    const inChat = (command, ownBranch) =>
+      decideShell(command, { branch: BRANCH, brief: agreed, ownBranch });
+    for (const command of [
+      "git switch -c feat/second origin/develop",
+      "git checkout -b feat/second",
+      "git worktree add ../second -b feat/second",
+    ]) {
+      expect(inChat(command, BRANCH), command).toContain("new chat");
+      expect(inChat(command, null), command).toBeNull();
+    }
+    expect(inChat("git commit -m wip", BRANCH)).toBeNull();
+    expect(inChat("git commit -m wip", "feat/first")).toContain("new chat");
+    expect(inChat("git switch develop", BRANCH)).toBeNull();
+    expect(
+      decideEdit(BRIEF, { branch: BRANCH, brief: missing, ownBranch: "feat/first" }),
+    ).toContain("new chat");
+  });
+
   it("refuses a command that touches the record of the yes", () => {
     expect(shell("echo abc > .task-briefs/feat-contact-button.confirmed")).toContain("own message");
     expect(shell("touch .task-briefs/feat-contact-button.reviewed")).toContain("reviewer");

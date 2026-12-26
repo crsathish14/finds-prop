@@ -49,7 +49,7 @@ export function isOwner(cwd) {
 }
 
 /**
- * The checkout that holds a folder (or its nearest existing parent), as `{ top, branch }`. Null when
+ * The checkout that holds a folder (or its nearest existing parent), as `{ top, branch, common }`. Null when
  * the folder is outside the project's repository. A worktree is its own checkout with its own branch.
  */
 export function checkoutOf(folder, projectRoot) {
@@ -62,7 +62,7 @@ export function checkoutOf(folder, projectRoot) {
     const [projectCommon] = lines("git", query, projectRoot);
     if (common.toLowerCase() !== projectCommon.toLowerCase()) return null;
     const [branch] = lines("git", ["rev-parse", "--abbrev-ref", "HEAD"], existing);
-    return { top, branch };
+    return { top, branch, common };
   } catch {
     return null;
   }
@@ -127,6 +127,23 @@ export function recordReview({ top, branch }, report) {
 
 export function wasReviewed({ top, branch }) {
   return fs.existsSync(path.join(top, briefPaths(branch).review));
+}
+
+// One chat builds one pull request (owner decision, 26 Dec 2026). The branch a chat agreed is kept in
+// the Git folder, which every worktree shares, under the chat's session id.
+const chatFile = (common, chat) =>
+  path.join(common, "task-chats", String(chat).replace(/[^\w-]+/g, "-"));
+
+export function rememberChat({ common, branch }, chat) {
+  if (!chat) return;
+  fs.mkdirSync(path.join(common, "task-chats"), { recursive: true });
+  fs.writeFileSync(chatFile(common, chat), `${branch}\n`);
+}
+
+/** The branch this chat already builds, or null. */
+export function chatBranch({ common }, chat) {
+  if (!chat || !fs.existsSync(chatFile(common, chat))) return null;
+  return fs.readFileSync(chatFile(common, chat), "utf8").trim();
 }
 
 const YES = new Set(

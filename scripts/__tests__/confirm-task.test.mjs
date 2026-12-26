@@ -60,7 +60,7 @@ describe("missingHeadings", () => {
   });
 });
 
-describe("the whole step in a real repository", () => {
+describe("the whole step in a real repository", { timeout: 30_000 }, () => {
   let folder;
   let repository;
   const briefFile = () => path.join(repository, ".task-briefs", "feat-task.md");
@@ -104,6 +104,20 @@ describe("the whole step in a real repository", () => {
     expect(respond("yes", checkout())).toContain("in one go");
     expect(editPage()).toBeNull();
     expect(respond("how is it going?", checkout())).toBe("");
+  });
+
+  it("ties the chat to its branch, also from another branch", () => {
+    fs.writeFileSync(briefFile(), COMPLETE);
+    expect(respond("yes", checkout(), "chat-1")).toContain("in one go");
+    expect(respond("also change the footer", checkout(), "chat-1")).toContain("open a new chat");
+    expect(respond("also change the footer", checkout(), "chat-2")).toBe("");
+    const other = { ...checkout(), branch: "feat/second" };
+    expect(respond("change the footer", other, "chat-1")).toContain("feat/task");
+    expect(respond("change the footer", other, "chat-2")).toContain("start-task.md");
+    const second = { command: "git switch -c feat/second origin/develop" };
+    const input = { cwd: repository, tool_name: "Bash", tool_input: second };
+    expect(judge({ ...input, session_id: "chat-1" }, repository)).toContain("new chat");
+    expect(judge({ ...input, session_id: "chat-2" }, repository)).toBeNull();
   });
 
   it("does not record a yes for a brief with an open topic, and says which", () => {

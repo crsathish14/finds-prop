@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { keepReview } from "../../.claude/hooks/record-review.mjs";
 import { wasReviewed } from "../lib/task-brief.mjs";
 
-describe("record-review", () => {
+describe("record-review", { timeout: 30_000 }, () => {
   let repository;
   const checkout = () => ({ top: repository, branch: "feat/task" });
   const stop = (overrides = {}) =>

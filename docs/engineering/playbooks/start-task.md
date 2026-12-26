@@ -2,6 +2,8 @@
 
 For every task given by anyone except the owner. Understand it, ask, plan, get one "yes", then finish it in one go. Hooks refuse edits, commits, pushes and pull requests until step 8 is done.
 
+**One chat, one task, one pull request.** A chat that has an agreed brief cannot start another task: the hooks refuse a second branch. Give the developer a sentence to paste into a new chat. Corrections to the same pull request stay in its chat.
+
 ## Before building
 
 1. **Understand.** Read the request, the page or module it names, its requirements in `docs/requirements/` and the approved screens in `docs/ux-reference.md`. Do not guess what an unclear word means.

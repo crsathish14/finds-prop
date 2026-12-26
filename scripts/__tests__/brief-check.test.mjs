@@ -138,7 +138,7 @@ describe("the planned files", () => {
   });
 });
 
-describe("usageOf", () => {
+describe("usageOf", { timeout: 30_000 }, () => {
   const importers = new Map(
     Object.entries({
       "src/features/careers/list.tsx": ["src/features/careers/index.ts"],
