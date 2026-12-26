@@ -17,6 +17,7 @@ export const EDITABLE_SETTINGS = [
   "top_developers",
   "sponsored_builders",
   "project_prime",
+  "careers_page",
 ] as const;
 export type EditableSetting = (typeof EDITABLE_SETTINGS)[number];
 
@@ -126,3 +127,15 @@ export const SPONSOR_IMAGE_BUCKET = "site-assets";
 export const SPONSOR_ADVERTISER_MAX = 80;
 export const SPONSOR_ALT_MAX = 200;
 export const SPONSOR_HREF_MAX = 2000;
+
+/**
+ * The banner picture of the public Careers page (WEB-BL-022, ADR-273): a file of the same public bucket as the sponsors'
+ * pictures, kept in its own folder `careers/` (the hourly clean-up of the Blog only looks under `blog/`, so nothing here
+ * is ever swept). The bucket takes JPG, PNG and WEBP up to 512 KB; the page asks for 480 KB, so a picture that passes
+ * the check always fits the bucket.
+ */
+export const CAREERS_PICTURE_BUCKET = "site-assets";
+export const CAREERS_PICTURE_FOLDER = "careers/";
+export const CAREERS_PICTURE_MAX_KB = 480;
+export const CAREERS_PICTURE_MAX_BYTES = CAREERS_PICTURE_MAX_KB * 1024;
+export const CAREERS_PICTURE_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;

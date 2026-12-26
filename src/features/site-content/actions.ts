@@ -3,6 +3,7 @@
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  saveCareersPageConfig,
   saveContentModulesConfig,
   saveDisclaimersConfig,
   saveFooterConfig,
@@ -17,6 +18,7 @@ import {
   saveTopDevelopersConfig,
 } from "./action-config";
 import {
+  saveCareersPageContent,
   saveContentModulesContent,
   saveDisclaimersContent,
   saveFooterContent,
@@ -161,6 +163,17 @@ export const saveSponsoredBuilders = defineAction({
   handler: async ({ input, session, log }) => {
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const done = await saveSponsoredBuildersContent(await createContentStore(), input);
+    log.info("site content saved", { setting: done.key });
+    return done;
+  },
+});
+
+/** Saves the words and picture of the public Careers page (WEB-BL-022, ADR-273); the page shows them at once. */
+export const saveCareersPage = defineAction({
+  ...saveCareersPageConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveCareersPageContent(await createContentStore(), input);
     log.info("site content saved", { setting: done.key });
     return done;
   },

@@ -1,4 +1,4 @@
-# ADR-273 · Projects filters: a loader, the place search box and a builders list
+# ADR-274 · Projects filters: a loader, the place search box and a builders list
 
 - Status: Accepted (owner asked for all three on 26 Dec 2026; the new words below are not yet approved)
 - Date: 2026-12-26

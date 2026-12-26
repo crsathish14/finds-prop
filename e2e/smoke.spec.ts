@@ -411,7 +411,7 @@ test.describe("@smoke results page", () => {
   }
 
   // WEB-BL-019: the filters of the projects page live in its address (name, place with its point and distance,
-  // builders by id, kind, BHK, budget, status, sort; ADR-273). A guest who opens a filtered address, or an old one with
+  // builders by id, kind, BHK, budget, status, sort; ADR-274). A guest who opens a filtered address, or an old one with
   // `area=`, gets the same wall as for the plain one: no list, no filter controls, and no error from the address.
   test("a filtered projects address shows the sign-in wall and none of the filters", async ({
     page,

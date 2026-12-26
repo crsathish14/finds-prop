@@ -15,7 +15,7 @@
  *   are on the left and the picture or panel fills the right half. The picture is cropped, never squeezed.
  * Accessibility: the title is the page's only level-1 heading and names the section. The button is a link named by its
  *   label. The place has a hidden label ("Jobs in:") and its pin is hidden from screen readers. The arches are
- *   decoration. A picture with no alt text is hidden from screen readers.
+ *   decoration, drawn whole at any size (the curved tops are never cut off). A picture with no alt text is hidden from screen readers.
  * States: with and without each of the small line, the sentence, the button, the place and the picture; long words wrap.
  * Dependencies: Heading (TitleWithEmphasis), Button, Link, Icon, next/image, cn, next-intl.
  * Tests: careers-parts.test.tsx; Design Lab "Careers" (WEB-BL-022).
@@ -54,24 +54,24 @@ function ArchPanel() {
       className="relative h-full min-h-56 overflow-hidden bg-primary text-on-primary lg:min-h-96"
     >
       <svg
-        viewBox="0 0 480 480"
-        preserveAspectRatio="xMidYMax slice"
+        viewBox="0 0 600 400"
+        preserveAspectRatio="xMidYMax meet"
         className="pointer-events-none absolute inset-0 size-full"
       >
         <path
-          d="M0 480V240a240 240 0 0 1 480 0v240ZM80 480V240a160 160 0 0 1 320 0v240Z"
+          d="M20 400V320a280 280 0 0 1 560 0v80ZM100 400V320a200 200 0 0 1 400 0v80Z"
           fill="currentColor"
           fillOpacity="0.06"
           fillRule="evenodd"
         />
         <path
-          d="M40 480V240a200 200 0 0 1 400 0v240ZM80 480V240a160 160 0 0 1 320 0v240Z"
+          d="M60 400V320a240 240 0 0 1 480 0v80ZM100 400V320a200 200 0 0 1 400 0v80Z"
           fill="currentColor"
           fillOpacity="0.08"
           fillRule="evenodd"
         />
         <path
-          d="M80 480V240a160 160 0 0 1 320 0v240"
+          d="M100 400V320a200 200 0 0 1 400 0v80"
           fill="none"
           stroke="currentColor"
           strokeOpacity="0.25"
@@ -122,7 +122,12 @@ function CareersBanner({
         {action || place ? (
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {action ? (
-              <Button asChild variant="accent" size="lg">
+              <Button
+                asChild
+                variant="accent"
+                size="lg"
+                className="h-auto min-h-(--size-btn-lg) py-2 text-center whitespace-normal [overflow-wrap:anywhere]"
+              >
                 <Link href={action.href} className="text-on-cta no-underline hover:text-on-cta">
                   {action.label}
                   <Icon icon={ArrowDown} />
@@ -130,9 +135,9 @@ function CareersBanner({
               </Button>
             ) : null}
             {place ? (
-              <p className="flex items-center gap-2 text-small text-muted">
+              <p className="flex max-w-full min-w-0 items-center gap-2 text-small text-muted">
                 <Icon icon={MapPin} size="sm" aria-hidden="true" />
-                <span className="[overflow-wrap:anywhere]">
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   <span className="sr-only">{translate("placeLabel")} </span>
                   {place}
                 </span>

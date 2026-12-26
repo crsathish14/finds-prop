@@ -70,7 +70,8 @@ export function CareersBannerDemo() {
           title="Come and help thousands of families across Tamil Nadu and beyond find the right home, Supercalifragilisticexpialidocious-0123456789-0123456789"
           text="A sentence with a very long unbroken word: Pneumonoultramicroscopicsilicovolcanoconiosis-0123456789-0123456789-0123456789 and then more words to fill the lines."
           action={{
-            label: "See all of the open jobs that we have right now",
+            // The longest button words the admin may save (24 characters), in the widest letters.
+            label: "WWWWWWWWWWWWWWWWWWWWWWWW",
             href: "#lab-open-jobs",
           }}
           place="Chennai, Coimbatore, Madurai and 4 more places"
@@ -144,28 +145,28 @@ export function JobRowWideDemo() {
 
 const POINTS = [
   {
-    title: "Start with the buyer.",
+    title: "Start with the buyer",
     text: "A home is one of the biggest decisions people make. We keep the facts clear and review listings before they go live.",
   },
   {
-    title: "Meet people in person.",
+    title: "Meet people in person",
     text: "Builders and owners trust people they have met, so we visit them.",
   },
   {
-    title: "Learn new tools.",
+    title: "Learn new tools",
     text: "Our search and assistant use AI. You will learn to use them and explain them to others.",
   },
   {
-    title: "Own your results.",
+    title: "Own your results",
     text: "You will know your goals and see what your work brings in.",
   },
 ];
 
 const STEPS = [
-  { title: "Choose a job.", text: "Read what the work is and what we are looking for." },
-  { title: "Send your resume.", text: "Use the Apply button on the job page." },
+  { title: "Choose a job", text: "Read what the work is and what we are looking for." },
+  { title: "Send your resume", text: "Use the Apply button on the job page." },
   {
-    title: "We get in touch.",
+    title: "We get in touch",
     text: "If your profile fits, we contact you to arrange an interview.",
   },
 ];
