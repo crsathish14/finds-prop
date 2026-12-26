@@ -337,6 +337,7 @@
     "photoTooLarge": "This photo is too large. Photos can be up to {maximum} MB.",
     "photoLimit": "You can add up to {maximum} photos.",
     "photoDimensions": "This photo is too small or too large in size. Try another one.",
+    "careersPicture": "This is not a picture uploaded to this site. Choose a picture again.",
     "photoNotPrepared": "This photo could not be prepared. Please add it again.",
     "titleTooShort": "Make the title at least 8 characters.",
     "addressRequired": "Add the street or building.",
@@ -3041,6 +3042,97 @@
         "empty": "No links yet.",
         "full": "The list is full."
       },
+      "careers": {
+        "metaTitle": "Careers page content",
+        "back": "Back to Careers",
+        "title": "Careers page",
+        "description": "Every sentence and the picture of the public Careers page. A box left empty is left out of the page.",
+        "saved": {
+          "title": "Careers page saved",
+          "text": "The public Careers page shows the change now."
+        },
+        "notSaved": {
+          "title": "Nothing is saved yet",
+          "text": "The boxes hold the words visitors see today. Change them and save to make them yours."
+        },
+        "sectionHeading": "Heading",
+        "banner": {
+          "title": "Banner",
+          "description": "The top of the page.",
+          "eyebrow": "Small line",
+          "eyebrowHint": "A short line above the headline.",
+          "headline": "Headline",
+          "emphasis": "Words to colour",
+          "emphasisHint": "Part of the headline to show in copper. Type them exactly as they are in the headline.",
+          "emphasisMissing": "These words are not in the headline, so the headline will show plain.",
+          "text": "Text",
+          "buttonLabel": "Button words",
+          "buttonHint": "The button takes visitors to the open jobs. It is left out when no job is open."
+        },
+        "picture": {
+          "title": "Picture",
+          "hint": "A landscape photo of your team or office, at least 1600 by 1000 pixels, up to 480 KB. Without one, the teal arch panel is shown.",
+          "choose": "Choose a picture",
+          "replace": "Replace picture",
+          "remove": "Remove picture",
+          "uploading": "Uploading",
+          "none": "No picture: the teal panel is shown.",
+          "previewAlt": "The banner picture",
+          "altLabel": "What the picture shows",
+          "altHint": "Read aloud to people who cannot see the picture. Needed when there is a picture.",
+          "wrongType": "Use a JPEG, PNG or WebP picture.",
+          "failed": "The picture could not be uploaded. Try again."
+        },
+        "howWeWork": {
+          "title": "How we work",
+          "description": "A heading and up to 6 points.",
+          "show": "Show How we work",
+          "showHint": "Visitors see it when it is on and has at least one point.",
+          "points": "Points"
+        },
+        "openJobs": {
+          "title": "Open jobs",
+          "description": "The heading above the list of open jobs."
+        },
+        "howToApply": {
+          "title": "How to apply",
+          "description": "A heading and up to 5 steps, shown while a job is open.",
+          "show": "Show How to apply",
+          "showHint": "Visitors see it when it is on and has at least one step.",
+          "steps": "Steps"
+        },
+        "search": {
+          "title": "Search result",
+          "description": "What Google and other search engines show for this page.",
+          "metaTitle": "Page title",
+          "metaDescription": "Description",
+          "metaDescriptionHint": "Leave it empty to use the site's standard description."
+        },
+        "point": {
+          "row": "Point",
+          "titleLabel": "Point title",
+          "textLabel": "Point text",
+          "add": "Add point",
+          "empty": "No points yet."
+        },
+        "step": {
+          "row": "Step",
+          "titleLabel": "Step title",
+          "textLabel": "Step text",
+          "add": "Add step",
+          "empty": "No steps yet."
+        },
+        "list": {
+          "remove": "Remove",
+          "drag": "Drag",
+          "moveUp": "Move up",
+          "moveDown": "Move down",
+          "full": "The list is full."
+        },
+        "preview": {
+          "noHeadline": "Your headline"
+        }
+      },
       "header": {
         "metaTitle": "Site content: Header",
         "title": "Header",
@@ -4495,6 +4587,7 @@
       "title": "Careers",
       "intro": "Add the jobs you are hiring for. Visitors see a job while it is open.",
       "add": "Add job",
+      "pageContent": "Page content",
       "departments": "Departments",
       "tabsLabel": "Show jobs",
       "tabs": {

@@ -1,5 +1,10 @@
 import type { LabEntry } from "../types";
 import { JobClosePostingDemo, JobFormDemo, JobManagerDemo } from "./admin-careers-demos";
+import {
+  CareersItemsFieldDemo,
+  CareersPictureFieldDemo,
+  SiteCareersPageDemo,
+} from "./admin-careers-page-demos";
 import { CareersBannerDemo, CareersSectionsDemo, JobRowWideDemo } from "./careers-page-demos";
 import { JobApplyDemo, JobCardDemo, JobDetailDemo, JobFiltersDemo } from "./careers-demos";
 
@@ -34,6 +39,35 @@ export const CAREERS: LabEntry[] = [
       "The two text sections of the Careers page (WEB-BL-022): How we work, a heading and up to six points, and How to apply, up to five numbered steps. All words are the admin's; a point or step can have a title, a text or both, and a section with no heading or no items is not drawn. Shown with four points, with no heading, with three steps and with five steps and a very long word.",
     sources: ["domain/careers-points.tsx", "domain/careers-steps.tsx", "domain/section-head.tsx"],
     Demo: CareersSectionsDemo,
+  },
+  {
+    id: "site-careers-page",
+    name: "Careers page content",
+    description:
+      "The admin's page for every sentence and the picture of the public Careers page (WEB-BL-022, ADR-273), opened from the Page content button of the Careers list: the Site content frame without its tab bar and with a way back, a live preview, and five cards of boxes: the Banner (small line, headline, the words to colour with a note when they are not in the headline, text, button words, picture), How we work (show or hide, heading, up to six points), Open jobs (heading), How to apply (show or hide, heading, up to five steps) and the Search result (title, description). An empty box is left out of the page. Shown as it opens with the starting words, and with problems marked on the boxes.",
+    sources: [
+      "domain/site-careers-fields.tsx",
+      "domain/site-careers-preview.tsx",
+      "domain/site-content-layout.tsx",
+      "domain/project-save-bar.tsx",
+    ],
+    Demo: SiteCareersPageDemo,
+  },
+  {
+    id: "careers-items-field",
+    name: "Careers points and steps list",
+    description:
+      "The list of points (up to six) and steps (up to five) of the Careers page content (WEB-BL-022): a title and a sentence on each row, added at the end, removed, and reordered with the grip or the Move up and Move down buttons. A row with both boxes empty is left out of the page. Shown with four points, empty, and full with a problem marked on a row and a very long word.",
+    sources: ["domain/careers-items-field.tsx", "patterns/sortable-list.tsx"],
+    Demo: CareersItemsFieldDemo,
+  },
+  {
+    id: "careers-picture-field",
+    name: "Careers banner picture box",
+    description:
+      "The banner picture of the Careers page content (WEB-BL-022): the picture, Choose a picture, Replace picture and Remove picture, and the box that says what the picture shows, needed whenever there is a picture. A picture over 480 KB is offered a lower quality first. Shown with no picture (the teal arch panel is used), with a picture, uploading, and with a problem on the picture and on its description.",
+    sources: ["domain/careers-picture-field.tsx", "patterns/form-field.tsx"],
+    Demo: CareersPictureFieldDemo,
   },
   {
     id: "job-card",

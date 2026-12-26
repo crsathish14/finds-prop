@@ -1,12 +1,12 @@
 /**
  * JobManager: the admin's list of jobs.
  * Purpose: the whole of the "Careers" admin page above its data (ADR-143 section 5, FR-ADM-15): the heading with Add
- *   job and Departments, the tabs All, Open, Drafts, Closed and Trash, a department filter, a search of the jobs, a table
+ *   job, Page content and Departments, the tabs All, Open, Drafts, Closed and Trash, a department filter, a search of the jobs, a table
  *   that becomes cards on a phone, and on each row Edit, Open or Close posting or Reopen (Restore in the Trash) and
  *   Move to Trash. Owner: design system. It holds no state: the page passes the rows, what each button does and what
  *   is chosen. The edit form is its own page (JobFormFields); the department manager is a drawer (CategoryManager)
  *   the page opens from Departments.
- * Props: addHref, onDepartments, headingLevel ("h1" default | "h2"), tabs ({ options: { value ("all" | "open" |
+ * Props: addHref, contentHref (the page of the words and picture of the public Careers page; the Page content button is left out without it), onDepartments, headingLevel ("h1" default | "h2"), tabs ({ options: { value ("all" | "open" |
  *   "draft" | "closed" | "trash"), count }[], value, onChange }), department ({ options: { value, label }[], value,
  *   onChange }), search ({ value, onChange }), caption (names the table), rows (see JobRow), countText ("6 of 38 jobs"),
  *   pending (a row is being changed: every row button is off), className. A row is { id, title, departmentName,
@@ -25,7 +25,7 @@
  *   Tests: job-parts.test.tsx; Design Lab "Careers" (ADR-143).
  * UX reference: none yet; drawn for the owner's approval. It follows the admin FAQ list.
  */
-import { Plus, RotateCcw, Search, Tags, Trash2 } from "lucide-react";
+import { FileText, Plus, RotateCcw, Search, Tags, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/patterns/empty-state";
 import { FormField } from "@/components/patterns/form-field";
@@ -69,6 +69,7 @@ type JobRow = {
 
 type JobManagerProps = {
   addHref: string;
+  contentHref?: string;
   onDepartments: () => void;
   headingLevel?: "h1" | "h2";
   tabs: {
@@ -91,6 +92,7 @@ type JobManagerProps = {
 
 function JobManager({
   addHref,
+  contentHref,
   onDepartments,
   headingLevel = "h1",
   tabs,
@@ -202,6 +204,14 @@ function JobManager({
           <Text tone="muted">{translate("admin.careers.intro")}</Text>
         </div>
         <div className="flex flex-wrap gap-3">
+          {contentHref ? (
+            <Button asChild variant="secondary">
+              <Link href={contentHref} variant="nav" className="no-underline">
+                <Icon icon={FileText} size="sm" />
+                {translate("admin.careers.pageContent")}
+              </Link>
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="secondary"

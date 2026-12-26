@@ -73,6 +73,7 @@ export type {
 } from "./view";
 export type { CareersPageData, CareersPageParams } from "./queries";
 export {
+  ADMIN_CAREERS_CONTENT_PATH,
   ADMIN_CAREERS_NEW_PATH,
   ADMIN_CAREERS_PATH,
   adminJobEditPath,

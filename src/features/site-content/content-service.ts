@@ -1,8 +1,9 @@
 import { ActionError } from "@/server/actions/normalise-error";
-import { SITE_SETTING_SCHEMAS } from "@/features/site";
+import { careersPageSchema, SITE_SETTING_SCHEMAS } from "@/features/site";
 import { compactDates, type PromotionDates } from "@/lib/promotion-dates";
 import { FOOTER_SOCIAL_NETWORKS, SEARCH_LINK_PAGE_KEYS, type EditableSetting } from "./constants";
 import type {
+  CareersPageInput,
   ContentModulesInput,
   DisclaimersInput,
   TopDevelopersInput,
@@ -215,6 +216,60 @@ export function saveSearchLinksContent(
   input: SearchLinksInput,
 ): Promise<ContentDone> {
   return publish(store, "footer_search_links", searchLinksValue(input));
+}
+
+/** Items with both boxes empty are dropped: the page would not draw them (ADR-271). */
+function careersItemsOf(items: readonly { title: string; text: string }[]) {
+  return items
+    .filter((item) => item.title !== "" || item.text !== "")
+    .map((item) => ({ title: item.title, text: item.text }));
+}
+
+/**
+ * The whole `careers_page` setting from what the form sent (ADR-273): every box present, an empty one as an empty
+ * string, a point or step with nothing in it left out.
+ */
+export function careersPageValue(input: CareersPageInput): Record<string, unknown> {
+  return {
+    eyebrow: input.eyebrow,
+    headline: input.headline,
+    emphasis: input.emphasis,
+    text: input.text,
+    buttonLabel: input.buttonLabel,
+    imageUrl: input.imageUrl,
+    imageAlt: input.imageAlt,
+    howWeWork: {
+      show: input.howWeWork.show,
+      heading: input.howWeWork.heading,
+      points: careersItemsOf(input.howWeWork.points),
+    },
+    openJobsHeading: input.openJobsHeading,
+    howToApply: {
+      show: input.howToApply.show,
+      heading: input.howToApply.heading,
+      steps: careersItemsOf(input.howToApply.steps),
+    },
+    metaTitle: input.metaTitle,
+    metaDescription: input.metaDescription,
+  };
+}
+
+/**
+ * Saves the content of the public Careers page (WEB-BL-022, ADR-273): the whole setting replaces the stored one. It is
+ * checked against `careersPageSchema`, the shape that admin save and public page share, before it is written.
+ */
+export function saveCareersPageContent(
+  store: ContentStore,
+  input: CareersPageInput,
+): Promise<ContentDone> {
+  const value = careersPageValue(input);
+  if (!careersPageSchema.safeParse(value).success) {
+    throw new ActionError(
+      "INTERNAL",
+      "The careers_page setting does not match the shape the page reads",
+    );
+  }
+  return publish(store, "careers_page", value);
 }
 
 /** Switches the Blog, FAQ and Careers modules on or off (ADR-143). */

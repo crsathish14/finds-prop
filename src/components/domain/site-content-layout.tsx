@@ -5,7 +5,9 @@
  *   holds nothing: the page puts the form sections, the preview and the save bar in its slots and passes the words,
  *   already translated.
  * Props: title, description (the page heading and its line), tabs ({ key, label, href, current }[]; the four pages,
- *   each a link), tabsLabel (names the tabs), previewLabel (names the preview and is shown above it), preview (what the
+ *   each a link; left out or empty for a page that is not one of the tabs, such as the Careers page content, which has
+ *   no tab bar), tabsLabel (names the tabs), back ({ href, label }: a small link above the heading, for a page opened
+ *   from another admin page; optional), previewLabel (names the preview and is shown above it), preview (what the
  *   preview draws), top (an alert about errors, optional), children (the form sections), footer (the save bar),
  *   after (a full-width section between the form and the save bar, such as the sponsors list; optional, S7-T11),
  *   headingLevel ("h1" default | "h2", for a page that already has an h1, such as the Design Lab), className.
@@ -18,8 +20,10 @@
  * Dependencies: Heading, Text, Link, cn. Tests: site-content-parts.test.tsx; Design Lab "Site content" (S7-T10).
  * UX reference: admin-cms screen (.phead, .ptabs, .cms-grid, .preview-card).
  */
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "@/components/ui/heading";
+import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/cn";
@@ -29,8 +33,9 @@ type SiteContentTab = { key: string; label: string; href: string; current: boole
 type SiteContentLayoutProps = {
   title: string;
   description: string;
-  tabs: readonly SiteContentTab[];
-  tabsLabel: string;
+  tabs?: readonly SiteContentTab[];
+  tabsLabel?: string;
+  back?: { href: string; label: string };
   previewLabel: string;
   preview: ReactNode;
   top?: ReactNode;
@@ -44,8 +49,9 @@ type SiteContentLayoutProps = {
 function SiteContentLayout({
   title,
   description,
-  tabs,
-  tabsLabel,
+  tabs = [],
+  tabsLabel = "",
+  back,
   previewLabel,
   preview,
   top,
@@ -58,31 +64,43 @@ function SiteContentLayout({
   return (
     <div data-slot="site-content-layout" className={cn("flex min-w-0 flex-col gap-6", className)}>
       <header className="flex flex-col gap-1">
+        {back ? (
+          <Link
+            href={back.href}
+            variant="nav"
+            className="mb-1 inline-flex items-center gap-2 self-start text-small"
+          >
+            <Icon icon={ArrowLeft} size="sm" />
+            {back.label}
+          </Link>
+        ) : null}
         <Heading as={headingLevel} size="1">
           {title}
         </Heading>
         <Text tone="muted">{description}</Text>
       </header>
-      <nav aria-label={tabsLabel} className="border-b border-line-strong">
-        <ul className="flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {tabs.map((tab) => (
-            <li key={tab.key} className="flex-none">
-              <Link
-                href={tab.href}
-                current={tab.current}
-                className={cn(
-                  "relative inline-flex h-(--size-tab) items-center px-1 text-title-sm whitespace-nowrap text-muted no-underline",
-                  "hover:text-primary aria-[current=page]:text-primary",
-                  "after:absolute after:inset-x-0 after:bottom-0 after:h-0.75 after:content-['']",
-                  "aria-[current=page]:after:bg-cta",
-                )}
-              >
-                {tab.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {tabs.length > 0 ? (
+        <nav aria-label={tabsLabel} className="border-b border-line-strong">
+          <ul className="flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tabs.map((tab) => (
+              <li key={tab.key} className="flex-none">
+                <Link
+                  href={tab.href}
+                  current={tab.current}
+                  className={cn(
+                    "relative inline-flex h-(--size-tab) items-center px-1 text-title-sm whitespace-nowrap text-muted no-underline",
+                    "hover:text-primary aria-[current=page]:text-primary",
+                    "after:absolute after:inset-x-0 after:bottom-0 after:h-0.75 after:content-['']",
+                    "aria-[current=page]:after:bg-cta",
+                  )}
+                >
+                  {tab.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       {top}
       <div className="flex min-w-0 flex-col gap-6 portal:flex-row portal:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
