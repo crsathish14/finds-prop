@@ -1,6 +1,6 @@
 # ADR-127 · Fonts: IBM Plex Serif and IBM Plex Sans
 
-- Status: Accepted (owner approved the plan on 11 Nov 2026)
+- Status: Superseded by ADR-270
 - Date: 2026-11-11
 - Supersedes: ADR-005 (Fraunces and Figtree)
 - Related: DEC-01, R-TEST-06 (a baseline changes only on purpose)
