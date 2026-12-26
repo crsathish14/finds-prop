@@ -123,6 +123,8 @@ function CareersItemsField({
               <SortableRow
                 key={item.id}
                 id={item.id}
+                // On a phone the grip and arrows share a line and the two boxes get the whole width below it.
+                className="max-md:flex-wrap max-md:[&>button:first-child]:mr-auto max-md:[&>div]:order-last max-md:[&>div]:basis-full"
                 labels={{
                   drag: `${words.drag}: ${name}`,
                   moveUp: `${words.moveUp}: ${name}`,
