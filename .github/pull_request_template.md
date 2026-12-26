@@ -1,3 +1,13 @@
+## Requirement and impact
+
+<!-- Developers: copy this from the agreed task brief (docs/engineering/playbooks/start-task.md), each answer on the same line. The owner may delete this section. If you changed the database, payments or legal text, write what the owner must check and how to undo it after "Owner-warning:". -->
+
+- Agreed requirement:
+- What else it affects:
+- Questions and answers:
+
+Owner-warning: none
+
 ## What and why
 
 <!-- 1 to 3 sentences. Link the issue. -->

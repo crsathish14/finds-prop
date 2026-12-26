@@ -1,0 +1,129 @@
+// Claude Code PreToolUse hook for Bash, PowerShell and every edit tool: rules for developers only.
+// The owner's sessions (GitHub CLI signed in as the owner) are never affected.
+//  - nothing is edited, committed, pushed or opened as a pull request until the developer has agreed
+//    a task brief (docs/engineering/playbooks/start-task.md)
+//  - sign-in, packages and project settings are not built for a developer (scripts/policy/developer-areas.mjs)
+//  - PowerShell commands get the same guard as Bash commands (guard-bash.mjs)
+// Exit 2 with a reason on stderr blocks the call. CI repeats the area rules (check-pr.mjs).
+// The pure decide functions are unit tested (scripts/__tests__/guard-developer.test.mjs).
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { briefPaths, briefState, checkoutOf, isOwner } from "../../scripts/lib/task-brief.mjs";
+import { developerArea, groupByArea } from "../../scripts/policy/developer-areas.mjs";
+import { decide as decideCommand, splitSegments } from "./guard-bash.mjs";
+
+const PLAYBOOK = "docs/engineering/playbooks/start-task.md";
+const PACKAGE_MANAGERS = /^(npm|pnpm|yarn|bun)(\.cmd|\.exe)?$/i;
+const PACKAGE_CHANGE = new Set(
+  "install i add uninstall remove rm un update up upgrade link pkg dedupe".split(" "),
+);
+const NEEDS_BRIEF = /\bgit(\s+-\S+(\s+\S+)?)*\s+(commit|push)\b|\bgh(\.exe)?\s+pr\s+create\b/i;
+const PUBLISHES = /\bgit(\s+-\S+(\s+\S+)?)*\s+push\b|\bgh(\.exe)?\s+pr\s+create\b/i;
+
+const blockedMessage = (area) =>
+  `A developer's task cannot change ${area}. Do not build it and do not work around it. Tell the developer that only the owner can do this part, and offer to write the request down for the owner.`;
+
+/** The reason building may not start yet, or null when the brief is agreed. */
+export function briefReason({ state, brief, missing = [] }) {
+  if (state === "agreed") return null;
+  const steps = {
+    missing: `There is no task brief yet. Follow ${PLAYBOOK}: understand the request, check what else uses it, ask your questions, then write ${brief}.`,
+    incomplete: `${brief} is not finished: ${missing.join(", ")}. Follow ${PLAYBOOK}.`,
+    waiting: `The developer has not agreed ${brief}, or it changed after they did. Show it in the chat and ask them to reply "yes". Their own message records it; you cannot.`,
+  };
+  return `Nothing is built before the developer agrees. ${steps[state]}`;
+}
+
+/** @returns {string|null} the reason to block, or null */
+export function decideEdit(file, { branch, brief }) {
+  const paths = briefPaths(branch);
+  if (file === paths.brief) return null;
+  if (file.startsWith(".task-briefs/"))
+    return `Only ${paths.brief} can be written here. The developer's own "yes" makes the record.`;
+  const area = developerArea(file);
+  if (area?.level === "blocked") return blockedMessage(area.area);
+  return briefReason(brief);
+}
+
+/** @returns {string|null} the reason to block, or null */
+export function decideShell(command, { brief, changedFiles = () => [] }) {
+  if (/\.confirmed\b/i.test(command))
+    return 'The record of the developer\'s "yes" is made by their own message, never by a command.';
+  for (const segment of splitSegments(command)) {
+    const words = segment.split(/\s+/);
+    if (!PACKAGE_MANAGERS.test(words[0])) continue;
+    const action = words.slice(1).find((word) => !word.startsWith("-")) ?? "";
+    if (PACKAGE_CHANGE.has(action.toLowerCase()))
+      return `${blockedMessage("packages")} To install what the project already uses, run "npm ci".`;
+  }
+  if (!NEEDS_BRIEF.test(command)) return null;
+  const reason = briefReason(brief);
+  if (reason) return reason;
+  if (PUBLISHES.test(command)) {
+    const [area] = groupByArea(changedFiles()).blocked.keys();
+    if (area) return blockedMessage(area);
+  }
+  return null;
+}
+
+function changedSinceDevelop(cwd) {
+  try {
+    return execFileSync("git", ["diff", "--name-only", "origin/develop...HEAD"], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .split("\n")
+      .filter(Boolean);
+  } catch {
+    return []; // CI repeats the check on the pull request
+  }
+}
+
+export function judge(input, projectRoot) {
+  const cwd = input?.cwd ?? projectRoot;
+  const command = input?.tool_input?.command;
+  if (typeof command === "string") {
+    const checkout = checkoutOf(cwd, projectRoot);
+    if (!checkout) return null;
+    if (input.tool_name === "PowerShell") {
+      const result = decideCommand(command, { branch: checkout.branch });
+      if (result.decision === "deny") return result.reason;
+    }
+    return decideShell(command, {
+      brief: briefState(checkout),
+      changedFiles: () => changedSinceDevelop(cwd),
+    });
+  }
+  const filePath = input?.tool_input?.file_path ?? input?.tool_input?.notebook_path;
+  if (typeof filePath !== "string") return null;
+  const absolute = path.resolve(cwd, filePath);
+  const checkout = checkoutOf(path.dirname(absolute), projectRoot);
+  if (!checkout) return null; // outside this repository
+  const file = path.relative(checkout.top, absolute).replace(/\\/g, "/");
+  return decideEdit(file, { branch: checkout.branch, brief: briefState(checkout) });
+}
+
+function main() {
+  let raw = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => (raw += chunk));
+  process.stdin.on("end", () => {
+    const projectRoot = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
+    if (isOwner(projectRoot)) process.exit(0);
+    let reason;
+    try {
+      reason = judge(JSON.parse(raw), projectRoot);
+    } catch {
+      reason = "could not read the hook input; blocking to stay safe.";
+    }
+    if (reason) {
+      process.stderr.write(`Blocked by guard-developer: ${reason}\n`);
+      process.exit(2);
+    }
+    process.exit(0);
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

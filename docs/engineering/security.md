@@ -374,6 +374,16 @@ The ask list is the same set as the "protected paths" that `G-17` uses to demand
 
 Runs after every `Edit` or `Write` of a `.ts`, `.tsx`, `.mjs` or `.mts` file. It lints that one file with the naming rules in `scripts/policy/naming-rules.mjs` (`id-length` and `id-denylist`, the same definition `eslint.config.mjs` uses for gate `G-02`). If it finds a single-letter name or cryptic shorthand (R-GEN-11) it exits with code 2 and prints the list, which Claude Code shows to Claude so the names are fixed in the same turn. It never blocks on its own failure and it is not a gate: lint, the pre-commit hook and CI decide. Tests: `scripts/__tests__/check-naming-hook.test.mjs`.
 
+### 3.2b `guard-developer.mjs` and `confirm-task.mjs` (developers only)
+
+Owner decision, 26 Dec 2026: many developers work here with Claude, and Claude must not start building before it understands the task. Both hooks do nothing when the GitHub CLI is signed in as the owner (`gh config get -h github.com user`, read locally); anyone else, or nobody signed in, counts as a developer.
+
+- **Ask first.** `guard-developer` refuses every edit, commit, push and `gh pr create` until `.task-briefs/<branch>.md` has its five headings filled in and the developer has agreed it (`playbooks/start-task.md`). `confirm-task` runs on each message the person types and records a plain "yes" as a fingerprint of the brief, so a brief that changes afterwards must be agreed again.
+- **Areas.** Sign-in, packages and project settings are refused; database, payments and legal text are allowed with an `Owner-warning:` in the pull request. The file list is `scripts/policy/developer-areas.mjs`. G-17 repeats this in CI by the pull request's author, whatever tool was used.
+- **PowerShell.** For developers, PowerShell commands get the deny rules of `guard-bash` too.
+
+Limits: the hooks check that the questions step happened, not how good the questions were, and a shell command can still write a file. The commit is then refused, CI checks the areas again, and only the owner can merge.
+
 ### 3.3 Testing the hooks
 
 Both hooks are plain Node modules with a pure `decide(input)` function. Vitest tests feed JSON fixtures (at least 40 cases: each deny and ask row above, plus look-alikes that must pass such as `.env.example`, `npm run test`, `git push origin feat/x`) and assert the decision. Tests run in `unit` and `harness:check`. A hook that cannot be tested this way is too complicated.

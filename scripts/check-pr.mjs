@@ -5,10 +5,13 @@
 //  - `Gate-change:` is present, and is not "none" when gate or harness files changed
 //  - `New dependency:` is not "none" when dependencies were added
 //  - a PR into main comes from develop
+//  - a developer's PR (any author but the owner) says what was agreed, stays out of the blocked areas
+//    and warns the owner about the risky ones (scripts/policy/developer-areas.mjs)
 // PR text is untrusted: it is read as data from the event file and never passed to a shell.
 import fs from "node:fs";
 import { finding, git, globToRegExp, isMain, printFindings, repoRoot } from "./lib/core.mjs";
 import { checkDeps } from "./check-deps.mjs";
+import { groupByArea, OWNER_LOGIN } from "./policy/developer-areas.mjs";
 
 const TITLE =
   /^(feat|fix|chore|docs|test|refactor|perf|build|ci|revert|style)(\([a-z0-9-]+\))?!?: \S.{2,}$/;
@@ -63,6 +66,31 @@ export function section(body, heading) {
   return (next ? rest.slice(0, next.index) : rest).trim();
 }
 
+/** The extra rules for a pull request that the owner did not open. */
+function checkDeveloperPr({ text, changedFiles, add }) {
+  const agreed = section(text, "Requirement and impact") ?? "";
+  for (const label of ["Agreed requirement", "What else it affects", "Questions and answers"]) {
+    const answer = new RegExp(`^[-*\\s]*${label}:[^\\S\\n]*(\\S.{9,})`, "im");
+    if (!answer.test(agreed))
+      add(
+        "PR-REQUIREMENT",
+        `fill in "${label}:" under "## Requirement and impact" (at least 10 characters, on the same line)`,
+      );
+  }
+  const { blocked, warned } = groupByArea(changedFiles);
+  for (const [area, files] of blocked)
+    add(
+      "PR-OWNER-ONLY",
+      `only the owner changes ${area}; take these out of the pull request: ${files.slice(0, 5).join(", ")}${files.length > 5 ? ", ..." : ""}`,
+    );
+  const warning = /^Owner-warning:[^\S\n]*(.*)$/im.exec(agreed)?.[1]?.trim() ?? "";
+  if (warned.size > 0 && (warning.length < 10 || /^none\b/i.test(warning)))
+    add(
+      "PR-OWNER-WARNING",
+      `this changes ${[...warned.keys()].join(" and ")}; after "Owner-warning:" say what the owner must check and how to undo it`,
+    );
+}
+
 export function checkPr({
   title,
   body,
@@ -93,6 +121,9 @@ export function checkPr({
     if (section(text, heading) === null)
       add("PR-TEMPLATE", `missing section "## ${heading}" from the pull request template`);
   }
+
+  if (actor.toLowerCase() !== OWNER_LOGIN.toLowerCase())
+    checkDeveloperPr({ text, changedFiles, add });
 
   const classes = ["C0", "C1", "C2"].filter((changeClass) =>
     new RegExp(`\\[x\\]\\s*${changeClass}\\b`, "i").test(section(text, "Change class") ?? ""),

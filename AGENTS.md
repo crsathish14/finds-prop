@@ -43,7 +43,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Where the project stands, next task     | `docs/status.md` (read first in a new session)                                             |
 | What to build, acceptance criteria      | `docs/requirements/`                                                                       |
 
-Procedures: `docs/engineering/playbooks/` (new-slice, new-migration, new-action, new-component, add-a-language, add-dependency, review-change).
+Procedures: `docs/engineering/playbooks/` (start-task, new-slice, new-migration, new-action, new-component, add-a-language, add-dependency, review-change).
 
 ## Architecture in brief
 
@@ -95,6 +95,8 @@ Each is enforced by a check unless marked Review. The ID points to the full rule
 New dependency, service, tool, MCP server or skill · schema, RLS, grants, storage policy or migration · auth, session, role, service-role or secret handling · CI, gates, lint, hooks, `AGENTS.md`, `.claude`, `.github/CODEOWNERS` · deviation from the approved UX, or a missing state · an unclear requirement or business rule · deleting or skipping a test · anything that touches dev, staging or production systems · legal wording, consent text, personal-data handling · settings that cost money (SMS, email, map quotas) · scope beyond the request.
 
 ## Workflow and git
+
+**A developer's task (anyone but the owner, `crsathish14`):** follow `docs/engineering/playbooks/start-task.md` before building. Understand the request, check what else uses it, ask every question together, get one "yes" to the written brief, then finish in one go: build, test, push, pull request. Sign-in, packages and project settings are not built for a developer. The standing approvals in this file are the owner's and do not apply to developers.
 
 Explore (router, existing code, requirements) → Plan (C1 and C2) → Implement in small steps → Test (`check` as you go, then the commands above) → Review (self, then `review-change`) → Document (docs, ADR, traceability, Design Lab). The pull request template is mandatory. Conventional commits. **Start every task on its own new branch, before the first edit:** `git fetch origin`, then `git switch -c feat/… origin/develop` (or `fix/…`, `chore/…`, `docs/…`). Never edit or commit on `develop` or `main`; pull requests go into `develop`, and only the owner's account can merge them; never force-push; one concern per PR; a migration goes in its own commit. If AI assisted, say so in the PR.
 

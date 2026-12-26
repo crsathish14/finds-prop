@@ -1,6 +1,6 @@
-# Team mate guide: small tasks with Claude
+# Team mate guide: working with Claude
 
-For someone who knows the business but does not write code. You describe a task, Claude makes the change on its own branch, and the owner merges it. You cannot break the live site by following this guide: GitHub refuses a push to `main` or `develop`, and only the owner can merge.
+For every developer and team mate, including people who do not write code. You describe a task, Claude asks its questions, you agree, and Claude does the rest up to the pull request. The owner merges it. You cannot break the live site by following this guide: GitHub refuses a push to `main` or `develop`, and only the owner can merge.
 
 This repository is **public**. Never put a password, key, customer name, phone number or email in a file, a task or a pull request.
 
@@ -25,26 +25,25 @@ This repository is **public**. Never put a password, key, customer name, phone n
 
 1. Open a **new chat** for each task, in the project folder.
 2. Say what you want in plain words. Name the page, what it shows now and what it should show. For example: "On the contact page, the button says 'Submit'. Change it to 'Send message'."
-3. Claude creates a new branch first, then makes the change. It cannot edit files on `main` or `develop`.
-4. Ask to see the change: "Start the site and show me the page."
-5. When it looks right, say: "Open a pull request into develop."
-6. Wait for the checks on the pull request. If one is red, say: "The checks failed on my pull request. Read the log and fix it."
-7. When every check is green, send the owner the link. **The owner reviews and merges.** You will not be able to merge it yourself, and that is on purpose.
+3. **Claude does not start building.** It reads the project, checks what else uses that part, and asks you its questions. Answer all of them. If you do not know an answer, ask the owner; do not guess.
+4. Claude shows a short **task brief**: what it will build, what else it affects, what stays the same and the risks. Read it.
+   - If it is right, reply **yes**.
+   - If something is wrong, say what. Claude changes the brief and shows it again.
+5. After your yes, Claude does everything in one go: it builds, tests, pushes and opens the pull request, and fixes checks that fail.
+6. Look at the result. Ask Claude to start the site and show you the page.
+7. Send the owner the pull request link. **The owner reviews and merges.** You cannot merge it yourself, and that is on purpose.
 
 One task, one chat, one pull request. Small ones are merged faster.
 
-## 3. What you can take on
+## 3. What you can ask for
 
-| Go ahead                                              | Stop and ask the owner first                                    |
-| ----------------------------------------------------- | --------------------------------------------------------------- |
-| Wording on a page, once the owner has agreed the text | Legal, privacy, consent or refund text                          |
-| Spelling and small layout fixes                       | The database, or anything Claude calls a "migration"            |
-| Guides and documents                                  | Sign-in, passwords, roles and permissions                       |
-| Finding a bug and writing down how to repeat it       | Payments, SMS, email sending, or anything that costs money      |
-| Testing a page and noting what is wrong               | A new package, tool or service                                  |
-|                                                       | Files in `.github`, `.claude` or `scripts`, and any `AGENTS.md` |
+| Kind of work                                                   | What happens                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Pages, wording, layout, features, bug fixes, guides            | Claude builds it after your yes                                             |
+| Database, payments, legal text                                 | Claude builds it after your yes and **warns the owner** in the pull request |
+| Sign-in, new packages, project settings (checks, hooks, rules) | **Claude does not build it.** Ask the owner                                 |
 
-If Claude says a change is "class C2", stop and send the owner what it said.
+These limits are also checked on GitHub, so a pull request that crosses them stays red.
 
 ## 4. When something goes wrong
 
