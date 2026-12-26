@@ -7,17 +7,14 @@
  *   left out). Owner: design system. See SearchLinkBlock for the props and the sizes.
  * Props: tabs ({ id, name, groups: { heading, links: { label, href, external?, newTabLabel? }[] }[] }[]), words
  *   ({ seeMore, seeLess }, already translated), tabsLabel (names the tab list, already translated).
- * Colours: the footer's on-dark tokens (selected tab on-dark with a teal underline, unselected tab on-dark-muted,
- *   headings on-dark, links on-dark at 90%); the focus ring comes from the `on-dark` ancestor (ADR-269).
  * Accessibility: role tablist with tab and tabpanel; the selected tab has aria-selected and is the only one in the Tab
  *   order (roving tabindex); Left and Right arrows move between tabs, Home and End jump to the first and last; a tab
  *   opens as it takes focus. Each panel is named by its tab. The See more button has aria-expanded and is 44 px tall.
  * Responsive: on phones a heading's links sit in two columns and fold to the first 8 behind See more; from 768 px every
- *   link is shown, the headings sit side by side (2, then 4 equal columns from 1024 px) and each list is one column
- *   of 28 px rows on precise pointers (44 px otherwise).
+ *   link is shown, the headings sit side by side and each list is one column.
  * States: first tab selected at start; folded, open.
  * Dependencies: Button, Link, cn. Tests: search-link-block.test.tsx; Design Lab "Navigation" (Search link block).
- * UX reference: ds-navigation, footer, tabs; the approved changes are recorded in ADR-268 and ADR-269.
+ * UX reference: ds-navigation, footer, tabs; the approved change is recorded in ADR-268.
  */
 import { useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,13 +34,13 @@ const panelIdOf = (id: string) => [id, "panel"].join("-");
 const VISIBLE_LINKS_ON_PHONE = 8;
 
 const TAB_STYLES = [
-  "relative h-(--size-tab) flex-none rounded-none px-1 text-title-sm font-normal whitespace-nowrap text-on-dark-muted",
-  "hover:bg-transparent hover:text-on-dark aria-selected:font-semibold aria-selected:text-on-dark",
-  "after:absolute after:inset-x-0 after:bottom-0 after:h-0.75 after:content-[''] aria-selected:after:bg-on-dark-accent",
+  "relative h-(--size-tab) flex-none rounded-none px-1 text-title-sm font-normal whitespace-nowrap text-muted",
+  "hover:bg-transparent hover:text-primary aria-selected:font-semibold aria-selected:text-primary",
+  "after:absolute after:inset-x-0 after:bottom-0 after:h-0.75 after:content-[''] aria-selected:after:bg-cta",
 ].join(" ");
 
 const LINK_STYLES =
-  "inline-flex min-h-11 items-center text-small font-normal text-on-dark/90 no-underline hover:text-on-dark hover:underline hover:underline-offset-4 md:pointer-fine:min-h-7";
+  "inline-flex min-h-11 items-center text-small font-normal text-muted no-underline hover:text-primary hover:underline hover:underline-offset-4";
 
 function SearchLinkItemView({ link }: { link: SearchLinkItem }) {
   return link.external && link.newTabLabel ? (
@@ -62,7 +59,7 @@ function SearchLinkList({ group, words }: { group: SearchLinkGroup; words: Searc
   const foldable = group.links.length > VISIBLE_LINKS_ON_PHONE;
   return (
     <div className="min-w-0">
-      <h3 className="mb-1 text-body font-semibold text-on-dark md:mb-2">{group.heading}</h3>
+      <h3 className="mb-1 text-body font-semibold text-ink">{group.heading}</h3>
       <ul className="grid grid-cols-2 gap-x-4 md:grid-cols-1">
         {group.links.map((link, index) => (
           <li
@@ -81,7 +78,7 @@ function SearchLinkList({ group, words }: { group: SearchLinkGroup; words: Searc
           variant="ghost"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="h-11 justify-start px-0 text-small font-semibold text-on-dark underline underline-offset-4 hover:bg-transparent hover:no-underline md:hidden"
+          className="h-11 justify-start px-0 text-small font-semibold text-primary underline underline-offset-4 hover:bg-transparent hover:no-underline md:hidden"
         >
           {open ? words.seeLess : words.seeMore}
         </Button>
@@ -130,7 +127,7 @@ function SearchLinkTabs({
       <div
         role="tablist"
         aria-label={tabsLabel}
-        className="flex gap-5 overflow-x-auto border-b border-dark-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex gap-5 overflow-x-auto border-b border-line-strong [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((tab, index) => (
           <Button
@@ -157,7 +154,7 @@ function SearchLinkTabs({
           role="tabpanel"
           aria-labelledby={tabIdOf(tab.id)}
           hidden={tab.id !== selected}
-          className="grid gap-x-6 gap-y-4 pt-3 md:grid-cols-2 md:pt-4 lg:grid-cols-4"
+          className="grid gap-6 pt-4 md:grid-cols-2 lg:grid-cols-4"
         >
           {tab.groups.map((group) => (
             <SearchLinkList key={group.heading} group={group} words={words} />

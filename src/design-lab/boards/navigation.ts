@@ -33,7 +33,7 @@ export const NAVIGATION: LabEntry[] = [
     id: "site-footer",
     name: "Site footer",
     description:
-      "The dark footer (ADR-269): a brand column (about with Read more, social icons, contacts) beside link groups as columns of vertical lists (five groups shown, wrapping to a second row), See more on long groups, and the bottom strip with the GST number.",
+      "The compact dark footer: brand, about text with Read more, contacts, link groups with pipes and See more, and the bottom strip with the GST number.",
     sources: [
       "layout/site-footer.tsx",
       "layout/site-footer-fold.client.tsx",
@@ -45,7 +45,7 @@ export const NAVIGATION: LabEntry[] = [
     id: "search-link-block",
     name: "Search link block",
     description:
-      "The block of search links on the footer's dark surface, directly above it (ADR-268, ADR-269): tabs, up to four equal columns of headings (16 px semi-bold) over vertical link lists (14 px); two columns with See more on phones, every link in the HTML.",
+      "The block of search links just above the footer (ADR-268): tabs, headings (16 px semi-bold) and links (14 px); two columns with See more on phones, every link in the HTML.",
     sources: ["layout/search-link-block.tsx", "layout/search-link-block.client.tsx"],
     Demo: SearchLinksDemo,
   },

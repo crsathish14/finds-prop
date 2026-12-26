@@ -89,24 +89,6 @@ describe("SearchLinkBlock (ADR-268)", () => {
     expect(screen.getByRole("tab", { name: "Rent" })).toHaveAttribute("tabindex", "-1");
   });
 
-  it("sits on the footer's dark surface with a thin dark line, and no light background", () => {
-    render(<Example />);
-    const region = screen.getByRole("region", { name: "Search links" });
-    expect(region).toHaveClass("on-dark", "bg-dark", "text-on-dark", "border-dark-line");
-    expect(region).not.toHaveClass("bg-canvas-sunken");
-    expect(screen.getByRole("tab", { name: "Buy" })).toHaveClass("aria-selected:text-on-dark");
-    expect(screen.getByRole("tab", { name: "Rent" })).toHaveClass("text-on-dark-muted");
-  });
-
-  it("lists links vertically in up to four equal columns, 44 px on touch and 28 px with a pointer", () => {
-    render(<Example />);
-    const panel = screen.getByRole("tabpanel");
-    expect(panel).toHaveClass("md:grid-cols-2", "lg:grid-cols-4");
-    const link = screen.getByRole("link", { name: "Under 50 lakh" });
-    expect(link).toHaveClass("min-h-11", "md:pointer-fine:min-h-7");
-    expect(link.closest("ul")).toHaveClass("md:grid-cols-1");
-  });
-
   it("sizes headings 16 px semi-bold and links 14 px", () => {
     render(<Example />);
     const heading = screen.getByRole("heading", { name: "By area" });
