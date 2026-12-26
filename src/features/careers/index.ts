@@ -86,6 +86,9 @@ export {
 } from "./page-params";
 export type { AdminJobParams, PublicJobParams } from "./page-params";
 export { careersListMetadata, jobMetadata } from "./metadata";
+export { getCareersDuties } from "./duties";
+export { careersListMode, FILTERS_FROM, ROW_DUTIES, WIDE_ROWS_MAX } from "./list-mode";
+export type { CareersListMode } from "./list-mode";
 export { jobBreadcrumbs, jobPostingDocument } from "./json-ld";
 export { CareersListScreen, jobCardDataOf } from "./careers-list-screen";
 export { JobScreen, applyOf } from "./job-screen";

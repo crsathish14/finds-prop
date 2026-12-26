@@ -48,6 +48,17 @@ describe("HomeSection: one band of the homepage (S4-T06)", () => {
     expect(screen.getByRole("region").className).toContain("bg-canvas-sunken");
   });
 
+  it("needs no heading: a section whose heading the admin left empty has no name and no dangling reference", () => {
+    const view = render(
+      <HomeSection>
+        <p>No heading here</p>
+      </HomeSection>,
+    );
+    const section = view.container.querySelector("section");
+    expect(section).not.toBeNull();
+    expect(section?.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
   it("keeps its content inside the page container", () => {
     render(
       <HomeSection labelledBy="a">

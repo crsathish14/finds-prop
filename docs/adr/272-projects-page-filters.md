@@ -1,4 +1,4 @@
-# ADR-271 · Projects page filters, sort and name search
+# ADR-272 · Projects page filters, sort and name search
 
 - Status: Accepted (owner approved the plan and its new words on 26 Dec 2026)
 - Date: 2026-12-26

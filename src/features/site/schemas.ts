@@ -261,6 +261,94 @@ const projectPrimeSchema = z.object({
   rentPerSqftMonth: primeAmount,
 });
 
+/**
+ * The words and picture of the public Careers page (WEB-BL-022, ADR-271). Every sentence on the page is here, so the super
+ * admin can change it without a release; the code holds only the starting words (`careers-page.ts`), used until the first
+ * save. Two shapes share these limits: `careersPageSchema` is what the admin's save writes (every box present, an empty
+ * box allowed, the headline never empty); the setting is read with every field optional (`storedCareersPageSchema`), so a
+ * row that lacks a field never sinks the whole page, and `resolveCareersPage` turns it into what the page draws. After a
+ * save the stored version is used whole: an empty box or a hidden section is not drawn and does not fall back to the
+ * starting words.
+ */
+export const CAREERS_PAGE_LIMITS = {
+  eyebrow: 80,
+  headline: 120,
+  emphasis: 120,
+  text: 400,
+  buttonLabel: 40,
+  imageUrl: 2000,
+  imageAlt: 160,
+  sectionHeading: 80,
+  itemTitle: 80,
+  itemText: 300,
+  points: 6,
+  steps: 5,
+  openJobsHeading: 80,
+  metaTitle: 70,
+  metaDescription: 200,
+} as const;
+
+/**
+ * Whether an address may be drawn as the banner picture: one the site's own picture storage serves (next/image is set up
+ * for those hosts only, and any other host would break the page). The admin's save refuses anything else.
+ */
+export function isCareersPictureAddress(value: string): boolean {
+  try {
+    const address = new URL(value);
+    if (!address.pathname.startsWith("/storage/v1/object/public/")) return false;
+    if (address.protocol === "https:") return address.hostname.endsWith(".supabase.co");
+    return (
+      address.protocol === "http:" && address.hostname === "127.0.0.1" && address.port === "54321"
+    );
+  } catch {
+    return false;
+  }
+}
+
+const careersItemSchema = z.object({
+  title: z.string().max(CAREERS_PAGE_LIMITS.itemTitle),
+  text: z.string().max(CAREERS_PAGE_LIMITS.itemText),
+});
+
+export const careersPageSchema = z.object({
+  /** The small line above the headline. */
+  eyebrow: z.string().max(CAREERS_PAGE_LIMITS.eyebrow),
+  headline: z.string().trim().min(1).max(CAREERS_PAGE_LIMITS.headline),
+  /** The words of the headline to set in colour; they must appear in the headline, otherwise the headline is plain. */
+  emphasis: z.string().max(CAREERS_PAGE_LIMITS.emphasis),
+  text: z.string().max(CAREERS_PAGE_LIMITS.text),
+  buttonLabel: z.string().max(CAREERS_PAGE_LIMITS.buttonLabel),
+  /** A picture in the site's picture storage, or empty for the arch panel. */
+  imageUrl: z
+    .string()
+    .max(CAREERS_PAGE_LIMITS.imageUrl)
+    .refine((value) => value === "" || isCareersPictureAddress(value), {
+      message: "The picture must be one stored on this site.",
+    }),
+  /** What the picture shows, for screen readers; empty marks the picture as decoration. */
+  imageAlt: z.string().max(CAREERS_PAGE_LIMITS.imageAlt),
+  howWeWork: z.object({
+    show: z.boolean(),
+    heading: z.string().max(CAREERS_PAGE_LIMITS.sectionHeading),
+    points: z.array(careersItemSchema).max(CAREERS_PAGE_LIMITS.points),
+  }),
+  openJobsHeading: z.string().max(CAREERS_PAGE_LIMITS.openJobsHeading),
+  howToApply: z.object({
+    show: z.boolean(),
+    heading: z.string().max(CAREERS_PAGE_LIMITS.sectionHeading),
+    steps: z.array(careersItemSchema).max(CAREERS_PAGE_LIMITS.steps),
+  }),
+  /** The title and description a search engine shows. */
+  metaTitle: z.string().max(CAREERS_PAGE_LIMITS.metaTitle),
+  metaDescription: z.string().max(CAREERS_PAGE_LIMITS.metaDescription),
+});
+
+/** What the admin saves: every box present. */
+export type CareersPageSettings = z.infer<typeof careersPageSchema>;
+
+/** What is read from `site_settings`: nothing is required, so a missing key means "never saved". */
+const storedCareersPageSchema = careersPageSchema.partial();
+
 export const SITE_SETTING_SCHEMAS = {
   header: headerSchema,
   footer: footerSchema,
@@ -275,6 +363,7 @@ export const SITE_SETTING_SCHEMAS = {
   top_developers: topDevelopersSchema,
   sponsored_builders: sponsoredBuildersSchema,
   project_prime: projectPrimeSchema,
+  careers_page: storedCareersPageSchema,
 } as const;
 
 export type SiteSettingKey = keyof typeof SITE_SETTING_SCHEMAS;

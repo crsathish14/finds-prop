@@ -42,7 +42,7 @@ type ProjectsScreenProps = {
  * heading ("Projects in {region}", or "New projects" when the site content has no region name) with its
  * line, then the grid of project cards, the "coming soon" state, or the failed state with Try again.
  * It fetches nothing and holds no state, so the Design Lab draws every state with sample projects.
- * Filters, sort, count and chips come in as `rail`, `toolbar` and `noMatch` (WEB-BL-019, ADR-271); the screen only places them.
+ * Filters, sort, count and chips come in as `rail`, `toolbar` and `noMatch` (WEB-BL-019, ADR-272); the screen only places them.
  */
 export function ProjectsScreen({
   status,

@@ -5840,11 +5840,20 @@
       "text": "Try fewer or different words, or clear a filter.",
       "reset": "Show all jobs"
     },
+    "banner": {
+      "placeLabel": "Jobs in:",
+      "morePlaces": "{places} and {count, plural, one {# more place} other {# more places}}"
+    },
+    "row": {
+      "apply": "View job and apply"
+    },
+    "steps": {
+      "step": "Step {number}:"
+    },
     "page": {
       "metaTitle": "Careers",
       "metaDescription": "See open jobs at findsprop: the roles, the places and how to apply. Help make finding a home in Tamil Nadu simpler.",
       "title": "Careers",
-      "lead": "Join the team that helps people find a home. See the jobs that are open now.",
       "loadingTitle": "Loading the jobs",
       "jobLoadingTitle": "Loading the job",
       "crumb": {

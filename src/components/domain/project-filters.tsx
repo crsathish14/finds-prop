@@ -21,7 +21,7 @@
  * States: rail and sheet: default, filled, nothing set. Button: with and without a count.
  * Dependencies: Sheet, Button, Chip, Icon, Input, Label, Select, search-options, format helpers, next-intl.
  * Tests: project-filters.test.tsx; Design Lab "Domain" (WEB-BL-019).
- * UX reference: search screen, filters rail and sheet (the projects page reuses them; ADR-271).
+ * UX reference: search screen, filters rail and sheet (the projects page reuses them; ADR-272).
  */
 import { Search, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
