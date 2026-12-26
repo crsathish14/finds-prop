@@ -42,13 +42,28 @@ export { getContentModuleOn, requireContentModule } from "./modules.server";
 export { SITE_DEFAULTS } from "./defaults";
 export { mergeSiteSettings } from "./merge";
 export {
+  CAREERS_PAGE_STARTING_WORDS,
+  resolveCareersPage,
+  type CareersPageContent,
+  type CareersPageItem,
+} from "./careers-page";
+export {
+  CAREERS_PAGE_LIMITS,
+  careersPageSchema,
   FOOTER_SOCIAL_KEYS,
+  isCareersPictureAddress,
   SEARCH_LINK_PAGES,
   PROJECT_FIELD_ID,
   PROJECT_FIELD_PROPERTY_TYPES,
   PROJECT_FIELD_VALUE_MAX,
   SITE_SETTING_SCHEMAS,
 } from "./schemas";
-export type { FooterSocialKey, SearchLinkPage, SiteSettingKey, SiteSettings } from "./schemas";
+export type {
+  CareersPageSettings,
+  FooterSocialKey,
+  SearchLinkPage,
+  SiteSettingKey,
+  SiteSettings,
+} from "./schemas";
 export { getSponsorAds, getSponsorStyle } from "./sponsors.server";
 export { toSponsorAds, toSponsorStyle, sponsorProjectHref, SPONSOR_BUCKET } from "./sponsors";

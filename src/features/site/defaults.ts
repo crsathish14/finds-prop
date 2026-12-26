@@ -37,4 +37,6 @@ export const SITE_DEFAULTS: SiteSettings = {
   sponsored_builders: { featured: [], spotlight: [] },
   // The Prime project amounts the owner chose (ADR-208) until the super admin saves others.
   project_prime: { ...PROJECT_PRIME_DEFAULTS },
+  // Nothing saved: the Careers page shows its starting words (careers-page.ts) until the super admin saves the page (ADR-271).
+  careers_page: {},
 };
