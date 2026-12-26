@@ -70,6 +70,39 @@ describe("ProjectsScreen: the projects page (S4-T09)", () => {
     expect(screen.queryByRole("region", { name: words.listLabel })).toBeNull();
   });
 
+  it("places the filter panel, the bar and the cards, with no-match instead of coming soon when filters leave nothing", () => {
+    const { unmount } = renderWithMessages(
+      <ProjectsScreen
+        status="ok"
+        cards={cards}
+        browseHref="/resale-and-rent"
+        rail={<div data-testid="rail" />}
+        toolbar={<div data-testid="toolbar" />}
+        noMatch={<div data-testid="no-match" />}
+      />,
+    );
+    expect(screen.getByTestId("rail")).toBeInTheDocument();
+    expect(screen.getByTestId("toolbar")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: words.listLabel })).getAllByRole("article"),
+    ).toHaveLength(3);
+    expect(screen.queryByTestId("no-match")).toBeNull();
+    unmount();
+    renderWithMessages(
+      <ProjectsScreen
+        status="ok"
+        cards={[]}
+        browseHref="/resale-and-rent"
+        rail={<div data-testid="rail" />}
+        toolbar={<div data-testid="toolbar" />}
+        noMatch={<div data-testid="no-match" />}
+      />,
+    );
+    expect(screen.getByTestId("no-match")).toBeInTheDocument();
+    expect(screen.getByTestId("toolbar")).toBeInTheDocument();
+    expect(screen.queryByText(words.empty.title)).toBeNull();
+  });
+
   it("says the projects could not be loaded, with Try again, when the read failed", () => {
     renderWithMessages(<ProjectsScreen status="failed" cards={[]} browseHref="/resale-and-rent" />);
     const alert = screen.getByRole("alert");

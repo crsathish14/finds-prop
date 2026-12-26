@@ -24,6 +24,12 @@ type ProjectsScreenProps = {
   regionName?: string | undefined;
   /** Where "Browse homes" leads when there are no projects. */
   browseHref: string;
+  /** The filter panel, drawn beside the list from 1024 px (WEB-BL-019). Left out when the city has no projects. */
+  rail?: ReactNode;
+  /** The bar above the list: Filters button, count, sort and applied chips. */
+  toolbar?: ReactNode;
+  /** The state for filters that match nothing. Without it, no cards means the city has no projects ("coming soon"). */
+  noMatch?: ReactNode;
   /** Design Lab only: nothing is asked of the server. */
   preview?: boolean;
   /** Design Lab only: several screens on one board need their own heading level and id. */
@@ -36,13 +42,16 @@ type ProjectsScreenProps = {
  * heading ("Projects in {region}", or "New projects" when the site content has no region name) with its
  * line, then the grid of project cards, the "coming soon" state, or the failed state with Try again.
  * It fetches nothing and holds no state, so the Design Lab draws every state with sample projects.
- * The UX's locality chips are marked "proposed" and are not built (DEC-29: only if approved).
+ * Filters, sort, count and chips come in as `rail`, `toolbar` and `noMatch` (WEB-BL-019, ADR-271); the screen only places them.
  */
 export function ProjectsScreen({
   status,
   cards,
   regionName,
   browseHref,
+  rail,
+  toolbar,
+  noMatch,
   preview = false,
   titleAs = "h1",
   titleId = "projects-title",
@@ -85,28 +94,45 @@ export function ProjectsScreen({
         >
           {translate("error.body")}
         </Alert>
-      ) : cards.length === 0 ? (
-        <div role="status" data-slot="projects-empty">
-          <EmptyState
-            as="h2"
-            title={translate("empty.title")}
-            description={translate("empty.body")}
-          >
-            <Button asChild variant="primary">
-              <Link
-                href={browseHref}
-                className="text-on-primary no-underline hover:text-on-primary"
-              >
-                {translate("empty.browse")}
-                <Icon icon={ArrowRight} size="sm" />
-              </Link>
-            </Button>
-          </EmptyState>
-        </div>
       ) : (
-        <section aria-label={translate("listLabel")}>
-          <SectionGrid variant="cards">{cards}</SectionGrid>
-        </section>
+        <div className={rail ? "grid gap-8 lg:grid-cols-[17.5rem_minmax(0,1fr)]" : undefined}>
+          {rail ? (
+            <div className="hidden self-start lg:sticky lg:top-24 lg:block">{rail}</div>
+          ) : null}
+          <div className="flex min-w-0 flex-col gap-5">
+            {toolbar}
+            {cards.length > 0 ? (
+              <section aria-label={translate("listLabel")}>
+                <SectionGrid
+                  variant="cards"
+                  className={rail ? "portal:grid-cols-2 xl:grid-cols-3" : ""}
+                >
+                  {cards}
+                </SectionGrid>
+              </section>
+            ) : (
+              (noMatch ?? (
+                <div role="status" data-slot="projects-empty">
+                  <EmptyState
+                    as="h2"
+                    title={translate("empty.title")}
+                    description={translate("empty.body")}
+                  >
+                    <Button asChild variant="primary">
+                      <Link
+                        href={browseHref}
+                        className="text-on-primary no-underline hover:text-on-primary"
+                      >
+                        {translate("empty.browse")}
+                        <Icon icon={ArrowRight} size="sm" />
+                      </Link>
+                    </Button>
+                  </EmptyState>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       )}
     </Container>
   );

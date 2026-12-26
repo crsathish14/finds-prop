@@ -1,9 +1,14 @@
 "use client";
 
 import { ProjectCard, type ProjectCardData } from "@/components/domain/project-card";
+import { ProjectFilterRail, type ProjectFilterValues } from "@/components/domain/project-filters";
+import { EmptyState } from "@/components/patterns/empty-state";
+import { Button } from "@/components/ui/button";
+import { ProjectFilterBar } from "@/features/projects/project-filter-controls.client";
 import { ProjectsScreen } from "@/features/projects/projects-screen";
 import { ProjectsSkeleton } from "@/features/projects/projects-skeleton";
 import { Specimen } from "../frame";
+import { PROJECT_AREAS, PROJECT_ZONES } from "./domain-demos-project-filters";
 
 const PICTURES = "/design-lab/listings";
 
@@ -83,14 +88,62 @@ const PROJECTS: ProjectCardData[] = [
 
 const FRAME = "w-full rounded-xl border border-line bg-canvas";
 
+const FILTERED: ProjectFilterValues = {
+  keyword: "",
+  area: "OMR",
+  type: null,
+  bhk: 2,
+  max: 1_50_00_000,
+  status: null,
+};
+
+/** The filter rail and bar as the page draws them; nothing in them navigates. */
+function filterParts(values: ProjectFilterValues, count: number) {
+  const nothing = () => undefined;
+  return {
+    rail: (
+      <ProjectFilterRail
+        values={values}
+        onChange={nothing}
+        onClearAll={nothing}
+        areas={PROJECT_AREAS}
+        zones={PROJECT_ZONES}
+        allAreasLabel="All areas"
+        className="hidden lg:flex"
+      />
+    ),
+    toolbar: (
+      <ProjectFilterBar
+        values={values}
+        sort="featured"
+        count={count}
+        choices={{ areas: PROJECT_AREAS, zones: PROJECT_ZONES }}
+        chips={[
+          ...(values.area === null ? [] : [{ id: "area", label: values.area }]),
+          ...(values.bhk === null ? [] : [{ id: "bhk", label: `${values.bhk} BHK` }]),
+          ...(values.max === null ? [] : [{ id: "max", label: "Up to ₹1.5 Cr" }]),
+        ]}
+        onApply={nothing}
+        onSort={nothing}
+        onRemove={nothing}
+        onClearAll={nothing}
+      />
+    ),
+  };
+}
+
 function Screen({
   status = "ok",
   count,
   regionName,
+  filters,
+  noMatch = false,
 }: {
   status?: "ok" | "failed";
   count: number;
   regionName?: string;
+  filters?: ProjectFilterValues;
+  noMatch?: boolean;
 }) {
   return (
     <div className={FRAME}>
@@ -100,6 +153,20 @@ function Screen({
         preview
         browseHref="#homes"
         {...(regionName === undefined ? {} : { regionName })}
+        {...(filters === undefined ? {} : filterParts(filters, count))}
+        {...(noMatch
+          ? {
+              noMatch: (
+                <EmptyState
+                  as="h2"
+                  title="No projects match these filters"
+                  description="Try removing a filter."
+                >
+                  <Button variant="primary">Clear all</Button>
+                </EmptyState>
+              ),
+            }
+          : {})}
         cards={PROJECTS.slice(0, count).map((project) => (
           <ProjectCard key={project.href} project={project} />
         ))}
@@ -123,6 +190,18 @@ export function ProjectsPageDemo() {
         className="w-full"
       >
         <Screen count={6} regionName="Chennai" />
+      </Specimen>
+      <Specimen
+        label="Filtered: the rail on a wide screen (1024 px and up), the Filters button on a phone, the count, the sort, the applied chips and the budget note"
+        className="w-full"
+      >
+        <Screen count={3} regionName="Chennai" filters={FILTERED} />
+      </Specimen>
+      <Specimen
+        label="Filters that match nothing: No projects match these filters, with Clear all"
+        className="w-full"
+      >
+        <Screen count={0} regionName="Chennai" filters={FILTERED} noMatch />
       </Specimen>
       <Specimen label="One project, with no region name in the site content" className="w-full">
         <Screen count={1} />

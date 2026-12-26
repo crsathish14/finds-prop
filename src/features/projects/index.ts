@@ -6,7 +6,12 @@ export {
   projectPath,
 } from "./address";
 export { toProjectCard } from "./cards";
-export { filterProjects, type FilterContext } from "./filter-projects";
+export {
+  filterProjects,
+  projectAreaOptions,
+  projectFiltersNeedKinds,
+  type FilterContext,
+} from "./filter-projects";
 export {
   countProjectFilters,
   DEFAULT_PROJECT_SORT,
@@ -69,6 +74,12 @@ export {
   videoLinks,
   type SpecItem,
 } from "./view";
+export {
+  ProjectsNoMatch,
+  ProjectsRail,
+  ProjectsToolbar,
+  type ProjectAreaChoices,
+} from "./project-filter-controls.client";
 export { ProjectsRetry } from "./projects-retry.client";
 export { ProjectsScreen } from "./projects-screen";
 export { ProjectsSkeleton } from "./projects-skeleton";

@@ -5,12 +5,27 @@ import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
 import { ProjectCard } from "@/components/domain/project-card";
 import { MetaSearch } from "@/features/analytics";
 import { isSignedOut, LoginWallScreen, loginWallMetadata } from "@/features/login-wall";
-import { getProjects, PROJECTS_PATH, ProjectsScreen, toProjectCard } from "@/features/projects";
+import {
+  filterProjects,
+  getProjectKinds,
+  getProjects,
+  parseProjectFilters,
+  projectAreaOptions,
+  projectFiltersNeedKinds,
+  PROJECTS_PATH,
+  ProjectsNoMatch,
+  ProjectsRail,
+  ProjectsScreen,
+  ProjectsToolbar,
+  toProjectCard,
+  type ProjectFilterInput,
+} from "@/features/projects";
 import { getSelectedCity } from "@/features/cities";
 import { pageMetadata } from "@/features/seo";
 import { getSiteSettings, getTranslate, SearchLinks } from "@/features/site";
 import { SaveProjectButton } from "@/features/saved";
 import { getFeaturedProject, trackSponsorEvent } from "@/features/sponsored";
+import { CITY_ZONES } from "@/config/zones";
 import { publicEnv } from "@/lib/public-env";
 import { RESULTS_SPONSOR_AFTER } from "@/lib/sponsors";
 
@@ -33,7 +48,11 @@ const PRIORITY_CARDS = 3;
  * The page asks for the request first, so a failed read is never baked into the page ahead of time:
  * every visit reads through the cache (minutes), and `loading.tsx` stands in while it is on its way.
  */
-export default async function ProjectsPage() {
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<ProjectFilterInput>;
+}) {
   await connection();
   // The list is for signed-in visitors (ADR-171): anyone else gets the wall and no read at all.
   if (await isSignedOut()) {
@@ -47,13 +66,24 @@ export default async function ProjectsPage() {
       </>
     );
   }
+  const filters = parseProjectFilters(await searchParams);
   const city = await getSelectedCity();
   const [list, settings] = await Promise.all([getProjects(city.key), getSiteSettings()]);
-  const projects = list.status === "ok" ? list.projects : [];
+  const everyProject = list.status === "ok" ? list.projects : [];
+  // Kind, sizes and dates are read only when a filter or the sort needs them (WEB-BL-019).
+  const extras = projectFiltersNeedKinds(filters)
+    ? await getProjectKinds(everyProject.map((project) => project.slug))
+    : new Map();
+  const projects = filterProjects(everyProject, filters, {
+    extras,
+    zones: CITY_ZONES,
+    cityKey: city.key,
+  });
+  const choices = projectAreaOptions(everyProject, CITY_ZONES, city.key);
   // The Featured project card after the sixth project (ADR-192), only when one can show: no empty row, no gap.
   const featured =
     projects.length >= RESULTS_SPONSOR_AFTER
-      ? await getFeaturedProject({ cityKey: city.key })
+      ? await getFeaturedProject({ cityKey: city.key, area: filters.area })
       : null;
   const cards = projects.map((project, index) => (
     <ProjectCard
@@ -71,6 +101,15 @@ export default async function ProjectsPage() {
           status={list.status}
           regionName={settings.region.name}
           browseHref="/resale-and-rent"
+          {...(everyProject.length === 0
+            ? {}
+            : {
+                rail: <ProjectsRail filters={filters} choices={choices} />,
+                toolbar: (
+                  <ProjectsToolbar filters={filters} choices={choices} count={projects.length} />
+                ),
+                noMatch: <ProjectsNoMatch filters={filters} />,
+              })}
           cards={
             featured
               ? [

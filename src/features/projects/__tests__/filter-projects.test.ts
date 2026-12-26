@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CITY_ZONES } from "@/config/zones";
-import { filterProjects, type FilterContext } from "../filter-projects";
+import {
+  filterProjects,
+  projectAreaOptions,
+  projectFiltersNeedKinds,
+  type FilterContext,
+} from "../filter-projects";
 import {
   PROJECT_SEARCH_ADDRESS_NAME,
   parseProjectFilters,
@@ -325,5 +330,62 @@ describe("bad values", () => {
     const list = [project("a"), project("b")];
     const parsed = parseProjectFilters({ bhk: "9", status: "x", max: "-1", sort: "?" });
     expect(slugs(filterProjects(list, parsed, context()))).toEqual(["a", "b"]);
+  });
+});
+
+describe("projectFiltersNeedKinds", () => {
+  it("is false for the plain list and for filters the list itself can answer", () => {
+    expect(projectFiltersNeedKinds(filters())).toBe(false);
+    expect(
+      projectFiltersNeedKinds(
+        filters({
+          [PROJECT_SEARCH_ADDRESS_NAME]: "x",
+          area: "Adyar",
+          bhk: "2",
+          status: "new_launch",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("is true for the kind, the budget and any sort but featured", () => {
+    expect(projectFiltersNeedKinds(filters({ type: "villa" }))).toBe(true);
+    expect(projectFiltersNeedKinds(filters({ max: "7500000" }))).toBe(true);
+    expect(projectFiltersNeedKinds(filters({ sort: "newest" }))).toBe(true);
+    expect(projectFiltersNeedKinds(filters({ sort: "price_desc" }))).toBe(true);
+  });
+});
+
+describe("projectAreaOptions", () => {
+  it("lists each area once, whatever its spelling, in name order", () => {
+    const list = [
+      project("a", { locality: "Porur" }),
+      project("b", { locality: " porur " }),
+      project("c", { locality: "Adyar" }),
+    ];
+    expect(projectAreaOptions(list, CITY_ZONES, "chennai").areas).toEqual(["Adyar", "Porur"]);
+  });
+
+  it("lists only the zones of the city that hold a project", () => {
+    const south = projectAreaOptions(
+      [project("a", { locality: "Velachery" })],
+      CITY_ZONES,
+      "chennai",
+    );
+    expect(south.zones).toContain("South Chennai");
+    const none = projectAreaOptions(
+      [project("a", { locality: "Mogappair" })],
+      CITY_ZONES,
+      "chennai",
+    );
+    expect(none.zones).not.toContain("South Chennai");
+    expect(projectAreaOptions([project("a")], CITY_ZONES, "madurai").zones).toEqual([]);
+  });
+
+  it("gives nothing for an empty city, and skips a project with no locality", () => {
+    expect(projectAreaOptions([], CITY_ZONES, "chennai")).toEqual({ areas: [], zones: [] });
+    expect(
+      projectAreaOptions([project("a", { locality: "" })], CITY_ZONES, "chennai").areas,
+    ).toEqual([]);
   });
 });

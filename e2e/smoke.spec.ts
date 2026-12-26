@@ -410,6 +410,23 @@ test.describe("@smoke results page", () => {
     });
   }
 
+  // WEB-BL-019: the filters of the projects page live in its address. A guest who opens a filtered address gets the
+  // same wall as for the plain one: no list, no filter controls, and no error from the address.
+  test("a filtered projects address shows the sign-in wall and none of the filters", async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto(
+      "/projects?q=kadal&area=OMR&type=apartment&bhk=2&max=15000000&status=ready_to_move&sort=newest",
+    );
+    await expect(page.locator('[data-slot="login-wall-panel"]')).toBeVisible(LIST_WAIT);
+    await expect(page.locator('[data-slot="project-filter-rail"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="project-filter-bar"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
   test("on a short screen the card is no taller than the free space and scrolls inside itself", async ({
     page,
   }) => {

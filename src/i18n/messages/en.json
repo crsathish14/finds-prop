@@ -713,6 +713,13 @@
       "titleIn": "Projects in {region}",
       "sub": "New developments from developers on findsprop. Only approved and published projects are shown.",
       "listLabel": "Projects",
+      "count": "{count, plural, one {# project} other {# projects}}",
+      "allAreas": "All areas",
+      "budgetNote": "Projects for rent or without a price are not shown when a budget is set. Prices per sq ft are matched on an estimate.",
+      "noMatch": {
+        "title": "No projects match these filters",
+        "body": "Try removing a filter."
+      },
       "loadingTitle": "Loading projects",
       "empty": {
         "title": "New projects are coming soon",
@@ -1426,6 +1433,12 @@
         "button": "Search"
       },
       "suggestions": "Try"
+    },
+    "projectFilters": {
+      "search": "Search by project or builder",
+      "status": "Status",
+      "show": "Show projects",
+      "sortFeatured": "Featured"
     },
     "filters": {
       "title": "Filters",

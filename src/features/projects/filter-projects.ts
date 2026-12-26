@@ -121,3 +121,31 @@ export function filterProjects(
 ): ProjectListItem[] {
   return sorted(narrow(projects, filters, context), filters.sort, context.extras);
 }
+
+/** Whether the filters or the sort need `getProjectKinds` (kind, sizes and dates); without them the read is skipped. */
+export function projectFiltersNeedKinds(filters: ProjectFilters): boolean {
+  return filters.type !== undefined || filters.max !== undefined || filters.sort !== "featured";
+}
+
+/**
+ * What the Area list offers: only the areas that have projects now (one entry for each spelling of the same area), and
+ * the zones of the city that hold at least one project. Both in name order.
+ */
+export function projectAreaOptions(
+  projects: readonly ProjectListItem[],
+  zones: readonly Zone[],
+  cityKey: string,
+): { areas: string[]; zones: string[] } {
+  const areas = new Map<string, string>();
+  for (const project of projects) {
+    const key = localityKey(project.locality);
+    if (key !== "" && !areas.has(key)) areas.set(key, project.locality.trim());
+  }
+  const named = zones
+    .filter(
+      (zone) => zone.city === cityKey && projects.some((project) => inZone(zone, project.locality)),
+    )
+    .map((zone) => zone.name);
+  const byName = (first: string, second: string) => first.localeCompare(second, "en");
+  return { areas: [...areas.values()].sort(byName), zones: named.sort(byName) };
+}
