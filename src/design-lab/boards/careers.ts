@@ -1,5 +1,6 @@
 import type { LabEntry } from "../types";
 import { JobClosePostingDemo, JobFormDemo, JobManagerDemo } from "./admin-careers-demos";
+import { CareersBannerDemo, CareersSectionsDemo, JobRowWideDemo } from "./careers-page-demos";
 import { JobApplyDemo, JobCardDemo, JobDetailDemo, JobFiltersDemo } from "./careers-demos";
 
 /**
@@ -10,6 +11,30 @@ import { JobApplyDemo, JobCardDemo, JobDetailDemo, JobFiltersDemo } from "./care
  * the owner approves a Careers design.
  */
 export const CAREERS: LabEntry[] = [
+  {
+    id: "careers-banner",
+    name: "Careers banner",
+    description:
+      "The top of the public Careers page (WEB-BL-022): a small line, the headline with the admin's chosen words in copper, a sentence, the one button that scrolls to the open jobs, the place of the open jobs (worked out from the jobs, so nobody keeps it up to date) and a picture or the teal arch panel. Every word is the admin's, so a box left empty is not drawn. Shown with every part, with a picture, with only the headline (also what the page looks like with no open job: no button, no place) and with very long words.",
+    sources: ["domain/careers-banner.tsx"],
+    Demo: CareersBannerDemo,
+  },
+  {
+    id: "job-row-wide",
+    name: "Wide job row",
+    description:
+      "One open job across the full width, used while three or fewer jobs are open (WEB-BL-022): the department, the title, the place, work mode and type, the experience and pay, the one View job and apply button, and the first three duties of the job from its own form. A job with no experience, pay or closing date shows no empty line. Shown with every fact, with only the required facts, with no duties, with very long words and loading.",
+    sources: ["domain/job-row-wide.tsx"],
+    Demo: JobRowWideDemo,
+  },
+  {
+    id: "careers-sections",
+    name: "How we work and How to apply",
+    description:
+      "The two text sections of the Careers page (WEB-BL-022): How we work, a heading and up to six points, and How to apply, up to five numbered steps. All words are the admin's; a point or step can have a title, a text or both, and a section with no heading or no items is not drawn. Shown with four points, with no heading, with three steps and with five steps and a very long word.",
+    sources: ["domain/careers-points.tsx", "domain/careers-steps.tsx", "domain/section-head.tsx"],
+    Demo: CareersSectionsDemo,
+  },
   {
     id: "job-card",
     name: "Job card",

@@ -4,7 +4,7 @@
  *   matters, Newest, Why Find Prop, the banner) sits in one, so the gaps between sections and the
  *   line-up with the header and footer are the same everywhere. Owner: design system. It holds no
  *   words and fetches nothing.
- * Props: labelledBy (the id of the section's heading, which names it), tone ("default" the page
+ * Props: labelledBy (the id of the section's heading, which names it; left out when the section has no heading of its own, as a Careers page section whose heading the admin left empty), tone ("default" the page
  *   colour | "band" the slightly darker band the UX gives New launches), spacing ("normal" 36 px
  *   above and below on a phone, 52 px from 768 px and 64 px from 1024 px | "tight" 24 px, then 32 px
  *   from 1024 px), children, className.
@@ -22,7 +22,7 @@ import { Container } from "@/components/layout/container";
 import { cn } from "@/lib/cn";
 
 type HomeSectionProps = {
-  labelledBy: string;
+  labelledBy?: string | undefined;
   tone?: "default" | "band";
   spacing?: "normal" | "tight";
   children: ReactNode;

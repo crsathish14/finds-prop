@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { resolveCareersPage } from "@/features/site";
 import en from "@/i18n/messages/en.json";
 import { renderWithMessages } from "../../../../tests/render-intl";
 import { CareersListScreen, jobCardDataOf } from "../careers-list-screen";
@@ -9,8 +10,6 @@ import { applyOf, JobScreen } from "../job-screen";
 import type { PublicJobParams } from "../page-params";
 import type { CareersPageData } from "../queries";
 import type { JobCardView, JobDetailView } from "../view";
-
-const words = en.careers.page;
 
 const card = (slug: string, extra: Partial<JobCardView> = {}): JobCardView => ({
   id: `id-${slug}`,
@@ -57,15 +56,18 @@ const NO_PARAMS: PublicJobParams = {
   page: 2,
 };
 
+// Nothing saved: the page draws its starting words.
+const CONTENT = resolveCareersPage(undefined);
+
 function list(data: CareersPageData = DATA, params = NO_PARAMS) {
-  return renderWithMessages(<CareersListScreen data={data} params={params} />);
+  return renderWithMessages(<CareersListScreen data={data} params={params} content={CONTENT} />);
 }
 
 describe("CareersListScreen (ADR-143): the public Careers list", () => {
   it("has the one level-1 title, the breadcrumb, the search box and the four filters", () => {
     list();
-    expect(screen.getByRole("heading", { level: 1, name: words.title })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: words.crumb.nav })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Open jobs" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: en.careers.page.crumb.nav })).toBeInTheDocument();
     expect(screen.getByRole("search")).toBeInTheDocument();
     expect(
       screen.getByRole("searchbox", { name: en.careers.filters.searchLabel }),
@@ -121,11 +123,14 @@ describe("CareersListScreen (ADR-143): the public Careers list", () => {
   });
 
   it("says so when no job is open at all, and offers no search", () => {
-    list({
-      ...DATA,
-      list: { ...DATA.list, items: [], total: 0, page: 1, pageCount: 1 },
-      nothingOpen: true,
-    });
+    list(
+      {
+        ...DATA,
+        list: { ...DATA.list, items: [], total: 0, page: 1, pageCount: 1 },
+        nothingOpen: true,
+      },
+      { ...NO_PARAMS, page: 1 },
+    );
     expect(screen.getByText(en.careers.empty.title)).toBeInTheDocument();
     expect(screen.queryByRole("search")).not.toBeInTheDocument();
   });

@@ -1,0 +1,28 @@
+# ADR-271 · The public Careers page: content from the site settings, a new layout
+
+- Status: Accepted. Owner approved step 1 of `CAREERS_UI_PLAN.md`, with the starting words, on 26 Dec 2026, and asked that nothing be written in the code: salary, experience and all content come from the admin dashboard.
+- Date: 2026-12-26
+- Related: ADR-143 (the Careers module), ADR-242 (a saved empty list shows nothing), ADR-268 (a `site_settings` row with its own key), ADR-232 (the home sections)
+- Class: C2 (a change to the approved UX). No migration, no new package, no sign-in change. Work item WEB-BL-022, PR 1 of 3 (this one is the public list; PR 2 is the admin page, PR 3 the job page).
+
+## Context
+
+`/careers` was a title, one sentence, a search box, four filters and one small card. With one job open the filters took more room than the job, and nothing said who we are or why someone should join. The owner approved a new layout (a banner, "How we work", the open jobs, "How to apply") and asked that every sentence be editable in the admin.
+
+## Decision
+
+1. **Data, no migration.** A new `site_settings` row, key `careers_page` (the key column is free text). Its shape is `careersPageSchema` in `src/features/site/schemas.ts`, with every limit in `CAREERS_PAGE_LIMITS`: a small line (80), the headline (1 to 120, never empty), the words of the headline to colour (120), a text (400), the button words (40), a picture address and its description (2000 and 160), "How we work" (shown or hidden, a heading of 80, at most 6 points of a title of 80 and a text of 300), the open jobs heading (80), "How to apply" (shown or hidden, a heading, at most 5 steps) and the search result title (70) and description (200). PR 2's admin form saves with `careersPageSchema`, so the form, the action and the page agree.
+2. **Starting words and "saved means whole".** `CAREERS_PAGE_STARTING_WORDS` (`src/features/site/careers-page.ts`) holds the owner's approved words and is used only while nothing is saved. The stored row is read with every field optional, so a row missing a field never sinks the page. `resolveCareersPage` decides: with no headline (a saved page always has one) the starting words are used; otherwise the stored version is used whole, so a box left empty, or spaces only, is not drawn and does not fall back to the starting words, a hidden section is not drawn, a section with nothing in it is not drawn, and a point or step with only a title or only a text draws that part. A row that fails its schema is ignored and logged by key (`mergeSiteSettings`), so the page shows the starting words and never breaks.
+3. **The picture.** Only an address in the site's own picture storage is drawn (`isCareersPictureAddress`: `https` on `*.supabase.co/storage/v1/object/public/`, or the local development storage), because `next/image` is set up for those hosts and another host would break the page. The admin's save refuses anything else; the page leaves out one that slipped in. Without a picture, the banner shows a teal panel with the homepage's arch shape. An empty description marks the picture as decoration.
+4. **The page follows the rules table.** `careersListMode` (pure, one test for each row of the table): one to three open jobs are wide rows (`JobRowWide`) with their first three duties, four or more are the job cards, seven or more (or a filter in the address) show the search box and filters, no open job shows the banner without its button, "How we work" and "No open jobs right now" with "How to apply" hidden, and a later page or a filtered list shows the jobs only, under one level-1 title (the open jobs heading, or the fixed word "Careers" when the admin left it empty). Old filter links keep working. A department in the address that no open job has is dropped, as before.
+5. **Nothing about a job or the company is written in a component.** The duties come from each job's own "what you will do" box through the existing cached `getJob` read (`getCareersDuties`, only for the one to three rows), so a change in the admin shows at once under the `careers` tag. A job with no pay or experience shows no blank line. The place in the banner is worked out from the open jobs (the first three places, then "and N more places"). The fixed labels in `en.json` are only: "Jobs in:", "View job and apply", "Step N:" and "N more places".
+6. **Reuse.** `SectionHead`, `HomeSection` (its `labelledBy` is now optional, for a section whose heading the admin left empty), `JobCard`, `JobFilters`, `EmptyState` and the arch drawing of `CtaBand`. New parts: `CareersBanner`, `JobRowWide`, `CareersPoints`, `CareersSteps`. Tokens only; no font or colour is written in them, so the Poppins change applies here too. Where a section has no heading its items become level-2 headings, so the outline never skips a level.
+7. **Search result words.** The page's title and description are the admin's; an empty one falls back to the message catalogue's, because a page without them is worse for a search engine. The job page, the structured data, the sitemap and the AI chat's job search are unchanged.
+8. **Until PR 2 exists nobody can edit these words.** No link to an admin page that is not there was added.
+
+## Consequences
+
+- The owner can change every sentence of `/careers` once PR 2 is merged; until then the starting words show.
+- The starting words are wording the owner approved on 26 Dec 2026; the four "How we work" points are drafts to confirm or remove.
+- A fifth place that cannot be shown (more than three places) is counted, not listed.
+- The loading shape is now the new layout (banner, points, one row, steps). A shorter page (jobs only) is never a different shape.
