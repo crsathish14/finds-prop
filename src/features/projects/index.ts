@@ -8,8 +8,9 @@ export {
 export { toProjectCard } from "./cards";
 export {
   filterProjects,
-  projectAreaOptions,
+  projectBuilderOptions,
   projectFiltersNeedKinds,
+  withKnownBuilders,
   type FilterContext,
 } from "./filter-projects";
 export {
@@ -78,8 +79,9 @@ export {
   ProjectsNoMatch,
   ProjectsRail,
   ProjectsToolbar,
-  type ProjectAreaChoices,
+  type ProjectFilterChoices,
 } from "./project-filter-controls.client";
+export { ProjectsNavigationProvider } from "./projects-navigation.client";
 export { ProjectsRetry } from "./projects-retry.client";
 export { ProjectsScreen } from "./projects-screen";
 export { ProjectsSkeleton } from "./projects-skeleton";

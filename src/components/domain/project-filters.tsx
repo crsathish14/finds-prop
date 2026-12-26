@@ -2,38 +2,51 @@
 
 /**
  * ProjectFilterRail, ProjectFilterSheet: the filters of the projects page (WEB-BL-019), on a wide screen and on a phone.
- * Purpose: lets a visitor narrow the projects by name, area, kind of property, BHK, maximum budget and status. Built from
- *   the same parts as the homes filters (`filters.tsx`), which cannot take a status or a name search. Owner: design system.
- *   They keep only what the visitor has chosen and know nothing about web addresses or the database; the page turns the
- *   values into the address. Sort and the applied chips are drawn by the page's own bar.
+ * Purpose: lets a visitor narrow the projects by name, locality (the resale page's place search, with its distances),
+ *   builders (a list to tick, narrowed by typing), kind of property, BHK, maximum budget and status. Built from the same
+ *   parts as the homes filters (`filters.tsx`), which cannot take a status, a name search or builders. Owner: design
+ *   system. They keep only what the visitor has chosen and know nothing about web addresses or the database; the page
+ *   turns the values into the address. Sort and the applied chips are drawn by the page's own bar.
  * Props: ProjectFilterRail: values (ProjectFilterValues), onChange (the whole new set, at every change; the name search
- *   reports when Enter is pressed or the box is left), areas (the names for the Area list: only areas that have projects),
- *   zones (zone names such as "South Chennai", listed before the areas), allAreasLabel (the first option), onClearAll,
- *   className (the page hides it below 1024 px). ProjectFilterSheet: values, onApply (the whole set, only when the visitor
- *   presses Show), areas, zones, allAreasLabel, onClearAll, className (the page hides the button from 1024 px).
+ *   reports when Enter is pressed or the box is left), builders (the builders that have projects: id, name, count),
+ *   placeField (the place search box: a function of { id, values, onChange } that the page gives, as the homes filters
+ *   take one; without it a plain text box stands in, as in the Design Lab), onClearAll, className (the page hides it
+ *   below 1024 px). ProjectFilterSheet: values, onApply (the whole set, only when the visitor presses Show), builders,
+ *   placeField, className (the page hides the button from 1024 px).
  * Responsive: the rail fills the width it is given (280 px) and is a card. The sheet is the shared bottom Sheet.
  *   Fields stack in one column at every width.
  * Accessibility: the rail is a complementary landmark named by its heading; the sheet is a dialog named "Filters" (focus
- *   trapped, Escape and the close button close it, focus returns to the button). Area, Property type, Max budget and
- *   Status are selects with visible labels; the name search is a labelled search box; BHK is a group of toggle buttons,
- *   each named "3 BHK". The button is named "Filters, 2 applied" when filters are set. The sheet keeps its choices until
- *   Show is pressed; closing it any other way throws them away.
- * States: rail and sheet: default, filled, nothing set. Button: with and without a count.
- * Dependencies: Sheet, Button, Chip, Icon, Input, Label, Select, search-options, format helpers, next-intl.
+ *   trapped, Escape and the close button close it, focus returns to the button). Property type, Max budget and Status
+ *   are selects with visible labels; the name search is a labelled search box; Locality is a combobox (the place search);
+ *   Builders is a button that opens a labelled list of checkboxes with its own search box, and each chosen builder is a
+ *   chip with a remove button named after it; BHK and the distances are groups of toggle buttons, each named "3 BHK" or
+ *   "Within 5 km". The button is named "Filters, 2 applied" when filters are set. The sheet keeps its choices until Show
+ *   is pressed; closing it any other way throws them away.
+ * States: rail and sheet: default, filled, a place with a distance, builders chosen, nothing set. Button: with and
+ *   without a count.
+ * Dependencies: Sheet, Button, Chip, RemovableChip, MultiCombobox, Icon, Input, Label, Select, search-options, format
+ *   helpers, next-intl.
  * Tests: project-filters.test.tsx; Design Lab "Domain" (WEB-BL-019).
  * UX reference: search screen, filters rail and sheet (the projects page reuses them; ADR-272).
  */
-import { Search, SlidersHorizontal } from "lucide-react";
+import { MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
+import { MultiCombobox } from "@/components/patterns/multi-combobox";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/patterns/sheet";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { Select, type SelectChangeEvent } from "@/components/ui/select";
-import { BEDROOM_CHOICES, BUDGET_STEPS, type BedroomChoice } from "@/config/search-options";
+import {
+  BEDROOM_CHOICES,
+  BUDGET_STEPS,
+  RADIUS_CHOICES_KM,
+  type BedroomChoice,
+} from "@/config/search-options";
 import { cn } from "@/lib/cn";
 import { formatPrice, type Translate } from "@/lib/format";
 
@@ -64,10 +77,23 @@ export const KIND_WORDS = {
   commercial: "domain.searchCard.propertyType.commercial",
 } as const satisfies Record<ProjectFilterKind, string>;
 
-/** What the visitor has chosen. Empty text and null mean "not set". */
+/** The distance used when none was chosen: the same 5 km the resale page uses. */
+const DEFAULT_RADIUS_KM = 5;
+
+/** One builder the list offers: only builders that have projects now. */
+export type ProjectBuilderOption = { id: string; name: string; count: number };
+
+/** What the visitor has chosen. Empty text, an empty list and null mean "not set". */
 export type ProjectFilterValues = {
   keyword: string;
-  area: string | null;
+  /** The place's name (picked from the search, or typed text, or a zone's name). */
+  locality: string | null;
+  /** The point of a place picked from the search; means something only while `locality` is set. */
+  point: { lat: number; lng: number } | null;
+  /** The distance around the point; null is the default (5 km). */
+  radiusKm: number | null;
+  /** The ids of the chosen builders. */
+  builders: string[];
   type: ProjectFilterKind | null;
   bhk: number | null;
   max: number | null;
@@ -76,7 +102,10 @@ export type ProjectFilterValues = {
 
 export const NO_PROJECT_FILTERS: ProjectFilterValues = {
   keyword: "",
-  area: null,
+  locality: null,
+  point: null,
+  radiusKm: null,
+  builders: [],
   type: null,
   bhk: null,
   max: null,
@@ -87,7 +116,8 @@ export const NO_PROJECT_FILTERS: ProjectFilterValues = {
 export function countProjectFilterValues(values: ProjectFilterValues): number {
   return [
     values.keyword.trim() === "" ? null : values.keyword,
-    values.area,
+    values.locality,
+    values.builders.length === 0 ? null : values.builders,
     values.type,
     values.bhk,
     values.max,
@@ -95,12 +125,20 @@ export function countProjectFilterValues(values: ProjectFilterValues): number {
   ].filter((value) => value !== null).length;
 }
 
+/** What the place box is given: the id of the Locality label, the values now and the way to change them. */
+type ProjectPlaceFieldContext = {
+  id: string;
+  values: ProjectFilterValues;
+  onChange: (next: ProjectFilterValues) => void;
+};
+type ProjectPlaceField = (field: ProjectPlaceFieldContext) => ReactNode;
+
 type FieldsProps = {
   values: ProjectFilterValues;
   onChange: (next: ProjectFilterValues) => void;
-  areas: readonly string[];
-  zones: readonly string[];
-  allAreasLabel: string;
+  builders: readonly ProjectBuilderOption[];
+  /** The place search box; left out in the Design Lab, where a plain text box stands in and nothing is asked of the route. */
+  placeField?: ProjectPlaceField | undefined;
   /** The sheet keeps every keystroke in its draft; the rail reports the name search on Enter or leaving the box. */
   liveSearch?: boolean;
 };
@@ -163,12 +201,43 @@ function SearchField({
   );
 }
 
+/** The builders chosen, as chips under the list, each with its own remove button. */
+function ChosenBuilders({
+  values,
+  builders,
+  set,
+}: {
+  values: ProjectFilterValues;
+  builders: readonly ProjectBuilderOption[];
+  set: (patch: Partial<ProjectFilterValues>) => void;
+}) {
+  const translate = useTranslations();
+  const chosen = values.builders.flatMap((id) => builders.find((option) => option.id === id) ?? []);
+  if (chosen.length === 0) return null;
+  return (
+    <ul
+      className="flex flex-wrap gap-2"
+      aria-label={translate("domain.projectFilters.chosenBuilders")}
+    >
+      {chosen.map((option) => (
+        <li key={option.id}>
+          <RemovableChip
+            removeLabel={translate("domain.projectFilters.removeBuilder", { name: option.name })}
+            onRemove={() => set({ builders: values.builders.filter((id) => id !== option.id) })}
+          >
+            {option.name}
+          </RemovableChip>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ProjectFilterFields({
   values,
   onChange,
-  areas,
-  zones,
-  allAreasLabel,
+  builders,
+  placeField,
   liveSearch = false,
 }: FieldsProps) {
   const translate = useTranslations() as unknown as Translate;
@@ -176,10 +245,7 @@ function ProjectFilterFields({
   const ids = useId();
   const id = (name: string) => `${ids}-${name}`;
   const set = (patch: Partial<ProjectFilterValues>) => onChange({ ...values, ...patch });
-  // An area from the address that has no project now is kept in the list, so the box never lies.
-  const names = [...zones, ...areas];
-  const list =
-    values.area !== null && !names.includes(values.area) ? [values.area, ...names] : names;
+  const placeNode = placeField?.({ id: id("locality"), values, onChange });
   const bhkChoices: (BedroomChoice | null)[] = [null, ...BEDROOM_CHOICES];
 
   return (
@@ -192,23 +258,69 @@ function ProjectFilterFields({
       />
 
       <Field>
-        <Label htmlFor={id("area")}>{translate("domain.searchCard.locality.label")}</Label>
-        <Select
-          id={id("area")}
-          className={SELECT_HEIGHT}
-          value={values.area ?? ""}
-          onChange={(event: SelectChangeEvent) =>
-            set({ area: event.target.value === "" ? null : event.target.value })
-          }
-        >
-          <option value="">{allAreasLabel}</option>
-          {list.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </Select>
+        <Label htmlFor={id("locality")}>{translate("domain.searchCard.locality.label")}</Label>
+        {placeNode ?? (
+          <Input
+            id={id("locality")}
+            autoComplete="off"
+            maxLength={80}
+            placeholder={translate("domain.searchCard.locality.placeholder")}
+            value={values.locality ?? ""}
+            leading={<Icon icon={MapPin} size="sm" />}
+            onChange={(event) => {
+              const text = event.target.value;
+              set({ locality: text === "" ? null : text, point: null });
+            }}
+          />
+        )}
+        <p className="text-caption text-muted">{translate("domain.filters.regionOnly")}</p>
       </Field>
+
+      {values.locality !== null && values.point !== null ? (
+        <Field>
+          <span id={id("radius")} className={GROUP_LABEL}>
+            {translate("domain.filters.radius.label")}
+          </span>
+          <div role="group" aria-labelledby={id("radius")} className="grid grid-cols-4 gap-2">
+            {RADIUS_CHOICES_KM.map((choice) => (
+              <Chip
+                key={choice}
+                aria-pressed={(values.radiusKm ?? DEFAULT_RADIUS_KM) === choice}
+                aria-label={translate("domain.filters.radius.within", { count: choice })}
+                onClick={() => set({ radiusKm: choice })}
+                className={cn("w-full justify-center px-0", CHOSEN)}
+              >
+                {translate("domain.filters.radius.choice", { count: choice })}
+              </Chip>
+            ))}
+          </div>
+        </Field>
+      ) : null}
+
+      {builders.length > 0 || values.builders.length > 0 ? (
+        <Field>
+          <Label htmlFor={id("builders")}>{translate("domain.projectFilters.builders")}</Label>
+          <MultiCombobox
+            id={id("builders")}
+            aria-label={translate("domain.projectFilters.builders")}
+            options={builders.map((option) => ({
+              value: option.id,
+              label: option.name,
+              hint: String(option.count),
+            }))}
+            selected={values.builders}
+            onSelectedChange={(next) => set({ builders: next })}
+            placeholder={translate("domain.projectFilters.buildersAny")}
+            summary={translate("domain.projectFilters.buildersChosen", {
+              count: values.builders.length,
+            })}
+            searchLabel={translate("domain.projectFilters.buildersSearch")}
+            searchPlaceholder={translate("domain.projectFilters.buildersSearchPlaceholder")}
+            noResults={translate("domain.projectFilters.buildersNone")}
+          />
+          <ChosenBuilders values={values} builders={builders} set={set} />
+        </Field>
+      ) : null}
 
       <Field>
         <Label htmlFor={id("type")}>{translate("domain.searchCard.propertyType.label")}</Label>
@@ -303,9 +415,8 @@ function ProjectFilterFields({
 type ProjectFilterRailProps = {
   values: ProjectFilterValues;
   onChange: (next: ProjectFilterValues) => void;
-  areas: readonly string[];
-  zones?: readonly string[];
-  allAreasLabel: string;
+  builders: readonly ProjectBuilderOption[];
+  placeField?: ProjectPlaceField | undefined;
   onClearAll: () => void;
   className?: string | undefined;
 };
@@ -314,9 +425,8 @@ type ProjectFilterRailProps = {
 function ProjectFilterRail({
   values,
   onChange,
-  areas,
-  zones = [],
-  allAreasLabel,
+  builders,
+  placeField,
   onClearAll,
   className,
 }: ProjectFilterRailProps) {
@@ -339,9 +449,8 @@ function ProjectFilterRail({
       <ProjectFilterFields
         values={values}
         onChange={onChange}
-        areas={areas}
-        zones={zones}
-        allAreasLabel={allAreasLabel}
+        builders={builders}
+        placeField={placeField}
       />
     </aside>
   );
@@ -350,9 +459,8 @@ function ProjectFilterRail({
 type ProjectFilterSheetProps = {
   values: ProjectFilterValues;
   onApply: (values: ProjectFilterValues) => void;
-  areas: readonly string[];
-  zones?: readonly string[];
-  allAreasLabel: string;
+  builders: readonly ProjectBuilderOption[];
+  placeField?: ProjectPlaceField | undefined;
   className?: string | undefined;
 };
 
@@ -360,9 +468,8 @@ type ProjectFilterSheetProps = {
 function ProjectFilterSheet({
   values,
   onApply,
-  areas,
-  zones = [],
-  allAreasLabel,
+  builders,
+  placeField,
   className,
 }: ProjectFilterSheetProps) {
   const translate = useTranslations();
@@ -432,9 +539,8 @@ function ProjectFilterSheet({
           liveSearch
           values={draft}
           onChange={setDraft}
-          areas={areas}
-          zones={zones}
-          allAreasLabel={allAreasLabel}
+          builders={builders}
+          placeField={placeField}
         />
       </SheetContent>
     </Sheet>
@@ -442,4 +548,9 @@ function ProjectFilterSheet({
 }
 
 export { ProjectFilterFields, ProjectFilterRail, ProjectFilterSheet };
-export type { ProjectFilterRailProps, ProjectFilterSheetProps };
+export type {
+  ProjectFilterRailProps,
+  ProjectFilterSheetProps,
+  ProjectPlaceField,
+  ProjectPlaceFieldContext,
+};

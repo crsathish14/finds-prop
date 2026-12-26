@@ -410,20 +410,34 @@ test.describe("@smoke results page", () => {
     });
   }
 
-  // WEB-BL-019: the filters of the projects page live in its address. A guest who opens a filtered address gets the
-  // same wall as for the plain one: no list, no filter controls, and no error from the address.
+  // WEB-BL-019: the filters of the projects page live in its address (name, place with its point and distance,
+  // builders by id, kind, BHK, budget, status, sort; ADR-274). A guest who opens a filtered address, or an old one with
+  // `area=`, gets the same wall as for the plain one: no list, no filter controls, and no error from the address.
   test("a filtered projects address shows the sign-in wall and none of the filters", async ({
     page,
   }) => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(
-      "/projects?q=kadal&area=OMR&type=apartment&bhk=2&max=15000000&status=ready_to_move&sort=newest",
+      "/projects?q=kadal&locality=Velachery&lat=12.9791&lng=80.2212&r=10&builders=kadal%2Colive&type=apartment&bhk=2&max=15000000&status=ready_to_move&sort=newest",
     );
     await expect(page.locator('[data-slot="login-wall-panel"]')).toBeVisible(LIST_WAIT);
     await expect(page.locator('[data-slot="project-filter-rail"]')).toHaveCount(0);
     await expect(page.locator('[data-slot="project-filter-bar"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="projects-loading"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="multi-combobox"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
+  test("an old projects address with area= and a bad builder id shows the wall and no error", async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto("/projects?area=South%20Chennai&builders=%21%21%2C%3Cx%3E&lat=999&lng=1");
+    await expect(page.locator('[data-slot="login-wall-panel"]')).toBeVisible(LIST_WAIT);
+    await expect(page.locator('[data-slot="project-filter-rail"]')).toHaveCount(0);
     expect(problems).toEqual([]);
   });
 

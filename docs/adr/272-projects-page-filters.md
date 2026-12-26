@@ -2,6 +2,7 @@
 
 - Status: Accepted (owner approved the plan and its new words on 26 Dec 2026)
 - Date: 2026-12-26
+- Amended by: ADR-274 (loader, place search box, builders list)
 - Amends: ADR-039 (the locality filter on Projects was "proposed" and unbuilt), ADR-208 (the owner chose no filter on the projects page)
 - Related: ADR-046 (projects page), ADR-171 (login wall), ADR-192 (Featured project card), ADR-224 (zones), WEB-BL-019
 

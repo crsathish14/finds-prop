@@ -143,6 +143,9 @@ export type ProjectKind = {
   areaMaxSqft: number | null;
   /** When the project was created, an ISO time; null when unknown. */
   createdAt: string | null;
+  /** Where the project is (visitor-readable columns); both null or left out when the developer gave no point. */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 const projectKindRowSchema = z.object({
@@ -152,6 +155,8 @@ const projectKindRowSchema = z.object({
   area_min_sqft: z.number().nullable().catch(null),
   area_max_sqft: z.number().nullable().catch(null),
   created_at: z.string().nullable().catch(null),
+  latitude: z.number().nullable().catch(null),
+  longitude: z.number().nullable().catch(null),
 });
 
 /**
@@ -167,7 +172,9 @@ export async function getProjectKinds(slugs: readonly string[]): Promise<Map<str
       await createServerSupabase()
     )
       .from("projects")
-      .select("slug, project_type, property_type, area_min_sqft, area_max_sqft, created_at")
+      .select(
+        "slug, project_type, property_type, area_min_sqft, area_max_sqft, created_at, latitude, longitude",
+      )
       .in("slug", [...slugs]);
     if (error) {
       logger.warn("project kinds could not be read", { errorCode: error.code });
@@ -182,6 +189,9 @@ export async function getProjectKinds(slugs: readonly string[]): Promise<Map<str
         areaMinSqft: parsed.data.area_min_sqft,
         areaMaxSqft: parsed.data.area_max_sqft,
         createdAt: parsed.data.created_at,
+        // A point needs both numbers (the table's own rule); one alone is no point.
+        latitude: parsed.data.longitude === null ? null : parsed.data.latitude,
+        longitude: parsed.data.latitude === null ? null : parsed.data.longitude,
       });
     }
   } catch (error) {

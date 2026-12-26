@@ -57,8 +57,12 @@ vi.mock("@/features/projects", async () => ({
     state.kindReads();
     return new Map();
   },
-  ProjectsRail: (props: { choices: { areas: string[]; zones: string[] } }) => (
-    <div data-testid="rail" data-areas={props.choices.areas.join("|")} />
+  ProjectsNavigationProvider: (props: { children: ReactNode }) => <>{props.children}</>,
+  ProjectsRail: (props: { choices: { builders: { id: string; name: string }[] } }) => (
+    <div
+      data-testid="rail"
+      data-builders={props.choices.builders.map((builder) => builder.name).join("|")}
+    />
   ),
   ProjectsToolbar: (props: { count: number }) => (
     <div data-testid="toolbar" data-count={props.count} />
@@ -159,6 +163,7 @@ describe("the projects page (S4-T09)", () => {
           slug: "a-one",
           name: "A One",
           developerName: "Aaa",
+          builderId: "aaa",
           locality: "OMR",
           bhkOptions: [2],
           status: "new_launch",
@@ -167,6 +172,7 @@ describe("the projects page (S4-T09)", () => {
           slug: "b-two",
           name: "B Two",
           developerName: "Bbb",
+          builderId: "bbb",
           locality: "Porur",
           bhkOptions: [3],
           status: "ready_to_move",
@@ -203,6 +209,7 @@ describe("the projects page filters (WEB-BL-019)", () => {
       slug: "a-one",
       name: "A One",
       developerName: "Aaa",
+      builderId: "aaa",
       locality: "OMR",
       bhkOptions: [2],
       status: "new_launch",
@@ -211,6 +218,7 @@ describe("the projects page filters (WEB-BL-019)", () => {
       slug: "b-two",
       name: "B Two",
       developerName: "Bbb",
+      builderId: "bbb",
       locality: "Porur",
       bhkOptions: [3],
       status: "ready_to_move",
@@ -219,17 +227,18 @@ describe("the projects page filters (WEB-BL-019)", () => {
       slug: "c-three",
       name: "C Three",
       developerName: "Ccc",
+      builderId: "ccc",
       locality: "Porur",
       bhkOptions: [2],
       status: "ready_to_move",
     },
   ];
 
-  it("shows the filters when the city has projects, with the areas that have projects", async () => {
+  it("shows the filters when the city has projects, with the builders that have projects", async () => {
     state.list = { status: "ok", projects: PROJECTS };
     render(await ProjectsPage(NOTHING_ASKED));
     expect(screen.getByTestId("screen")).toHaveAttribute("data-filters", "true");
-    expect(screen.getByTestId("rail")).toHaveAttribute("data-areas", "OMR|Porur");
+    expect(screen.getByTestId("rail")).toHaveAttribute("data-builders", "Aaa|Bbb|Ccc");
     expect(screen.getByTestId("toolbar")).toHaveAttribute("data-count", "3");
   });
 
@@ -283,7 +292,7 @@ describe("the projects page filters (WEB-BL-019)", () => {
         status: null,
       })),
     };
-    render(await ProjectsPage(asking({ area: "Porur" })));
+    render(await ProjectsPage(asking({ locality: "Porur" })));
     expect(state.featuredArgs).toHaveBeenCalledWith({ cityKey: "chennai", area: "Porur" });
   });
 });

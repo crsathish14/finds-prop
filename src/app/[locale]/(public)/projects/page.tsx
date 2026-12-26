@@ -10,16 +10,19 @@ import {
   getProjectKinds,
   getProjects,
   parseProjectFilters,
-  projectAreaOptions,
+  projectBuilderOptions,
   projectFiltersNeedKinds,
   PROJECTS_PATH,
+  ProjectsNavigationProvider,
   ProjectsNoMatch,
   ProjectsRail,
   ProjectsScreen,
   ProjectsToolbar,
   toProjectCard,
   type ProjectFilterInput,
+  withKnownBuilders,
 } from "@/features/projects";
+import { PlaceBox } from "@/features/search";
 import { getSelectedCity } from "@/features/cities";
 import { pageMetadata } from "@/features/seo";
 import { getSiteSettings, getTranslate, SearchLinks } from "@/features/site";
@@ -66,10 +69,13 @@ export default async function ProjectsPage({
       </>
     );
   }
-  const filters = parseProjectFilters(await searchParams);
+  const parsed = parseProjectFilters(await searchParams);
   const city = await getSelectedCity();
   const [list, settings] = await Promise.all([getProjects(city.key), getSiteSettings()]);
   const everyProject = list.status === "ok" ? list.projects : [];
+  // Only builders that have projects in this city are offered, so a builder in the address that has none here is dropped.
+  const choices = { builders: projectBuilderOptions(everyProject) };
+  const filters = withKnownBuilders(parsed, choices.builders);
   // Kind, sizes and dates are read only when a filter or the sort needs them (WEB-BL-019).
   const extras = projectFiltersNeedKinds(filters)
     ? await getProjectKinds(everyProject.map((project) => project.slug))
@@ -79,11 +85,10 @@ export default async function ProjectsPage({
     zones: CITY_ZONES,
     cityKey: city.key,
   });
-  const choices = projectAreaOptions(everyProject, CITY_ZONES, city.key);
   // The Featured project card after the sixth project (ADR-192), only when one can show: no empty row, no gap.
   const featured =
     projects.length >= RESULTS_SPONSOR_AFTER
-      ? await getFeaturedProject({ cityKey: city.key, area: filters.area })
+      ? await getFeaturedProject({ cityKey: city.key, area: filters.locality })
       : null;
   const cards = projects.map((project, index) => (
     <ProjectCard
@@ -97,37 +102,37 @@ export default async function ProjectsPage({
     <>
       <main id="main" className="flex-1">
         <MetaSearch type="project" city={city.name} />
-        <ProjectsScreen
-          status={list.status}
-          regionName={settings.region.name}
-          browseHref="/resale-and-rent"
-          {...(everyProject.length === 0
-            ? {}
-            : {
-                rail: <ProjectsRail filters={filters} choices={choices} />,
-                toolbar: (
-                  <ProjectsToolbar filters={filters} choices={choices} count={projects.length} />
-                ),
-                noMatch: <ProjectsNoMatch filters={filters} />,
-              })}
-          cards={
-            featured
-              ? [
-                  ...cards.slice(0, RESULTS_SPONSOR_AFTER),
-                  <SponsorTracker
-                    key="featured"
-                    className="col-span-full"
-                    slot="results"
-                    sponsorKey={featured.builderId}
-                    record={trackSponsorEvent}
-                  >
-                    <FeaturedProjectCard project={featured} />
-                  </SponsorTracker>,
-                  ...cards.slice(RESULTS_SPONSOR_AFTER),
-                ]
-              : cards
-          }
-        />
+        <ProjectsNavigationProvider filters={filters} placeBox={PlaceBox}>
+          <ProjectsScreen
+            status={list.status}
+            regionName={settings.region.name}
+            browseHref="/resale-and-rent"
+            {...(everyProject.length === 0
+              ? {}
+              : {
+                  rail: <ProjectsRail choices={choices} />,
+                  toolbar: <ProjectsToolbar choices={choices} count={projects.length} />,
+                  noMatch: <ProjectsNoMatch />,
+                })}
+            cards={
+              featured
+                ? [
+                    ...cards.slice(0, RESULTS_SPONSOR_AFTER),
+                    <SponsorTracker
+                      key="featured"
+                      className="col-span-full"
+                      slot="results"
+                      sponsorKey={featured.builderId}
+                      record={trackSponsorEvent}
+                    >
+                      <FeaturedProjectCard project={featured} />
+                    </SponsorTracker>,
+                    ...cards.slice(RESULTS_SPONSOR_AFTER),
+                  ]
+                : cards
+            }
+          />
+        </ProjectsNavigationProvider>
       </main>
       <SearchLinks page="projectList" />
     </>

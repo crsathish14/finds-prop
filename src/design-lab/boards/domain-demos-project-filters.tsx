@@ -11,13 +11,21 @@ import {
 import { Text } from "@/components/ui/text";
 import { Specimen } from "../frame";
 
-/** Areas of the projects in the sample list, as the page would give them. */
-export const PROJECT_AREAS = ["Adyar", "Medavakkam", "Navalur", "Porur", "Tambaram", "Velachery"];
-export const PROJECT_ZONES = ["OMR", "South Chennai"];
+/** Builders of the projects in the sample list, as the page would give them: only builders that have projects. */
+export const PROJECT_BUILDERS = [
+  { id: "kadal", name: "Kadal Homes", count: 4 },
+  { id: "marina", name: "Marina Group", count: 2 },
+  { id: "nila", name: "Nila Habitats", count: 1 },
+  { id: "olive", name: "Olive Builders", count: 3 },
+  { id: "thendral", name: "Thendral Estates", count: 1 },
+];
 
 const FILLED: ProjectFilterValues = {
   keyword: "Kadal",
-  area: "South Chennai",
+  locality: "Velachery",
+  point: { lat: 12.9791, lng: 80.2212 },
+  radiusKm: 10,
+  builders: ["kadal", "olive"],
   type: "apartment",
   bhk: 3,
   max: 1_50_00_000,
@@ -31,9 +39,7 @@ function RailHost({ initial }: { initial: ProjectFilterValues }) {
       values={values}
       onChange={setValues}
       onClearAll={() => setValues(NO_PROJECT_FILTERS)}
-      areas={PROJECT_AREAS}
-      zones={PROJECT_ZONES}
-      allAreasLabel="All areas"
+      builders={PROJECT_BUILDERS}
     />
   );
 }
@@ -44,7 +50,7 @@ export function ProjectFilterRailDemo() {
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-8">
-        <Specimen label="Name, zone, apartment, 3 BHK, up to ₹1.5 Cr, under construction">
+        <Specimen label="Name, a place with its distance, two builders, apartment, 3 BHK, up to ₹1.5 Cr, under construction">
           <div className={RAIL_WIDTH}>
             <RailHost initial={FILLED} />
           </div>
@@ -54,12 +60,12 @@ export function ProjectFilterRailDemo() {
             <RailHost initial={NO_PROJECT_FILTERS} />
           </div>
         </Specimen>
-        <Specimen label="An area from the address that has no project now is kept in the list">
+        <Specimen label="A locality typed as text, or a zone's name, has no point: no distance choice">
           <div className={RAIL_WIDTH}>
             <RailHost
               initial={{
                 ...NO_PROJECT_FILTERS,
-                area: "Anna Nagar",
+                locality: "South Chennai",
                 type: "plot",
                 status: "ready_to_move",
               }}
@@ -68,10 +74,12 @@ export function ProjectFilterRailDemo() {
         </Specimen>
       </div>
       <Text tone="muted">
-        Every choice applies at once; the name search applies on Enter or when the box is left.
-        Clear all resets every field and leaves the sort as it was. Sort, the count and the applied
-        chips are in the bar above the list. The page shows the rail from 1024 px; below that the
-        Filters button opens the sheet.
+        Every choice applies at once; the name search applies on Enter or when the box is left. The
+        Locality box is the resale page place search (here a plain text box stands in, so nothing
+        calls the route); a picked place adds the Search within distances. Builders is a list to
+        tick, narrowed by typing, with a chip for each one chosen. Clear all resets every field and
+        leaves the sort as it was. Sort, the count and the applied chips are in the bar above the
+        list. The page shows the rail from 1024 px; below that the Filters button opens the sheet.
       </Text>
     </div>
   );
@@ -79,15 +87,7 @@ export function ProjectFilterRailDemo() {
 
 function SheetHost({ initial }: { initial: ProjectFilterValues }) {
   const [values, setValues] = useState(initial);
-  return (
-    <ProjectFilterSheet
-      values={values}
-      onApply={setValues}
-      areas={PROJECT_AREAS}
-      zones={PROJECT_ZONES}
-      allAreasLabel="All areas"
-    />
-  );
+  return <ProjectFilterSheet values={values} onApply={setValues} builders={PROJECT_BUILDERS} />;
 }
 
 export function ProjectFilterSheetDemo() {
@@ -98,7 +98,7 @@ export function ProjectFilterSheetDemo() {
         <Specimen label="Nothing set: a plain Filters button (press it to open the real sheet)">
           <SheetHost initial={NO_PROJECT_FILTERS} />
         </Specimen>
-        <Specimen label="Six filters set: the count is on the button and in its name">
+        <Specimen label="Seven filters set: the count is on the button and in its name">
           <SheetHost initial={FILLED} />
         </Specimen>
       </div>
@@ -108,9 +108,7 @@ export function ProjectFilterSheetDemo() {
             liveSearch
             values={draft}
             onChange={setDraft}
-            areas={PROJECT_AREAS}
-            zones={PROJECT_ZONES}
-            allAreasLabel="All areas"
+            builders={PROJECT_BUILDERS}
           />
         </div>
       </Specimen>
