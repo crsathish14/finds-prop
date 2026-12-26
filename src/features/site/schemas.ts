@@ -275,7 +275,7 @@ export const CAREERS_PAGE_LIMITS = {
   headline: 120,
   emphasis: 120,
   text: 400,
-  buttonLabel: 40,
+  buttonLabel: 24,
   imageUrl: 2000,
   imageAlt: 160,
   sectionHeading: 80,

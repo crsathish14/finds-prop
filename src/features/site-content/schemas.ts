@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CAREERS_PAGE_LIMITS, isCareersPictureAddress } from "@/features/site";
 import { SPONSORED_BUILDERS_MAX } from "@/lib/sponsored-builders";
 import { HOME_SECTION_KEYS } from "@/lib/home-sections";
 import { PROJECT_PRIME_AMOUNT_MAX } from "@/lib/project-prime";
@@ -6,6 +7,8 @@ import { dayNumber } from "@/lib/india-days";
 import { endsBeforeStart } from "@/lib/promotion-dates";
 import { TOP_DEVELOPERS_MAX } from "@/lib/top-developers";
 import {
+  CAREERS_PICTURE_BUCKET,
+  CAREERS_PICTURE_FOLDER,
   FOOTER_ABOUT_MAX,
   FOOTER_ADDRESS_MAX,
   DISCLAIMER_MAX,
@@ -420,3 +423,71 @@ export const sponsoredBuildersInputSchema = z.object({
   spotlightDates: datesByIdInput.optional(),
 });
 export type SponsoredBuildersInput = z.infer<typeof sponsoredBuildersInputSchema>;
+
+/**
+ * What the Careers page content form sends (WEB-BL-022, ADR-273). The same limits as `careersPageSchema` (the shape the
+ * public page reads), with the words of the screen: a box is a plain line (a new line becomes a space), an empty box is
+ * allowed (the page does not draw it), the headline is needed, and a picture is one of this site's own, kept in the
+ * `careers/` folder of the picture bucket, with its description. The saved value is built in `content-service.ts`.
+ */
+const CAREERS_PICTURE_PATH = `/storage/v1/object/public/${CAREERS_PICTURE_BUCKET}/${CAREERS_PICTURE_FOLDER}`;
+
+/** A line or a short paragraph typed in a box: line breaks become spaces, then it is tidied like any line. */
+const careersWords = (max: number) =>
+  z.preprocess(
+    (typed) => (typeof typed === "string" ? typed.replace(/\s*[\r\n]+\s*/g, " ") : typed),
+    text(max),
+  );
+
+const careersItemInput = z.object({
+  title: careersWords(CAREERS_PAGE_LIMITS.itemTitle),
+  text: careersWords(CAREERS_PAGE_LIMITS.itemText),
+});
+
+const careersPicture = z.preprocess(
+  tidy,
+  z
+    .string()
+    .max(CAREERS_PAGE_LIMITS.imageUrl, { error: "validation.careersPicture" })
+    .refine(
+      (value) =>
+        value === "" ||
+        (isCareersPictureAddress(value) &&
+          new URL(value).pathname.startsWith(CAREERS_PICTURE_PATH)),
+      { error: "validation.careersPicture" },
+    ),
+);
+
+export const careersPageInputSchema = z
+  .object({
+    eyebrow: careersWords(CAREERS_PAGE_LIMITS.eyebrow),
+    headline: z.preprocess(
+      (typed) => (typeof typed === "string" ? typed.replace(/\s*[\r\n]+\s*/g, " ") : typed),
+      requiredLine(CAREERS_PAGE_LIMITS.headline),
+    ),
+    emphasis: careersWords(CAREERS_PAGE_LIMITS.emphasis),
+    text: careersWords(CAREERS_PAGE_LIMITS.text),
+    buttonLabel: careersWords(CAREERS_PAGE_LIMITS.buttonLabel),
+    imageUrl: careersPicture,
+    imageAlt: careersWords(CAREERS_PAGE_LIMITS.imageAlt),
+    howWeWork: z.object({
+      show: z.boolean(),
+      heading: careersWords(CAREERS_PAGE_LIMITS.sectionHeading),
+      points: z.array(careersItemInput).max(CAREERS_PAGE_LIMITS.points),
+    }),
+    openJobsHeading: careersWords(CAREERS_PAGE_LIMITS.openJobsHeading),
+    howToApply: z.object({
+      show: z.boolean(),
+      heading: careersWords(CAREERS_PAGE_LIMITS.sectionHeading),
+      steps: z.array(careersItemInput).max(CAREERS_PAGE_LIMITS.steps),
+    }),
+    metaTitle: careersWords(CAREERS_PAGE_LIMITS.metaTitle),
+    metaDescription: careersWords(CAREERS_PAGE_LIMITS.metaDescription),
+  })
+  .superRefine((value, context) => {
+    // A picture needs a description for screen readers (the banner drops a picture it cannot describe in the admin's eyes).
+    if (value.imageUrl !== "" && value.imageAlt === "") {
+      context.addIssue({ code: "custom", path: ["imageAlt"], message: "validation.required" });
+    }
+  });
+export type CareersPageInput = z.infer<typeof careersPageInputSchema>;

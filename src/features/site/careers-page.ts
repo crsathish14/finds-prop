@@ -19,19 +19,19 @@ export const CAREERS_PAGE_STARTING_WORDS: CareersPageSettings = {
     heading: "How we work",
     points: [
       {
-        title: "Start with the buyer.",
+        title: "Start with the buyer",
         text: "A home is one of the biggest decisions people make. We keep the facts clear and review listings before they go live.",
       },
       {
-        title: "Meet people in person.",
+        title: "Meet people in person",
         text: "Builders and owners trust people they have met, so we visit them.",
       },
       {
-        title: "Learn new tools.",
+        title: "Learn new tools",
         text: "Our search and assistant use AI. You will learn to use them and explain them to others.",
       },
       {
-        title: "Own your results.",
+        title: "Own your results",
         text: "You will know your goals and see what your work brings in.",
       },
     ],
@@ -42,15 +42,15 @@ export const CAREERS_PAGE_STARTING_WORDS: CareersPageSettings = {
     heading: "How to apply",
     steps: [
       {
-        title: "Choose a job.",
+        title: "Choose a job",
         text: "Read what the work is and what we are looking for.",
       },
       {
-        title: "Send your resume.",
+        title: "Send your resume",
         text: "Use the Apply button on the job page.",
       },
       {
-        title: "We get in touch.",
+        title: "We get in touch",
         text: "If your profile fits, we contact you to arrange an interview.",
       },
     ],

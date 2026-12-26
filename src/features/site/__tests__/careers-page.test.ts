@@ -42,7 +42,7 @@ describe("the starting words (WEB-BL-022)", () => {
   it("are used while nothing is saved, and also when the stored row has no headline", () => {
     const starting = resolveCareersPage(undefined);
     expect(starting.headline).toBe("Help people find the right home.");
-    expect(starting.howWeWork?.points[0]?.title).toBe("Start with the buyer.");
+    expect(starting.howWeWork?.points[0]?.title).toBe("Start with the buyer");
     expect(resolveCareersPage({})).toEqual(starting);
     expect(resolveCareersPage({ eyebrow: "only this" })).toEqual(starting);
     expect(resolveCareersPage({ headline: "   " })).toEqual(starting);

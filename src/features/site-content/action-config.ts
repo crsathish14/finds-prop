@@ -1,5 +1,6 @@
 import { tagsAfterSiteSettingsChange } from "@/lib/cache-tags";
 import {
+  careersPageInputSchema,
   contentModulesInputSchema,
   disclaimersInputSchema,
   footerInputSchema,
@@ -133,6 +134,18 @@ export const saveSponsoredBuildersConfig = {
 export const saveTopDevelopersConfig = {
   name: "saveTopDevelopers",
   input: topDevelopersInputSchema,
+  auth: { role: "super_admin" as const },
+  rateLimit: { scope: "admin_edit" as const },
+  invalidate: () => tagsAfterSiteSettingsChange(),
+};
+
+/**
+ * The content of the public Careers page (WEB-BL-022, ADR-273): one row of `site_settings`, so the same limits and the
+ * same cache tag as the other settings. The public page shows the change at once.
+ */
+export const saveCareersPageConfig = {
+  name: "saveCareersPage",
+  input: careersPageInputSchema,
   auth: { role: "super_admin" as const },
   rateLimit: { scope: "admin_edit" as const },
   invalidate: () => tagsAfterSiteSettingsChange(),

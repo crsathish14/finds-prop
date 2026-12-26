@@ -12,7 +12,8 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   },
 }));
-vi.mock("@/features/site", () => ({
+vi.mock("@/features/site", async (importOriginal) => ({
+  ...(await importOriginal()),
   getFeatureFlags: () => ({
     aiSearch: flags.aiSearch,
     mapView: false,
