@@ -209,6 +209,8 @@ Properties kept from plan 09 §4: least-privilege `permissions`, third-party act
 
 **Minimum rules in force (owner decision, 25 Nov 2026).** Two repository rulesets now hold part of the table: "Protect main" blocks deletion and force pushes on `main` and requires `all-checks-passed` (so a red PR, or a PR to `main` from any branch other than `develop`, cannot be merged, and a direct push needs a commit that already passed); "Protect develop" blocks deletion and force pushes on `develop`. No bypass list. Pull request required, up-to-date branches, merge method, linear history and conversation resolution are still not enforced.
 
+**A second person joins (owner decision, 26 Dec 2026).** On a personal repository every collaborator has write access, so two rules were added. "Protect main" now also requires a pull request (0 approvals), so nobody, the owner included, can push to `main` directly. The new ruleset "Only the owner merges" restricts updates of `main` and `develop` to the repository administrator: a collaborator can push feature branches and open pull requests, but cannot push to either branch or merge into it, even after an approval. The administrator is `exempt` rather than `always` on the bypass list: with `always` GitHub reports every pull request as `BLOCKED` for the owner too, and `gh pr merge` then refuses without `--admin`. A red pull request into `develop` is still not blocked for the owner.
+
 ---
 
 ## 8. How compliance is shown

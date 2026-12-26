@@ -96,7 +96,7 @@ New dependency, service, tool, MCP server or skill · schema, RLS, grants, stora
 
 ## Workflow and git
 
-Explore (router, existing code, requirements) → Plan (C1 and C2) → Implement in small steps → Test (`check` as you go, then the commands above) → Review (self, then `review-change`) → Document (docs, ADR, traceability, Design Lab). The pull request template is mandatory. Conventional commits. Branches `feat/…`, `fix/…`, `chore/…`, `docs/…` from `develop`. Never commit to `develop` or `main`; never force-push; one concern per PR; a migration goes in its own commit. If AI assisted, say so in the PR.
+Explore (router, existing code, requirements) → Plan (C1 and C2) → Implement in small steps → Test (`check` as you go, then the commands above) → Review (self, then `review-change`) → Document (docs, ADR, traceability, Design Lab). The pull request template is mandatory. Conventional commits. **Start every task on its own new branch, before the first edit:** `git fetch origin`, then `git switch -c feat/… origin/develop` (or `fix/…`, `chore/…`, `docs/…`). Never edit or commit on `develop` or `main`; pull requests go into `develop`, and only the owner's account can merge them; never force-push; one concern per PR; a migration goes in its own commit. If AI assisted, say so in the PR.
 
 ## Keeping this file useful
 
