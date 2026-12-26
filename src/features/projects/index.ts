@@ -6,6 +6,21 @@ export {
   projectPath,
 } from "./address";
 export { toProjectCard } from "./cards";
+export { filterProjects, type FilterContext } from "./filter-projects";
+export {
+  countProjectFilters,
+  DEFAULT_PROJECT_SORT,
+  parseProjectFilters,
+  PROJECT_BUDGET_STEPS,
+  PROJECT_FILTER_FIELDS,
+  PROJECT_FILTER_TYPES,
+  PROJECT_SEARCH_MAX,
+  PROJECT_SORTS,
+  projectFilterAddressName,
+  projectFiltersToQuery,
+  type ProjectFilterInput,
+  type ProjectFilters,
+} from "./filter-schemas";
 export {
   getProject,
   getProjectKinds,
