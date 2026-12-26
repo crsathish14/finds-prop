@@ -131,18 +131,32 @@ export function parseProjectListItems(rows: unknown, section: string): ProjectLi
   return items;
 }
 
-/** What kind a listed project is: residential or commercial, and its property type (ADR-219). */
-export type ProjectKind = { projectType: string | null; propertyType: string | null };
+/**
+ * What a listed project is beyond what the list carries: residential or commercial and its property type (ADR-219),
+ * the sizes its homes come in (for an estimated total from a rate per sq ft, ADR-246) and when it was added (for
+ * "newest"). The projects page filters and sorts with it (WEB-BL-019).
+ */
+export type ProjectKind = {
+  projectType: string | null;
+  propertyType: string | null;
+  areaMinSqft: number | null;
+  areaMaxSqft: number | null;
+  /** When the project was created, an ISO time; null when unknown. */
+  createdAt: string | null;
+};
 
 const projectKindRowSchema = z.object({
   slug: z.string().min(1),
   project_type: z.string().nullable().catch(null),
   property_type: z.string().nullable().catch(null),
+  area_min_sqft: z.number().nullable().catch(null),
+  area_max_sqft: z.number().nullable().catch(null),
+  created_at: z.string().nullable().catch(null),
 });
 
 /**
- * The kind of each listed project, by slug, for the results page's projects for rent (ADR-219): the list itself
- * does not carry it. The slugs come from `live_project_list()`; the read is the signed-in visitor's own, of
+ * The kind, sizes and creation time of each listed project, by slug, for the results page's projects for rent
+ * (ADR-219) and the projects page's filters: the list itself does not carry them. The slugs come from `live_project_list()`; the read is the signed-in visitor's own, of
  * columns visitors may read. A failed read gives nothing, so no project is shown rather than a wrong one.
  */
 export async function getProjectKinds(slugs: readonly string[]): Promise<Map<string, ProjectKind>> {
@@ -153,7 +167,7 @@ export async function getProjectKinds(slugs: readonly string[]): Promise<Map<str
       await createServerSupabase()
     )
       .from("projects")
-      .select("slug, project_type, property_type")
+      .select("slug, project_type, property_type, area_min_sqft, area_max_sqft, created_at")
       .in("slug", [...slugs]);
     if (error) {
       logger.warn("project kinds could not be read", { errorCode: error.code });
@@ -165,6 +179,9 @@ export async function getProjectKinds(slugs: readonly string[]): Promise<Map<str
       kinds.set(parsed.data.slug, {
         projectType: parsed.data.project_type,
         propertyType: parsed.data.property_type,
+        areaMinSqft: parsed.data.area_min_sqft,
+        areaMaxSqft: parsed.data.area_max_sqft,
+        createdAt: parsed.data.created_at,
       });
     }
   } catch (error) {
