@@ -129,22 +129,6 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       "Medavakkam",
     ].map((area) => ({ label: area, href: `#area-${area.toLowerCase().replace(/\s+/g, "-")}` })),
   },
-  {
-    heading: "Property types",
-    links: [
-      { label: "Apartments", href: "#apartments" },
-      { label: "Villas", href: "#villas" },
-      { label: "Plots", href: "#plots" },
-    ],
-  },
-  {
-    heading: "Resources",
-    links: [
-      { label: "Blog", href: "#blog" },
-      { label: "FAQ", href: "#faq" },
-      { label: "Careers", href: "#careers" },
-    ],
-  },
 ];
 
 export const FOOTER_CONTACTS: FooterContact[] = [

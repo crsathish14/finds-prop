@@ -485,7 +485,7 @@ describe("UT-site-previews: the drawings beside the boxes (S7-T10)", () => {
     expect(drawing?.textContent).toContain("© 2026 Find Prop");
   });
 
-  it("draws the group headings, the links in a vertical list per group, and the bottom strip", () => {
+  it("draws the group headings, the links in a row with pipes, and the bottom strip", () => {
     const { container } = render(
       <SiteFooterPreview
         brandName="Find Prop"
@@ -501,8 +501,7 @@ describe("UT-site-previews: the drawings beside the boxes (S7-T10)", () => {
       />,
     );
     const text = container.textContent ?? "";
-    expect(text).toContain("ExploreBuyRent");
-    expect(text).not.toContain("|");
+    expect(text).toContain("ExploreBuy | Rent");
     expect(text).toContain("CompanyBlog");
     expect(text).toContain("Privacy · Terms · Refund policy · Sitemap");
     expect(text).toContain("Facebook · X");
