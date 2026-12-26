@@ -41,7 +41,7 @@ function RemovableChip({
         type="button"
         aria-label={removeLabel}
         onClick={onRemove}
-        className="grid size-(--size-chip-sm) place-items-center rounded-pill transition-colors duration-(--dur-fast) hover:bg-primary-tint-2"
+        className="grid size-(--size-chip-sm) shrink-0 place-items-center rounded-pill transition-colors duration-(--dur-fast) hover:bg-primary-tint-2"
       >
         <Icon icon={X} size="sm" />
       </button>

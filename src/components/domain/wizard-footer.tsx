@@ -36,7 +36,7 @@ function WizardFooter({ back, saveDraft, next, className }: WizardFooterProps) {
       data-slot="wizard-footer"
       className={cn(
         "fixed inset-x-0 bottom-0 z-sticky flex flex-wrap items-center gap-3 border-t border-line-strong bg-surface px-gutter py-3 shadow-float",
-        "md:static md:z-auto md:flex-nowrap md:justify-between md:border-line md:bg-transparent md:px-0 md:pt-6 md:pb-0 md:shadow-none",
+        "md:static md:z-auto md:justify-between md:border-line md:bg-transparent md:px-0 md:pt-6 md:pb-0 md:shadow-none",
         className,
       )}
     >
@@ -68,7 +68,7 @@ function WizardFooter({ back, saveDraft, next, className }: WizardFooterProps) {
         type="button"
         size="lg"
         variant={next.kind === "submit" ? "accent" : "primary"}
-        className="flex-1 md:flex-none"
+        className="flex-1 md:ml-auto md:flex-none"
         loading={next.loading ?? false}
         disabled={next.disabled ?? false}
         onClick={next.onClick}
