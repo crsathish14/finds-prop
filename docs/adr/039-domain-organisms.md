@@ -123,6 +123,15 @@ The owner approved the plan for PR D on 5 Nov 2026 ("all recommended"). These ar
 - Date: 2026-11-03
 - Related: ADR-020, plan 04 section 7 and 7.2, roadmap S4-T01, R-DS-02, R-DS-03, R-FE-12, R-FE-20
 
+### The post-property banner: a preview of their listing (28 Dec 2026, WEB-BL-020)
+
+The owner asked for a new look for the homepage's last banner and chose the design "preview of their listing". It replaces the ink banner with arches that the UX draws (`.ctaband`).
+
+- **What it shows:** a teal banner with "Your property could be listed here", "Post it free. We review it, then it goes live.", a **white** button "Post your property free" and, at the right, a drawing of a listing card with "Your property" and "Your location" that stands on the bottom edge. The words are in `en.json` (`home.cta.*`). Where it leads and its switch (`showCta`) are unchanged.
+- **The card is a drawing,** not a listing: screen readers skip it and it is not a link.
+- **One teal button per view** is now true of this banner: the button is white, so the earlier exception (ADR text above, "One copper button more") no longer applies.
+- **Not in the chosen picture, so decided here (the owner can change them):** on a phone the card is below the button, still on the bottom edge; the button's focus ring is white.
+
 ## Consequences
 
 - The Domain board's pages need new baselines each time an entry is added; each pull request needs a second push for them.
