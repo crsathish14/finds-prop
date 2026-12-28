@@ -84,7 +84,7 @@ describe("WhySection: Why Find Prop (S4-T06)", () => {
 describe("CtaSection: the post-a-property banner (S4-T06)", () => {
   it("is a region named by the banner's title, with a link to where it is given", async () => {
     render(await CtaSection({ href: "/post-property" }));
-    const region = screen.getByRole("region", { name: "Want to sell or rent your property?" });
+    const region = screen.getByRole("region", { name: "Your property could be listed here" });
     expect(within(region).getByRole("link", { name: "Post your property free" })).toHaveAttribute(
       "href",
       "/post-property",

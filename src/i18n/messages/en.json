@@ -84,9 +84,11 @@
       }
     },
     "cta": {
-      "title": "Want to sell or rent your property?",
-      "description": "Post your property free. Your listing is reviewed, then goes live.",
-      "action": "Post your property free"
+      "title": "Your property could be listed here",
+      "description": "Post it free. We review it, then it goes live.",
+      "action": "Post your property free",
+      "previewTitle": "Your property",
+      "previewPlace": "Your location"
     },
     "agents": {
       "title": "Recommended agents",

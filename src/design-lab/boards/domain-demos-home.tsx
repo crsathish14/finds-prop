@@ -236,10 +236,12 @@ export function HomeSectionsDemo() {
           <HomeSection labelledBy="lab-cta-title" spacing="tight">
             <CtaBand
               id="lab-cta-title"
-              title="Want to sell or rent your property?"
-              description="Post your property free. Your listing is reviewed, then goes live."
+              title="Your property could be listed here"
+              description="Post it free. We review it, then it goes live."
               actionLabel="Post your property free"
               href="#post"
+              previewTitle="Your property"
+              previewPlace="Your location"
             />
           </HomeSection>
         </div>
