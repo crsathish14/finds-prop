@@ -129,6 +129,7 @@ The owner asked for a new look for the homepage's last banner and chose the desi
 
 - **What it shows:** a teal banner with "Your property could be listed here", "Post it free. We review it, then it goes live.", a **white** button "Post your property free" and, at the right, a drawing of a listing card with "Your property" and "Your location" that stands on the bottom edge. The words are in `en.json` (`home.cta.*`). Where it leads and its switch (`showCta`) are unchanged.
 - **The card is a drawing,** not a listing: screen readers skip it and it is not a link.
+- **Card changed the same day** (the owner found it plain and chose between three sketches): it is tilted, shows a drawn house, a map pin by "Your location" and a "Live" badge (`home.cta.previewBadge`). No price or room counts.
 - **One teal button per view** is now true of this banner: the button is white, so the earlier exception (ADR text above, "One copper button more") no longer applies.
 - **Not in the chosen picture, so decided here (the owner can change them):** on a phone the card is below the button, still on the bottom edge; the button's focus ring is white.
 

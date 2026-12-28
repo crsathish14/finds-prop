@@ -180,6 +180,7 @@ export function CtaBandDemo() {
           href="#post"
           previewTitle="Your property"
           previewPlace="Your location"
+          previewBadge="Live"
           className="w-full"
         />
       </div>
@@ -190,6 +191,7 @@ export function CtaBandDemo() {
           href="#post"
           previewTitle="Your property"
           previewPlace="Your location"
+          previewBadge="Live"
           className="w-full"
         />
       </Specimen>

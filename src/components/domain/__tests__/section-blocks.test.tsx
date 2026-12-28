@@ -190,7 +190,11 @@ describe("ValueCard: one reason to use Find Prop (S4-T06)", () => {
 });
 
 describe("CtaBand: the banner that invites a visitor to post a property (S4-T06)", () => {
-  const preview = { previewTitle: "Your property", previewPlace: "Your location" };
+  const preview = {
+    previewTitle: "Your property",
+    previewPlace: "Your location",
+    previewBadge: "Live",
+  };
 
   it("shows a level 2 heading, a line and one link named by its label", () => {
     renderWithMessages(
@@ -217,6 +221,7 @@ describe("CtaBand: the banner that invites a visitor to post a property (S4-T06)
     expect(card).toHaveAttribute("aria-hidden", "true");
     expect(card).toHaveTextContent("Your property");
     expect(card).toHaveTextContent("Your location");
+    expect(card).toHaveTextContent("Live");
   });
 
   it("leaves out the line when there is none", () => {

@@ -177,7 +177,7 @@ export const DOMAIN: LabEntry[] = [
     id: "cta-band",
     name: "Call to action band",
     description:
-      "The teal banner at the foot of the homepage with a title, a line, a white button that leads to Post property and a preview of a listing. With and without the line.",
+      "The teal banner at the foot of the homepage with a title, a line, a white button that leads to Post property and a tilted preview of a listing with a Live badge. With and without the line.",
     sources: ["domain/cta-band.tsx"],
     Demo: CtaBandDemo,
   },

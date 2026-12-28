@@ -88,7 +88,8 @@
       "description": "Post it free. We review it, then it goes live.",
       "action": "Post your property free",
       "previewTitle": "Your property",
-      "previewPlace": "Your location"
+      "previewPlace": "Your location",
+      "previewBadge": "Live"
     },
     "agents": {
       "title": "Recommended agents",
