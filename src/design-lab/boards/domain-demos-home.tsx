@@ -242,6 +242,7 @@ export function HomeSectionsDemo() {
               href="#post"
               previewTitle="Your property"
               previewPlace="Your location"
+              previewBadge="Live"
             />
           </HomeSection>
         </div>
