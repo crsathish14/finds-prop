@@ -1,0 +1,50 @@
+/**
+ * The steps of the builder's posting flow (builder posting plan section 3, ADR-254). The review step saves nothing, so
+ * it is not one of them. `STEP_OF` says which step holds a box, for the review step's "fix this" links.
+ */
+export const DRAFT_STEPS = ["type", "place", "price", "status", "media"] as const;
+export type DraftStep = (typeof DRAFT_STEPS)[number];
+
+export const STEP_OF: Readonly<Record<string, DraftStep>> = {
+  projectType: "type",
+  propertyType: "type",
+  offerType: "type",
+  plotStatus: "type",
+  villaType: "type",
+  name: "place",
+  slug: "place",
+  city: "place",
+  locality: "place",
+  address: "place",
+  latitude: "place",
+  longitude: "place",
+  advantages: "place",
+  nearby: "place",
+  price: "price",
+  priceType: "price",
+  securityDeposit: "price",
+  maintenancePerMonth: "price",
+  areaMinSqft: "price",
+  areaMaxSqft: "price",
+  bhkOptions: "price",
+  landAreaAcres: "price",
+  towerCount: "price",
+  floorCount: "price",
+  projectStatus: "status",
+  possessionDate: "status",
+  reraStatus: "status",
+  reraAppliedOn: "status",
+  reraNumber: "status",
+  reraNotApplicableReason: "status",
+  contactPhone: "media",
+  description: "media",
+  specifications: "media",
+  amenities: "media",
+  extraFields: "media",
+  images: "media",
+  floorPlans: "media",
+  elevations: "media",
+  plotImages: "media",
+  videos: "media",
+  brochure: "media",
+};

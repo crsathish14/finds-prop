@@ -1,3 +1,4 @@
+import { RERA_STATUSES, type ReraStatus } from "./constants";
 /** A month of the price trends as the form shows it: "2026-10" and the price per square foot. */
 export interface TrendView {
   month: string;
@@ -42,7 +43,9 @@ export interface ProjectEditView {
   longitude: number | null;
   advantages: string[];
   nearby: string[];
-  reraApplicable: boolean;
+  reraStatus: ReraStatus;
+  /** The day the builder applied, yyyy-mm-dd; only for `applied`. */
+  reraAppliedOn: string | null;
   reraNumber: string | null;
   /** Public, like the number: why a project that is not under RERA is not. */
   reraNotApplicableReason: string | null;
@@ -104,6 +107,7 @@ export interface ProjectDbRow {
   floor_count?: number | null;
   possession_date: string | null;
   contact_phone: string | null;
+  updated_at: string;
   city: string;
   locality: string;
   address: string | null;
@@ -112,6 +116,8 @@ export interface ProjectDbRow {
   advantages: string[];
   nearby: string[];
   rera_applicable: boolean;
+  rera_status: string;
+  rera_applied_on?: string | null;
   rera_number: string | null;
   rera_not_applicable_reason: string | null;
   description: string | null;
@@ -131,6 +137,10 @@ export interface ProjectDbRow {
   featured: boolean;
   rejection_reason: string | null;
 }
+
+/** The stored state; anything unknown opens as "not applicable", as a new project does. */
+const reraStatusOf = (value: string): ReraStatus =>
+  RERA_STATUSES.find((status) => status === value) ?? "not_applicable";
 
 /** The stored answers to the extra boxes: only text values count, anything else is ignored (ADR-168). */
 export function extraFieldsOf(value: unknown): Record<string, string> {
@@ -185,7 +195,8 @@ export function toProjectEditView(
     longitude: asNumber(row.longitude),
     advantages: row.advantages,
     nearby: row.nearby,
-    reraApplicable: row.rera_applicable,
+    reraStatus: reraStatusOf(row.rera_status),
+    reraAppliedOn: row.rera_applied_on ?? null,
     reraNumber: row.rera_number,
     reraNotApplicableReason: row.rera_not_applicable_reason,
     description: row.description,
@@ -216,8 +227,13 @@ export interface ProjectListRow {
   name: string;
   slug: string;
   locality: string;
+  city: string;
+  projectType: string | null;
+  propertyType: string | null;
   price: number | null;
   priceType: string | null;
+  /** When it was last saved (an ISO time): a draft is kept for three months from here (ADR-252). */
+  updatedAt: string;
   /** The first image's path in the media bucket, or none. */
   cover: string | null;
   moderation: string;
@@ -232,6 +248,10 @@ export type ProjectListDbRow = Pick<
   | "name"
   | "slug"
   | "locality"
+  | "city"
+  | "project_type"
+  | "property_type"
+  | "updated_at"
   | "price"
   | "price_type"
   | "images"
@@ -247,8 +267,12 @@ export function toProjectListRow(row: ProjectListDbRow): ProjectListRow {
     name: row.name,
     slug: row.slug,
     locality: row.locality,
+    city: row.city,
+    projectType: row.project_type,
+    propertyType: row.property_type,
     price: row.price,
     priceType: row.price_type,
+    updatedAt: row.updated_at,
     cover: row.images[0] ?? null,
     moderation: row.moderation,
     published: row.published,

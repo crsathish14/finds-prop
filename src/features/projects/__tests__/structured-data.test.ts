@@ -24,7 +24,7 @@ const project = (overrides: Partial<ProjectData> = {}): ProjectData =>
     locality: "OMR Navalur",
     advantages: [],
     nearby: [],
-    reraApplicable: true,
+    reraStatus: "registered",
     reraNumber: "TN/29/Building/0123/2026",
     description: "A gated community by the sea.\n\nMore about it.",
     specifications: null,

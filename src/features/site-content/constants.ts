@@ -3,26 +3,60 @@
  * row of `site_settings`, so saving the hero never touches the header, the footer or the sponsors (S7-T11). The
  * `region` row has no editor in the approved design and stays as it was seeded.
  */
+import type { FooterSocialKey, SearchLinkPage } from "@/features/site";
+
 export const EDITABLE_SETTINGS = [
   "header",
   "hero",
   "homepage",
   "footer",
+  "footer_search_links",
   "content_modules",
   "disclaimers",
   "project_fields",
   "top_developers",
   "sponsored_builders",
   "project_prime",
+  "careers_page",
 ] as const;
 export type EditableSetting = (typeof EDITABLE_SETTINGS)[number];
 
 /** How many links the header and the footer may hold (the same limits the public side reads with). */
 export const HEADER_LINKS_MAX = 12;
-/** The footer shows 3 columns of 6 links at most. The public read still accepts 20, so a longer stored list stays readable. */
-export const FOOTER_LINKS_MAX = 18;
-/** The footer's Company column holds one column of 6 links at most. */
-export const FOOTER_COMPANY_LINKS_MAX = 6;
+/** The footer holds 6 link groups of 16 links at most, and 12 page links beside Privacy, Terms and Refund policy (ADR-267). */
+export const FOOTER_GROUPS_MAX = 6;
+export const FOOTER_GROUP_LINKS_MAX = 16;
+export const FOOTER_PAGE_LINKS_MAX = 12;
+/** The social networks of the footer, in the order it shows them. */
+export const FOOTER_SOCIAL_NETWORKS = [
+  "facebook",
+  "twitter",
+  "linkedin",
+  "youtube",
+  "instagram",
+  "whatsapp",
+] as const satisfies readonly FooterSocialKey[];
+/**
+ * The search link block holds 4 tabs, each with 4 headings of 15 links at most (ADR-268). A tab name and a heading are as
+ * long as a link label.
+ */
+export const SEARCH_LINKS_TABS_MAX = 4;
+export const SEARCH_LINKS_GROUPS_MAX = 4;
+export const SEARCH_LINKS_LINKS_MAX = 15;
+export const SEARCH_LINKS_NAME_MAX = 60;
+/** The pages the block can show on, in the order the admin sees them (the public side holds the same list; a test keeps them equal). */
+export const SEARCH_LINK_PAGE_KEYS = [
+  "home",
+  "project",
+  "property",
+  "propertyList",
+  "projectList",
+  "blog",
+  "builder",
+  "agent",
+] as const satisfies readonly SearchLinkPage[];
+/** A group's heading is as long as a link label. */
+export const FOOTER_GROUP_HEADING_MAX = 60;
 
 /**
  * How many curated localities the admin may keep (ADD-11, owner decision 9 Nov 2026). The public side still reads up
@@ -93,3 +127,15 @@ export const SPONSOR_IMAGE_BUCKET = "site-assets";
 export const SPONSOR_ADVERTISER_MAX = 80;
 export const SPONSOR_ALT_MAX = 200;
 export const SPONSOR_HREF_MAX = 2000;
+
+/**
+ * The banner picture of the public Careers page (WEB-BL-022, ADR-273): a file of the same public bucket as the sponsors'
+ * pictures, kept in its own folder `careers/` (the hourly clean-up of the Blog only looks under `blog/`, so nothing here
+ * is ever swept). The bucket takes JPG, PNG and WEBP up to 512 KB; the page asks for 480 KB, so a picture that passes
+ * the check always fits the bucket.
+ */
+export const CAREERS_PICTURE_BUCKET = "site-assets";
+export const CAREERS_PICTURE_FOLDER = "careers/";
+export const CAREERS_PICTURE_MAX_KB = 480;
+export const CAREERS_PICTURE_MAX_BYTES = CAREERS_PICTURE_MAX_KB * 1024;
+export const CAREERS_PICTURE_TYPES = ["image/webp", "image/jpeg", "image/png"] as const;

@@ -2,7 +2,8 @@ import type { Translate } from "@/lib/format";
 import type { AppRole } from "@/server/auth/session";
 import type { FeatureFlags } from "./flags";
 import type { ContentModule } from "./modules";
-import type { SiteSettings } from "./schemas";
+import type { FooterSocialKey, SiteSettings } from "./schemas";
+import { FOOTER_SOCIAL_KEYS } from "./schemas";
 
 /**
  * What the header, drawer, footer, bottom bar and account menu show (S4-T06), worked out from the
@@ -58,6 +59,12 @@ export type FooterContactModel = {
   href?: string;
 };
 
+/** A footer link group: a heading and its links (ADR-261). */
+export type FooterGroupModel = { heading: string; links: FooterLinkModel[] };
+
+/** One social network with an address, shown as an icon; `label` is the spoken name ("Find Prop on Facebook"). */
+export type FooterSocialModel = { key: FooterSocialKey; href: string; label: string };
+
 export type FooterModel = {
   brandName: string;
   about?: string;
@@ -65,8 +72,14 @@ export type FooterModel = {
   links: FooterLinkModel[];
   companyHeading: string;
   companyLinks: FooterLinkModel[];
+  /** Today's Explore and Company lists as groups, in that order; a group with no links is left out. */
+  groups: FooterGroupModel[];
+  /** The networks the admin gave an address for, in a fixed order. */
+  social: FooterSocialModel[];
   contacts: FooterContactModel[];
   legalLinks: { label: string; href: string }[];
+  /** The admin's own page links, shown beside the fixed legal links. */
+  pageLinks: FooterLinkModel[];
   copyright: string;
   /** The business's GST number line, shown beside the legal links. */
   gstin: string;
@@ -247,20 +260,52 @@ export function buildFooter(
     (saved ?? standard).filter((link) => isRouteEnabled(link.href, flags, modules)).map(toModel);
   const links = shown(footer.links, defaultFooterLinks(translate));
   const companyLinks = shown(footer.companyLinks, defaultCompanyLinks(translate));
+  const columnHeading = translate("site.footer.exploreHeading");
+  const companyHeading = translate("site.footer.companyHeading");
+  // Saved groups are all there is (an empty list shows none); with none saved, today's two lists are the groups (ADR-267).
+  const groups = (
+    footer.groups
+      ? footer.groups.map((group) => ({
+          heading: group.heading,
+          links: shown(group.links, []),
+        }))
+      : [
+          { heading: columnHeading, links },
+          { heading: companyHeading, links: companyLinks },
+        ]
+  ).filter((group) => group.links.length > 0);
+  const social = FOOTER_SOCIAL_KEYS.flatMap((key) => {
+    const href = footer.social?.[key];
+    return href
+      ? [
+          {
+            key,
+            href,
+            label: translate("site.footer.socialLabel", {
+              brandName,
+              platform: translate(`site.footer.social.${key}`),
+            }),
+          },
+        ]
+      : [];
+  });
 
   return {
     brandName,
     ...(footer.about ? { about: footer.about } : {}),
-    columnHeading: translate("site.footer.exploreHeading"),
+    columnHeading,
     links,
-    companyHeading: translate("site.footer.companyHeading"),
+    companyHeading,
     companyLinks,
+    groups,
+    social,
     contacts: buildFooterContacts(footer),
     legalLinks: [
       { label: translate("site.footer.privacy"), href: "/privacy" },
       { label: translate("site.footer.terms"), href: "/terms" },
       { label: translate("site.footer.refund"), href: "/refund-policy" },
     ],
+    pageLinks: shown(footer.pageLinks, []),
     copyright: footer.copyright ?? translate("site.footer.copyright", { year }),
     gstin: translate("site.footer.gstin", { gstin: GSTIN }),
   };

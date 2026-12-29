@@ -42,6 +42,10 @@ export type PriceType = (typeof PRICE_TYPES)[number];
 export const PROJECT_STATUSES = ["new_launch", "under_construction", "ready_to_move"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
+/** RERA (ADR-253): registered (has a number), applied (number not yet issued) or not applicable (says why). */
+export const RERA_STATUSES = ["registered", "applied", "not_applicable"] as const;
+export type ReraStatus = (typeof RERA_STATUSES)[number];
+
 /** The lengths and limits `projects` holds in the database (S7-T02). */
 export const NAME_MIN = 2;
 export const NAME_MAX = 140;
@@ -98,3 +102,9 @@ export const TOWER_COUNT_MIN = 1;
 export const TOWER_COUNT_MAX = 50;
 export const FLOOR_COUNT_MIN = 1;
 export const FLOOR_COUNT_MAX = 120;
+
+/** How many drafts a builder keeps open at once: `projects.max_drafts` in the database holds the number (ADR-252). */
+export const OPEN_DRAFTS_MAX = 2;
+
+/** How long an untouched draft is kept, in months: `delete_stale_project_drafts()` deletes it after this (ADR-252). */
+export const DRAFT_KEEP_MONTHS = 3;

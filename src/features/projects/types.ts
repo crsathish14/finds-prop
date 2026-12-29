@@ -93,7 +93,8 @@ export type ProjectData = {
   city?: string | null;
   advantages: string[];
   nearby: string[];
-  reraApplicable: boolean;
+  /** ADR-253: registered, applied (number not yet issued) or not applicable. */
+  reraStatus: "registered" | "applied" | "not_applicable";
   reraNumber: string | null;
   /** Why a project that is not under RERA is not: public, written by the developer, so untrusted text. */
   reraNotApplicableReason: string | null;

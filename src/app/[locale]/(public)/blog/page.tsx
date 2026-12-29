@@ -6,7 +6,7 @@ import {
   getBlogPage,
   parsePublicBlogParams,
 } from "@/features/blog";
-import { getTranslate, requireContentModule } from "@/features/site";
+import { getTranslate, requireContentModule, SearchLinks } from "@/features/site";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -30,8 +30,11 @@ export default async function BlogPage({ searchParams }: PageProps) {
   const data = await getBlogPage(params);
   if (params.page > data.list.pageCount) notFound();
   return (
-    <main id="main" className="flex-1">
-      <BlogListScreen data={data} params={params} />
-    </main>
+    <>
+      <main id="main" className="flex-1">
+        <BlogListScreen data={data} params={params} />
+      </main>
+      <SearchLinks page="blog" />
+    </>
   );
 }

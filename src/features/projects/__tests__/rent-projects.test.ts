@@ -25,6 +25,9 @@ function project(slug: string, extra: Partial<ProjectListItem> = {}): ProjectLis
 const residential = (propertyType = "apartment"): ProjectKind => ({
   projectType: "residential",
   propertyType,
+  areaMinSqft: null,
+  areaMaxSqft: null,
+  createdAt: null,
 });
 
 function kindsOf(entries: Record<string, ProjectKind>): Map<string, ProjectKind> {
@@ -67,7 +70,11 @@ describe("pickRentProjects", () => {
     const kinds = kindsOf({
       "rent-flat": residential(),
       "sale-flat": residential(),
-      "office-rent": { projectType: "commercial", propertyType: "office" },
+      "office-rent": {
+        ...residential(),
+        projectType: "commercial",
+        propertyType: "office",
+      },
       "per-sqft": residential(),
     });
     expect(slugs(pickRentProjects(list, kinds, RENT))).toEqual(["rent-flat"]);

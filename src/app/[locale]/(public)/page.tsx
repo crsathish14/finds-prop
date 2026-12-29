@@ -41,6 +41,7 @@ import {
   resolveBrandName,
   resolveHomeOrder,
   type HomeSectionKey,
+  SearchLinks,
 } from "@/features/site";
 
 /**
@@ -191,17 +192,20 @@ export default async function HomePage() {
   const order = resolveHomeOrder(homepage.order);
 
   return (
-    <main id="main" className="flex-1">
-      {hero}
-      {designLabEnabled ? (
-        <HeroLabSections
-          sections={order
-            .map((key) => ({ key, node: sections[key] }))
-            .filter((section) => section.node !== null)}
-        />
-      ) : (
-        order.map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
-      )}
-    </main>
+    <>
+      <main id="main" className="flex-1">
+        {hero}
+        {designLabEnabled ? (
+          <HeroLabSections
+            sections={order
+              .map((key) => ({ key, node: sections[key] }))
+              .filter((section) => section.node !== null)}
+          />
+        ) : (
+          order.map((key) => <Fragment key={key}>{sections[key]}</Fragment>)
+        )}
+      </main>
+      <SearchLinks page="home" />
+    </>
   );
 }

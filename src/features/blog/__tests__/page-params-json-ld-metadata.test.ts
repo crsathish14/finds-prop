@@ -112,6 +112,8 @@ const ARTICLE: BlogArticleView = {
   category: { slug: "guides", name: "Guides" },
   seoTitle: null,
   seoDescription: null,
+  cityKey: null,
+  propertyType: null,
   updatedAt: "2026-11-12T08:00:00+00:00",
 };
 

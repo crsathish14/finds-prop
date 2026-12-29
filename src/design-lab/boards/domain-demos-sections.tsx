@@ -174,18 +174,24 @@ export function CtaBandDemo() {
       <div className="flex flex-col gap-3">
         <Text variant="overline">Stacked on a phone, side by side from 768 px</Text>
         <CtaBand
-          title="Want to sell or rent your property?"
-          description="Post your property free. Your listing is reviewed, then goes live."
+          title="Your property could be listed here"
+          description="Post it free. We review it, then it goes live."
           actionLabel="Post your property free"
           href="#post"
+          previewTitle="Your property"
+          previewPlace="Your location"
+          previewBadge="Live"
           className="w-full"
         />
       </div>
       <Specimen label="Without a line under the title" className="w-full">
         <CtaBand
-          title="Want to sell or rent your property?"
+          title="Your property could be listed here"
           actionLabel="Post your property free"
           href="#post"
+          previewTitle="Your property"
+          previewPlace="Your location"
+          previewBadge="Live"
           className="w-full"
         />
       </Specimen>

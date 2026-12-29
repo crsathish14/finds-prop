@@ -37,6 +37,17 @@ describe("UT-csp: the production policy", () => {
     expect(directive(policy, "frame-src")).toEqual(["https://challenges.cloudflare.com"]);
   });
 
+  it("lets a worker of our own site run and no other, which is all the brochure shrinking needs (ADR-258)", () => {
+    // pdf.js runs in a worker file the build writes on our own site. With no worker-src or child-src the browser falls
+    // back to script-src, which allows 'self': no change was made for it. A blob: worker and WebAssembly stay refused.
+    expect(policy).not.toMatch(/worker-src|child-src/u);
+    const scripts = directive(policy, "script-src");
+    expect(scripts).toContain("'self'");
+    expect(scripts).not.toContain("blob:");
+    expect(scripts).not.toContain("'wasm-unsafe-eval'");
+    expect(scripts).not.toContain("'unsafe-eval'");
+  });
+
   it("lets pictures and calls go to our project's Supabase and nowhere else", () => {
     expect(directive(policy, "img-src")).toEqual([
       "'self'",

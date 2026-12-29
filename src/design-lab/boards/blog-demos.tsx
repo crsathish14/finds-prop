@@ -2,7 +2,9 @@ import { BlogArticleCard, BlogArticleCardSkeleton } from "@/components/domain/bl
 import type { BlogArticleCardData } from "@/components/domain/blog-article-card";
 import { BlogArticleHeader } from "@/components/domain/blog-article-header";
 import { BlogBlocks, type BlogBlock } from "@/components/domain/blog-blocks";
+import { BlogContents } from "@/components/domain/blog-contents";
 import { BlogCategoryChips, BlogSearchBox, BlogTagList } from "@/components/domain/blog-filters";
+import { BlogHomesCard, BlogPostPropertyCard } from "@/components/domain/blog-rail-cards";
 import { BlogRelatedPosts } from "@/components/domain/blog-related-posts";
 import { PaginationBar } from "@/components/patterns/pagination-bar";
 import { Text } from "@/components/ui/text";
@@ -14,6 +16,12 @@ const cover = (name: string) => ({
   src: `${PICTURES}/${name}.svg`,
   alt: "Drawn placeholder: a house with a pitched roof",
 });
+
+const SECTIONS = [
+  { id: "section-1", text: "Understanding the three" },
+  { id: "section-2", text: "Comparison" },
+  { id: "section-3", text: "Investment and resale" },
+];
 
 export const BLOG_IMAGE_URL = (path: string) => `${PICTURES}/${path}`;
 
@@ -116,6 +124,34 @@ const BODY: BlogBlock[] = [
     alt: "Drawn placeholder: a house with a pitched roof",
     caption: "A drawn placeholder picture with its caption",
   },
+  {
+    type: "table",
+    header: ["Cost", "Paid to", "When", "Where to read more"],
+    rows: [
+      [
+        "Stamp duty",
+        "The state",
+        "Before registration",
+        "[Registration guide](https://example.com/registration)",
+      ],
+      [
+        "Registration charges",
+        "The sub-registrar",
+        "At registration",
+        "[Our search](/resale-and-rent)",
+      ],
+      ["Legal check of the title", "A lawyer", "Before the agreement", ""],
+    ],
+  },
+  {
+    type: "key_points",
+    items: [
+      "Stamp duty is paid before registration",
+      "Registration charges are a separate, smaller cost",
+      "Get a legal check of the title before you sign the agreement",
+    ],
+  },
+  { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a1" },
   { type: "heading", level: 3, text: "In what order" },
   {
     type: "list",
@@ -179,9 +215,66 @@ export function BlogArticlePartsDemo() {
           <BlogArticleHeader headingLevel="h2" title="Market note" authorName="Asha Rao" />
         </div>
       </Specimen>
+      <Specimen label="Header with an updated date (a day or more after publishing) and the share row under the byline, filling its column">
+        <div className="w-full max-w-2xl">
+          <BlogArticleHeader
+            headingLevel="h2"
+            fill
+            title="Flat, plot or villa: which is better to buy?"
+            authorName="Asha Rao"
+            publishedAt="2026-03-01T10:00:00+05:30"
+            updatedAt="2026-03-09T10:00:00+05:30"
+            readMinutes={7}
+            share={<p className="text-small text-muted">Share row (BlogShareLinks)</p>}
+            cover={cover("home-b")}
+          />
+        </div>
+      </Specimen>
+      <Specimen label="In this article: the rail (from 1024 px, sticky beside the text) and the collapsible list (below 1024 px, closed until tapped)">
+        <div className="grid w-full max-w-5xl gap-6 md:grid-cols-2">
+          <BlogContents sections={SECTIONS} title="In this article" variant="rail" />
+          <BlogContents sections={SECTIONS} title="In this article" variant="collapsible" />
+        </div>
+      </Specimen>
+      <Specimen label="Side cards (ADR-264) under the contents list, as in the right column from 1024 px: homes of the article's city (with a property type, and without one), and the Post property card. Below 1024 px they follow the article.">
+        <div className="grid w-full max-w-5xl items-start gap-6 md:grid-cols-3">
+          <BlogHomesCard
+            title="Find homes in Chennai"
+            links={[
+              { label: "Apartments for resale and rent in Chennai", href: "#apartments" },
+              { label: "Apartments for sale in Chennai", href: "#apartments-sale" },
+              { label: "Apartments for rent in Chennai", href: "#apartments-rent" },
+            ]}
+          />
+          <BlogHomesCard
+            title="Find homes in Madurai"
+            links={[
+              { label: "Homes for sale in Madurai", href: "#sale" },
+              { label: "Homes for rent in Madurai", href: "#rent" },
+              { label: "Apartments for resale and rent in Madurai", href: "#apartments" },
+              { label: "Villas for resale and rent in Madurai", href: "#villas" },
+              { label: "Plots for resale and rent in Madurai", href: "#plots" },
+            ]}
+          />
+          <BlogPostPropertyCard
+            title="Selling or renting your property?"
+            actionLabel="Post property"
+            href="#post-property"
+          />
+        </div>
+      </Specimen>
       <Specimen label="Body: paragraphs, both heading sizes, a bulleted and a numbered list, a quote with its credit, a picture with a caption, and a paragraph with an outside link and a link inside the site">
         <div className="w-full max-w-5xl">
-          <BlogBlocks blocks={BODY} imageUrl={BLOG_IMAGE_URL} />
+          <BlogBlocks
+            blocks={BODY}
+            imageUrl={BLOG_IMAGE_URL}
+            alsoRead={{
+              "00000000-0000-4000-8000-0000000000a1": {
+                title: "Registration charges explained",
+                href: "#also-read",
+              },
+            }}
+          />
         </div>
       </Specimen>
       <Specimen label="Read next with three articles">

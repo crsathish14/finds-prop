@@ -245,6 +245,40 @@ describe("UT-ai-openai: the request the adapter sends", () => {
     );
   });
 
+  it("sends a PDF as an inline file next to the text, and a text-only message as plain text (ADR-258)", () => {
+    const withFile = buildOpenAiRequest(
+      {
+        ...call,
+        messages: [
+          {
+            role: "user",
+            text: "Read this brochure",
+            files: [{ filename: "brochure.pdf", mediaType: "application/pdf", data: "JVBERi0x" }],
+          },
+        ],
+      },
+      TEST_MODEL,
+    );
+    expect(withFile.input).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "input_text", text: "Read this brochure" },
+          {
+            type: "input_file",
+            filename: "brochure.pdf",
+            file_data: "data:application/pdf;base64,JVBERi0x",
+          },
+        ],
+      },
+    ]);
+    // Nothing is stored at the provider: the file travels inline and `store` stays false.
+    expect(withFile.store).toBe(false);
+    expect(buildOpenAiRequest(call, TEST_MODEL).input).toEqual([
+      { role: "user", content: "Show me homes in Adyar" },
+    ]);
+  });
+
   it("makes no request when the deadline has already passed", async () => {
     const { mock, provider } = providerFor([streamReply(textRound("ok"))]);
     const events = await collect(provider, { ...call, signal: AbortSignal.abort() });

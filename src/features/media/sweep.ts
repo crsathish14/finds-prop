@@ -11,6 +11,12 @@ import { SWEEP_AFTER_HOURS, SWEEP_BATCH } from "./constants";
  * an article that has been in Trash for 30 days, and the database lists the files left under `blog/<article id>/`
  * (`orphan_blog_files`).
  *
+ * And it removes the files of projects that no longer exist (ADR-254): a deleted or expired draft, or a project the
+ * admin deleted, leaves its `project-media/<project id>/` folder behind (`orphan_project_files`).
+ *
+ * And it removes the temporary brochure PDFs of the AI fill-in that the server did not delete itself (ADR-258): a failed
+ * call or a closed tab leaves one in the private `builder-ai-uploads` bucket (`orphan_ai_upload_files`).
+ *
  * Who may call it: the scheduled job in the database sends the token stored in `internal_cron_tokens`
  * (`media_sweep`) in the `x-cron-token` header. Anything else is refused.
  */
@@ -22,6 +28,12 @@ export interface SweepStore {
   /** Files of the blog bucket whose article no longer exists, older than the given hours. */
   listOrphanBlogFiles(olderThanHours: number, limit: number): Promise<string[]>;
   removeBlogFiles(paths: string[]): Promise<void>;
+  /** Files of the project bucket whose project no longer exists, older than the given hours. */
+  listOrphanProjectFiles(olderThanHours: number, limit: number): Promise<string[]>;
+  removeProjectFiles(paths: string[]): Promise<void>;
+  /** Temporary brochure files of the AI fill-in left behind, older than the given hours. */
+  listOrphanAiUploads(olderThanHours: number, limit: number): Promise<string[]>;
+  removeAiUploads(paths: string[]): Promise<void>;
 }
 
 /** Compares two secrets without leaking, through the length or the first difference, how close a guess was. */
@@ -32,7 +44,14 @@ export function sameSecret(provided: string, expected: string): boolean {
 }
 
 export type SweepResult =
-  { allowed: false } | { allowed: true; removed: number; blogFilesRemoved: number };
+  | { allowed: false }
+  | {
+      allowed: true;
+      removed: number;
+      blogFilesRemoved: number;
+      projectFilesRemoved: number;
+      aiUploadsRemoved: number;
+    };
 
 export async function sweepOrphanPhotos(
   store: SweepStore,
@@ -47,5 +66,15 @@ export async function sweepOrphanPhotos(
   // The photos are done first: a failure to list or remove the blog files never undoes them.
   const blogFiles = await store.listOrphanBlogFiles(SWEEP_AFTER_HOURS, SWEEP_BATCH);
   if (blogFiles.length > 0) await store.removeBlogFiles(blogFiles);
-  return { allowed: true, removed: orphans.length, blogFilesRemoved: blogFiles.length };
+  const projectFiles = await store.listOrphanProjectFiles(SWEEP_AFTER_HOURS, SWEEP_BATCH);
+  if (projectFiles.length > 0) await store.removeProjectFiles(projectFiles);
+  const aiUploads = await store.listOrphanAiUploads(SWEEP_AFTER_HOURS, SWEEP_BATCH);
+  if (aiUploads.length > 0) await store.removeAiUploads(aiUploads);
+  return {
+    allowed: true,
+    removed: orphans.length,
+    blogFilesRemoved: blogFiles.length,
+    projectFilesRemoved: projectFiles.length,
+    aiUploadsRemoved: aiUploads.length,
+  };
 }

@@ -7,6 +7,18 @@ import {
   searchRadiusKm,
 } from "../params";
 import { FILTER_FIELDS, SEARCH_FIELDS, addressName } from "../schemas";
+import type { Translate } from "@/lib/format";
+import { toSearchRpcArgs } from "../rpc-args";
+import {
+  appliedFilters,
+  changeSearch,
+  filterValuesFromParams,
+  hasFilters,
+  resultsHeading,
+  resultsPlace,
+  searchFromFilterValues,
+  withoutFilter,
+} from "../results-view";
 
 // The radius and the keyword are `r` and `q` in an address; names are words in code (R-GEN-11).
 const RADIUS = addressName("radiusKm");
@@ -230,6 +242,7 @@ describe("search address: writing it", () => {
   it("knows every parameter by its address name, alphabetically", () => {
     expect(SEARCH_FIELDS.map(addressName)).toEqual([
       "bhk",
+      "city",
       "label",
       "lat",
       "listingType",
@@ -337,5 +350,60 @@ describe("search address: the distance sort (ADR-137)", () => {
     expect(buildSearchHref(parseSearchParams({ ...PLACE, sort: "distance", ["r"]: "10" }))).toBe(
       "/resale-and-rent?lat=12.98&lng=80.22&place=Velachery&r=10&sort=distance",
     );
+  });
+});
+
+describe("UT-search-city: the city of the address (ADR-264)", () => {
+  it("reads a city key, writes it in alphabetical place, keeps it in the canonical address, and drops a bad one", () => {
+    expect(parseSearchParams({ city: "chennai" }).city).toBe("chennai");
+    expect(parseSearchParams({ city: "Chen nai" }).city).toBeUndefined();
+    expect(parseSearchParams({ city: "a".repeat(41) }).city).toBeUndefined();
+    expect(buildSearchHref({ city: "madurai", propertyType: "apartment", sort: "price_asc" })).toBe(
+      "/resale-and-rent?city=madurai&propertyType=apartment&sort=price_asc",
+    );
+    expect(
+      canonicalSearchHref(parseSearchParams({ city: "chennai", sort: "price_asc", view: "list" })),
+    ).toBe("/resale-and-rent?city=chennai");
+  });
+
+  it("is a filter: Clear all removes it, a changed filter keeps it", () => {
+    const search = parseSearchParams({ city: "chennai", bhk: "2", sort: "price_asc" });
+    expect(clearSearchFilters(search)).toEqual({ sort: "price_asc", show: 12, view: "grid" });
+    expect(hasFilters(parseSearchParams({ city: "chennai" }))).toBe(true);
+    expect(changeSearch(search, { sort: "newest" }).city).toBe("chennai");
+    expect(withoutFilter(search, "bhk").city).toBe("chennai");
+    expect(withoutFilter(search, "city").city).toBeUndefined();
+    expect(searchFromFilterValues(search, filterValuesFromParams(search), []).city).toBe("chennai");
+  });
+
+  it("goes to search_properties as p_city, and names the page and the chip", () => {
+    const search = parseSearchParams({
+      city: "chennai",
+      listingType: "sale",
+      propertyType: "villa",
+    });
+    expect(toSearchRpcArgs(search)).toMatchObject({ p_city: "chennai", p_property_type: "villa" });
+    expect(toSearchRpcArgs(parseSearchParams({}))).not.toHaveProperty("p_city");
+    const words: Translate = (key, values) => {
+      const base: Record<string, string> = {
+        "results.title.sale": `${values?.["kind"]} for sale`,
+        "results.title.inPlace": `${values?.["base"]} in ${values?.["place"]}`,
+        "results.kind.villa": "Villas",
+        "results.cityChip": `City: ${values?.["city"]}`,
+        "domain.searchCard.propertyType.villa": "Villa",
+      };
+      return base[key] ?? key;
+    };
+    expect(resultsHeading(search, words, "Chennai")).toEqual({
+      title: "Villas for sale in Chennai",
+      emphasis: "Chennai",
+    });
+    expect(resultsPlace(search, "Chennai")).toBe("Chennai");
+    expect(resultsPlace({ ...search, place: "Velachery" }, "Chennai")).toBe("Velachery");
+    expect(appliedFilters(search, words, "en", "Chennai")[0]).toEqual({
+      id: "city",
+      label: "City: Chennai",
+    });
+    expect(appliedFilters(search, words, "en").some((chip) => chip.id === "city")).toBe(false);
   });
 });

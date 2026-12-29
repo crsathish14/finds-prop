@@ -165,3 +165,141 @@ describe("BlogBlockEditor: writing the body of an article (ADR-144)", () => {
     expect(screen.getByDisplayValue("Some words.")).toBeDisabled();
   });
 });
+
+describe("BlogBlockEditor: a table block (ADR-265)", () => {
+  const TABLE: BlogBlock = { type: "table", header: ["A", "B"], rows: [["1", "2"]] };
+
+  it("starts a new table with two columns and one row, all empty", () => {
+    expect(emptyBlock("table")).toEqual({ type: "table", header: ["", ""], rows: [["", ""]] });
+    const { onChange } = setup([]);
+    fireEvent.click(screen.getByRole("button", { name: "Add table" }));
+    expect(onChange).toHaveBeenLastCalledWith([emptyBlock("table")]);
+  });
+
+  it("puts the grid in its own keyboard-reachable scrolling box", () => {
+    setup([TABLE]);
+    const box = screen.getByRole("region", { name: /Block 1: the table's boxes/ });
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box.className).toContain("overflow-x-auto");
+  });
+
+  it("names every box by its block, row and column", () => {
+    setup([TABLE]);
+    expect(screen.getByLabelText("Block 1, heading of column 2")).toHaveValue("B");
+    expect(screen.getByLabelText("Block 1, row 1, column 1")).toHaveValue("1");
+  });
+
+  it("writes into a heading box and a cell", () => {
+    const { onChange } = setup([TABLE]);
+    fireEvent.change(screen.getByLabelText("Block 1, heading of column 1"), {
+      target: { value: "Plan" },
+    });
+    expect(onChange.mock.calls[0]?.[0][0]).toEqual({
+      type: "table",
+      header: ["Plan", "B"],
+      rows: [["1", "2"]],
+    });
+    fireEvent.change(screen.getByLabelText("Block 1, row 1, column 2"), {
+      target: { value: "two" },
+    });
+    expect(onChange.mock.calls[1]?.[0][0]).toEqual({
+      type: "table",
+      header: ["A", "B"],
+      rows: [["1", "two"]],
+    });
+  });
+
+  it("adds and deletes rows and columns, keeping every row as wide as the header", () => {
+    const { onChange } = setup([TABLE]);
+    fireEvent.click(screen.getByRole("button", { name: "Add row" }));
+    expect(onChange.mock.calls[0]?.[0][0].rows).toEqual([
+      ["1", "2"],
+      ["", ""],
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Add column" }));
+    expect(onChange.mock.calls[1]?.[0][0]).toEqual({
+      type: "table",
+      header: ["A", "B", ""],
+      rows: [["1", "2", ""]],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete column 1 of block 1" }));
+    expect(onChange.mock.calls[2]?.[0][0]).toEqual({ type: "table", header: ["B"], rows: [["2"]] });
+  });
+
+  it("keeps at least one row and one column", () => {
+    setup([{ type: "table", header: ["A"], rows: [["1"]] }]);
+    expect(screen.getByRole("button", { name: "Delete row 1 of block 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete column 1 of block 1" })).toBeDisabled();
+  });
+
+  it("turns Add row off at 30 rows and Add column off at 5 columns", () => {
+    setup([
+      {
+        type: "table",
+        header: ["a", "b", "c", "d", "e"],
+        rows: Array.from({ length: 30 }, () => ["", "", "", "", ""]),
+      },
+    ]);
+    expect(screen.getByRole("button", { name: "Add row" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add column" })).toBeDisabled();
+    expect(screen.getByText("5 columns and 30 rows.")).toBeInTheDocument();
+  });
+
+  it("turns every box and button off while saving", () => {
+    setup([TABLE], { disabled: true });
+    expect(screen.getByLabelText("Block 1, row 1, column 1")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add row" })).toBeDisabled();
+  });
+
+  it("shows the block's error next to the table", () => {
+    setup([TABLE], { errors: { 0: "Check the links." } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Check the links.");
+  });
+});
+
+describe("BlogBlockEditor: Key points and Also read blocks (ADR-266)", () => {
+  const CHOICES = [
+    { id: "00000000-0000-4000-8000-0000000000a1", title: "Registration charges explained" },
+    { id: "00000000-0000-4000-8000-0000000000a2", title: "How to check a title deed" },
+  ];
+
+  it("starts a Key points block with three empty lines and an Also read block with no article", () => {
+    expect(emptyBlock("key_points")).toEqual({ type: "key_points", items: ["", "", ""] });
+    expect(emptyBlock("also_read")).toEqual({ type: "also_read", post_id: "" });
+    const { onChange } = setup([]);
+    fireEvent.click(screen.getByRole("button", { name: "Add key points" }));
+    expect(onChange).toHaveBeenLastCalledWith([emptyBlock("key_points")]);
+    fireEvent.click(screen.getByRole("button", { name: "Add also read" }));
+    expect(onChange).toHaveBeenLastCalledWith([emptyBlock("also_read")]);
+  });
+
+  it("writes Key points one line each, with the limits in the hint", () => {
+    const { onChange } = setup([{ type: "key_points", items: ["One", "Two", "Three"] }]);
+    expect(screen.getByRole("group", { name: "Block 1: Key points" })).toBeInTheDocument();
+    expect(screen.getByText(/3 to 5 points, up to 200 characters each/)).toBeInTheDocument();
+    const box = screen.getByDisplayValue(/One/);
+    fireEvent.change(box, { target: { value: "One\nTwo\nThree\nFour" } });
+    expect(onChange).toHaveBeenLastCalledWith([
+      { type: "key_points", items: ["One", "Two", "Three", "Four"] },
+    ]);
+  });
+
+  it("offers the published articles to pick from and stores only the id", () => {
+    const { onChange } = setup([{ type: "also_read", post_id: "" }], { alsoReadChoices: CHOICES });
+    expect(screen.getByRole("group", { name: "Block 1: Also read" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("combobox"));
+    fireEvent.click(screen.getByRole("option", { name: "How to check a title deed" }));
+    expect(onChange).toHaveBeenLastCalledWith([
+      { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a2" },
+    ]);
+  });
+
+  it("says so when the picked article is no longer in the list of published ones", () => {
+    setup([{ type: "also_read", post_id: "00000000-0000-4000-8000-0000000000ff" }], {
+      alsoReadChoices: CHOICES,
+    });
+    expect(screen.getByRole("combobox")).toHaveTextContent(
+      "This article is not published any more",
+    );
+  });
+});

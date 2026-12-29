@@ -36,7 +36,7 @@ const COMPLETE = {
   projectStatus: "ready_to_move",
   price: "7800000",
   priceType: "basic",
-  reraApplicable: false,
+  reraStatus: "not_applicable",
   reraNotApplicableReason: "Below the size that needs registration.",
 };
 
@@ -166,6 +166,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
         price: 7800000,
         price_type: "basic",
         rera_applicable: false,
+        rera_status: "not_applicable",
         rera_not_applicable_reason: "Below the size that needs registration.",
       });
     });
@@ -291,7 +292,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
           bhkOptions: ["3", "2"],
           advantages: ["Near the beach", "IT corridor"],
           amenities: ["Clubhouse"],
-          reraApplicable: true,
+          reraStatus: "registered",
           reraNumber: "TN/29/Building/0123/2026",
           latitude: "12.84",
           longitude: "80.23",
@@ -307,6 +308,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
         advantages: ["Near the beach", "IT corridor"],
         amenities: ["Clubhouse"],
         rera_applicable: true,
+        rera_status: "registered",
         rera_number: "TN/29/Building/0123/2026",
         images: [`${made.projectId}/cover.webp`],
         brochure_path: `${made.projectId}/brochure.pdf`,
@@ -324,12 +326,13 @@ describe("IT-project-editor: the project form's saves and reads against a real d
           name: `Rera ${RUN}`,
           slug: slug("rera"),
           locality: "Integration Test Locality",
-          reraApplicable: false,
+          reraStatus: "not_applicable",
           reraNumber: "TN/29/Building/0189/2023",
         }),
       );
       expect(await row(made.projectId)).toMatchObject({
         rera_applicable: false,
+        rera_status: "not_applicable",
         rera_number: null,
       });
     });
@@ -383,7 +386,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
           areaMaxSqft: "2500",
           projectStatus: "new_launch",
           possessionDate: "2028-12",
-          reraApplicable: true,
+          reraStatus: "registered",
           reraNumber: "TN/29/Building/0123/2026",
         }),
       );
@@ -397,6 +400,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
         area_max_sqft: 2500,
         possession_date: "2028-12-01",
         rera_applicable: true,
+        rera_status: "registered",
         rera_number: "TN/29/Building/0123/2026",
         rera_not_applicable_reason: null,
       });
@@ -497,6 +501,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
       const rera = await failureOf(() =>
         asBuilder().update(made.projectId, {
           rera_applicable: true,
+          rera_status: "registered",
           rera_number: null,
           rera_not_applicable_reason: null,
         }),

@@ -11,6 +11,7 @@ Stubs are written in Stage 1; each is completed in the stage shown (plan 09 sect
 | SMS DLT and template change                                       | S3 and S9                 |
 | Phone-code hook and Ping4SMS (`send-sms-hook.md`)                 | S3 (written)              |
 | New machine and session handoff (`new-machine-and-handoff.md`)    | S3 (written, 1 Nov 2026)  |
+| Team mate guide: small tasks with Claude (`team-mate-guide.md`)   | 26 Dec 2026               |
 | Before User Created guard (`before-user-created-hook.md`)         | S3 (written, 2 Nov 2026)  |
 | Staff Google sign-in (`staff-google-sign-in.md`)                  | S3 (written, 2 Nov 2026)  |
 | Environment variables (`environment-variables.md`)                | S3 (written, 2 Nov 2026)  |
@@ -23,6 +24,7 @@ Stubs are written in Stage 1; each is completed in the stage shown (plan 09 sect
 | CRM outage and manual retry (`crm-retry.md`)                      | S7 (written, 10 Nov 2026) |
 | Ad leads from Google and Meta (`ad-leads.md`)                     | ADR-229 (1 Dec 2026)      |
 | Daily match emails (`ai-match-emails.md`)                         | ADR-250 (14 Dec 2026)     |
+| Stale builder drafts (`project-draft-cleanup.md`)                 | ADR-252 (21 Dec 2026)     |
 | Staff second-factor lost device                                   | S3                        |
 | Moderation backlog                                                | S6                        |
 | Domain and DNS                                                    | S9                        |

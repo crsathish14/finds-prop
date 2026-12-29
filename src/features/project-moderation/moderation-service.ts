@@ -1,6 +1,6 @@
 import { ActionError } from "@/server/actions/normalise-error";
-import type { ProjectDecision } from "./constants";
-import type { DeleteProjectInput, ModerateProjectInput } from "./schemas";
+import type { ProjectDecision, ReraReview } from "./constants";
+import type { DeleteProjectInput, ModerateProjectInput, ReviewReraNumberInput } from "./schemas";
 
 /**
  * The rules of the admin's project moderation (S7-T04, FR-ADM-03), apart from the code that reaches the database so
@@ -49,6 +49,8 @@ export interface ProjectModerationStore {
   ): Promise<ProjectDecided>;
   /** Deletes the project. Throws the database's failure through `mapModerationError`. */
   remove(projectId: string): Promise<ProjectRemoved>;
+  /** Calls `review_rera_number`. Throws the database's failure through `mapModerationError`. */
+  reviewRera(projectId: string, review: ReraReview): Promise<{ slug: string }>;
 }
 
 /** What the database says when a call fails. */
@@ -121,4 +123,12 @@ export function removeProject(
   input: DeleteProjectInput,
 ): Promise<ProjectRemoved> {
   return store.remove(input.projectId);
+}
+
+/** Marks an added RERA number checked, or sends the project back. The database refuses when there is none. */
+export function reviewRera(
+  store: ProjectModerationStore,
+  input: ReviewReraNumberInput,
+): Promise<{ slug: string }> {
+  return store.reviewRera(input.projectId, input.review);
 }

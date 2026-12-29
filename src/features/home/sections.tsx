@@ -103,6 +103,9 @@ export async function CtaSection({ href }: { href: string }) {
         description={translate("home.cta.description")}
         actionLabel={translate("home.cta.action")}
         href={href}
+        previewTitle={translate("home.cta.previewTitle")}
+        previewPlace={translate("home.cta.previewPlace")}
+        previewBadge={translate("home.cta.previewBadge")}
       />
     </HomeSection>
   );

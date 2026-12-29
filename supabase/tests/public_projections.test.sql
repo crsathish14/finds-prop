@@ -41,7 +41,8 @@ from (values
     'images', 'floor_plans', 'elevations', 'plot_images', 'videos', 'brochure_path', 'seo_title',
     'seo_description', 'featured', 'created_at', 'updated_at', 'offer_type', 'price', 'price_type',
     'area_min_sqft', 'area_max_sqft', 'rera_not_applicable_reason', 'plot_status', 'villa_type',
-    'extra_fields', 'city', 'security_deposit', 'maintenance_per_month', 'tower_count', 'floor_count'
+    'extra_fields', 'city', 'security_deposit', 'maintenance_per_month', 'tower_count', 'floor_count',
+    'rera_status'
   ]),
   ('project_units', array[
     'id', 'project_id', 'unit_number', 'floor_number', 'bhk', 'area_sqft', 'facing', 'price',
@@ -56,7 +57,7 @@ from (values
   ('blog_posts', array[
     'id', 'slug', 'title', 'excerpt', 'body', 'cover_path', 'cover_alt', 'category_id', 'tags', 'author_name',
     'status', 'published_at', 'seo_title', 'seo_description', 'read_minutes', 'search_vector', 'deleted_at',
-    'created_at', 'updated_at'
+    'created_at', 'updated_at', 'city_key', 'property_type'
   ]),
   ('content_categories', array[
     'id', 'module', 'slug', 'name', 'sort_order', 'active', 'created_at', 'updated_at'

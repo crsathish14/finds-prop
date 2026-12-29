@@ -142,7 +142,7 @@ describe("UT-ai-tool-project: a project that is listed", () => {
           securityDepositText: null,
           totalUnits: 320,
           possession: "Dec 2028",
-          reraApplicable: true,
+          reraStatus: "registered",
           propertyType: "apartment",
           areaMinSqft: null,
           areaMaxSqft: null,
@@ -277,7 +277,7 @@ describe("UT-ai-tool-project: facts the developer may have left out", () => {
       totalUnits: null,
       possessionDate: null,
       contactPhone: null,
-      reraApplicable: false,
+      reraStatus: "not_applicable",
       reraNumber: "TN/NOT/SHOWN",
       description: null,
       units: [],
@@ -298,7 +298,7 @@ describe("UT-ai-tool-project: facts the developer may have left out", () => {
       totalUnits: null,
       possession: null,
       contactPhone: null,
-      reraApplicable: false,
+      reraStatus: "not_applicable",
       pricePerSqftByMonth: [],
       descriptionShortened: false,
       untrustedText: { reraNumber: null, description: null, amenities: [], nearby: [] },
@@ -306,23 +306,25 @@ describe("UT-ai-tool-project: facts the developer may have left out", () => {
   });
 
   it("gives no RERA number for a project that is not under RERA, and none that is blank", async () => {
-    expect((await projectFor({ reraApplicable: false })).untrustedText.reraNumber).toBeNull();
+    expect(
+      (await projectFor({ reraStatus: "not_applicable" })).untrustedText.reraNumber,
+    ).toBeNull();
     expect((await projectFor({ reraNumber: "   " })).untrustedText.reraNumber).toBeNull();
   });
 
   it("gives the reason RERA does not apply, cleaned, only for a project that is not under RERA", async () => {
     const reason = "Below the size that needs registration.";
     expect(
-      (await projectFor({ reraApplicable: false, reraNotApplicableReason: reason })).untrustedText
-        .reraNotApplicableReason,
+      (await projectFor({ reraStatus: "not_applicable", reraNotApplicableReason: reason }))
+        .untrustedText.reraNotApplicableReason,
     ).toBe(reason);
     expect(
-      (await projectFor({ reraApplicable: true, reraNotApplicableReason: reason })).untrustedText
-        .reraNotApplicableReason,
+      (await projectFor({ reraStatus: "registered", reraNotApplicableReason: reason }))
+        .untrustedText.reraNotApplicableReason,
     ).toBeNull();
     expect(
-      (await projectFor({ reraApplicable: false, reraNotApplicableReason: "   " })).untrustedText
-        .reraNotApplicableReason,
+      (await projectFor({ reraStatus: "not_applicable", reraNotApplicableReason: "   " }))
+        .untrustedText.reraNotApplicableReason,
     ).toBeNull();
   });
 
@@ -398,7 +400,7 @@ describe("UT-ai-tool-project: what the developer typed", () => {
       name: injected("name"),
       locality: injected("locality"),
       reraNumber: injected("rera"),
-      reraApplicable: true,
+      reraStatus: "registered",
       reraNotApplicableReason: injected("reason"),
       description: `${injected("description")}${override}`,
       amenities: [injected("amenity")],

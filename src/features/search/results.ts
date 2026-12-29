@@ -49,8 +49,8 @@ async function readResults(
   guest: boolean,
   city: string | undefined,
 ): Promise<Extract<SearchResults, { status: "ok" }>> {
-  // The city is not part of the results page's address (the page's city comes from the header picker); only the AI
-  // assistant passes one (ADR-204), as the city key `search_properties(p_city)` compares by.
+  // The city of the address (`city`, ADR-264) is already in the arguments; the AI assistant passes one of its own
+  // (ADR-204), as the city key `search_properties(p_city)` compares by, and that one wins.
   const args = { ...toSearchRpcArgs(params), ...(city === undefined ? {} : { p_city: city }) };
   // A guest (the assistant's visitor who is not signed in) gets at most ten homes through the server-only function; a
   // signed-in visitor reads with their own session. The pages never ask for a guest read.

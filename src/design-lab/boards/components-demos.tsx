@@ -4,6 +4,7 @@ import { ArrowRight, Heart, MapPin, Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Combobox, type ComboboxOption } from "@/components/patterns/combobox";
 import { FormField } from "@/components/patterns/form-field";
+import { MultiCombobox } from "@/components/patterns/multi-combobox";
 import { OtpInput } from "@/components/patterns/otp-input";
 import { PasswordField } from "@/components/patterns/password-field";
 import { PhoneField } from "@/components/patterns/phone-field";
@@ -457,6 +458,60 @@ export function ComboboxDemo() {
         Picked: {picked}
       </Text>
     </Column>
+  );
+}
+
+const BUILDER_OPTIONS = [
+  { value: "kadal", label: "Kadal Homes", hint: "4" },
+  { value: "marina", label: "Marina Group", hint: "2" },
+  { value: "nila", label: "Nila Habitats", hint: "1" },
+  { value: "olive", label: "Olive Builders", hint: "3" },
+  { value: "thendral", label: "Thendral Estates", hint: "1" },
+];
+
+function MultiComboboxHost({
+  initial,
+  defaultOpen = false,
+}: {
+  initial: string[];
+  defaultOpen?: boolean;
+}) {
+  const [selected, setSelected] = useState(initial);
+  return (
+    <MultiCombobox
+      aria-label="Builders"
+      options={BUILDER_OPTIONS}
+      selected={selected}
+      onSelectedChange={setSelected}
+      placeholder="Any builder"
+      summary={`${selected.length} builders`}
+      searchLabel="Search builders"
+      searchPlaceholder="Type a builder's name"
+      noResults="No builder matches"
+      defaultOpen={defaultOpen}
+    />
+  );
+}
+
+export function MultiComboboxDemo() {
+  return (
+    <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
+      <Specimen label="Nothing chosen: the button shows the placeholder">
+        <div className="w-72">
+          <MultiComboboxHost initial={[]} />
+        </div>
+      </Specimen>
+      <Specimen label="Two chosen: the button says how many">
+        <div className="w-72">
+          <MultiComboboxHost initial={["kadal", "olive"]} />
+        </div>
+      </Specimen>
+      <Specimen label="Open, with two ticked (the panel opens under the button; typing narrows the list)">
+        <div className="h-96 w-72">
+          <MultiComboboxHost initial={["kadal", "olive"]} defaultOpen />
+        </div>
+      </Specimen>
+    </div>
   );
 }
 

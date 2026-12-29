@@ -129,14 +129,14 @@ isOneToOne: false
                   ]
                 },"blog_posts": {
                   Row: {
-                    "author_name": string,"body": NonNullable<Json>,"category_id": string | null,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string,"id": string,"published_at": string | null,"read_minutes": number | null,"search_vector": unknown,"seo_description": string | null,"seo_title": string | null,"slug": string,"status": string,"tags": (string)[],"title": string,"updated_at": string
+                    "author_name": string,"body": NonNullable<Json>,"category_id": string | null,"city_key": string | null,"cover_alt": string | null,"cover_path": string | null,"created_at": string,"deleted_at": string | null,"excerpt": string,"id": string,"property_type": string | null,"published_at": string | null,"read_minutes": number | null,"search_vector": unknown,"seo_description": string | null,"seo_title": string | null,"slug": string,"status": string,"tags": (string)[],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name": string,"body"?: NonNullable<Json>,"category_id"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"status"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string
+                    "author_name": string,"body"?: NonNullable<Json>,"category_id"?: string | null,"city_key"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"property_type"?: string | null,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"status"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_name"?: string,"body"?: NonNullable<Json>,"category_id"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"status"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string
+                    "author_name"?: string,"body"?: NonNullable<Json>,"category_id"?: string | null,"city_key"?: string | null,"cover_alt"?: string | null,"cover_path"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"excerpt"?: string,"id"?: string,"property_type"?: string | null,"published_at"?: string | null,"read_minutes"?: never,"search_vector"?: never,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"status"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -144,6 +144,52 @@ isOneToOne: false
       columns: ["category_id"]
 isOneToOne: false
       referencedRelation: "content_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blog_posts_city_key_fkey"
+      columns: ["city_key"]
+isOneToOne: false
+      referencedRelation: "cities"
+      referencedColumns: ["key"]
+    }
+                  ]
+                },"builder_ai_blocks": {
+                  Row: {
+                    "blocked_at": string,"blocked_by": string | null,"builder_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"builder_id": string
+                  }
+                  Update: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"builder_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "builder_ai_blocks_builder_id_fkey"
+      columns: ["builder_id"]
+isOneToOne: true
+      referencedRelation: "builders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"builder_ai_problem_reports": {
+                  Row: {
+                    "admin_note": string | null,"chat_id": string,"created_at": string,"expires_at": string,"filled": NonNullable<Json>,"id": string,"messages": NonNullable<Json>,"project_id": string | null,"resolved_at": string | null,"resolved_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_note"?: string | null,"chat_id": string,"created_at"?: string,"expires_at"?: string,"filled"?: NonNullable<Json>,"id"?: string,"messages": NonNullable<Json>,"project_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "admin_note"?: string | null,"chat_id"?: string,"created_at"?: string,"expires_at"?: string,"filled"?: NonNullable<Json>,"id"?: string,"messages"?: NonNullable<Json>,"project_id"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "builder_ai_problem_reports_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
       referencedColumns: ["id"]
     }
                   ]
@@ -747,14 +793,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "address": string | null,"advantages": (string)[],"amenities": (string)[],"area_max_sqft": number | null,"area_min_sqft": number | null,"bhk_options": (number)[],"brochure_path": string | null,"builder_id": string,"city": string,"contact_phone": string | null,"created_at": string,"description": string | null,"elevation": Json | null,"elevation_previous": Json | null,"elevations": (string)[],"extra_fields": NonNullable<Json>,"featured": boolean,"featured_from": string | null,"featured_until": string | null,"floor_count": number | null,"floor_plans": (string)[],"form_id": string | null,"id": string,"images": (string)[],"land_area_acres": number | null,"latitude": number | null,"locality": string,"location": unknown,"longitude": number | null,"maintenance_per_month": number | null,"moderated_at": string | null,"moderated_by": string | null,"moderation": string,"name": string,"nearby": (string)[],"offer_type": string | null,"plot_images": (string)[],"plot_status": string | null,"possession_date": string | null,"price": number | null,"price_type": string | null,"project_status": string | null,"project_type": string | null,"property_type": string | null,"published": boolean,"rejection_reason": string | null,"rera_applicable": boolean,"rera_not_applicable_reason": string | null,"rera_number": string | null,"security_deposit": number | null,"seo_description": string | null,"seo_title": string | null,"slug": string,"specifications": string | null,"total_units": number | null,"tower_count": number | null,"updated_at": string,"videos": (string)[],"villa_type": string | null
+                    "address": string | null,"advantages": (string)[],"amenities": (string)[],"area_max_sqft": number | null,"area_min_sqft": number | null,"bhk_options": (number)[],"brochure_path": string | null,"builder_id": string,"city": string,"contact_phone": string | null,"created_at": string,"description": string | null,"elevation": Json | null,"elevation_previous": Json | null,"elevations": (string)[],"extra_fields": NonNullable<Json>,"featured": boolean,"featured_from": string | null,"featured_until": string | null,"floor_count": number | null,"floor_plans": (string)[],"form_id": string | null,"id": string,"images": (string)[],"land_area_acres": number | null,"latitude": number | null,"locality": string,"location": unknown,"longitude": number | null,"maintenance_per_month": number | null,"moderated_at": string | null,"moderated_by": string | null,"moderation": string,"name": string,"nearby": (string)[],"offer_type": string | null,"plot_images": (string)[],"plot_status": string | null,"possession_date": string | null,"price": number | null,"price_type": string | null,"project_status": string | null,"project_type": string | null,"property_type": string | null,"published": boolean,"rejection_reason": string | null,"rera_applicable": boolean,"rera_applied_on": string | null,"rera_not_applicable_reason": string | null,"rera_number": string | null,"rera_number_added_at": string | null,"rera_status": string,"security_deposit": number | null,"seo_description": string | null,"seo_title": string | null,"slug": string,"specifications": string | null,"total_units": number | null,"tower_count": number | null,"updated_at": string,"videos": (string)[],"villa_type": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevation"?: Json | null,"elevation_previous"?: Json | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality": string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name": string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
+                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevation"?: Json | null,"elevation_previous"?: Json | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality": string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name": string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_applied_on"?: string | null,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"rera_number_added_at"?: string | null,"rera_status"?: string,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug": string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevation"?: Json | null,"elevation_previous"?: Json | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality"?: string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name"?: string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
+                    "address"?: string | null,"advantages"?: (string)[],"amenities"?: (string)[],"area_max_sqft"?: number | null,"area_min_sqft"?: number | null,"bhk_options"?: (number)[],"brochure_path"?: string | null,"builder_id"?: string,"city"?: string,"contact_phone"?: string | null,"created_at"?: string,"description"?: string | null,"elevation"?: Json | null,"elevation_previous"?: Json | null,"elevations"?: (string)[],"extra_fields"?: NonNullable<Json>,"featured"?: boolean,"featured_from"?: string | null,"featured_until"?: string | null,"floor_count"?: number | null,"floor_plans"?: (string)[],"form_id"?: string | null,"id"?: string,"images"?: (string)[],"land_area_acres"?: number | null,"latitude"?: number | null,"locality"?: string,"location"?: never,"longitude"?: number | null,"maintenance_per_month"?: number | null,"moderated_at"?: string | null,"moderated_by"?: string | null,"moderation"?: string,"name"?: string,"nearby"?: (string)[],"offer_type"?: string | null,"plot_images"?: (string)[],"plot_status"?: string | null,"possession_date"?: string | null,"price"?: number | null,"price_type"?: string | null,"project_status"?: string | null,"project_type"?: string | null,"property_type"?: string | null,"published"?: boolean,"rejection_reason"?: string | null,"rera_applicable"?: boolean,"rera_applied_on"?: string | null,"rera_not_applicable_reason"?: string | null,"rera_number"?: string | null,"rera_number_added_at"?: string | null,"rera_status"?: string,"security_deposit"?: number | null,"seo_description"?: string | null,"seo_title"?: string | null,"slug"?: string,"specifications"?: string | null,"total_units"?: number | null,"tower_count"?: number | null,"updated_at"?: string,"videos"?: (string)[],"villa_type"?: string | null
                   }
                   Relationships: [
                     {
@@ -907,6 +953,12 @@ isOneToOne: false
 "admin_ai_chat_measures":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ai_problem_reports":
+{ Args: { "p_include_resolved"?: boolean }; Returns: Json
+                           },
+"admin_builder_ai_usage":
+{ Args: { "p_hours"?: number }; Returns: Json
+                           },
 "admin_builder_overview":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"contact_person": string,"description": string,"email": string,"established_year": number,"id": string,"invited_at": string,"kind": string,"last_sign_in_at": string,"leads": number,"logo_path": string,"logo_url": string,"name": string,"phone": string,"projects": number,"projects_delivered": number,"tagline": string,"website": string
@@ -952,6 +1004,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"base_url": string,"body_mapping": Json,"created_at": string,"endpoint": string,"forms": number,"has_access_token": boolean,"has_api_key": boolean,"has_api_secret": boolean,"headers": Json,"id": string,"lead_id_path": string,"lead_source": string,"method": string,"name": string,"project_codes": Json,"updated_at": string
             }[]
+                           },
+"admin_delete_ai_problem":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "admin_discard_inbox_lead":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
@@ -1069,8 +1124,11 @@ isOneToOne: false
 "published": boolean,
 "rejection_reason": string | null,
 "rera_applicable": boolean,
+"rera_applied_on": string | null,
 "rera_not_applicable_reason": string | null,
 "rera_number": string | null,
+"rera_number_added_at": string | null,
+"rera_status": string,
 "security_deposit": number | null,
 "seo_description": string | null,
 "seo_title": string | null,
@@ -1132,11 +1190,22 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"admin_rera_follow_ups":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "builder_name": string,"id": string,"moderation": string,"name": string,"rera_applied_on": string,"rera_number": string,"rera_number_added_at": string,"rera_status": string,"slug": string
+            }[]
+                           },
+"admin_review_ai_problem":
+{ Args: { "p_id": string,"p_note": string,"p_resolved": boolean }; Returns: undefined
+                           },
 "admin_save_inbox_lead":
 { Args: { "p_campaign"?: string,"p_email"?: string,"p_id"?: string,"p_kind": string,"p_message"?: string,"p_name"?: string,"p_phone"?: string,"p_project_id"?: string,"p_source"?: string,"p_visit_date"?: string }; Returns: string
                            },
 "admin_send_inbox_lead":
 { Args: { "p_id": string }; Returns: string
+                           },
+"admin_set_builder_ai_block":
+{ Args: { "p_blocked": boolean,"p_builder_id": string }; Returns: undefined
                            },
 "admin_set_feedback_reviewed":
 { Args: { "p_id": string,"p_reviewed": boolean }; Returns: boolean
@@ -1181,6 +1250,9 @@ isOneToOne: false
                            },
 "assert_open_listing_room":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"assert_project_draft_room":
+{ Args: { "p_builder": string }; Returns: undefined
                            },
 "audit_actor_role":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1262,6 +1334,12 @@ isOneToOne: false
                            },
 "current_builder_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"delete_my_ai_problem_reports":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"delete_stale_project_drafts":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "disarm_crm_retry":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -1361,6 +1439,9 @@ isOneToOne: false
 "live_project_list":
 { Args: { "p_city"?: string,"p_limit"?: number }; Returns: Json
                            },
+"mask_contact_text":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "match_email_recipients":
 { Args: { "p_after"?: string,"p_limit"?: number }; Returns: {
               "areas": (string)[],"bedrooms": number,"budget_max": number,"budget_min": number,"city": string,"deal": string,"email": string,"kinds": (string)[],"leave_out": (string)[],"since": string,"status": string,"user_id": string
@@ -1381,6 +1462,9 @@ isOneToOne: false
 { Args: { "p_action": string,"p_featured_from"?: string,"p_featured_until"?: string,"p_project": string,"p_reason"?: string }; Returns: {
               "featured": boolean,"id": string,"moderation": string,"published": boolean,"slug": string
             }[]
+                           },
+"my_ai_blocked":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "my_builder":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1474,8 +1558,11 @@ isOneToOne: false
 "published": boolean,
 "rejection_reason": string | null,
 "rera_applicable": boolean,
+"rera_applied_on": string | null,
 "rera_not_applicable_reason": string | null,
 "rera_number": string | null,
+"rera_number_added_at": string | null,
+"rera_status": string,
 "security_deposit": number | null,
 "seo_description": string | null,
 "seo_title": string | null,
@@ -1545,6 +1632,11 @@ isOneToOne: false
 "normalise_phone":
 { Args: { "raw_phone": string }; Returns: string
                            },
+"orphan_ai_upload_files":
+{ Args: { "p_limit"?: number,"p_older_than_hours"?: number }; Returns: {
+              "name": string
+            }[]
+                           },
 "orphan_blog_files":
 { Args: { "p_limit"?: number,"p_older_than_hours"?: number }; Returns: {
               "name": string
@@ -1555,11 +1647,19 @@ isOneToOne: false
               "name": string
             }[]
                            },
+"orphan_project_files":
+{ Args: { "p_limit"?: number,"p_older_than_hours"?: number }; Returns: {
+              "name": string
+            }[]
+                           },
 "owns_property":
 { Args: { "target_property": string }; Returns: boolean
                            },
 "poster_mail_address":
 { Args: { "p_owner": string }; Returns: string
+                           },
+"project_form_gaps":
+{ Args: { "p_row": Json }; Returns: (string)[]
                            },
 "project_is_live":
 { Args: { "target_project": string }; Returns: boolean
@@ -1586,6 +1686,9 @@ isOneToOne: false
                            },
 "public_property":
 { Args: { "p_short_id": string }; Returns: Json
+                           },
+"purge_ai_problem_reports":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "rate_limit_hit":
 { Args: { "limit_scope": string,"limit_subject": string,"max_hits": number,"window_seconds": number }; Returns: {
@@ -1616,8 +1719,14 @@ isOneToOne: false
 "reorder_faqs":
 { Args: { "p_category": string,"p_ids": (string)[] }; Returns: number
                            },
+"report_ai_problem":
+{ Args: { "p_chat_id": string,"p_filled": Json,"p_messages": Json,"p_project_id"?: string }; Returns: string
+                           },
 "reserved_admin_emails":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"review_rera_number":
+{ Args: { "p_action": string,"p_project": string }; Returns: string
                            },
 "run_retention":
 { Args: { "p_batch"?: number,"p_max_batches"?: number }; Returns: Json
@@ -1680,6 +1789,9 @@ isOneToOne: false
 "slugify":
 { Args: { "input": string }; Returns: string
                            },
+"storage_ai_upload_path_ok":
+{ Args: { "object_name": string }; Returns: boolean
+                           },
 "storage_builder_logo_path_ok":
 { Args: { "object_name": string }; Returns: boolean
                            },
@@ -1697,6 +1809,9 @@ isOneToOne: false
                            },
 "submit_listing":
 { Args: { "p_listing": string }; Returns: string
+                           },
+"submit_project":
+{ Args: { "p_project": string }; Returns: string
                            },
 "submit_project_lead":
 { Args: { "p_email"?: string,"p_kind": string,"p_message"?: string,"p_name": string,"p_phone": string,"p_slug": string,"p_user_id"?: string,"p_visit_date"?: string,"p_visitor_hash": string }; Returns: string

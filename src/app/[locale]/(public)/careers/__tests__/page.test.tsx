@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   require: vi.fn(),
   page: vi.fn(),
+  duties: vi.fn(),
+  settings: vi.fn(),
   metadata: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
@@ -13,11 +15,16 @@ vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/features/site", () => ({
   requireContentModule: mocks.require,
   getTranslate: async () => (key: string) => key,
+  getSiteSettings: mocks.settings,
+  resolveCareersPage: (stored: { headline?: string } | undefined) => ({
+    headline: stored?.headline ?? "starting words",
+  }),
 }));
 vi.mock("@/features/careers", () => ({
   CareersListScreen: () => null,
   careersListMetadata: mocks.metadata,
   getCareersPage: mocks.page,
+  getCareersDuties: mocks.duties,
   parsePublicJobParams: (raw: Record<string, string | undefined>) => ({
     query: raw["q"] ?? "",
     department: raw["department"] ?? "",
@@ -44,6 +51,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.require.mockResolvedValue(undefined);
   mocks.page.mockResolvedValue(DATA);
+  mocks.duties.mockResolvedValue({ first: ["First duty"] });
+  mocks.settings.mockResolvedValue({ careers_page: { headline: "Saved headline" } });
 });
 
 describe("the public /careers page (ADR-143)", () => {
@@ -67,7 +76,14 @@ describe("the public /careers page (ADR-143)", () => {
       page: 1,
     };
     expect(mocks.page).toHaveBeenCalledWith(params);
-    expect(element.props.children.props).toEqual({ data: DATA, params });
+    expect(mocks.duties).toHaveBeenCalledWith(DATA, params);
+    // The words come from the site content, the first duties from the job reads.
+    expect(element.props.children.props).toEqual({
+      data: DATA,
+      params,
+      content: { headline: "Saved headline" },
+      duties: { first: ["First duty"] },
+    });
   });
 
   it("is not found for a page past the last one, but shows page 1 of an empty list", async () => {
@@ -81,12 +97,25 @@ describe("the public /careers page (ADR-143)", () => {
     await expect(CareersPage({ searchParams: ask("") })).resolves.toBeDefined();
   });
 
-  it("makes the page metadata from the address, with the site translator", async () => {
+  it("reads no duties for a page it answers as not found", async () => {
+    mocks.page.mockResolvedValue({ ...DATA, list: { ...DATA.list, page: 5 } });
+    await expect(CareersPage({ searchParams: ask("page=5") })).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mocks.duties).not.toHaveBeenCalled();
+  });
+
+  it("uses the starting words while no page content is saved", async () => {
+    mocks.settings.mockResolvedValue({ careers_page: {} });
+    const element = (await CareersPage({ searchParams: ask("") })) as unknown as Element;
+    expect(element.props.children.props["content"]).toEqual({ headline: "starting words" });
+  });
+
+  it("makes the page metadata from the address, the site translator and the admin's words", async () => {
     mocks.metadata.mockReturnValue({ title: "the title" });
     const metadata = await generateMetadata({ searchParams: ask("q=engineer") });
     expect(mocks.metadata).toHaveBeenCalledWith(
       expect.any(Function),
       expect.objectContaining({ query: "engineer", page: 1 }),
+      { headline: "Saved headline" },
     );
     expect(metadata).toEqual({ title: "the title" });
   });

@@ -224,6 +224,9 @@ insert into public.sponsor_stats (day, slot, sponsor_key, views, clicks) values 
 insert into public.sponsor_seen (day, slot, sponsor_key, kind, visitor_hash) values (current_date, 'hero', 'matrix_probe', 'view', repeat('a', 40));
 insert into public.cities (key, name) values ('matrixprobe', 'Matrix Probe');
 insert into public.builder_feedback (builder_id, message) values ('00000000-0000-4000-b000-000000000001', 'matrix probe');
+insert into public.builder_ai_problem_reports (user_id, chat_id, messages) values
+  ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-9000-0000000000f1', '[{"role":"builder","text":"matrix probe"}]');
+insert into public.builder_ai_blocks (builder_id) values ('00000000-0000-4000-b000-000000000001');
 insert into public.builder_research_links (builder_id, position, url, topic) values
   ('00000000-0000-4000-b000-000000000001', 1, 'https://matrix-a.example/about', 'about_company'),
   ('00000000-0000-4000-b000-000000000002', 1, 'https://matrix-b.example/about', 'about_company');
@@ -246,6 +249,8 @@ insert into exp_grants values
   ('audit_log', '', 'S', 'S'),
   ('blog_posts', 'S', 'S,I,U', 'S,I,U,D,T'),
   ('builder_feedback', '', '', 'S,I,U,D,T'),
+  ('builder_ai_problem_reports', '', '', 'S,I,U,D,T'),
+  ('builder_ai_blocks', '', '', 'S,I,U,D,T'),
   ('builder_research_links', '', 'S', 'S,I,U,D,T'),
   ('builder_research_reads', '', 'S', 'S,I,U,D,T'),
   ('builder_research_pages', '', 'S,D', 'S,I,U,D,T'),
@@ -347,6 +352,8 @@ insert into probe values
   ('sponsor_stats', 'x1', 'sponsor_key = ''matrix_probe'''),
   ('sponsor_seen', 'x1', 'sponsor_key = ''matrix_probe'''),
   ('builder_feedback', 'x1', 'message = ''matrix probe'''),
+  ('builder_ai_problem_reports', 'x1', 'chat_id = ''00000000-0000-4000-9000-0000000000f1'''),
+  ('builder_ai_blocks', 'x1', 'builder_id = ''{BA}'''),
   ('builder_research_links', 'k1', 'url = ''https://matrix-a.example/about'''),
   ('builder_research_links', 'k2', 'url = ''https://matrix-b.example/about'''),
   ('builder_research_reads', 'k1', 'url = ''https://matrix-a.example/read'''),
@@ -426,6 +433,8 @@ from (values
   ('sponsor_stats', array['', '', '', '', '', '', '']),
   ('sponsor_seen', array['', '', '', '', '', '', '']),
   ('builder_feedback', array['', '', '', '', '', '', '']),
+  ('builder_ai_problem_reports', array['', '', '', '', '', '', '']),
+  ('builder_ai_blocks', array['', '', '', '', '', '', '']),
   ('builder_research_links', array['', '', '', 'k1', 'k2', '', 'k1,k2']),
   ('builder_research_reads', array['', '', '', 'k1', 'k2', '', 'k1,k2']),
   ('builder_research_pages', array['', '', '', 'k1', 'k2', '', 'k1,k2']),

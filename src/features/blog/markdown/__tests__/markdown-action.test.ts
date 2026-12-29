@@ -119,6 +119,12 @@ function storeOf(options: { takenSlugs?: string[]; files?: Record<string, Uint8A
       return Promise.resolve();
     },
     fetchImage: (path) => Promise.resolve(options.files?.[path] ?? null),
+    publishedArticles: (slugs) =>
+      Promise.resolve(
+        slugs.includes("registration-charges")
+          ? [{ id: "00000000-0000-4000-8000-0000000000a1", slug: "registration-charges" }]
+          : [],
+      ),
     removeFiles: () => Promise.resolve(),
   };
   return { store, inserted, patches };
@@ -186,6 +192,21 @@ describe("UT-blog-markdown-action: who may paste Markdown (ADR-172)", () => {
 
 describe("UT-blog-markdown-service: making the draft (ADR-172)", () => {
   const input = createBlogPostFromMarkdownSchema.parse(typed);
+
+  it("turns an Also read marker into the id of the published article it names, and drops one that is not published (ADR-266)", async () => {
+    const withMarkers = createBlogPostFromMarkdownSchema.parse({
+      ...typed,
+      markdown: `${ARTICLE}\n:::key-points\n- a\n- b\n- c\n:::\n\n:::also-read /blog/registration-charges\n\n:::also-read /blog/some-draft\n`,
+    });
+    const { store, patches } = storeOf();
+    await createPostFromMarkdown(store, withMarkers);
+    const body = patches[0]?.body as { type: string }[];
+    expect(body.slice(-2)).toEqual([
+      { type: "key_points", items: ["a", "b", "c"] },
+      { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a1" },
+    ]);
+    expect(body).toHaveLength(5);
+  });
 
   it("converts the text itself and saves the blocks it made, with the typed title, summary and author", async () => {
     const { store, inserted, patches } = storeOf();

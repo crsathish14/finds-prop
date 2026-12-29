@@ -16,6 +16,7 @@ export function toSearchRpcArgs(params: SearchParams): SearchRpcArgs {
   return {
     ...(params.listingType === undefined ? {} : { p_listing_type: params.listingType }),
     ...(params.propertyType === undefined ? {} : { p_property_type: params.propertyType }),
+    ...(params.city === undefined ? {} : { p_city: params.city }),
     ...(params.bhk === undefined ? {} : { p_bhk: params.bhk }),
     ...(params.minPrice === undefined ? {} : { p_min_price: params.minPrice }),
     ...(params.maxPrice === undefined ? {} : { p_max_price: params.maxPrice }),

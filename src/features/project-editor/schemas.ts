@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { indiaToday } from "@/lib/india-days";
 import {
   ACRES_MAX,
   ADDRESS_MAX,
@@ -40,6 +41,7 @@ import {
   TREND_PRICE_MIN,
   VIDEOS_MAX,
   VILLA_TYPES,
+  RERA_STATUSES,
 } from "./constants";
 import {
   areaApplies,
@@ -57,13 +59,15 @@ import {
  * box left empty clears an optional field on a save; on a new project it is simply not set. The builder and the
  * enquiry form can be chosen by the admin only (the database refuses anyone else too).
  */
-const uuid = z.uuid({ error: "validation.invalid" }).transform((value) => value.toLowerCase());
+export const uuid = z
+  .uuid({ error: "validation.invalid" })
+  .transform((value) => value.toLowerCase());
 
 const tidy = (typed: unknown): unknown =>
   typeof typed === "string" ? typed.trim().replace(/[ \t]+/g, " ") : typed;
 
 /** A blank box is "no value" (null); anything else goes on to the rule. */
-const clearable = <T extends z.ZodType>(rule: T) =>
+export const clearable = <T extends z.ZodType>(rule: T) =>
   z
     .preprocess(
       (typed) => (typeof typed === "string" && typed.trim() === "" ? null : typed),
@@ -240,9 +244,11 @@ const contactPhone = clearable(
 );
 
 /** "true", "on" and true are yes; anything else, or nothing, is no. */
-const yesNo = z.preprocess(
-  (typed) => typed === true || typed === "true" || typed === "on",
-  z.boolean(),
+/** The day the builder applied for the RERA number (ADR-253): optional, a real day, not after today in India. */
+const reraAppliedOn = clearable(
+  z.iso
+    .date({ error: "validation.invalid" })
+    .refine((day) => day <= indiaToday(new Date()), { error: "validation.reraAppliedDate" }),
 );
 
 /** Bedrooms ticked on the form: numbers or their text, each 0 to 10, each once. */
@@ -295,7 +301,7 @@ const plotStatus = clearable(z.enum(PLOT_STATUSES, { error: "validation.invalid"
 const villaType = clearable(z.enum(VILLA_TYPES, { error: "validation.invalid" }));
 
 /** The boxes of the form that both the admin and a builder fill in. */
-const fieldShape = {
+export const fieldShape = {
   name,
   slug,
   projectType,
@@ -324,7 +330,8 @@ const fieldShape = {
   longitude: decimal(-180, 180, 6),
   advantages: tags(ADVANTAGES_MAX),
   nearby: tags(NEARBY_MAX),
-  reraApplicable: yesNo,
+  reraStatus: z.enum(RERA_STATUSES, { error: "validation.invalid" }).default("not_applicable"),
+  reraAppliedOn: reraAppliedOn,
   reraNumber: line(RERA_NUMBER_MAX),
   reraNotApplicableReason: paragraph(RERA_REASON_MAX),
   description: paragraph(DESCRIPTION_MAX),
@@ -347,7 +354,7 @@ type RuleInput = {
   areaMinSqft?: number | null | undefined;
   areaMaxSqft?: number | null | undefined;
   possessionDate?: string | null | undefined;
-  reraApplicable: boolean;
+  reraStatus: string;
   reraNumber?: string | null | undefined;
   reraNotApplicableReason?: string | null | undefined;
   latitude?: number | null | undefined;
@@ -386,12 +393,12 @@ function crossRules(value: RuleInput, problems: z.RefinementCtx): void {
   if (possessionApplies(value.projectStatus) && value.possessionDate == null) {
     missing("possessionDate");
   }
-  if (value.reraApplicable) {
+  if (value.reraStatus === "registered") {
     if (value.reraNumber == null) missing("reraNumber");
     else if (!RERA_NUMBER_PATTERN.test(value.reraNumber)) {
       problems.addIssue({ code: "custom", path: ["reraNumber"], message: "validation.reraFormat" });
     }
-  } else if (value.reraNotApplicableReason == null) {
+  } else if (value.reraStatus === "not_applicable" && value.reraNotApplicableReason == null) {
     missing("reraNotApplicableReason");
   }
   if ((value.latitude == null) !== (value.longitude == null)) {
@@ -446,7 +453,7 @@ const videos = z
   )
   .optional();
 
-const mediaShape = {
+export const mediaShape = {
   images: mediaList,
   floorPlans: mediaList,
   elevations: mediaList,
@@ -464,7 +471,10 @@ type MediaInput = {
 };
 
 /** Every file named must live in this project's own folder. */
-function ownFolder(value: MediaInput & { projectId: string }, problems: z.RefinementCtx): void {
+export function ownFolder(
+  value: MediaInput & { projectId: string },
+  problems: z.RefinementCtx,
+): void {
   const prefix = `${value.projectId}/`;
   const groups = {
     images: value.images,
@@ -495,7 +505,7 @@ const trend = z.object({
   ),
 });
 
-const priceTrends = z
+export const priceTrends = z
   .array(trend, { error: "validation.invalid" })
   .max(TREND_MONTHS_MAX, { error: "validation.invalid" })
   .refine((rows) => new Set(rows.map((row) => row.month)).size === rows.length, {
@@ -504,7 +514,7 @@ const priceTrends = z
   .optional();
 
 /** The admin chooses which form buyers see on the project page; none (blank) means the standard one. */
-const formId = z
+export const formId = z
   .preprocess(
     (typed) => (typeof typed === "string" && typed.trim() === "" ? null : typed),
     uuid.nullable(),

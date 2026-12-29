@@ -10,6 +10,7 @@ import {
   StickyMobileBarDemo,
 } from "./domain-demos-enquiry";
 import { FilterRailDemo, FilterSheetDemo } from "./domain-demos-filters";
+import { ProjectFilterRailDemo, ProjectFilterSheetDemo } from "./domain-demos-project-filters";
 import { PropertyGalleryDemo } from "./domain-demos-gallery";
 import {
   ConversationalHeroDemo,
@@ -133,6 +134,22 @@ export const DOMAIN: LabEntry[] = [
     Demo: FilterSheetDemo,
   },
   {
+    id: "project-filter-rail",
+    name: "Project filter rail",
+    description:
+      "The filter panel of the projects page beside the list on a wide screen (WEB-BL-019): a name search (project or builder), area (zones first, then only areas that have projects), property type, bedrooms (Any and 1 to 4), maximum budget and status, with Clear all. Filled, nothing set and an area that has no project now.",
+    sources: ["domain/project-filters.tsx"],
+    Demo: ProjectFilterRailDemo,
+  },
+  {
+    id: "project-filter-sheet",
+    name: "Project filter sheet",
+    description:
+      "On a phone, the Filters button of the projects page (with the count of filters set) opens a bottom sheet with the same fields, Clear all and Show projects. The button with and without a count, and the fields inside the sheet drawn for comparison.",
+    sources: [],
+    Demo: ProjectFilterSheetDemo,
+  },
+  {
     id: "section-head",
     name: "Section head",
     description:
@@ -160,7 +177,7 @@ export const DOMAIN: LabEntry[] = [
     id: "cta-band",
     name: "Call to action band",
     description:
-      "The green banner at the foot of the homepage with arches, a title, a line and the copper button that leads to Post property. With and without the line.",
+      "The teal banner at the foot of the homepage with a title, a line, a white button that leads to Post property and a tilted preview of a listing with a Live badge. With and without the line.",
     sources: ["domain/cta-band.tsx"],
     Demo: CtaBandDemo,
   },

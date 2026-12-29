@@ -10,6 +10,7 @@ import { BottomBar } from "@/components/layout/bottom-bar";
 import { Container } from "@/components/layout/container";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { PortalShell } from "@/components/layout/portal-shell";
+import { SearchLinkBlock } from "@/components/layout/search-link-block";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SponsorSlot } from "@/components/layout/sponsor-slot";
@@ -30,7 +31,7 @@ import {
   ACCOUNT_GROUPS,
   BOTTOM_BAR_CHAT_ITEMS,
   BOTTOM_BAR_ITEMS,
-  FOOTER_COLUMNS,
+  FOOTER_GROUPS,
   FOOTER_CONTACTS,
   MAIN_NAV,
   MAIN_NAV_ON_AI_PAGE,
@@ -207,27 +208,115 @@ function BottomBarPage() {
   );
 }
 
-function FooterPage() {
+/** Sample links for the search link block: one heading is long enough to fold behind See more on a phone. */
+const SEARCH_LINK_SAMPLE_AREAS = [
+  "Adyar",
+  "Anna Nagar",
+  "Guindy",
+  "Medavakkam",
+  "Navalur",
+  "OMR",
+  "Perungudi",
+  "Porur",
+  "Sholinganallur",
+  "Tambaram",
+  "Velachery",
+];
+const SEARCH_LINK_SAMPLE_TABS = [
+  {
+    id: "search-links-1",
+    name: "Flats for sale",
+    groups: [
+      {
+        heading: "By area",
+        links: SEARCH_LINK_SAMPLE_AREAS.map((area) => ({
+          label: `Flats for sale in ${area}`,
+          href: "/resale-and-rent",
+        })),
+      },
+      {
+        heading: "By budget",
+        links: [
+          { label: "Under 50 lakh", href: "/resale-and-rent" },
+          { label: "50 lakh to 1 crore", href: "/resale-and-rent" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "search-links-2",
+    name: "Flats for rent",
+    groups: [
+      {
+        heading: "By area",
+        links: [
+          { label: "Flats for rent in Adyar", href: "/resale-and-rent" },
+          { label: "Flats for rent in OMR", href: "/resale-and-rent" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "search-links-3",
+    name: "New projects",
+    groups: [
+      {
+        heading: "Popular",
+        links: [{ label: "All new projects", href: "/projects" }],
+      },
+    ],
+  },
+];
+
+function FooterPage({ searchLinks = false }: { searchLinks?: boolean }) {
   return (
     <>
       <main id="main">
         <PageBody />
       </main>
+      {searchLinks ? (
+        <SearchLinkBlock
+          tabs={SEARCH_LINK_SAMPLE_TABS}
+          label="Search links"
+          words={{ seeMore: "See more", seeLess: "See less" }}
+        />
+      ) : null}
       <SiteFooter
         logo={
           <Link href="#home" aria-label="findsprop, home" className="no-underline">
             <Logo name="findsprop" tone="on-dark" />
           </Link>
         }
-        about="Search, shortlist and compare homes across Chennai, and enquire directly with owners and builders."
+        about="Search, shortlist and compare homes across Chennai, and enquire directly with owners and builders. Every listing shows its price, its area and its approvals up front, so you can decide with the facts in front of you."
         navLabel="Footer"
-        columns={FOOTER_COLUMNS}
+        groups={FOOTER_GROUPS}
         contacts={FOOTER_CONTACTS}
+        words={{
+          readMore: "Read more",
+          readLess: "Read less",
+          seeMore: "See more",
+          seeLess: "See less",
+        }}
+        social={{
+          label: "Social media",
+          newTabLabel: "(opens in a new tab)",
+          links: (
+            ["facebook", "twitter", "linkedin", "youtube", "instagram", "whatsapp"] as const
+          ).map((network) => ({
+            network,
+            href: `https://example.com/${network}`,
+            label: `findsprop on ${network}`,
+          })),
+        }}
         legal={{
           copyright: "© 2026 findsprop. Sample footer.",
+          note: "GSTIN: 00AAAAA0000A0Z0",
           links: [
             { label: "Privacy", href: "#privacy" },
             { label: "Terms", href: "#terms" },
+            { label: "Refund policy", href: "#refund" },
+            { label: "Sitemap", href: "#sitemap" },
+            { label: "Press", href: "#press" },
           ],
         }}
       />
@@ -320,7 +409,8 @@ export const PREVIEWS: Record<PreviewName, () => ReactNode> = {
   "header-ai-current": HeaderAiCurrent,
   "bottom-bar": BottomBarPage,
   "bottom-bar-chat": BottomBarChatPage,
-  footer: FooterPage,
+  footer: () => <FooterPage />,
+  "search-links": () => <FooterPage searchLinks />,
   "portal-admin": PortalPage,
   "hero-a-one-ad": () => <HeroPage ads={[SAMPLE_AD_A]} layout="search_desk" />,
   "hero-a-three-ads": () => (

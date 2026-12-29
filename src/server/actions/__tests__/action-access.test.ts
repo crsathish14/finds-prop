@@ -51,6 +51,9 @@ const EXPECTED: Record<string, Level> = {
   "ai-chat/readChatCardsAction": "none",
   "ai-chat/confirmChatProposal": "verified-phone",
   "ai-assistant/saveAiAssistant": "super_admin",
+  "builder-ai-admin/reviewAiProblem": "super_admin",
+  "builder-ai-admin/deleteAiProblem": "super_admin",
+  "builder-ai-admin/setBuilderAiBlock": "super_admin",
   "auth/sendPhoneCode": "none",
   "auth/verifyPhoneCode": "none",
   "auth/saveProfileName": "user",
@@ -120,12 +123,31 @@ const EXPECTED: Record<string, Level> = {
   "media/removePhoto": "verified-phone",
   "moderation/moderateListing": "super_admin",
   "moderation/loadMoreListings": "super_admin",
+  "project-editor/chatMyProject": "builder",
+  "project-editor/chatProject": "super_admin",
+  "project-editor/reportMyAiProblem": "builder",
+  "project-editor/reportAiProblem": "super_admin",
+  "project-editor/deleteMyAiReports": "builder",
   "project-editor/createProject": "super_admin",
   "project-editor/updateProject": "super_admin",
   "project-editor/createMyProject": "builder",
   "project-editor/updateMyProject": "builder",
+  "project-editor/createDraft": "super_admin",
+  "project-editor/createMyDraft": "builder",
+  "project-editor/saveDraftAdmin": "super_admin",
+  "project-editor/saveDraftStep": "super_admin",
+  "project-editor/saveMyDraftStep": "builder",
+  "project-editor/deleteDraft": "super_admin",
+  "project-editor/deleteMyDraft": "builder",
+  "project-editor/fillMyProjectFromPdf": "builder",
+  "project-editor/fillMyProjectFromText": "builder",
+  "project-editor/fillProjectFromPdf": "super_admin",
+  "project-editor/fillProjectFromText": "super_admin",
+  "project-editor/submitProject": "super_admin",
+  "project-editor/submitMyProject": "builder",
   "project-moderation/moderateProject": "super_admin",
   "project-moderation/deleteProject": "super_admin",
+  "project-moderation/reviewReraNumber": "super_admin",
   "projects/submitProjectLead": "verified-phone",
   "projects/trackProjectEvent": "none",
   "sponsored/trackSponsorEvent": "none",
@@ -136,6 +158,7 @@ const EXPECTED: Record<string, Level> = {
   "saved/readSavedHomes": "none",
   "site-content/saveHeader": "super_admin",
   "site-content/saveHero": "super_admin",
+  "site-content/saveCareersPage": "super_admin",
   "site-content/saveHomepage": "super_admin",
   "site-content/saveFooter": "super_admin",
   "site-content/saveSponsors": "super_admin",
@@ -144,6 +167,7 @@ const EXPECTED: Record<string, Level> = {
   "site-content/saveProjectFields": "super_admin",
   "site-content/saveTopDevelopers": "super_admin",
   "site-content/saveProjectPrime": "super_admin",
+  "site-content/saveSearchLinks": "super_admin",
   // The builders and agents the Featured card and the Developer spotlight draw from (ADR-191).
   "site-content/saveSponsoredBuilders": "super_admin",
   "content-categories/createContentCategory": "super_admin",
@@ -212,17 +236,17 @@ describe("UT-action-access: who may call each Server Action (S8-T04, ADR-125)", 
     expect(Object.keys(table).length).toBe(declared);
   });
 
-  it("holds the counts by level: 82 super_admin, 12 builder, 25 verified-phone, 10 none, 5 user", () => {
+  it("holds the counts by level: 97 super_admin, 21 builder, 25 verified-phone, 10 none, 5 user", () => {
     const counts = { none: 0, user: 0, "verified-phone": 0, builder: 0, super_admin: 0 };
     for (const level of Object.values(table)) counts[level] += 1;
     expect(counts).toEqual({
-      super_admin: 82,
-      builder: 12,
+      super_admin: 97,
+      builder: 21,
       "verified-phone": 25,
       none: 10,
       user: 5,
     });
-    expect(Object.keys(table)).toHaveLength(134);
+    expect(Object.keys(table)).toHaveLength(158);
   });
 
   it("matches the written list: a new action or a changed level must be changed here on purpose", () => {

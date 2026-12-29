@@ -4,12 +4,20 @@ import {
   BlogArticleScreen,
   blogArticleMetadata,
   blogImageUrl,
+  getAlsoReadTargets,
   getBlogArticle,
   getRelatedPosts,
   parseBlogSlug,
 } from "@/features/blog";
+import { getCityByKey } from "@/features/cities";
 import { siteOrigin } from "@/features/seo";
-import { getContentModuleOn, getTranslate, requireContentModule } from "@/features/site";
+import {
+  getContentModuleOn,
+  getPostPropertyLink,
+  getTranslate,
+  requireContentModule,
+  SearchLinks,
+} from "@/features/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -39,15 +47,31 @@ export default async function BlogArticlePage({ params }: PageProps) {
   if (parsed === null) notFound();
   const article = await getBlogArticle(parsed);
   if (article === null) notFound();
-  const related = await getRelatedPosts(article);
+  // The side cards (ADR-264): homes of the article's city, when it has one that is still a city, and Post property
+  // where the header's button goes (no card when the header has none).
+  const [related, city, postProperty, alsoRead] = await Promise.all([
+    getRelatedPosts(article),
+    article.cityKey ? getCityByKey(article.cityKey) : null,
+    getPostPropertyLink(),
+    // "Also read" blocks hold only an article id; the title and address are read as they are now, published ones only (ADR-266).
+    getAlsoReadTargets(
+      article.body.flatMap((block) => (block.type === "also_read" ? [block.post_id] : [])),
+    ),
+  ]);
   return (
-    <main id="main" className="flex-1">
-      <BlogArticleScreen
-        article={article}
-        related={related}
-        imageUrl={blogImageUrl}
-        origin={siteOrigin()}
-      />
-    </main>
+    <>
+      <main id="main" className="flex-1">
+        <BlogArticleScreen
+          article={article}
+          related={related}
+          imageUrl={blogImageUrl}
+          origin={siteOrigin()}
+          city={city}
+          postPropertyHref={postProperty?.href ?? null}
+          alsoRead={alsoRead}
+        />
+      </main>
+      <SearchLinks page="blog" />
+    </>
   );
 }

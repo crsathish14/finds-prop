@@ -7,6 +7,7 @@ import OpenAI, {
 } from "openai";
 import type {
   ResponseCreateParamsStreaming,
+  ResponseInputContent,
   ResponseInputItem,
   ResponseStreamEvent,
   Tool,
@@ -91,7 +92,23 @@ function inputForOpenAi(messages: readonly AiMessage[]): ResponseInputItem[] {
   const items: ResponseInputItem[] = [];
   for (const message of messages) {
     if (message.role === "user") {
-      items.push({ role: "user", content: message.text });
+      // A message with files carries the text and then each file as a part. Only a PDF is supported (`AiFile`);
+      // the file goes inline as base64 (never stored: `store` is false), so there is no upload to clean up here.
+      if (message.files === undefined || message.files.length === 0) {
+        items.push({ role: "user", content: message.text });
+      } else {
+        items.push({
+          role: "user",
+          content: [
+            { type: "input_text", text: message.text },
+            ...message.files.map((file): ResponseInputContent => ({
+              type: "input_file",
+              filename: file.filename,
+              file_data: `data:${file.mediaType};base64,${file.data}`,
+            })),
+          ],
+        });
+      }
     } else if (message.role === "assistant") {
       if (message.text !== "") items.push({ role: "assistant", content: message.text });
       for (const toolCall of message.toolCalls) {

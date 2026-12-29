@@ -657,7 +657,7 @@ const PROJECTS: readonly ProjectData[] = [
     units: [],
     unitCount: 0,
     availableCount: 0,
-    reraApplicable: false,
+    reraStatus: "not_applicable",
     reraNumber: null,
   }),
   // ADR-216 amendment: a plotted layout in Pallikaranai, about 14 km from Nungambakkam (`PROJECT_POINTS`).
@@ -1124,7 +1124,7 @@ export async function getBuilderProfile(builderId: string) {
       status: project.status,
       locality: project.locality,
       possessionDate: project.possessionDate,
-      reraApplicable: project.reraApplicable,
+      reraStatus: project.reraStatus,
       reraNumber: project.reraNumber,
     })),
     projectCount: projects.length,

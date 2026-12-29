@@ -1,12 +1,15 @@
 // Claude Code PreToolUse hook for Edit and Write (L-03, docs/engineering/security.md).
 // Deny: secrets files, the lockfile by hand, generated folders, and migrations that already
-// exist on the base branch. Ask: gate, harness and security-critical files (class C2 paths).
+// exist on the base branch, and any repository file while its checkout is on main or develop
+// (a task starts on its own branch, R-GIT-01). Ask: gate, harness and security-critical files (class C2 paths).
 // The pure decide() function is unit tested (scripts/__tests__/guard-edit.test.mjs).
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SECRET_FILE = /(^|\/)\.env(\.(?!example$)[\w.-]+)?$/;
+const PROTECTED_BRANCHES = new Set(["main", "develop"]);
 const GENERATED = /^(node_modules|\.next|\.git)(\/|$)/;
 
 /** Files whose change alters a gate, the harness, or security-critical behaviour. */
@@ -63,8 +66,10 @@ export function toRelative(filePath, root) {
 
 /**
  * @param {string} filePath  path from the tool call (absolute or relative)
- * @param {{ root?: string, existsOnBase?: (rel: string) => boolean|null }} context
- *   existsOnBase returns true/false, or null when the base branch cannot be consulted.
+ * @param {{ root?: string, branch?: string|null, existsOnBase?: (rel: string) => boolean|null }} context
+ *   branch is the branch of the checkout that holds the file, or null when the file is outside
+ *   this repository. existsOnBase returns true/false, or null when the base branch cannot be
+ *   consulted.
  */
 export function decide(filePath, context = {}) {
   // A task session works in a worktree under `.claude/worktrees/<name>/`, while the hook's root
@@ -80,6 +85,10 @@ export function decide(filePath, context = {}) {
   if (rel === "package-lock.json")
     return deny("Edit package.json and let npm update package-lock.json (R-DEP-03).");
   if (GENERATED.test(rel)) return deny("Generated or tool-owned folder; do not edit it by hand.");
+  if (PROTECTED_BRANCHES.has(context.branch ?? ""))
+    return deny(
+      `This checkout is on ${context.branch}. Start the task on its own branch first, then edit: "git fetch origin", then "git switch -c feat/<short-name> origin/develop" (or fix/, chore/, docs/). (R-GIT-01)`,
+    );
   if (/^supabase\/migrations\/[^/]+\.sql$/.test(rel)) {
     const existing = context.existsOnBase ? context.existsOnBase(rel) : null;
     if (existing === true)
@@ -98,6 +107,36 @@ export function decide(filePath, context = {}) {
       `${rel} is a protected path (gates, harness or security-critical code). This is a class C2 change and needs a "Gate-change:" line in the PR.`,
     );
   return none;
+}
+
+function gitLines(cwd, args) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  })
+    .trim()
+    .split(/\r?\n/);
+}
+
+/**
+ * The branch of the checkout that holds the file. A session can edit a worktree while its root is
+ * the main checkout, so this asks git from the file's own folder (or its nearest existing parent).
+ * Null when the file is outside this repository, or when git cannot answer: guard-bash still
+ * refuses the commit and GitHub refuses the push.
+ */
+export function branchOf(filePath, root) {
+  try {
+    let folder = path.dirname(path.resolve(root, filePath));
+    while (!existsSync(folder) && path.dirname(folder) !== folder) folder = path.dirname(folder);
+    const common = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+    const [fileRepository] = gitLines(folder, common);
+    const [rootRepository] = gitLines(root, common);
+    if (fileRepository.toLowerCase() !== rootRepository.toLowerCase()) return null;
+    return gitLines(folder, ["rev-parse", "--abbrev-ref", "HEAD"])[0];
+  } catch {
+    return null;
+  }
 }
 
 function existsOnBase(cwd, rel) {
@@ -134,6 +173,7 @@ function main() {
     const filePath = input?.tool_input?.file_path ?? input?.tool_input?.notebook_path;
     const { decision, reason } = decide(filePath, {
       root,
+      branch: filePath ? branchOf(filePath, root) : null,
       existsOnBase: (rel) => existsOnBase(root, rel),
     });
     if (decision === "deny") {

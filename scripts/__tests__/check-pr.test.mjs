@@ -126,6 +126,46 @@ describe("G-17 check-pr", () => {
     expect(run({ actor: "dependabot[bot]", body: "", title: "Bump x" })).toEqual(["PR-TITLE"]);
   });
 
+  describe("a developer's pull request (any author but the owner)", () => {
+    const agreed = ({ warning = "none" } = {}) =>
+      [
+        "## Requirement and impact",
+        "- Unsure answers: none",
+        "- Agreed requirement: the contact button says Send message",
+        "- What else it affects: only the contact page uses this text",
+        "- Questions and answers: phone layout too? Yes, the same text",
+        "- Plan: change the text, test the page, undo by reverting",
+        "- Second review: Not needed, only words",
+        "",
+        `Owner-warning: ${warning}`,
+        "",
+        body(),
+      ].join("\n");
+    const developer = (overrides = {}) => run({ actor: "someone", body: agreed(), ...overrides });
+
+    it("needs the agreed requirement; the owner's does not", () => {
+      expect(developer()).toEqual([]);
+      expect(developer({ body: body() })).toEqual(Array(6).fill("PR-REQUIREMENT"));
+      const empty = agreed().replace(/(What else it affects:).*/, "$1");
+      expect(developer({ body: empty })).toEqual(["PR-REQUIREMENT"]);
+      expect(run({ actor: "CRSathish14" })).toEqual([]);
+    });
+
+    it("cannot change sign-in, packages or project settings", () => {
+      for (const file of ["src/server/auth/session.ts", "package.json", "vercel.json"]) {
+        expect(developer({ changedFiles: [file] }), file).toContain("PR-OWNER-ONLY");
+        expect(run({ changedFiles: [file] }), file).not.toContain("PR-OWNER-ONLY");
+      }
+    });
+
+    it("must warn the owner about the database, payments and legal text", () => {
+      const changedFiles = ["supabase/migrations/20270101000000_new.sql"];
+      expect(developer({ changedFiles })).toEqual(["PR-OWNER-WARNING"]);
+      const warned = agreed({ warning: "adds a column to enquiries; undo with a new migration" });
+      expect(developer({ changedFiles, body: warned })).toEqual([]);
+    });
+  });
+
   it("strips HTML comments and reads sections", () => {
     expect(stripComments("a<!-- hidden -->b")).toBe("ab");
     expect(section("## A\none\n\n## B\ntwo", "A")).toBe("one");

@@ -3,7 +3,10 @@ import {
   AdminProjects,
   deleteProject,
   getAdminProjects,
+  getReraFollowUps,
   moderateProject,
+  ReraFollowUpLists,
+  reviewReraNumber,
 } from "@/features/project-moderation";
 import { getTranslate } from "@/features/site";
 import { indiaToday } from "@/lib/india-days";
@@ -20,7 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
  * admin (`admin_project_overview()` checks that itself); the role gate in the layout has already sent anyone else away.
  */
 export default async function AdminProjectsPage() {
-  const { projects, truncated } = await getAdminProjects();
+  const [{ projects, truncated }, rera] = await Promise.all([
+    getAdminProjects(),
+    getReraFollowUps(),
+  ]);
   // Today in India, for the Scheduled, Running or Ended tag of a Featured with dates (ADR-210).
   const today = indiaToday(new Date());
   return (
@@ -29,6 +35,7 @@ export default async function AdminProjectsPage() {
       truncated={truncated}
       actions={{ moderate: moderateProject, remove: deleteProject }}
       today={today}
+      followUps={<ReraFollowUpLists lists={rera} review={reviewReraNumber} />}
     />
   );
 }

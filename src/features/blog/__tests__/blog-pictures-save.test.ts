@@ -35,6 +35,8 @@ const VALUES: BlogPostFormValues = {
   slug: "stamp-duty",
   authorName: "Asha Rao",
   categoryId: "",
+  cityKey: "",
+  propertyType: "",
   tags: ["loans"],
   excerpt: "A summary.",
   seoTitle: "",
@@ -115,11 +117,23 @@ describe("UT-blog-save: saving the editor as one flow (ADR-143, ADR-144)", () =>
       excerpt: "A summary.",
       body: VALUES.blocks,
       categoryId: null,
+      cityKey: null,
+      propertyType: null,
       tags: ["loans"],
       authorName: "Asha Rao",
       seoTitle: null,
       seoDescription: null,
     });
+  });
+
+  it("sends a chosen city and property type, and none when left empty (ADR-263)", async () => {
+    const { input, actions } = setup({
+      values: { ...VALUES, cityKey: "chennai", propertyType: "plot" },
+    });
+    await saveArticle(input);
+    expect(actions.update).toHaveBeenCalledWith(
+      expect.objectContaining({ cityKey: "chennai", propertyType: "plot" }),
+    );
   });
 
   it("makes a new article first (a draft with the title, author and category), then saves the rest on its id", async () => {

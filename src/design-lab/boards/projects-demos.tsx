@@ -1,9 +1,15 @@
 "use client";
 
 import { ProjectCard, type ProjectCardData } from "@/components/domain/project-card";
+import { ProjectFilterRail, type ProjectFilterValues } from "@/components/domain/project-filters";
+import { EmptyState } from "@/components/patterns/empty-state";
+import { Button } from "@/components/ui/button";
+import { ProjectFilterBar } from "@/features/projects/project-filter-controls.client";
 import { ProjectsScreen } from "@/features/projects/projects-screen";
 import { ProjectsSkeleton } from "@/features/projects/projects-skeleton";
 import { Specimen } from "../frame";
+import { ProjectsListLoading } from "@/features/projects/projects-navigation.client";
+import { PROJECT_BUILDERS } from "./domain-demos-project-filters";
 
 const PICTURES = "/design-lab/listings";
 
@@ -83,14 +89,68 @@ const PROJECTS: ProjectCardData[] = [
 
 const FRAME = "w-full rounded-xl border border-line bg-canvas";
 
+const FILTERED: ProjectFilterValues = {
+  keyword: "",
+  locality: "Navalur",
+  point: { lat: 12.8449, lng: 80.2266 },
+  radiusKm: 5,
+  builders: ["kadal"],
+  type: null,
+  bhk: 2,
+  max: 1_50_00_000,
+  status: null,
+};
+
+/** The filter rail and bar as the page draws them; nothing in them navigates. */
+function filterParts(values: ProjectFilterValues, count: number, pending = false) {
+  const nothing = () => undefined;
+  return {
+    rail: (
+      <ProjectFilterRail
+        values={values}
+        onChange={nothing}
+        onClearAll={nothing}
+        builders={PROJECT_BUILDERS}
+        className="hidden lg:flex"
+      />
+    ),
+    toolbar: (
+      <ProjectFilterBar
+        values={values}
+        sort="featured"
+        count={count}
+        choices={{ builders: PROJECT_BUILDERS }}
+        pending={pending}
+        chips={[
+          ...(values.locality === null ? [] : [{ id: "locality", label: values.locality }]),
+          ...values.builders.flatMap((id) => {
+            const builder = PROJECT_BUILDERS.find((option) => option.id === id);
+            return builder ? [{ id: `builder:${id}`, label: builder.name }] : [];
+          }),
+          ...(values.bhk === null ? [] : [{ id: "bhk", label: `${values.bhk} BHK` }]),
+          ...(values.max === null ? [] : [{ id: "max", label: "Up to ₹1.5 Cr" }]),
+        ]}
+        onApply={nothing}
+        onSort={nothing}
+        onRemove={nothing}
+        onClearAll={nothing}
+      />
+    ),
+  };
+}
+
 function Screen({
   status = "ok",
   count,
   regionName,
+  filters,
+  noMatch = false,
 }: {
   status?: "ok" | "failed";
   count: number;
   regionName?: string;
+  filters?: ProjectFilterValues;
+  noMatch?: boolean;
 }) {
   return (
     <div className={FRAME}>
@@ -100,6 +160,20 @@ function Screen({
         preview
         browseHref="#homes"
         {...(regionName === undefined ? {} : { regionName })}
+        {...(filters === undefined ? {} : filterParts(filters, count))}
+        {...(noMatch
+          ? {
+              noMatch: (
+                <EmptyState
+                  as="h2"
+                  title="No projects match these filters"
+                  description="Try removing a filter."
+                >
+                  <Button variant="primary">Clear all</Button>
+                </EmptyState>
+              ),
+            }
+          : {})}
         cards={PROJECTS.slice(0, count).map((project) => (
           <ProjectCard key={project.href} project={project} />
         ))}
@@ -123,6 +197,32 @@ export function ProjectsPageDemo() {
         className="w-full"
       >
         <Screen count={6} regionName="Chennai" />
+      </Specimen>
+      <Specimen
+        label="Filtered: the rail on a wide screen (1024 px and up), the Filters button on a phone, the count, the sort, the applied chips and the budget note"
+        className="w-full"
+      >
+        <Screen count={3} regionName="Chennai" filters={FILTERED} />
+      </Specimen>
+      <Specimen
+        label="Filters that match nothing: No projects match these filters, with Clear all"
+        className="w-full"
+      >
+        <Screen count={0} regionName="Chennai" filters={FILTERED} noMatch />
+      </Specimen>
+      <Specimen
+        label="Filtering: a filter, chip, sort or Clear all change shows loading cards at once, while the new list is on its way"
+        className="w-full"
+      >
+        <div className={FRAME}>
+          <div className="grid gap-8 p-6 lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+            <div className="hidden self-start lg:block">{filterParts(FILTERED, 3, true).rail}</div>
+            <div className="flex min-w-0 flex-col gap-5">
+              {filterParts(FILTERED, 3, true).toolbar}
+              <ProjectsListLoading />
+            </div>
+          </div>
+        </div>
       </Specimen>
       <Specimen label="One project, with no region name in the site content" className="w-full">
         <Screen count={1} />

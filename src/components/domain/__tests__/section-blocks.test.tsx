@@ -190,36 +190,49 @@ describe("ValueCard: one reason to use Find Prop (S4-T06)", () => {
 });
 
 describe("CtaBand: the banner that invites a visitor to post a property (S4-T06)", () => {
+  const preview = {
+    previewTitle: "Your property",
+    previewPlace: "Your location",
+    previewBadge: "Live",
+  };
+
   it("shows a level 2 heading, a line and one link named by its label", () => {
     renderWithMessages(
       <CtaBand
-        title="Want to sell or rent your property?"
-        description="Post your property free. Your listing is reviewed, then goes live."
+        title="Your property could be listed here"
+        description="Post it free. We review it, then it goes live."
         actionLabel="Post your property free"
         href="/post-property"
+        {...preview}
       />,
     );
     expect(
-      screen.getByRole("heading", { level: 2, name: "Want to sell or rent your property?" }),
+      screen.getByRole("heading", { level: 2, name: "Your property could be listed here" }),
     ).toBeVisible();
-    expect(
-      screen.getByText("Post your property free. Your listing is reviewed, then goes live."),
-    ).toBeVisible();
+    expect(screen.getByText("Post it free. We review it, then it goes live.")).toBeVisible();
     const link = screen.getByRole("link", { name: "Post your property free" });
     expect(link).toHaveAttribute("href", "/post-property");
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
-  it("leaves out the line when there is none, and hides its arches from screen readers", () => {
-    renderWithMessages(<CtaBand title="Title" actionLabel="Go" href="/x" />);
-    expect(document.querySelector("p")).not.toBeInTheDocument();
-    const arches = document.querySelector("[data-slot='cta-band'] > svg");
-    expect(arches).toHaveAttribute("aria-hidden", "true");
+  it("draws a preview of a listing and hides it from screen readers", () => {
+    renderWithMessages(<CtaBand title="Title" actionLabel="Go" href="/x" {...preview} />);
+    const card = document.querySelector("[data-slot='cta-band-preview']");
+    expect(card).toHaveAttribute("aria-hidden", "true");
+    expect(card).toHaveTextContent("Your property");
+    expect(card).toHaveTextContent("Your location");
+    expect(card).toHaveTextContent("Live");
   });
 
-  it("is a copper button on the link, as the UX draws it", () => {
-    renderWithMessages(<CtaBand title="Title" actionLabel="Go" href="/x" />);
-    expect(screen.getByRole("link", { name: "Go" }).className).toContain("bg-cta");
+  it("leaves out the line when there is none", () => {
+    renderWithMessages(<CtaBand title="Title" actionLabel="Go" href="/x" {...preview} />);
+    expect(screen.queryByText("Post it free. We review it, then it goes live.")).toBeNull();
+    expect(document.querySelectorAll("p")).toHaveLength(2);
+  });
+
+  it("is a white button on the teal banner", () => {
+    renderWithMessages(<CtaBand title="Title" actionLabel="Go" href="/x" {...preview} />);
+    expect(screen.getByRole("link", { name: "Go" })).toHaveClass("bg-surface", "text-cta-text");
   });
 });
 

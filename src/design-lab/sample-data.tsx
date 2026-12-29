@@ -19,7 +19,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import type { FooterColumn, FooterContact } from "@/components/layout/site-footer";
+import type { FooterContact, FooterGroup } from "@/components/layout/site-footer";
 import type { BottomBarItem } from "@/components/layout/bottom-bar";
 import type { MenuGroup, NavItem } from "@/components/layout/nav-types";
 import type { PortalNavGroup } from "@/components/layout/portal-shell";
@@ -96,7 +96,7 @@ export const MAIN_NAV_ON_AI_PAGE: NavItem[] = MAIN_NAV.map((item) => ({
   current: item.href === "#ai-search",
 }));
 
-export const FOOTER_COLUMNS: FooterColumn[] = [
+export const FOOTER_GROUPS: FooterGroup[] = [
   {
     heading: "Explore",
     links: [
@@ -113,6 +113,21 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Post a property", href: "#post" },
       { label: "Builder sign in", href: "#builder" },
     ],
+  },
+  {
+    heading: "Areas in Chennai",
+    links: [
+      "Adyar",
+      "Anna Nagar",
+      "Velachery",
+      "OMR",
+      "Porur",
+      "Tambaram",
+      "T Nagar",
+      "Guindy",
+      "Perungudi",
+      "Medavakkam",
+    ].map((area) => ({ label: area, href: `#area-${area.toLowerCase().replace(/\s+/g, "-")}` })),
   },
 ];
 

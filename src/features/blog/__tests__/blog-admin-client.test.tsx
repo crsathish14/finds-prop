@@ -271,6 +271,8 @@ const STORED: AdminBlogPostView = {
   coverAlt: "A house",
   seoTitle: null,
   seoDescription: null,
+  cityKey: null,
+  propertyType: null,
   createdAt: "2026-11-01T10:00:00Z",
   publishedAt: "2026-11-02T10:00:00Z",
 };
@@ -297,6 +299,10 @@ function editor(extra: Partial<Parameters<typeof BlogEditor>[0]> = {}) {
   const view = renderWithMessages(
     <BlogEditor
       post={null}
+      cities={[
+        { key: "chennai", name: "Chennai" },
+        { key: "madurai", name: "Madurai" },
+      ]}
       categories={[
         { id: "c1", name: "Guides", slug: "guides" },
         { id: "c2", name: "News (hidden)", slug: "news" },

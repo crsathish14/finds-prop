@@ -17,25 +17,31 @@ import type { Problems } from "./form";
 
 export type SaveContent = (input: Record<string, unknown>) => Promise<ActionResult<unknown>>;
 
+type Tab = EditableSetting | "searchLinks" | "privacy" | "terms" | "refund";
+
 const TABS = [
   "header",
   "hero",
   "homepage",
   "footer",
+  "searchLinks",
   "disclaimers",
   "privacy",
   "terms",
   "refund",
-] as const satisfies readonly (EditableSetting | "privacy" | "terms" | "refund")[];
+] as const satisfies readonly Tab[];
+
+/** The address of a tab that is not named like its key. */
+const TAB_PATHS: Partial<Record<Tab, string>> = { searchLinks: "search-links" };
 
 /** The page tabs (links to the routes, the current one marked; the Privacy Policy and the Terms of Use are two of them, ADR-151) and the words the frame and the save bar need. */
-export function useSiteContentFrame(current: EditableSetting | "privacy" | "terms" | "refund") {
+export function useSiteContentFrame(current: Tab) {
   const translate = useTranslations("admin.siteContent");
   const nav = useTranslations("admin.nav");
   const tabs: SiteContentTab[] = TABS.map((key) => ({
     key,
     label: nav(key),
-    href: `/admin/${key}`,
+    href: `/admin/${TAB_PATHS[key] ?? key}`,
     current: key === current,
   }));
   return {

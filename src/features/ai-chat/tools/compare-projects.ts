@@ -64,7 +64,7 @@ const projectColumnSchema = z.object({
   areaText: z.string().nullable(),
   possession: z.string().nullable(),
   unitsAvailable: z.number().nonnegative(),
-  reraApplicable: z.boolean(),
+  reraStatus: z.enum(["registered", "applied", "not_applicable"]),
   /** What the chat's current project search asked for that this project meets, and misses (code-made facts). */
   matchReasons: z.array(z.string()),
   missedPreferences: z.array(z.string()),
@@ -286,7 +286,7 @@ function toColumn(
     areaText: areaText(project, context),
     possession: monthText(project.possessionDate, context),
     unitsAvailable: project.availableCount,
-    reraApplicable: project.reraApplicable,
+    reraStatus: project.reraStatus,
     ...fitOf(project, wants),
     untrustedText: {
       name: cleanThirdPartyLine(project.name),

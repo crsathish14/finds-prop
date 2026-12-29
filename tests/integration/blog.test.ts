@@ -55,6 +55,8 @@ describe("IT-blog: the Blog's admin and the visitor's search against a real data
     excerpt: "A guide written by the integration test.",
     body: body(`Registration charges for ${RUN} are explained here.`),
     categoryId: null,
+    cityKey: null,
+    propertyType: null,
     tags: ["integration"],
     authorName: "Test Author",
     seoTitle: null,

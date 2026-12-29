@@ -7,7 +7,7 @@ import { FeaturedProjectCard } from "@/components/domain/featured-project-card";
 import { ProjectCard } from "@/components/domain/project-card";
 import { SponsorTracker } from "@/components/layout/sponsor-tracker.client";
 import { MetaSearch } from "@/features/analytics";
-import { getSelectedCity } from "@/features/cities";
+import { getCityByKey, getSelectedCity } from "@/features/cities";
 import { CompareCardToggle } from "@/features/compare";
 import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { toPropertyCard } from "@/features/home";
@@ -24,11 +24,12 @@ import {
   resultsMeta,
   type ListingRow,
   searchRadiusKm,
+  type SearchParams,
   wantsNearby,
 } from "@/features/search";
 import { isSignedOut, LoginWallScreen, loginWallMetadata } from "@/features/login-wall";
 import { pageMetadata } from "@/features/seo";
-import { getFeatureFlags, getSiteSettings, getTranslate } from "@/features/site";
+import { getFeatureFlags, getSiteSettings, getTranslate, SearchLinks } from "@/features/site";
 import { getFeaturedProject, trackSponsorEvent } from "@/features/sponsored";
 import { publicEnv } from "@/lib/public-env";
 import { RESULTS_SPONSOR_AFTER } from "@/lib/sponsors";
@@ -50,14 +51,24 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   ]);
   // A visitor who is not signed in gets one generic, unindexed title, whatever the filters say.
   if (await isSignedOut()) return loginWallMetadata(translate);
-  const params = parseSearchParams(raw, { bounds: settings.region.bounds });
-  const { title, description } = resultsMeta(params, translate, locale);
+  const parsed = parseSearchParams(raw, { bounds: settings.region.bounds });
+  const addressCity = parsed.city === undefined ? null : await getCityByKey(parsed.city);
+  const params = withCityOf(parsed, addressCity);
+  const { title, description } = resultsMeta(params, translate, locale, addressCity?.name);
   return pageMetadata({
     title,
     description,
     path: canonicalSearchHref(params),
     siteName: translate("meta.title"),
   });
+}
+
+/** The search without its city when the city is not a real one. */
+function withCityOf(params: SearchParams, found: { key: string } | null): SearchParams {
+  if (params.city === undefined || found !== null) return params;
+  const rest: SearchParams = { ...params };
+  delete rest.city;
+  return rest;
 }
 
 /** The first cards are above the fold on every width, so their pictures load at once. */
@@ -76,7 +87,10 @@ const PRIORITY_CARDS = 3;
 export default async function PropertiesPage({ searchParams }: PageProps) {
   const raw = await searchParams;
   const settings = await getSiteSettings();
-  const params = parseSearchParams(raw, { bounds: settings.region.bounds });
+  const parsed = parseSearchParams(raw, { bounds: settings.region.bounds });
+  // A city in the address must be a real one (ADR-264); a made-up key is dropped and the address made canonical.
+  const addressCity = parsed.city === undefined ? null : await getCityByKey(parsed.city);
+  const params = withCityOf(parsed, addressCity);
   const canonical = canonicalRedirect(raw, params);
   if (canonical !== null) redirect(canonical);
 
@@ -84,14 +98,20 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
   // all. The phone sign-in is inside the wall, and after the code this same page, with this same search, draws
   // the list.
   if (await isSignedOut()) {
+    // The search links sit below the sign-in screen: a guest sees them too.
     return (
-      <main id="main" className="flex-1 bg-canvas-sunken">
-        <LoginWallScreen kind="properties" siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
-      </main>
+      <>
+        <main id="main" className="flex-1 bg-canvas-sunken">
+          <LoginWallScreen kind="properties" siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
+        </main>
+        <SearchLinks page="propertyList" />
+      </>
     );
   }
 
-  const city = await getSelectedCity();
+  // The page's city: the one in the address when it has one, else the visitor's own (the header picker's cookie).
+  // The address's city is used for this page only: no cookie is set, the picker keeps the visitor's choice (ADR-264).
+  const city = addressCity ?? (await getSelectedCity());
   const [results, translate, rentProjects] = await Promise.all([
     getSearchResults(params),
     getTranslate(),
@@ -157,54 +177,58 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
   };
 
   return (
-    <main id="main" className="flex-1 bg-canvas-sunken">
-      {/* Meta `Search` (ADR-244): only the values picked from lists and the header's city, never the keyword or a typed place. */}
-      <MetaSearch
-        type="property"
-        city={city.name}
-        listingType={params.listingType}
-        propertyType={params.propertyType}
-        bhk={params.bhk}
-        minPrice={params.minPrice}
-        maxPrice={params.maxPrice}
-      />
-      <ResultsScreen
-        params={params}
-        status={results.status}
-        total={results.status === "ok" ? results.total : 0}
-        shown={homes.length}
-        localities={settings.homepage.localities}
-        regionName={settings.region.name}
-        describeHref={flags.aiSearch ? "/ai-search" : undefined}
-        cards={withBanner(homes.map((home, index) => card(home, index < PRIORITY_CARDS)))}
-        rentProjects={
-          rentProjects.length === 0
-            ? undefined
-            : {
-                seeAllHref: PROJECTS_PATH,
-                cards: rentProjects.map((project) => (
-                  <ProjectCard
-                    key={project.slug}
-                    project={toProjectCard(
-                      project,
-                      publicEnv.NEXT_PUBLIC_SUPABASE_URL,
-                      settings.project_prime,
-                    )}
-                    save={<SaveProjectButton slug={project.slug} />}
-                  />
-                )),
-              }
-        }
-        nearby={
-          nearbyHomes.length === 0
-            ? undefined
-            : {
-                count: nearbyHomes.length,
-                radiusKm: NEARBY_RADIUS_KM,
-                cards: nearbyHomes.map((home) => card(home, false)),
-              }
-        }
-      />
-    </main>
+    <>
+      <main id="main" className="flex-1 bg-canvas-sunken">
+        {/* Meta `Search` (ADR-244): only the values picked from lists and the header's city, never the keyword or a typed place. */}
+        <MetaSearch
+          type="property"
+          city={city.name}
+          listingType={params.listingType}
+          propertyType={params.propertyType}
+          bhk={params.bhk}
+          minPrice={params.minPrice}
+          maxPrice={params.maxPrice}
+        />
+        <ResultsScreen
+          params={params}
+          cityName={addressCity?.name}
+          status={results.status}
+          total={results.status === "ok" ? results.total : 0}
+          shown={homes.length}
+          localities={settings.homepage.localities}
+          regionName={settings.region.name}
+          describeHref={flags.aiSearch ? "/ai-search" : undefined}
+          cards={withBanner(homes.map((home, index) => card(home, index < PRIORITY_CARDS)))}
+          rentProjects={
+            rentProjects.length === 0
+              ? undefined
+              : {
+                  seeAllHref: PROJECTS_PATH,
+                  cards: rentProjects.map((project) => (
+                    <ProjectCard
+                      key={project.slug}
+                      project={toProjectCard(
+                        project,
+                        publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+                        settings.project_prime,
+                      )}
+                      save={<SaveProjectButton slug={project.slug} />}
+                    />
+                  )),
+                }
+          }
+          nearby={
+            nearbyHomes.length === 0
+              ? undefined
+              : {
+                  count: nearbyHomes.length,
+                  radiusKm: NEARBY_RADIUS_KM,
+                  cards: nearbyHomes.map((home) => card(home, false)),
+                }
+          }
+        />
+      </main>
+      <SearchLinks page="propertyList" />
+    </>
   );
 }

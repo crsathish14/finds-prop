@@ -5,6 +5,10 @@
  * ("Velacheri" finds Velachery). Pure: no database, no words, no dependencies.
  */
 
+import { localityKey } from "@/lib/locality-key";
+
+export { localityKey };
+
 /** One locality: the name as most listings spell it, and how many approved homes and live projects name it. */
 export type LocalityCount = { name: string; homes: number; projects: number };
 
@@ -13,19 +17,6 @@ const LETTERS_PER_ALLOWED_CHANGE = 4;
 const MAX_ALLOWED_CHANGES = 3;
 /** Text shorter than this is matched by its letters only, never by "close enough". */
 const SHORTEST_FUZZY_TEXT = 4;
-
-/**
- * The form two spellings of one locality share: lower case, with everything that is not a letter, a mark or
- * a digit read as one space ("T. Nagar", "T.Nagar" and "t  nagar" are one place). Marks are kept because
- * Tamil vowel signs are marks.
- */
-export function localityKey(name: string): string {
-  return name
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
-    .trim();
-}
 
 type Tally = { homes: number; projects: number; spellings: Map<string, number> };
 

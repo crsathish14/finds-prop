@@ -10,6 +10,8 @@ export interface FeatureFlags {
   buyerInterest: boolean;
   /** Explore in 3D (ADR-235): the /explore page and its "See in 3D" links. */
   explore3d: boolean;
+  /** Builder AI fill-in from pasted text (ADR-257): the start screen of the new project page. */
+  builderAi: boolean;
 }
 
 export function getFeatureFlags(): FeatureFlags {
@@ -19,5 +21,6 @@ export function getFeatureFlags(): FeatureFlags {
     pgListings: env.FLAG_PG_LISTINGS,
     buyerInterest: env.FLAG_BUYER_INTEREST,
     explore3d: env.FLAG_EXPLORE_3D,
+    builderAi: env.FLAG_BUILDER_AI,
   };
 }

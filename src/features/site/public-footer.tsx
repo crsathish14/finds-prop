@@ -12,7 +12,7 @@ import { getTranslate } from "./translator";
 const CONTACT_ICONS = { address: MapPin, phone: Phone, email: Mail } as const;
 
 /**
- * The footer of the public pages (S4-T06): brand, the about text, the link column, contact lines
+ * The footer of the public pages (S4-T06): brand, the about text, the link groups, contact lines
  * and the legal line, all from the cached site content, the flags and the message catalogue. It
  * reads no cookies, so it is part of the page's static shell.
  */
@@ -40,14 +40,7 @@ export async function PublicFooter() {
       }
       {...(footer.about ? { about: footer.about } : {})}
       navLabel={translate("site.footer.navLabel")}
-      columns={[
-        ...(footer.links.length > 0
-          ? [{ heading: footer.columnHeading, links: footer.links }]
-          : []),
-        ...(footer.companyLinks.length > 0
-          ? [{ heading: footer.companyHeading, links: footer.companyLinks }]
-          : []),
-      ]}
+      groups={footer.groups}
       contactHeading={translate("site.footer.contactHeading")}
       contacts={footer.contacts.map((contact) => ({
         icon: <Icon icon={CONTACT_ICONS[contact.kind]} />,
@@ -55,7 +48,27 @@ export async function PublicFooter() {
         ...(contact.href ? { href: contact.href } : {}),
       }))}
       {...(settings.disclaimers.footer ? { disclaimer: settings.disclaimers.footer } : {})}
-      legal={{ copyright: footer.copyright, note: footer.gstin, links: footer.legalLinks }}
+      words={{
+        readMore: translate("site.footer.readMore"),
+        readLess: translate("site.footer.readLess"),
+        seeMore: translate("site.footer.seeMore"),
+        seeLess: translate("site.footer.seeLess"),
+      }}
+      social={{
+        links: footer.social.map((entry) => ({
+          network: entry.key,
+          href: entry.href,
+          label: entry.label,
+        })),
+        label: translate("site.footer.socialNavLabel"),
+        newTabLabel: translate("common.opensInNewTab"),
+      }}
+      legal={{
+        copyright: footer.copyright,
+        note: footer.gstin,
+        // Privacy, Terms and Refund policy always come first; the admin's own page links follow.
+        links: [...footer.legalLinks, ...footer.pageLinks],
+      }}
     />
   );
 }

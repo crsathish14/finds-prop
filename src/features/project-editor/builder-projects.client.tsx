@@ -1,17 +1,27 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { ProjectDraftsCard, type ProjectDraftItem } from "@/components/domain/project-drafts-card";
 import { ProjectsManager, type ProjectRow } from "@/components/domain/projects-manager";
+import { ConfirmDialog } from "@/components/patterns/confirm-dialog";
 import { StatusBadge } from "@/components/patterns/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { formatPrice, type Translate } from "@/lib/format";
+import { failureText, type Translator } from "@/i18n/failure-text";
+import { formatDate, formatPrice, type Translate } from "@/lib/format";
+import { notify } from "@/lib/notify";
 import { publicEnv } from "@/lib/public-env";
+import type { ActionResult } from "@/types/action";
+import { DRAFT_SOON_DAYS, draftDaysLeft } from "./draft-age";
 import { publicMediaUrl } from "./form";
+import { useWizardWords } from "./wizard-words.client";
 import type { ProjectListRow } from "./view";
 
 type BuilderProjectsProps = {
   rows: ProjectListRow[];
+  /** Deletes one of the builder's drafts; the page hands the action over. */
+  deleteDraft: (input: { projectId: string }) => Promise<ActionResult<unknown>>;
   /** The address of the storage service, for the covers; defaults to the project's own. */
   mediaBaseUrl?: string;
 };
@@ -43,16 +53,31 @@ const PRICE_TYPE_KEYS: Record<string, string> = {
  */
 export function BuilderProjects({
   rows,
+  deleteDraft,
   mediaBaseUrl = publicEnv.NEXT_PUBLIC_SUPABASE_URL,
 }: BuilderProjectsProps) {
   const translate = useTranslations("builderPortal.projects");
   const everything = useTranslations() as unknown as Translate;
+  const messages = useTranslations() as unknown as Translator;
+  const words = useWizardWords();
   const locale = useLocale();
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
+  const [now] = useState(() => Date.now());
+  const [asking, setAsking] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  // A draft has not been sent: it is listed under Drafts, and in the card on top of All, never among the sent projects.
+  const drafts = rows.filter((row) => stateOf(row.moderation) === "draft");
+  const sent = rows.filter((row) => stateOf(row.moderation) !== "draft");
 
   const count = (state: Tab) =>
-    state === "all" ? rows.length : rows.filter((row) => stateOf(row.moderation) === state).length;
+    state === "all"
+      ? sent.length
+      : state === "draft"
+        ? drafts.length
+        : sent.filter((row) => stateOf(row.moderation) === state).length;
 
   const tabWords: Record<Tab, string> = {
     all: translate("tabs.all"),
@@ -69,8 +94,36 @@ export function BuilderProjects({
     return key === undefined ? amount : everything(key, { price: amount });
   };
 
+  const removeDraft = async (projectId: string) => {
+    setDeleting(projectId);
+    try {
+      const result = await deleteDraft({ projectId });
+      if (!result.ok) {
+        notify.error(failureText(messages, result));
+        return;
+      }
+      notify.success(words.toast.deleted.title, { description: words.toast.deleted.text });
+      router.refresh();
+    } finally {
+      setDeleting(null);
+      setAsking(null);
+    }
+  };
+
+  /** Under the name of a draft: "Residential · Apartment · Navalur, Chennai". */
+  const draftMeta = (row: ProjectListRow): string =>
+    [
+      row.projectType ? words.options.projectType[row.projectType as "residential"] : undefined,
+      row.propertyType ? words.options.propertyType[row.propertyType] : undefined,
+      [row.locality, row.city].filter((part) => part.trim() !== "").join(", "),
+    ]
+      .filter((part): part is string => typeof part === "string" && part !== "")
+      .join(" · ");
+
+  const draftName = (row: ProjectListRow): string => row.name.trim() || words.drafts.untitled;
+
   const needle = query.trim().toLowerCase();
-  const shown = rows.filter(
+  const shown = (tab === "draft" ? drafts : sent).filter(
     (row) =>
       (tab === "all" || stateOf(row.moderation) === tab) &&
       (needle === "" ||
@@ -80,6 +133,34 @@ export function BuilderProjects({
 
   const toRow = (row: ProjectListRow): ProjectRow => {
     const state = stateOf(row.moderation);
+    if (state === "draft") {
+      return {
+        id: row.id,
+        name: draftName(row),
+        place: draftMeta(row),
+        cover: null,
+        priceRange: priceText(row),
+        status: <StatusBadge kind="project" status="draft" />,
+        actions: [
+          {
+            id: "continue",
+            label: words.drafts.continue,
+            forName: draftName(row),
+            tone: "secondary",
+            icon: "edit",
+            href: `/builder/projects/${row.id}`,
+          },
+          {
+            id: "delete",
+            label: words.buttons.deleteDraft,
+            forName: draftName(row),
+            tone: "danger-outline",
+            pending: deleting === row.id,
+            onClick: () => setAsking({ id: row.id, name: draftName(row) }),
+          },
+        ],
+      };
+    }
     const live = state === "approved" && row.published;
     return {
       id: row.id,
@@ -128,39 +209,88 @@ export function BuilderProjects({
     };
   };
 
+  const draftItems: ProjectDraftItem[] = drafts.map((row) => {
+    const left = draftDaysLeft(row.updatedAt, now);
+    return {
+      id: row.id,
+      name: draftName(row),
+      meta: draftMeta(row),
+      saved: words.drafts.saved(formatDate(locale, row.updatedAt, "medium")),
+      daysLeft: words.drafts.daysLeft(left),
+      soon: left <= DRAFT_SOON_DAYS,
+      continueHref: `/builder/projects/${row.id}`,
+      continueText: words.drafts.continue,
+      continueFor: draftName(row),
+      deleteText: words.buttons.deleteDraft,
+      deleteFor: draftName(row),
+      onDelete: () => setAsking({ id: row.id, name: draftName(row) }),
+      pending: deleting === row.id,
+    };
+  });
+
   return (
-    <ProjectsManager
-      mode="builder"
-      title={translate("title")}
-      intro={translate("intro")}
-      addLabel={translate("add")}
-      addHref="/builder/projects/new"
-      tabs={TABS.map((value) => ({ value, label: tabWords[value], count: count(value) }))}
-      tab={tab}
-      onTabChange={(value) => setTab(TABS.includes(value as Tab) ? (value as Tab) : "all")}
-      tabsLabel={translate("tabsLabel")}
-      search={{
-        value: query,
-        onChange: setQuery,
-        label: translate("search"),
-        placeholder: translate("search"),
-      }}
-      columns={{
-        project: translate("columns.project"),
-        builder: translate("columns.builder"),
-        priceRange: translate("columns.priceRange"),
-        status: translate("columns.status"),
-        actions: translate("columns.actions"),
-      }}
-      caption={translate("caption")}
-      rows={shown.map(toRow)}
-      countText={translate("count", { count: shown.length })}
-      reapproval={{ title: translate("reapproval.title"), text: translate("reapproval.text") }}
-      empty={
-        rows.length === 0
-          ? { title: translate("empty.title"), text: translate("empty.text") }
-          : { title: translate("noMatch.title"), text: translate("noMatch.text") }
-      }
-    />
+    <>
+      <ProjectsManager
+        mode="builder"
+        title={translate("title")}
+        intro={translate("intro")}
+        addLabel={translate("add")}
+        addHref="/builder/projects/new"
+        tabs={TABS.map((value) => ({ value, label: tabWords[value], count: count(value) }))}
+        tab={tab}
+        onTabChange={(value) => setTab(TABS.includes(value as Tab) ? (value as Tab) : "all")}
+        tabsLabel={translate("tabsLabel")}
+        search={{
+          value: query,
+          onChange: setQuery,
+          label: translate("search"),
+          placeholder: translate("search"),
+        }}
+        columns={{
+          project: translate("columns.project"),
+          builder: translate("columns.builder"),
+          priceRange: translate("columns.priceRange"),
+          status: translate("columns.status"),
+          actions: translate("columns.actions"),
+        }}
+        caption={translate("caption")}
+        rows={shown.map(toRow)}
+        countText={translate("count", { count: shown.length })}
+        reapproval={{ title: translate("reapproval.title"), text: translate("reapproval.text") }}
+        {...(tab === "all" && draftItems.length > 0
+          ? {
+              notice: (
+                <ProjectDraftsCard
+                  heading={words.drafts.heading}
+                  intro={words.drafts.intro}
+                  items={draftItems}
+                  note={<p className="text-small text-muted">{words.drafts.limit}</p>}
+                />
+              ),
+            }
+          : {})}
+        empty={
+          tab === "draft" && drafts.length === 0
+            ? { title: words.drafts.emptyTitle, text: words.drafts.emptyText }
+            : rows.length === 0
+              ? { title: translate("empty.title"), text: translate("empty.text") }
+              : { title: translate("noMatch.title"), text: translate("noMatch.text") }
+        }
+      />
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
+        title={words.deleteDraft.title}
+        description={words.deleteDraft.text(asking?.name ?? "")}
+        confirmLabel={words.deleteDraft.confirm}
+        cancelLabel={words.deleteDraft.cancel}
+        loading={deleting !== null}
+        onConfirm={() => {
+          if (asking) void removeDraft(asking.id);
+        }}
+      />
+    </>
   );
 }

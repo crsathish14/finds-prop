@@ -1,4 +1,5 @@
 export {
+  saveCareersPage,
   saveContentModules,
   saveDisclaimers,
   saveFooter,
@@ -7,11 +8,13 @@ export {
   saveHomepage,
   saveProjectFields,
   saveProjectPrime,
+  saveSearchLinks,
   saveSponsoredBuilders,
   saveSponsors,
   saveTopDevelopers,
 } from "./actions";
 export {
+  saveCareersPageConfig,
   saveContentModulesConfig,
   saveDisclaimersConfig,
   saveFooterConfig,
@@ -20,30 +23,38 @@ export {
   saveHomepageConfig,
   saveProjectFieldsConfig,
   saveProjectPrimeConfig,
+  saveSearchLinksConfig,
   saveSponsoredBuildersConfig,
   saveSponsorsConfig,
   saveTopDevelopersConfig,
 } from "./action-config";
 export {
+  getCareersContentPage,
   getDisclaimersPage,
   getFooterPage,
   getHeaderPage,
   getHeroPage,
   getProjectFieldsPage,
   getHomepagePage,
+  getSearchLinksPage,
   getSiteContent,
   getSponsorsPage,
 } from "./queries";
 export type {
+  CareersContentPage,
   DisclaimersPage,
   FooterPage,
   HeaderPage,
   HeroPage,
   ProjectFieldsPage,
   HomepagePage,
+  SearchLinksPage,
   SiteContent,
   SponsorsPage,
 } from "./queries";
+export { CareersForm } from "./careers-form.client";
+export type { CareersFormProps } from "./careers-form.client";
+export type { CareersFormValues, CareersLimits } from "./careers-form";
 export { HeroForm } from "./hero-form.client";
 export type { HeroFormProps } from "./hero-form.client";
 export { SponsoredBuildersForm } from "./sponsored-builders-form.client";
@@ -63,6 +74,8 @@ export { ProjectFieldsForm } from "./project-fields-form.client";
 export type { ProjectFieldsFormProps } from "./project-fields-form.client";
 export { DisclaimersForm } from "./disclaimers-form.client";
 export type { DisclaimersFormProps } from "./disclaimers-form.client";
+export { SearchLinksForm } from "./search-links-form.client";
+export type { SearchLinksFormProps } from "./search-links-form.client";
 export { FooterForm } from "./footer-form.client";
 export type { FooterFormProps } from "./footer-form.client";
 export { HeaderForm } from "./header-form.client";
@@ -70,8 +83,9 @@ export type { HeaderFormProps } from "./header-form.client";
 export {
   DEFAULT_LOCALITY_RADIUS_KM,
   EDITABLE_SETTINGS,
-  FOOTER_COMPANY_LINKS_MAX,
-  FOOTER_LINKS_MAX,
+  FOOTER_GROUPS_MAX,
+  FOOTER_GROUP_LINKS_MAX,
+  FOOTER_PAGE_LINKS_MAX,
   HEADER_LINKS_MAX,
   HERO_LAYOUTS,
   LOCALITIES_MAX,
@@ -79,6 +93,7 @@ export {
 } from "./constants";
 export type { EditableSetting, HeroLayout } from "./constants";
 export {
+  careersPageInputSchema,
   contentModulesInputSchema,
   disclaimersInputSchema,
   footerInputSchema,
@@ -87,10 +102,12 @@ export {
   homepageInputSchema,
   projectFieldsInputSchema,
   projectPrimeInputSchema,
+  searchLinksInputSchema,
   sponsoredBuildersInputSchema,
   topDevelopersInputSchema,
 } from "./schemas";
 export type {
+  CareersPageInput,
   ContentModulesInput,
   DisclaimersInput,
   FooterInput,
@@ -99,6 +116,7 @@ export type {
   HomepageInput,
   ProjectFieldsInput,
   ProjectPrimeInput,
+  SearchLinksInput,
   TopDevelopersInput,
 } from "./schemas";
 export { sponsorsInputSchema } from "./sponsor-schemas";
@@ -121,4 +139,10 @@ export type {
 } from "./sponsor-rules";
 export type { SponsorCreativesView, SponsorEditView, SponsorPictureView } from "./sponsor-view";
 export { DISCLAIMER_MAX } from "./constants";
+export {
+  CAREERS_PICTURE_BUCKET,
+  CAREERS_PICTURE_FOLDER,
+  CAREERS_PICTURE_MAX_BYTES,
+  CAREERS_PICTURE_MAX_KB,
+} from "./constants";
 export { SPONSORS_MAX, SPONSOR_IMAGE_MAX_BYTES, SPONSOR_IMAGE_MAX_KB } from "./constants";

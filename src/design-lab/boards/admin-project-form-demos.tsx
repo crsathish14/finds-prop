@@ -79,7 +79,9 @@ const WORDS: ProjectFieldsWords = {
   longitude: "Longitude",
   advantages: "Location advantages",
   nearby: "Nearby places",
-  reraApplicable: "RERA applicable",
+  reraStatus: "RERA status",
+  reraAppliedOn: "Date you applied",
+  reraAppliedHint: "When you get the number, choose Registered and add it.",
   reraNumber: "RERA number",
   reraReason: "Why is RERA not applicable?",
   reraReasonHint: "This reason will be shown publicly on your project page.",
@@ -161,6 +163,11 @@ function optionsFor(values: ProjectFieldValues, builder: boolean) {
         : ["rent_per_month", "rent_per_sqft_month"]
       : ["per_sqft", "basic", "all_inclusive"]
     ).map(option(PRICE_TYPE_LABELS)),
+    reraStatuses: [
+      { value: "registered", label: "Registered" },
+      { value: "applied", label: "Applied, number not yet issued" },
+      { value: "not_applicable", label: "Not applicable" },
+    ],
     statuses: [
       { value: "new_launch", label: "New launch" },
       { value: "under_construction", label: "Under construction" },
@@ -190,7 +197,7 @@ function appliesTo(values: ProjectFieldValues) {
 
 const SUGGESTIONS = ["Clubhouse", "Swimming pool", "Gym", "24x7 security", "Power backup", "Lift"];
 
-const EMPTY: ProjectFieldValues = {
+export const EMPTY: ProjectFieldValues = {
   name: "",
   builderId: "",
   projectType: "",
@@ -218,7 +225,8 @@ const EMPTY: ProjectFieldValues = {
   longitude: "",
   advantages: [],
   nearby: [],
-  reraApplicable: false,
+  reraStatus: "not_applicable",
+  reraAppliedOn: "",
   reraNumber: "",
   reraNotApplicableReason: "",
   description: "",
@@ -229,7 +237,7 @@ const EMPTY: ProjectFieldValues = {
   seoDescription: "",
 };
 
-const FILLED: ProjectFieldValues = {
+export const FILLED: ProjectFieldValues = {
   name: "Kadal Vista",
   builderId: "b1",
   projectType: "residential",
@@ -257,7 +265,8 @@ const FILLED: ProjectFieldValues = {
   longitude: "80.2262",
   advantages: ["5 min to the IT corridor", "Near the beach road"],
   nearby: ["Navalur junction"],
-  reraApplicable: true,
+  reraStatus: "registered",
+  reraAppliedOn: "",
   reraNumber: "TN/SAMPLE/0000",
   reraNotApplicableReason: "",
   description: "A gated community of mid-rise towers around landscaped courtyards.",
@@ -269,7 +278,7 @@ const FILLED: ProjectFieldValues = {
 };
 
 /** A plotted layout: plots priced per sq ft, an area range, no bedrooms, and no RERA (so the reason is asked and shown to the public). */
-const PLOTS: ProjectFieldValues = {
+export const PLOTS: ProjectFieldValues = {
   ...FILLED,
   name: "Thendral Gardens",
   projectType: "residential",
@@ -283,14 +292,15 @@ const PLOTS: ProjectFieldValues = {
   areaMaxSqft: "2400",
   bhkOptions: [],
   possessionDate: "",
-  reraApplicable: false,
+  reraStatus: "not_applicable",
+  reraAppliedOn: "",
   reraNumber: "",
   reraNotApplicableReason: "A small layout below the size that needs registration.",
   slug: "thendral-gardens",
 };
 
 /** A commercial office space for rent: the sale or rent choice, rent price types, an area range, no bedrooms. */
-const OFFICE_FOR_RENT: ProjectFieldValues = {
+export const OFFICE_FOR_RENT: ProjectFieldValues = {
   ...FILLED,
   name: "Marina Trade Centre",
   projectType: "commercial",
@@ -444,7 +454,7 @@ function LiveForm({
 export function ProjectFormDemo() {
   return (
     <div className="flex flex-col gap-10">
-      <Specimen label="The admin's form: filled, with the Enquiry form box (try the section list, the lists, the RERA switch)">
+      <Specimen label="The admin's form: filled, with the Enquiry form box (try the section list, the lists, the RERA list)">
         <LiveForm
           initial={FILLED}
           states={{ basics: "done", location: "done", rera: "done", details: "done", seo: "done" }}

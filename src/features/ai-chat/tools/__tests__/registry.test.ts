@@ -550,7 +550,7 @@ beforeEach(() => {
       status: "under_construction",
       locality: injected("locality"),
       possessionDate: "2028-12-31",
-      reraApplicable: true,
+      reraStatus: "registered",
       reraNumber: injected("rera"),
       ...PRIVATE,
     })),

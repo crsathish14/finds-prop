@@ -15,6 +15,8 @@ export type LabBoardId =
   | "discovery"
   | "explore"
   | "seller"
+  | "builder"
+  | "builder-admin"
   | "admin"
   | "site-content"
   | "sponsors"

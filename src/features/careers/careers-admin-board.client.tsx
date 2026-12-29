@@ -14,6 +14,7 @@ import type { JobAdminViewName } from "./constants";
 import { JobDepartmentsPanel, type JobDepartmentsActions } from "./job-departments-panel.client";
 import type { JobDone } from "./job-service";
 import {
+  ADMIN_CAREERS_CONTENT_PATH,
   ADMIN_CAREERS_NEW_PATH,
   adminJobEditPath,
   adminJobsHref,
@@ -159,6 +160,7 @@ export function CareersAdminBoard({
       <div className="flex flex-col gap-6">
         <JobManager
           addHref={ADMIN_CAREERS_NEW_PATH}
+          contentHref={ADMIN_CAREERS_CONTENT_PATH}
           onDepartments={() => setDepartmentsOpen(true)}
           tabs={{
             options: TABS.map((value) => ({

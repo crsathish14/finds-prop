@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  CAREERS_PAGE_STARTING_WORDS,
   buildFooter,
   buildHeader,
   buildHero,
@@ -18,6 +19,7 @@ import { logger } from "@/server/logger";
 import { createServerSupabase } from "@/server/supabase/server";
 import type { Database } from "@/types/database.types";
 import { EDITABLE_SETTINGS, type EditableSetting } from "./constants";
+import { careersFormOf, type CareersFormValues } from "./careers-form";
 import {
   footerFormOf,
   headerFormOf,
@@ -34,6 +36,7 @@ import {
   type StandardHeader,
   type StandardHero,
 } from "./form";
+import { searchLinksFormOf, type SearchLinksFormValues } from "./search-links-form";
 import { sponsorEditViewsOf, type SponsorEditView } from "./sponsor-view";
 
 /**
@@ -96,6 +99,23 @@ export async function getFooterPage(): Promise<FooterPage> {
     buildFooter({ header: settings.header, footer: {} }, getFeatureFlags(), translate, year),
   );
   return { initial: footerFormOf(settings.footer, standard), standard };
+}
+
+export interface CareersContentPage {
+  initial: CareersFormValues;
+  /** False while nothing is saved: the boxes then hold the starting words, which are what visitors see today. */
+  saved: boolean;
+}
+
+/**
+ * What the Careers page content opens with (WEB-BL-022, ADR-273): the saved `careers_page` setting, or the starting words
+ * where nothing is saved. A saved page is shown as the public page uses it, whole: an empty box stays empty and a hidden
+ * section stays hidden.
+ */
+export async function getCareersContentPage(): Promise<CareersContentPage> {
+  const { settings } = await getSiteContent();
+  const { values, saved } = careersFormOf(settings.careers_page, CAREERS_PAGE_STARTING_WORDS);
+  return { initial: values, saved };
 }
 
 export interface DisclaimersPage {
@@ -214,4 +234,14 @@ function sponsorsPageOf(settings: SiteSettings): SponsorsPage {
   );
   if (skipped > 0) logger.warn("sponsors the editor could not read were left out", { skipped });
   return { sponsors, skipped };
+}
+
+export interface SearchLinksPage {
+  initial: SearchLinksFormValues;
+}
+
+/** What the Search links page opens with: the saved block (every page ticked and no tabs where nothing is saved, ADR-268). */
+export async function getSearchLinksPage(): Promise<SearchLinksPage> {
+  const { settings } = await getSiteContent();
+  return { initial: searchLinksFormOf(settings.footer_search_links) };
 }

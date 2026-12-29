@@ -7,6 +7,7 @@ vi.mock("@/server/env", () => ({
     FLAG_PG_LISTINGS: false,
     FLAG_BUYER_INTEREST: true,
     FLAG_EXPLORE_3D: false,
+    FLAG_BUILDER_AI: false,
   },
 }));
 
@@ -20,6 +21,7 @@ describe("UT-site-flags: feature flags", () => {
       pgListings: false,
       buyerInterest: true,
       explore3d: false,
+      builderAi: false,
     });
   });
 });

@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/features/site", () => ({
   requireContentModule: mocks.require,
   getTranslate: async () => (key: string) => key,
+  // The search link block has its own tests (ADR-268).
+  SearchLinks: () => null,
 }));
 vi.mock("@/features/blog", () => ({
   BlogListScreen: () => null,
@@ -28,7 +30,10 @@ vi.mock("@/features/blog", () => ({
 
 const { default: BlogPage, generateMetadata } = await import("../page");
 
-type Element = { props: { children: { props: Record<string, unknown> } } };
+// The page is the main landmark followed by the search link block (ADR-268); the screen is the main's only child.
+type Element = {
+  props: { children: [{ props: { children: { props: Record<string, unknown> } } }, unknown] };
+};
 const ask = (text: string) => Promise.resolve(Object.fromEntries(new URLSearchParams(text)));
 
 const DATA = {
@@ -63,7 +68,7 @@ describe("the public /blog page (ADR-143)", () => {
       tag: "home-loans",
       page: 1,
     });
-    expect(element.props.children.props).toEqual({
+    expect(element.props.children[0].props.children.props).toEqual({
       data: DATA,
       params: { query: "loan", category: "guides", tag: "home-loans", page: 1 },
     });

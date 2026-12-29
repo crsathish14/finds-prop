@@ -67,6 +67,17 @@ export function blogStore(supabase: SupabaseClient<Database>): BlogStore {
       return new Uint8Array(await data.arrayBuffer());
     },
 
+    async publishedArticles(slugs) {
+      const { data, error } = await supabase
+        .from("blog_posts")
+        .select("id, slug")
+        .in("slug", [...slugs])
+        .eq("status", "published")
+        .is("deleted_at", null);
+      if (error) throw mapBlogError(error);
+      return data.map((row) => ({ id: row.id, slug: row.slug }));
+    },
+
     async removeFiles(paths) {
       const { error } = await supabase.storage.from(BLOG_IMAGE_BUCKET).remove([...paths]);
       if (error) throw new Error("The pictures could not be removed");

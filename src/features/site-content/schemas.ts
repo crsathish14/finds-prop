@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CAREERS_PAGE_LIMITS, isCareersPictureAddress } from "@/features/site";
 import { SPONSORED_BUILDERS_MAX } from "@/lib/sponsored-builders";
 import { HOME_SECTION_KEYS } from "@/lib/home-sections";
 import { PROJECT_PRIME_AMOUNT_MAX } from "@/lib/project-prime";
@@ -6,12 +7,16 @@ import { dayNumber } from "@/lib/india-days";
 import { endsBeforeStart } from "@/lib/promotion-dates";
 import { TOP_DEVELOPERS_MAX } from "@/lib/top-developers";
 import {
+  CAREERS_PICTURE_BUCKET,
+  CAREERS_PICTURE_FOLDER,
   FOOTER_ABOUT_MAX,
   FOOTER_ADDRESS_MAX,
   DISCLAIMER_MAX,
   FOOTER_COPYRIGHT_MAX,
-  FOOTER_COMPANY_LINKS_MAX,
-  FOOTER_LINKS_MAX,
+  FOOTER_GROUPS_MAX,
+  FOOTER_GROUP_HEADING_MAX,
+  FOOTER_GROUP_LINKS_MAX,
+  FOOTER_PAGE_LINKS_MAX,
   FOOTER_PHONE_MAX,
   HEADER_LINKS_MAX,
   HERO_EYEBROW_MAX,
@@ -28,6 +33,11 @@ import {
   PROJECT_FIELD_PROPERTY_TYPES,
   PROJECT_FIELD_HINT_MAX,
   PROJECT_FIELD_LABEL_MAX,
+  SEARCH_LINKS_GROUPS_MAX,
+  SEARCH_LINKS_LINKS_MAX,
+  SEARCH_LINKS_NAME_MAX,
+  SEARCH_LINKS_TABS_MAX,
+  SEARCH_LINK_PAGE_KEYS,
   SITE_NAME_MAX,
 } from "./constants";
 
@@ -99,6 +109,17 @@ const navigationLink = z.object({
   href: linkTarget,
 });
 
+/** A social network's address: https only, or blank for "hidden". */
+const httpsAddress = clearable(
+  z.preprocess(
+    tidy,
+    z
+      .string()
+      .max(LINK_TARGET_MAX, { error: "validation.httpsAddress" })
+      .regex(/^https:\/\/[^\s\p{C}]+$/u, { error: "validation.httpsAddress" }),
+  ),
+);
+
 /** The header's button: both boxes empty means no button; one of them empty is a mistake. */
 const optionalLink = z
   .preprocess((typed) => {
@@ -126,11 +147,56 @@ export const footerInputSchema = z.object({
       phone: optionalLine(FOOTER_PHONE_MAX),
     })
     .optional(),
-  links: z.array(navigationLink).max(FOOTER_LINKS_MAX),
-  companyLinks: z.array(navigationLink).max(FOOTER_COMPANY_LINKS_MAX).default([]),
+  /** Saved groups replace the standard Explore and Company lists; an empty list shows none (ADR-242, ADR-267). */
+  groups: z
+    .array(
+      z.object({
+        heading: requiredLine(FOOTER_GROUP_HEADING_MAX),
+        links: z.array(navigationLink).max(FOOTER_GROUP_LINKS_MAX),
+      }),
+    )
+    .max(FOOTER_GROUPS_MAX)
+    .default([]),
+  /** One https address per network; a blank box hides the network. */
+  social: z
+    .object({
+      facebook: httpsAddress,
+      twitter: httpsAddress,
+      linkedin: httpsAddress,
+      youtube: httpsAddress,
+      instagram: httpsAddress,
+      whatsapp: httpsAddress,
+    })
+    .optional(),
+  pageLinks: z.array(navigationLink).max(FOOTER_PAGE_LINKS_MAX).default([]),
   copyright: optionalLine(FOOTER_COPYRIGHT_MAX),
 });
 export type FooterInput = z.infer<typeof footerInputSchema>;
+
+/**
+ * The search link block (ADR-268): up to 4 tabs, each with up to 4 headings of up to 15 links, and the pages it shows
+ * on. A tab has a name and a heading has a name; the links are checked like every link. A box left empty is a mistake
+ * on that box; a tab or heading with no links is allowed (it is simply not shown).
+ */
+export const searchLinksInputSchema = z.object({
+  pages: z.array(z.enum(SEARCH_LINK_PAGE_KEYS)).max(SEARCH_LINK_PAGE_KEYS.length),
+  tabs: z
+    .array(
+      z.object({
+        name: requiredLine(SEARCH_LINKS_NAME_MAX),
+        groups: z
+          .array(
+            z.object({
+              heading: requiredLine(SEARCH_LINKS_NAME_MAX),
+              links: z.array(navigationLink).max(SEARCH_LINKS_LINKS_MAX),
+            }),
+          )
+          .max(SEARCH_LINKS_GROUPS_MAX),
+      }),
+    )
+    .max(SEARCH_LINKS_TABS_MAX),
+});
+export type SearchLinksInput = z.infer<typeof searchLinksInputSchema>;
 
 /**
  * One disclaimer (ADR-152): plain text, up to a few short paragraphs. Line breaks are kept (a Windows line break counts
@@ -357,3 +423,71 @@ export const sponsoredBuildersInputSchema = z.object({
   spotlightDates: datesByIdInput.optional(),
 });
 export type SponsoredBuildersInput = z.infer<typeof sponsoredBuildersInputSchema>;
+
+/**
+ * What the Careers page content form sends (WEB-BL-022, ADR-273). The same limits as `careersPageSchema` (the shape the
+ * public page reads), with the words of the screen: a box is a plain line (a new line becomes a space), an empty box is
+ * allowed (the page does not draw it), the headline is needed, and a picture is one of this site's own, kept in the
+ * `careers/` folder of the picture bucket, with its description. The saved value is built in `content-service.ts`.
+ */
+const CAREERS_PICTURE_PATH = `/storage/v1/object/public/${CAREERS_PICTURE_BUCKET}/${CAREERS_PICTURE_FOLDER}`;
+
+/** A line or a short paragraph typed in a box: line breaks become spaces, then it is tidied like any line. */
+const careersWords = (max: number) =>
+  z.preprocess(
+    (typed) => (typeof typed === "string" ? typed.replace(/\s*[\r\n]+\s*/g, " ") : typed),
+    text(max),
+  );
+
+const careersItemInput = z.object({
+  title: careersWords(CAREERS_PAGE_LIMITS.itemTitle),
+  text: careersWords(CAREERS_PAGE_LIMITS.itemText),
+});
+
+const careersPicture = z.preprocess(
+  tidy,
+  z
+    .string()
+    .max(CAREERS_PAGE_LIMITS.imageUrl, { error: "validation.careersPicture" })
+    .refine(
+      (value) =>
+        value === "" ||
+        (isCareersPictureAddress(value) &&
+          new URL(value).pathname.startsWith(CAREERS_PICTURE_PATH)),
+      { error: "validation.careersPicture" },
+    ),
+);
+
+export const careersPageInputSchema = z
+  .object({
+    eyebrow: careersWords(CAREERS_PAGE_LIMITS.eyebrow),
+    headline: z.preprocess(
+      (typed) => (typeof typed === "string" ? typed.replace(/\s*[\r\n]+\s*/g, " ") : typed),
+      requiredLine(CAREERS_PAGE_LIMITS.headline),
+    ),
+    emphasis: careersWords(CAREERS_PAGE_LIMITS.emphasis),
+    text: careersWords(CAREERS_PAGE_LIMITS.text),
+    buttonLabel: careersWords(CAREERS_PAGE_LIMITS.buttonLabel),
+    imageUrl: careersPicture,
+    imageAlt: careersWords(CAREERS_PAGE_LIMITS.imageAlt),
+    howWeWork: z.object({
+      show: z.boolean(),
+      heading: careersWords(CAREERS_PAGE_LIMITS.sectionHeading),
+      points: z.array(careersItemInput).max(CAREERS_PAGE_LIMITS.points),
+    }),
+    openJobsHeading: careersWords(CAREERS_PAGE_LIMITS.openJobsHeading),
+    howToApply: z.object({
+      show: z.boolean(),
+      heading: careersWords(CAREERS_PAGE_LIMITS.sectionHeading),
+      steps: z.array(careersItemInput).max(CAREERS_PAGE_LIMITS.steps),
+    }),
+    metaTitle: careersWords(CAREERS_PAGE_LIMITS.metaTitle),
+    metaDescription: careersWords(CAREERS_PAGE_LIMITS.metaDescription),
+  })
+  .superRefine((value, context) => {
+    // A picture needs a description for screen readers (the banner drops a picture it cannot describe in the admin's eyes).
+    if (value.imageUrl !== "" && value.imageAlt === "") {
+      context.addIssue({ code: "custom", path: ["imageAlt"], message: "validation.required" });
+    }
+  });
+export type CareersPageInput = z.infer<typeof careersPageInputSchema>;

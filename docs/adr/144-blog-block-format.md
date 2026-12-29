@@ -2,7 +2,7 @@
 
 - Status: Accepted. Decision D2 of ADR-143 (structured blocks, no new dependency, no raw HTML) was approved by the owner on 18 Nov 2026; this records the exact format built for phase 3.
 - Date: 2026-11-20
-- Amended by: ADR-169 (one inline link `[label](address)` in paragraphs, list items and quotes, and the one `<h1>` rule; the text below that says there are no inline links is superseded for those three places).
+- Amended by: ADR-265 (a sixth kind, the table block); ADR-266 (a seventh and eighth kind, Key points and Also read); ADR-169 (one inline link `[label](address)` in paragraphs, list items and quotes, and the one `<h1>` rule; the text below that says there are no inline links is superseded for those three places).
 - Related: ADR-143 (the Blog, FAQ and Careers programme), ADR-017 (public columns), ADR-105 and ADR-115 (the sponsor picture upload this reuses), ADR-124 (retention, untouched here), R-SEC-10 (never draw user text as HTML)
 - Class: C2 (a migration, a policy, a storage path). No dependency, no new service.
 

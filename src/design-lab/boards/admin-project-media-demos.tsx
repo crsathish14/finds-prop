@@ -32,7 +32,7 @@ const FILE_WORDS: MediaGroupWords = {
   full: "The group is full.",
 };
 
-const MEDIA_WORDS: ProjectMediaWords = {
+export const MEDIA_WORDS: ProjectMediaWords = {
   locked: "Save the project first, then add its images, floor plans and brochure.",
   groups: {
     images: { label: "Project images", hint: "The first image is the cover." },
@@ -68,7 +68,7 @@ const picture = (
   stage,
 });
 
-const FILLED: Record<ProjectMediaGroupName, MediaItem[]> = {
+export const FILLED: Record<ProjectMediaGroupName, MediaItem[]> = {
   images: [
     picture("i1", "front-view.jpg", "home-a.svg"),
     picture("i2", "clubhouse.jpg", "home-b.svg"),
@@ -84,7 +84,7 @@ const FILLED: Record<ProjectMediaGroupName, MediaItem[]> = {
   brochure: [{ id: "b1", name: "kadal-vista-brochure.pdf", kind: "file", stage: "done" }],
 };
 
-const EMPTY: Record<ProjectMediaGroupName, MediaItem[]> = {
+export const EMPTY: Record<ProjectMediaGroupName, MediaItem[]> = {
   images: [],
   floorPlans: [],
   elevations: [],
@@ -121,7 +121,7 @@ let counter = 0;
 const nextId = () => `new-${(counter += 1)}`;
 
 /** The media section as a page would hold it: a chosen file shows up as done at once. */
-function LiveMedia({
+export function LiveMedia({
   initial,
   videos = [],
   locked = false,

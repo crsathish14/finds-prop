@@ -48,6 +48,8 @@ const coordinate = (limit: number) =>
 export const SEARCH_FIELD_SCHEMAS = {
   listingType: z.enum(LISTING_TYPES),
   propertyType: z.enum(PROPERTY_TYPES),
+  /** A city key (`cities.key`, spelled as `city_key()` does): lower-case letters and digits. The page checks it is a real city. */
+  city: z.string().regex(/^[a-z0-9]{1,40}$/),
   bhk: z
     .string()
     .regex(/^[1-4]$/)
@@ -97,6 +99,11 @@ export const SEARCH_FIELDS = (Object.keys(SEARCH_FIELD_SCHEMAS) as SearchField[]
 export type SearchParams = {
   listingType?: z.infer<(typeof SEARCH_FIELD_SCHEMAS)["listingType"]>;
   propertyType?: z.infer<(typeof SEARCH_FIELD_SCHEMAS)["propertyType"]>;
+  /**
+   * The city these results are for (ADR-264), a `cities.key`. It applies to this page only: the visitor's saved city
+   * (the header picker's cookie) is not changed. Without it the results are not narrowed to a city.
+   */
+  city?: string;
   /** One value, 1 to 4 (not a range). */
   bhk?: number;
   /** Whole rupees. */
@@ -123,6 +130,7 @@ export type SearchParams = {
 export const FILTER_FIELDS = [
   "listingType",
   "propertyType",
+  "city",
   "bhk",
   "minPrice",
   "maxPrice",

@@ -9,8 +9,10 @@ import { PaginationBar, visiblePages } from "@/components/patterns/pagination-ba
 import { renderWithMessages } from "../../../../tests/render-intl";
 import { BlogArticleCard, BlogArticleCardSkeleton } from "../blog-article-card";
 import { BlogArticleHeader } from "../blog-article-header";
-import { BlogBlocks, type BlogBlock } from "../blog-blocks";
+import { BlogBlocks, blogSectionsOf, type BlogBlock } from "../blog-blocks";
+import { BlogContents } from "../blog-contents";
 import { BlogCategoryChips, BlogSearchBox, BlogTagList } from "../blog-filters";
+import { BlogHomesCard, BlogPostPropertyCard } from "../blog-rail-cards";
 import { BlogRelatedPosts } from "../blog-related-posts";
 
 /** What the app layout provides, for `rerender` (which renders without the provider that `renderWithMessages` adds). */
@@ -229,6 +231,82 @@ describe("BlogArticleHeader", () => {
   });
 });
 
+describe("BlogArticleHeader: updated date, share slot and fill", () => {
+  it("says Updated only when the change is a day or more after publishing", () => {
+    const { rerender } = renderWithMessages(
+      <BlogArticleHeader
+        title="A guide"
+        authorName="Asha Rao"
+        publishedAt="2026-03-01T10:00:00+05:30"
+        updatedAt="2026-03-01T18:00:00+05:30"
+      />,
+    );
+    expect(screen.queryByText(/^Updated /)).not.toBeInTheDocument();
+    rerender(
+      inApp(
+        <BlogArticleHeader
+          title="A guide"
+          authorName="Asha Rao"
+          publishedAt="2026-03-01T10:00:00+05:30"
+          updatedAt="2026-03-02T10:00:00+05:30"
+        />,
+      ),
+    );
+    expect(screen.getByText("Updated 2 March 2026").tagName).toBe("TIME");
+  });
+
+  it("draws a share slot under the meta line, and fills its column when asked", () => {
+    const { container } = renderWithMessages(
+      <BlogArticleHeader
+        title="A guide"
+        authorName="Asha Rao"
+        share={<p>Share row</p>}
+        fill
+        cover={{ src: "/pictures/home-a.svg", alt: "A flat" }}
+      />,
+    );
+    expect(screen.getByText("Share row")).toBeInTheDocument();
+    expect(container.querySelector(".max-w-prose")).toBeNull();
+  });
+});
+
+describe("BlogBlocks section ids and BlogContents", () => {
+  const blocks: BlogBlock[] = [
+    { type: "heading", level: 2, text: "Same" },
+    { type: "heading", level: 3, text: "Below" },
+    { type: "heading", level: 2, text: "Same" },
+  ];
+
+  it("numbers the level-2 headings, not the level-3 ones, even when titles repeat", () => {
+    expect(blogSectionsOf(blocks)).toEqual([
+      { id: "section-1", text: "Same" },
+      { id: "section-2", text: "Same" },
+    ]);
+    renderWithMessages(<BlogBlocks blocks={blocks} imageUrl={imageUrl} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((one) => one.id)).toEqual([
+      "section-1",
+      "section-2",
+    ]);
+    expect(screen.getByRole("heading", { level: 3 })).not.toHaveAttribute("id");
+  });
+
+  it("is an open list in the rail, and a closed disclosure when collapsible", () => {
+    const sections = blogSectionsOf(blocks);
+    const { unmount } = renderWithMessages(
+      <BlogContents sections={sections} title="In this article" variant="rail" />,
+    );
+    const rail = screen.getByRole("navigation", { name: "In this article" });
+    expect(within(rail).getAllByRole("link")).toHaveLength(2);
+    expect(rail.querySelector("details")).toBeNull();
+    unmount();
+    renderWithMessages(
+      <BlogContents sections={sections} title="In this article" variant="collapsible" />,
+    );
+    const collapsible = screen.getByRole("navigation", { name: "In this article" });
+    expect(collapsible.querySelector("details")).not.toHaveAttribute("open");
+  });
+});
+
 describe("BlogRelatedPosts", () => {
   it("draws up to three cards under a Read next heading, and nothing with none", () => {
     const four = [1, 2, 3, 4].map((number) => ({
@@ -345,5 +423,152 @@ describe("PaginationBar", () => {
       <PaginationBar page={1} pageCount={1} hrefFor={hrefFor} />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("BlogHomesCard and BlogPostPropertyCard (ADR-264)", () => {
+  it("draws the homes card as a labelled region of plain links", () => {
+    renderWithMessages(
+      <BlogHomesCard
+        title="Find homes in Chennai"
+        links={[
+          { label: "Homes for sale in Chennai", href: "/resale-and-rent?city=chennai" },
+          {
+            label: "Homes for rent in Chennai",
+            href: "/resale-and-rent?city=chennai&listingType=rent",
+          },
+        ]}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Find homes in Chennai" });
+    expect(
+      within(card)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/resale-and-rent?city=chennai", "/resale-and-rent?city=chennai&listingType=rent"]);
+  });
+
+  it("draws the post card with one link styled as the page's accent button", () => {
+    renderWithMessages(
+      <BlogPostPropertyCard
+        title="Selling or renting your property?"
+        actionLabel="Post property"
+        href="/post-property"
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Selling or renting your property?" });
+    const action = within(card).getByRole("link", { name: "Post property" });
+    expect(action).toHaveAttribute("href", "/post-property");
+    expect(action.className).toContain("bg-cta");
+  });
+});
+
+describe("BlogBlocks: a table block (ADR-265)", () => {
+  const TABLE: BlogBlock = {
+    type: "table",
+    header: ["Cost", "Where to read"],
+    rows: [
+      ["Stamp duty", "See [the guide](https://example.com/g) or [our search](/resale-and-rent)"],
+      ["Fee", "<b>plain</b>"],
+    ],
+  };
+
+  it("draws real table markup with column headings, inside its own scrolling box", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={[TABLE]} imageUrl={imageUrl} />);
+    const table = screen.getByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Cost", "Where to read"]);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .every((cell) => cell.getAttribute("scope") === "col"),
+    ).toBe(true);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    const box = container.querySelector("[data-slot='blog-table']") as HTMLElement;
+    expect(box.className).toContain("overflow-x-auto");
+    expect(box.className).toContain("min-w-full");
+    // Positioned, so the hidden "(opens in a new tab)" note of a link cannot escape the box and widen the page.
+    expect(box.className).toContain("relative");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box).toHaveAccessibleName("Table 1");
+    expect(box.contains(table)).toBe(true);
+  });
+
+  it("draws links in cells as links and markup in cells as plain text", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={[TABLE]} imageUrl={imageUrl} />);
+    const external = screen.getByRole("link", { name: /the guide/ });
+    expect(external).toHaveAttribute("href", "https://example.com/g");
+    expect(external.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByRole("link", { name: "our search" })).toHaveAttribute(
+      "href",
+      "/resale-and-rent",
+    );
+    expect(screen.getByText("<b>plain</b>")).toBeInTheDocument();
+    expect(container.querySelector("b")).toBeNull();
+  });
+});
+
+describe("BlogBlocks: Key points and Also read (ADR-266)", () => {
+  const ID = "00000000-0000-4000-8000-0000000000a1";
+  const BODY: BlogBlock[] = [
+    { type: "heading", level: 2, text: "Section" },
+    {
+      type: "key_points",
+      items: ["First point", "See [the guide](/blog/guide)", "Third point"],
+    },
+    { type: "also_read", post_id: ID },
+  ];
+
+  it("draws Key points as a named box with a visible title and one list item per line, links included", () => {
+    renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    const box = screen.getByRole("region", { name: "Key points" });
+    expect(within(box).getByText("Key points")).toBeVisible();
+    expect(within(box).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(box).getByRole("link", { name: "the guide" })).toHaveAttribute(
+      "href",
+      "/blog/guide",
+    );
+  });
+
+  it("does not add a heading, so the article's outline and contents are unchanged", () => {
+    renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Section",
+    ]);
+    expect(blogSectionsOf(BODY)).toEqual([{ id: "section-1", text: "Section" }]);
+  });
+
+  it("draws Also read as a link with the other article's current title", () => {
+    renderWithMessages(
+      <BlogBlocks
+        blocks={BODY}
+        imageUrl={imageUrl}
+        alsoRead={{ [ID]: { title: "Registration charges explained", href: "/blog/charges" } }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Registration charges explained" });
+    expect(link).toHaveAttribute("href", "/blog/charges");
+    expect(screen.getByText("Also read")).toBeInTheDocument();
+  });
+
+  it("draws nothing for an Also read block whose article is not public (no entry)", () => {
+    const { container } = renderWithMessages(<BlogBlocks blocks={BODY} imageUrl={imageUrl} />);
+    expect(container.querySelector("[data-slot='blog-also-read']")).toBeNull();
+    expect(screen.queryByText("Also read")).not.toBeInTheDocument();
+  });
+
+  it("draws a title as plain text, never as markup", () => {
+    const { container } = renderWithMessages(
+      <BlogBlocks
+        blocks={[{ type: "also_read", post_id: ID }]}
+        imageUrl={imageUrl}
+        alsoRead={{ [ID]: { title: "<img src=x onerror=alert(1)>", href: "/blog/x" } }}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link")).toHaveTextContent("<img src=x onerror=alert(1)>");
   });
 });

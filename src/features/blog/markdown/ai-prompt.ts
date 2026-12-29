@@ -7,6 +7,13 @@ import {
   PARAGRAPH_MAX,
   QUOTE_CITE_MAX,
   QUOTE_MAX,
+  TABLE_CELL_MAX,
+  TABLE_COLUMNS_MAX,
+  TABLE_HEADER_CELL_MAX,
+  TABLE_ROWS_MAX,
+  KEY_POINTS_MAX,
+  KEY_POINTS_MIN,
+  KEY_POINT_MAX,
 } from "../constants";
 
 /**
@@ -22,6 +29,12 @@ const number = (value: number): string => value.toLocaleString("en-US");
 export const AI_PROMPT_EXAMPLE = `# Five things to check before you buy a flat
 
 Buying a home is a big decision. Read the [RERA registration page](https://rera.example.gov.in/projects) of the project first.
+
+:::key-points
+- Check the title deed
+- Check the approved plan
+- Ask for the occupancy certificate
+:::
 
 ![The front gate of the project](IMAGE-1)
 
@@ -39,7 +52,14 @@ Buying a home is a big decision. Read the [RERA registration page](https://rera.
 > A good home is worth the wait.
 > — A happy buyer
 
-Read more on [our guides page](/blog).`;
+| Document | Where to get it |
+| --- | --- |
+| Sale deed | The [sub-registrar office](https://example.com/offices) |
+| Encumbrance certificate | The registration department |
+
+Read more on [our guides page](/blog).
+
+:::also-read /blog/registration-charges`;
 
 export function buildAiPrompt(): string {
   return `You are converting a blog article into the Markdown format that the FindsProp website accepts. Follow every rule below exactly.
@@ -54,14 +74,20 @@ STRUCTURE
 - Paragraphs are plain text with one blank line between them. A paragraph is at most ${number(PARAGRAPH_MAX)} characters.
 - Bullet lists: one item per line starting with "- ". Numbered lists: "1. ", "2. ", and so on. Never put a list inside another list; flatten it. An item is at most ${LIST_ITEM_MAX} characters and a list has at most ${LIST_ITEMS_MAX} items.
 - Quotes: start every line with "> ". If the speaker is named, make the last line "> — Name" (at most ${QUOTE_CITE_MAX} characters). A quote is at most ${number(QUOTE_MAX)} characters.
-- Do NOT use tables, code blocks, horizontal lines (---), HTML, bold, italic, strike-through or inline code. They are not supported. Write a table as a bullet list with one item per row, and write emphasised words as plain words.
-- The whole article is at most ${BLOCKS_MAX} blocks (every heading, paragraph, list, quote and picture is one block). If the original has more, join very short neighbouring paragraphs.
+- Tables: use the usual pipe table, with a header row, then a separator row of dashes, then the rows: "| Name | Price |", "| --- | --- |", "| Plan A | 10 |". A table has at most ${TABLE_COLUMNS_MAX} columns and at most ${TABLE_ROWS_MAX} rows under the header, and every row has the same number of cells as the header. A header cell is at most ${TABLE_HEADER_CELL_MAX} characters and any other cell at most ${TABLE_CELL_MAX}. A cell is one line of plain words or links, with no line break, no list and no picture; leave a cell empty if the original does. A table with more columns or rows than that must be written as a bullet list with one item per row instead. Put a blank line before and after a table.
+- Do NOT use code blocks, horizontal lines (---), HTML, bold, italic, strike-through or inline code. They are not supported. Write emphasised words as plain words.
+- The whole article is at most ${BLOCKS_MAX} blocks (every heading, paragraph, list, quote, table, box and picture is one block). If the original has more, join very short neighbouring paragraphs.
 
 LINKS
 - Keep every link the original has, on exactly the same words: [the words](https://example.com/page).
 - An address must start with https:// and have a dot in the website name, or be a page of this website that starts with one / (for example /blog). Anything else (http://, mailto:, tel:, #anchors, relative addresses) is not accepted: for those, keep only the words and drop the link.
 - Never invent, guess or change an address. The words of a link are at most 160 characters and have no ( ) [ ] inside them.
-- Links go in paragraphs, list items and quotes only. In a heading, keep the words and drop the link.
+- Links go in paragraphs, list items, quotes and table cells only. In a heading, keep the words and drop the link.
+
+BOXES (use these only when the original article really has them)
+- Key points: if the original has a short summary box of 3 to ${KEY_POINTS_MAX} key points (for example "Key points", "At a glance" or "In short"), write the line ":::key-points", then one "- " line for each point, then a line with ":::". It needs at least ${KEY_POINTS_MIN} and at most ${KEY_POINTS_MAX} points, and each point is at most ${KEY_POINT_MAX} characters on one line. Do NOT make a Key points box from the article's own text, and do not add or shorten points: if the original has no such box, write none.
+- Also read: if the original points to another article of this website as a related "Also read" or "Read also" link, write one line of its own: ":::also-read /blog/the-address-of-that-article". The address must be that article's page on this website, starting with /blog/. Never invent an address. If the original has no such link, or the other article is not on this website, write none (keep an ordinary link as an ordinary link).
+- Both lines stand alone, with a blank line before and after.
 
 PICTURES
 - Wherever the original has a picture, write one line of its own, with a blank line before and after it: ![what the picture shows](IMAGE-1)

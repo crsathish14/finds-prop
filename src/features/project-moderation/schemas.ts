@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { checkFeaturedOrder, featuredDay } from "@/lib/featured-dates-input";
-import { PROJECT_DECISIONS } from "./constants";
+import { PROJECT_DECISIONS, RERA_REVIEWS } from "./constants";
 
 /**
  * What the admin's moderation actions take from the browser (S7-T04, FR-ADM-03). Nothing here says who is
@@ -25,3 +25,9 @@ export type ModerateProjectInput = z.infer<typeof moderateProjectSchema>;
 
 export const deleteProjectSchema = z.object({ projectId });
 export type DeleteProjectInput = z.infer<typeof deleteProjectSchema>;
+
+export const reviewReraNumberSchema = z.object({
+  projectId,
+  review: z.enum(RERA_REVIEWS, { error: "validation.invalid" }),
+});
+export type ReviewReraNumberInput = z.infer<typeof reviewReraNumberSchema>;

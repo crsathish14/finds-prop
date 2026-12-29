@@ -64,6 +64,8 @@ export interface PostPatch {
   excerpt?: string;
   body?: NonNullable<Json>;
   category_id?: string | null;
+  city_key?: string | null;
+  property_type?: string | null;
   tags?: string[];
   author_name?: string;
   seo_title?: string | null;
@@ -93,6 +95,8 @@ export interface BlogStore {
   fetchImage(path: string): Promise<Uint8Array | null>;
   /** Takes files out of the bucket. */
   removeFiles(paths: readonly string[]): Promise<void>;
+  /** The published articles (not in Trash) with these addresses, for "Also read" markers in pasted text (ADR-266). */
+  publishedArticles(slugs: readonly string[]): Promise<{ id: string; slug: string }[]>;
 }
 
 interface Logger {
@@ -208,7 +212,16 @@ export async function createPostFromMarkdown(
   const chosen = Object.fromEntries(
     input.pictures.map((picture) => [picture.slot, { path: picture.path, alt: picture.alt }]),
   );
-  const converted = convertMarkdown(input.markdown, chosen);
+  let converted = convertMarkdown(input.markdown, chosen);
+  // An "Also read" marker names an article by its address: look those up (published ones only) and convert again (ADR-266).
+  if (converted.alsoReads.length > 0) {
+    const slugs = [...new Set(converted.alsoReads.map((marker) => marker.slug).filter(Boolean))];
+    converted = convertMarkdown(
+      input.markdown,
+      chosen,
+      slugs.length === 0 ? [] : await store.publishedArticles(slugs),
+    );
+  }
   const refused = () =>
     new ActionError("VALIDATION", "The pasted text could not be turned into an article", {
       fieldErrors: { markdown: [{ key: "validation.blogMarkdownRefused" }] },
@@ -361,6 +374,13 @@ export async function savePost(
   const post = await load(store, input.postId);
   assertEditable(post);
 
+  // An article never points at itself (ADR-266). Another article that is not public is allowed: the page then draws nothing.
+  if (input.body.some((block) => block.type === "also_read" && block.post_id === post.id)) {
+    throw new ActionError("VALIDATION", "An article cannot point at itself", {
+      fieldErrors: { body: [{ key: "validation.invalid" }] },
+    });
+  }
+
   const before = storedPictures(post);
   const used = imagePathsOf(input.body);
   await checkPictures(
@@ -376,6 +396,8 @@ export async function savePost(
     excerpt: input.excerpt,
     body: input.body as unknown as NonNullable<Json>,
     category_id: input.categoryId,
+    city_key: input.cityKey,
+    property_type: input.propertyType,
     tags: input.tags,
     author_name: input.authorName,
     seo_title: input.seoTitle,

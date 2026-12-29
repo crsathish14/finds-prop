@@ -2,8 +2,12 @@
 
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
-import { deleteProjectConfig, moderateProjectConfig } from "./action-config";
-import { applyDecision, removeProject } from "./moderation-service";
+import {
+  deleteProjectConfig,
+  moderateProjectConfig,
+  reviewReraNumberConfig,
+} from "./action-config";
+import { applyDecision, removeProject, reviewRera } from "./moderation-service";
 import { createProjectModerationStore } from "./service";
 
 /**
@@ -33,6 +37,17 @@ export const deleteProject = defineAction({
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const done = await removeProject(await createProjectModerationStore(), input);
     log.info("project deleted", { projectId: done.projectId });
+    return done;
+  },
+});
+
+/** Answers one RERA number a builder added without a new review, as the signed-in super admin. */
+export const reviewReraNumber = defineAction({
+  ...reviewReraNumberConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await reviewRera(await createProjectModerationStore(), input);
+    log.info("rera number reviewed", { slug: done.slug, review: input.review });
     return done;
   },
 });

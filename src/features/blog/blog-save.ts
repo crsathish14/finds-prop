@@ -34,6 +34,8 @@ export type BlogEditorActions = {
     excerpt: string;
     body: BlogBlock[];
     categoryId: string | null;
+    cityKey: string | null;
+    propertyType: string | null;
     tags: string[];
     authorName: string;
     seoTitle: string | null;
@@ -142,6 +144,8 @@ export async function saveArticle(input: SaveInput): Promise<SaveResult> {
     excerpt: values.excerpt,
     body,
     categoryId: values.categoryId === "" ? null : values.categoryId,
+    cityKey: values.cityKey === "" ? null : values.cityKey,
+    propertyType: values.propertyType === "" ? null : values.propertyType,
     tags: values.tags,
     authorName: values.authorName,
     seoTitle: values.seoTitle.trim() === "" ? null : values.seoTitle,

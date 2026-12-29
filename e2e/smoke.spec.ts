@@ -410,6 +410,37 @@ test.describe("@smoke results page", () => {
     });
   }
 
+  // WEB-BL-019: the filters of the projects page live in its address (name, place with its point and distance,
+  // builders by id, kind, BHK, budget, status, sort; ADR-274). A guest who opens a filtered address, or an old one with
+  // `area=`, gets the same wall as for the plain one: no list, no filter controls, and no error from the address.
+  test("a filtered projects address shows the sign-in wall and none of the filters", async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto(
+      "/projects?q=kadal&locality=Velachery&lat=12.9791&lng=80.2212&r=10&builders=kadal%2Colive&type=apartment&bhk=2&max=15000000&status=ready_to_move&sort=newest",
+    );
+    await expect(page.locator('[data-slot="login-wall-panel"]')).toBeVisible(LIST_WAIT);
+    await expect(page.locator('[data-slot="project-filter-rail"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="project-filter-bar"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="projects-loading"]')).toHaveCount(0);
+    await expect(page.locator('[data-slot="multi-combobox"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
+  test("an old projects address with area= and a bad builder id shows the wall and no error", async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto("/projects?area=South%20Chennai&builders=%21%21%2C%3Cx%3E&lat=999&lng=1");
+    await expect(page.locator('[data-slot="login-wall-panel"]')).toBeVisible(LIST_WAIT);
+    await expect(page.locator('[data-slot="project-filter-rail"]')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  });
+
   test("on a short screen the card is no taller than the free space and scrolls inside itself", async ({
     page,
   }) => {
@@ -891,6 +922,30 @@ test.describe("@smoke search engines", () => {
     const response = await request.get("/share-image.png");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toBe("image/png");
+  });
+});
+
+test.describe("@smoke builder project steps", () => {
+  for (const route of ["/builder/projects/new", "/builder/projects/not-a-real-id?step=place"]) {
+    test(`a visitor who is not signed in is sent to the builder sign-in from ${route}`, async ({
+      page,
+    }) => {
+      await page.goto(route);
+      await expect(page).toHaveURL(/\/builder\/login/);
+      await expect(
+        page.getByRole("heading", { name: en.builderPortal.postProject.type.title }),
+      ).toHaveCount(0);
+    });
+  }
+
+  test("a visitor who is not signed in is sent to the admin sign-in from the admin's steps", async ({
+    page,
+  }) => {
+    await page.goto("/admin/projects/new");
+    await expect(page).toHaveURL(/\/admin\/login/);
+    await expect(
+      page.getByRole("heading", { name: en.builderPortal.postProject.admin.startTitle }),
+    ).toHaveCount(0);
   });
 });
 

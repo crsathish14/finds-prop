@@ -3,6 +3,7 @@
 import { defineAction } from "@/server/actions/define-action";
 import { ActionError } from "@/server/actions/normalise-error";
 import {
+  saveCareersPageConfig,
   saveContentModulesConfig,
   saveDisclaimersConfig,
   saveFooterConfig,
@@ -11,11 +12,13 @@ import {
   saveHomepageConfig,
   saveProjectFieldsConfig,
   saveProjectPrimeConfig,
+  saveSearchLinksConfig,
   saveSponsorsConfig,
   saveSponsoredBuildersConfig,
   saveTopDevelopersConfig,
 } from "./action-config";
 import {
+  saveCareersPageContent,
   saveContentModulesContent,
   saveDisclaimersContent,
   saveFooterContent,
@@ -24,6 +27,7 @@ import {
   saveHomepageContent,
   saveProjectFieldsContent,
   saveProjectPrimeContent,
+  saveSearchLinksContent,
   saveSponsoredBuildersContent,
   saveTopDevelopersContent,
 } from "./content-service";
@@ -72,6 +76,17 @@ export const saveFooter = defineAction({
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const done = await saveFooterContent(await createContentStore(), input);
     log.info("site content saved", { setting: done.key });
+    return done;
+  },
+});
+
+/** Saves the search link block above the footer: its tabs, headings, links and the pages it shows on (ADR-268). */
+export const saveSearchLinks = defineAction({
+  ...saveSearchLinksConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveSearchLinksContent(await createContentStore(), input);
+    log.info("site content saved", { setting: done.key, count: input.tabs.length });
     return done;
   },
 });
@@ -148,6 +163,17 @@ export const saveSponsoredBuilders = defineAction({
   handler: async ({ input, session, log }) => {
     if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
     const done = await saveSponsoredBuildersContent(await createContentStore(), input);
+    log.info("site content saved", { setting: done.key });
+    return done;
+  },
+});
+
+/** Saves the words and picture of the public Careers page (WEB-BL-022, ADR-273); the page shows them at once. */
+export const saveCareersPage = defineAction({
+  ...saveCareersPageConfig,
+  handler: async ({ input, session, log }) => {
+    if (!session) throw new ActionError("UNAUTHENTICATED", "Signing in is required.");
+    const done = await saveCareersPageContent(await createContentStore(), input);
     log.info("site content saved", { setting: done.key });
     return done;
   },

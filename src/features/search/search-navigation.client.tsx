@@ -24,6 +24,8 @@ import type { SearchParams } from "./schemas";
  */
 type SearchNavigation = {
   params: SearchParams;
+  /** The name of the city the address names (ADR-264), for its chip; the page has checked the key. */
+  cityName: string | undefined;
   pending: boolean;
   /** True while the page that is on its way is a longer list ("Show more"): the cards stay put. */
   pendingMore: boolean;
@@ -37,37 +39,60 @@ const NavigationContext = createContext<SearchNavigation | null>(null);
 
 export function SearchNavigationProvider({
   params,
+  cityName,
   preview = false,
   children,
 }: {
   params: SearchParams;
+  cityName?: string | undefined;
   preview?: boolean;
   children: ReactNode;
 }) {
   return preview ? (
-    <PreviewNavigation params={params}>{children}</PreviewNavigation>
+    <PreviewNavigation params={params} cityName={cityName}>
+      {children}
+    </PreviewNavigation>
   ) : (
-    <LiveNavigation params={params}>{children}</LiveNavigation>
+    <LiveNavigation params={params} cityName={cityName}>
+      {children}
+    </LiveNavigation>
   );
 }
 
 /** The Design Lab's navigation: it shows the state it is given and goes nowhere. */
-function PreviewNavigation({ params, children }: { params: SearchParams; children: ReactNode }) {
+function PreviewNavigation({
+  params,
+  cityName,
+  children,
+}: {
+  params: SearchParams;
+  cityName: string | undefined;
+  children: ReactNode;
+}) {
   const value = useMemo<SearchNavigation>(
     () => ({
       params,
+      cityName,
       pending: false,
       pendingMore: false,
       preview: true,
       go: () => undefined,
       retry: () => undefined,
     }),
-    [params],
+    [params, cityName],
   );
   return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
 }
 
-function LiveNavigation({ params, children }: { params: SearchParams; children: ReactNode }) {
+function LiveNavigation({
+  params,
+  cityName,
+  children,
+}: {
+  params: SearchParams;
+  cityName: string | undefined;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [asksMore, setAsksMore] = useState(false);
@@ -89,8 +114,16 @@ function LiveNavigation({ params, children }: { params: SearchParams; children: 
   }, [router]);
 
   const value = useMemo(
-    () => ({ params, pending, pendingMore: pending && asksMore, preview: false, go, retry }),
-    [params, pending, asksMore, go, retry],
+    () => ({
+      params,
+      cityName,
+      pending,
+      pendingMore: pending && asksMore,
+      preview: false,
+      go,
+      retry,
+    }),
+    [params, cityName, pending, asksMore, go, retry],
   );
   return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
 }

@@ -30,7 +30,7 @@ export interface SearchRow {
 
 /** The public columns of one article, as the article page and the related list read them. */
 export const PUBLIC_POST_COLUMNS =
-  "id, slug, title, excerpt, body, cover_path, cover_alt, category_id, tags, author_name, status, published_at, seo_title, seo_description, read_minutes, updated_at";
+  "id, slug, title, excerpt, body, cover_path, cover_alt, category_id, tags, author_name, status, published_at, seo_title, seo_description, read_minutes, updated_at, city_key, property_type";
 
 export interface PostRow {
   id: string;
@@ -49,6 +49,8 @@ export interface PostRow {
   seo_description: string | null;
   read_minutes: number | null;
   updated_at: string;
+  city_key: string | null;
+  property_type: string | null;
 }
 
 /** An admin row adds the Trash date and the creation date. */
@@ -96,6 +98,10 @@ export interface BlogArticleView extends Omit<BlogCardView, "snippet" | "categor
   category: { slug: string; name: string } | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  /** The city (a row of the cities table) the article's home links are about, or null for none. */
+  cityKey: string | null;
+  /** The kind of property those links open (one of the search page's), or null for any. */
+  propertyType: string | null;
   updatedAt: string;
 }
 
@@ -122,6 +128,8 @@ export interface AdminBlogPostView extends AdminBlogRowView {
   coverAlt: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
+  cityKey: string | null;
+  propertyType: string | null;
   createdAt: string;
 }
 
@@ -202,6 +210,8 @@ export function toArticleView(
     category,
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
+    cityKey: row.city_key,
+    propertyType: row.property_type,
     updatedAt: row.updated_at,
   };
 }
@@ -240,7 +250,7 @@ export function toAdminRowView(row: AdminListRecord): AdminBlogRowView {
 
 /** The columns the editor reads. */
 export const ADMIN_POST_COLUMNS =
-  "id, slug, title, excerpt, body, cover_path, cover_alt, category_id, tags, author_name, status, published_at, seo_title, seo_description, read_minutes, updated_at, created_at, deleted_at";
+  "id, slug, title, excerpt, body, cover_path, cover_alt, category_id, tags, author_name, status, published_at, seo_title, seo_description, read_minutes, updated_at, created_at, deleted_at, city_key, property_type";
 
 export function toAdminPostView(
   row: AdminPostRow,
@@ -255,6 +265,8 @@ export function toAdminPostView(
     coverAlt: row.cover_alt,
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
+    cityKey: row.city_key,
+    propertyType: row.property_type,
     createdAt: row.created_at,
   };
 }

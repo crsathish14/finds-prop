@@ -21,6 +21,8 @@ export const jobPath = (slug: string): string => `${CAREERS_PATH}/${slug}`;
 /** The admin list's address, the new job page and the editor. */
 export const ADMIN_CAREERS_PATH = "/admin/careers";
 export const ADMIN_CAREERS_NEW_PATH = "/admin/careers/new";
+/** The words and picture of the public page (WEB-BL-022, ADR-273). */
+export const ADMIN_CAREERS_CONTENT_PATH = "/admin/careers/content";
 export const adminJobEditPath = (jobId: string): string => `${ADMIN_CAREERS_PATH}/${jobId}`;
 
 const PAGE_MAX = 10_000;

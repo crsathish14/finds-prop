@@ -32,6 +32,29 @@ const ALL_KINDS: BlogBlock[] = [
     alt: "Drawn placeholder: a house with a pitched roof",
     caption: "A drawn placeholder",
   },
+  {
+    type: "table",
+    header: ["Cost", "Usually paid to"],
+    rows: [
+      ["Stamp duty", "The state"],
+      ["Registration charges", "The sub-registrar"],
+    ],
+  },
+  {
+    type: "key_points",
+    items: [
+      "Stamp duty is paid before registration",
+      "Registration charges are a smaller, separate cost",
+      "Keep every receipt",
+    ],
+  },
+  { type: "also_read", post_id: "00000000-0000-4000-8000-0000000000a1" },
+];
+
+/** The published articles the demo's "Also read" list offers. */
+const ALSO_READ_CHOICES = [
+  { id: "00000000-0000-4000-8000-0000000000a1", title: "Registration charges explained" },
+  { id: "00000000-0000-4000-8000-0000000000a2", title: "How to check a title deed" },
 ];
 
 function EditorTryIt({
@@ -50,6 +73,7 @@ function EditorTryIt({
         blocks={blocks}
         onChange={setBlocks}
         imageUrl={BLOG_IMAGE_URL}
+        alsoReadChoices={ALSO_READ_CHOICES}
         onChooseImage={(index) =>
           setBlocks((current) =>
             current.map((block, place) =>
@@ -273,6 +297,8 @@ const FILLED: BlogPostFormValues = {
   slug: "first-time-buyer-registration-charges",
   authorName: "Asha Rao",
   categoryId: "c1",
+  cityKey: "chennai",
+  propertyType: "apartment",
   tags: ["home-loans", "chennai", "registration"],
   excerpt:
     "What you pay on top of the price of a flat, who collects it and when, with a worked example.",
@@ -287,6 +313,8 @@ const BLANK: BlogPostFormValues = {
   slug: "",
   authorName: "",
   categoryId: "",
+  cityKey: "",
+  propertyType: "",
   tags: [],
   excerpt: "",
   seoTitle: "",
@@ -294,6 +322,12 @@ const BLANK: BlogPostFormValues = {
   blocks: [],
   coverAlt: "",
 };
+
+const CITIES = [
+  { key: "chennai", name: "Chennai" },
+  { key: "coimbatore", name: "Coimbatore" },
+  { key: "madurai", name: "Madurai" },
+];
 
 const CATEGORIES = [
   { id: "c1", name: "Buying guide" },
@@ -324,6 +358,7 @@ function FormTryIt({
         values={values}
         onChange={setValues}
         categories={CATEGORIES}
+        cities={CITIES}
         coverUrl={coverUrl}
         imageUrl={BLOG_IMAGE_URL}
         onChooseCover={() => setCoverUrl(BLOG_IMAGE_URL("home-a.svg"))}

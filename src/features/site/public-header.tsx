@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { buildHeader } from "./chrome";
+import { buildHeader, type HeaderModel } from "./chrome";
 import { getFeatureFlags } from "./flags";
 import { HeaderAccountActions, HeaderAccountDrawer } from "./header-account";
 import { HeaderFrame } from "./header-frame.client";
@@ -8,6 +8,16 @@ import { HeaderCity } from "./header-city";
 import { HeaderView } from "./header-view";
 import { getSiteSettings } from "./queries";
 import { getTranslate } from "./translator";
+
+/**
+ * Where the header's "Post property" button goes, or nothing when the header has none (the content team saved no
+ * button, or its route is switched off). A page that offers the same action elsewhere (the blog article's side card,
+ * ADR-264) asks here, so it goes to the same place and shows under the same rules as the header's button.
+ */
+export async function getPostPropertyLink(): Promise<HeaderModel["cta"]> {
+  const [translate, settings] = await Promise.all([getTranslate(), getSiteSettings()]);
+  return buildHeader(settings.header, getFeatureFlags(), translate, settings.content_modules).cta;
+}
 
 /**
  * The header of every public page (S4-T06): logo, the main links and Post property come from the

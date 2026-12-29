@@ -89,7 +89,7 @@ type SpecSource = Pick<
   | "totalUnits"
   | "unitCount"
   | "availableCount"
-  | "reraApplicable"
+  | "reraStatus"
   | "reraNumber"
 >;
 
@@ -170,15 +170,16 @@ export function extraRows(
 }
 
 /**
- * The RERA tag under the title: null for a project that is not under RERA, and for one that is, its
- * number when there is one (the tag then reads "RERA applicable" alone).
+ * The RERA tag under the title: null for a project RERA does not apply to; "applied" while the number is awaited
+ * (ADR-253); for a registered one its number when there is one (the tag then reads "RERA applicable" alone).
  */
 export function reraTag(
-  project: Pick<ProjectData, "reraApplicable" | "reraNumber">,
-): { number: string | null } | null {
-  if (!project.reraApplicable) return null;
+  project: Pick<ProjectData, "reraStatus" | "reraNumber">,
+): { number: string | null; applied: boolean } | null {
+  if (project.reraStatus === "not_applicable") return null;
+  if (project.reraStatus === "applied") return { number: null, applied: true };
   const number = project.reraNumber?.trim();
-  return { number: number ? number : null };
+  return { number: number ? number : null, applied: false };
 }
 
 /**
@@ -186,9 +187,9 @@ export function reraTag(
  * reason. The developer wrote it, so the page draws it as plain text.
  */
 export function reraReason(
-  project: Pick<ProjectData, "reraApplicable" | "reraNotApplicableReason">,
+  project: Pick<ProjectData, "reraStatus" | "reraNotApplicableReason">,
 ): string | null {
-  if (project.reraApplicable) return null;
+  if (project.reraStatus !== "not_applicable") return null;
   const reason = project.reraNotApplicableReason?.trim();
   return reason ? reason : null;
 }

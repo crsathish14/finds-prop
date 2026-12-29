@@ -42,7 +42,7 @@ export const DISCOVERY: LabEntry[] = [
     id: "projects-page",
     name: "Projects page",
     description:
-      "The projects page below the header: the breadcrumb, New launches, the heading (Projects in the region from the site content, or New projects without one) with its line, and the grid of project cards, three across on a wide screen. A project without a picture, price or status leaves those out. No projects (coming soon, with Browse homes), the projects could not be loaded (Try again) and loading. Nothing here navigates.",
+      "The projects page below the header: the breadcrumb, New launches, the heading (Projects in the region from the site content, or New projects without one) with its line, and the grid of project cards, three across on a wide screen. A project without a picture, price or status leaves those out. Filtered (WEB-BL-019): the filter rail from 1024 px, the count, sort and removable chips, the Filters button below it, and the no-match state. No projects (coming soon, with Browse homes), the projects could not be loaded (Try again) and loading. Nothing here navigates.",
     sources: [
       "domain/project-card.tsx",
       "domain/section-grid.tsx",

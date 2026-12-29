@@ -59,8 +59,9 @@ const project: ProjectEditView = {
   longitude: 80.2262,
   advantages: ["Near the beach road"],
   nearby: [],
-  reraApplicable: true,
+  reraStatus: "registered",
   reraNumber: "TN/SAMPLE/0000",
+  reraAppliedOn: null,
   reraNotApplicableReason: null,
   description: null,
   specifications: null,
@@ -101,13 +102,13 @@ describe("UT-project-form-helpers: what the form opens with and sends (S7-T02)",
     expect(values.address).toBe("");
     // The month box holds the month; the project keeps its first day.
     expect(values.possessionDate).toBe("2028-12");
-    expect(values.reraApplicable).toBe(true);
+    expect(values.reraStatus).toBe("registered");
     expect(values.bhkOptions).toEqual([2, 3]);
     expect(Object.keys(values).sort()).toEqual(Object.keys(EMPTY_PROJECT_VALUES).sort());
   });
 
   it("does not claim RERA for a new project", () => {
-    expect(EMPTY_PROJECT_VALUES.reraApplicable).toBe(false);
+    expect(EMPTY_PROJECT_VALUES.reraStatus).toBe("not_applicable");
   });
 });
 
@@ -203,16 +204,17 @@ describe("UT-section-states: what the section list shows (S7-T02)", () => {
 
   it("needs the builder for the admin's new project, and the RERA number once RERA applies", () => {
     expect(states({ needsBuilder: true, values: { name: "Kadal Vista" } }).basics).toBe("idle");
-    expect(states({ values: { reraApplicable: true } }).rera).toBe("idle");
+    expect(states({ values: { reraStatus: "registered" } }).rera).toBe("idle");
     expect(
-      states({ values: { reraApplicable: true, reraNumber: "TN/29/Building/0189/2023" } }).rera,
+      states({ values: { reraStatus: "registered", reraNumber: "TN/29/Building/0189/2023" } }).rera,
     ).toBe("done");
   });
 
   it("needs the reason once RERA does not apply", () => {
-    expect(states({ values: { reraApplicable: false } }).rera).toBe("idle");
+    expect(states({ values: { reraStatus: "not_applicable" } }).rera).toBe("idle");
     expect(
-      states({ values: { reraApplicable: false, reraNotApplicableReason: "Small layout" } }).rera,
+      states({ values: { reraStatus: "not_applicable", reraNotApplicableReason: "Small layout" } })
+        .rera,
     ).toBe("done");
   });
 
@@ -721,10 +723,28 @@ describe("UT-project-form-problems: what is missing before a save is sent (ADR-1
   });
 
   it("needs the RERA number when RERA applies and the reason when it does not", () => {
-    expect(found({ reraApplicable: true })).toEqual({ reraNumber: "reraNumber" });
-    expect(found({ reraApplicable: true, reraNumber: "TN/29/Building/0189/2023" })).toEqual({});
-    expect(found({ reraApplicable: false, reraNotApplicableReason: "  " })).toEqual({
+    expect(found({ reraStatus: "registered" })).toEqual({ reraNumber: "reraNumber" });
+    expect(found({ reraStatus: "registered", reraNumber: "TN/29/Building/0189/2023" })).toEqual({});
+    expect(found({ reraStatus: "not_applicable", reraNotApplicableReason: "  " })).toEqual({
       reraNotApplicableReason: "reraReason",
     });
+  });
+});
+
+describe("UT-project-form: an applied RERA number (ADR-253)", () => {
+  const values = { ...EMPTY_PROJECT_VALUES, reraStatus: "applied" };
+  it("asks for neither a number nor a reason", () => {
+    const found = projectProblems(values, { needsBuilder: false });
+    expect(found.reraNumber).toBeUndefined();
+    expect(found.reraNotApplicableReason).toBeUndefined();
+  });
+  it("shows the RERA section as done", () => {
+    const states = sectionStatesOf({
+      values,
+      errorSections: new Set(),
+      needsBuilder: false,
+      hasMedia: false,
+    });
+    expect(states.rera).toBe("done");
   });
 });

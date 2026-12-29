@@ -3,6 +3,7 @@ import {
   HeaderDemo,
   BottomBarDemo,
   FooterDemo,
+  SearchLinksDemo,
   PortalDemo,
   TabsDemo,
   MenuDemo,
@@ -31,9 +32,22 @@ export const NAVIGATION: LabEntry[] = [
   {
     id: "site-footer",
     name: "Site footer",
-    description: "The dark footer: brand, link columns, contacts and the legal line.",
-    sources: ["layout/site-footer.tsx"],
+    description:
+      "The compact dark footer: brand, about text with Read more, contacts, link groups with pipes and See more, and the bottom strip with the GST number.",
+    sources: [
+      "layout/site-footer.tsx",
+      "layout/site-footer-fold.client.tsx",
+      "layout/site-footer-social.tsx",
+    ],
     Demo: FooterDemo,
+  },
+  {
+    id: "search-link-block",
+    name: "Search link block",
+    description:
+      "The block of search links just above the footer (ADR-268): tabs, headings (16 px semi-bold) and links (14 px); two columns with See more on phones, every link in the HTML.",
+    sources: ["layout/search-link-block.tsx", "layout/search-link-block.client.tsx"],
+    Demo: SearchLinksDemo,
   },
   {
     id: "portal-shell",

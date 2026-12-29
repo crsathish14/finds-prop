@@ -7,6 +7,27 @@ export {
 } from "./address";
 export { toProjectCard } from "./cards";
 export {
+  filterProjects,
+  projectBuilderOptions,
+  projectFiltersNeedKinds,
+  withKnownBuilders,
+  type FilterContext,
+} from "./filter-projects";
+export {
+  countProjectFilters,
+  DEFAULT_PROJECT_SORT,
+  parseProjectFilters,
+  PROJECT_BUDGET_STEPS,
+  PROJECT_FILTER_FIELDS,
+  PROJECT_FILTER_TYPES,
+  PROJECT_SEARCH_MAX,
+  PROJECT_SORTS,
+  projectFilterAddressName,
+  projectFiltersToQuery,
+  type ProjectFilterInput,
+  type ProjectFilters,
+} from "./filter-schemas";
+export {
   getProject,
   getProjectKinds,
   getProjects,
@@ -54,6 +75,13 @@ export {
   videoLinks,
   type SpecItem,
 } from "./view";
+export {
+  ProjectsNoMatch,
+  ProjectsRail,
+  ProjectsToolbar,
+  type ProjectFilterChoices,
+} from "./project-filter-controls.client";
+export { ProjectsNavigationProvider } from "./projects-navigation.client";
 export { ProjectsRetry } from "./projects-retry.client";
 export { ProjectsScreen } from "./projects-screen";
 export { ProjectsSkeleton } from "./projects-skeleton";

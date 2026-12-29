@@ -23,6 +23,7 @@ const PICTURE_RULES = {
   maximumKb: BLOG_IMAGE_MAX_KB,
 };
 const AI_PROMPT = buildAiPrompt();
+const NO_ARTICLES: { id: string; slug: string; title: string }[] = [];
 
 export type BlogMarkdownActions = {
   /** Makes a draft from pasted Markdown, converting it again on the server (ADR-172). */
@@ -41,6 +42,8 @@ export type BlogMarkdownActions = {
 
 type BlogMarkdownScreenProps = {
   categories: { id: string; name: string }[];
+  /** The published articles a pasted "Also read" marker may name (ADR-266). */
+  articles?: { id: string; slug: string; title: string }[];
   initialCategory?: string;
   actions: BlogMarkdownActions;
   /** The bucket the chosen pictures are sent to (the tests give their own); the real one by default. */
@@ -66,6 +69,7 @@ const BOXES = [
  */
 export function BlogMarkdownScreen({
   categories,
+  articles = NO_ARTICLES,
   initialCategory = "",
   actions,
   storage,
@@ -127,6 +131,7 @@ export function BlogMarkdownScreen({
       categories={categories}
       initialCategory={initialCategory}
       convert={convertMarkdown}
+      articles={articles}
       aiPrompt={AI_PROMPT}
       pictureRules={PICTURE_RULES}
       onCreate={create}

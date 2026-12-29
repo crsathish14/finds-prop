@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithMessages } from "../../../../tests/render-intl";
 import { BlogPostForm, type BlogPostFormValues } from "../blog-post-form";
@@ -144,6 +145,8 @@ const VALUES: BlogPostFormValues = {
   slug: "a-guide",
   authorName: "Asha Rao",
   categoryId: "c1",
+  cityKey: "",
+  propertyType: "",
   tags: ["chennai"],
   excerpt: "A summary.",
   seoTitle: "",
@@ -161,6 +164,10 @@ function renderForm(props: Partial<Parameters<typeof BlogPostForm>[0]> = {}) {
       categories={[
         { id: "c1", name: "Buying guide" },
         { id: "c2", name: "Renting" },
+      ]}
+      cities={[
+        { key: "chennai", name: "Chennai" },
+        { key: "madurai", name: "Madurai" },
       ]}
       coverUrl={null}
       imageUrl={imageUrl}
@@ -203,6 +210,7 @@ describe("BlogPostForm: the boxes of the editor (ADR-143)", () => {
         values={VALUES}
         onChange={vi.fn()}
         categories={[]}
+        cities={[]}
         coverUrl={null}
         imageUrl={imageUrl}
         onChooseCover={vi.fn()}
@@ -232,6 +240,7 @@ describe("BlogPostForm: the boxes of the editor (ADR-143)", () => {
         values={VALUES}
         onChange={vi.fn()}
         categories={[]}
+        cities={[]}
         coverUrl={null}
         imageUrl={imageUrl}
         onChooseCover={vi.fn()}
@@ -256,5 +265,41 @@ describe("BlogPostForm: the boxes of the editor (ADR-143)", () => {
     renderForm({ disabled: true });
     expect(screen.getByLabelText("Title")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add paragraph" })).toBeDisabled();
+  });
+});
+
+describe("BlogPostForm: the optional city and property type (ADR-263)", () => {
+  it("offers no city and any type first, then the cities and the kinds the search page has", async () => {
+    renderForm();
+    await userEvent.click(screen.getByRole("combobox", { name: "City (optional)" }));
+    const cities = (await screen.findAllByRole("option")).map((option) => option.textContent);
+    expect(cities).toEqual(["No city", "Chennai", "Madurai"]);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("combobox", { name: "Property type (optional)" }));
+    const kinds = (await screen.findAllByRole("option")).map((option) => option.textContent);
+    expect(kinds).toHaveLength(6);
+    expect(kinds[0]).toBe("Any type");
+  });
+
+  it("passes a chosen city and kind up with the other values kept", async () => {
+    const { onChange } = renderForm();
+    await userEvent.click(screen.getByRole("combobox", { name: "City (optional)" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Madurai" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...VALUES, cityKey: "madurai" });
+    await userEvent.click(screen.getByRole("combobox", { name: "Property type (optional)" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Villa" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...VALUES, propertyType: "villa" });
+  });
+
+  it("shows a stored city and kind, and a problem beside its box", () => {
+    renderForm({
+      values: { ...VALUES, cityKey: "chennai", propertyType: "plot" },
+      errors: { cityKey: "That city is not available." },
+    });
+    expect(screen.getByRole("combobox", { name: "City (optional)" })).toHaveTextContent("Chennai");
+    expect(screen.getByRole("combobox", { name: "Property type (optional)" })).toHaveTextContent(
+      "Plot",
+    );
+    expect(screen.getByText("That city is not available.")).toBeInTheDocument();
   });
 });
