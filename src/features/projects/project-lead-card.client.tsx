@@ -2,7 +2,7 @@
 
 import { CalendarDays, CircleCheck, Lock, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Alert } from "@/components/patterns/alert";
 import { FormField } from "@/components/patterns/form-field";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 import { LEAD_CARD_FRAME } from "./lead-card-frame";
+import { useSignInGate } from "./project-contact-gate.client";
 
 export type LeadKind = "enquiry" | "site_visit";
 export type LeadValues = {
@@ -29,9 +30,8 @@ export type LeadErrors = Partial<Record<LeadField, string>>;
 type ProjectLeadCardProps = {
   /** "signed_out" the gate, "form" the card, or "sent" the confirmation that replaces it. */
   state: "signed_out" | "form" | "sent";
-  /** The gate's two links (sign in, asking to come back to this project; create an account). */
-  signInHref?: string;
-  createAccountHref?: string;
+  /** The phone sign-in the gate's button opens in a modal (`InlinePhoneSignIn`, drawn by the server side). */
+  signIn?: ReactNode;
   /** The account's phone as it is shown (masked): the form cannot change it, the server uses the account's own. */
   phone?: string;
   /** The developer the request goes to, for the consent line; "the developer" when the page has no name. */
@@ -71,8 +71,8 @@ function errorProp(errors: LeadErrors | undefined, field: LeadField): { error?: 
 /**
  * The box beside a project's details where a visitor asks the developer something or asks for a site
  * visit (UX: "Interested in this project?"). Anyone can read the project, but sending needs a phone
- * sign-in (owner decision, 6 Nov 2026), so a visitor who is not signed in sees the gate (sign in, or
- * create an account) and a signed-in one sees the form: Enquire or Site visit, name (required), the
+ * sign-in (owner decision, 6 Nov 2026), so a visitor who is not signed in sees the gate (one button
+ * that opens the sign-in in a modal, which also makes a new account) and a signed-in one sees the form: Enquire or Site visit, name (required), the
  * account's phone (shown, locked), email (optional), the preferred date (a site visit only, required,
  * from today to a year ahead) and a message (optional). It is the screen only: it holds what the
  * visitor has typed and hands the values over. Errors, the "please wait" and "try again" alerts and the
@@ -80,8 +80,7 @@ function errorProp(errors: LeadErrors | undefined, field: LeadField): { error?: 
  */
 export function ProjectLeadCard({
   state,
-  signInHref = "#",
-  createAccountHref = "#",
+  signIn,
   phone = "",
   developerName,
   defaultKind = "enquiry",
@@ -100,6 +99,7 @@ export function ProjectLeadCard({
 }: ProjectLeadCardProps) {
   const translate = useTranslations("projects.page.lead");
   const shared = useTranslations("domain.enquiry");
+  const gate = useSignInGate(signIn);
   const [kind, setKind] = useState<LeadKind>(defaultKind);
   const [typed, setTyped] = useState<LeadValues>({
     name: values?.name ?? "",
@@ -151,18 +151,15 @@ export function ProjectLeadCard({
           {translate("title")}
         </Heading>
         <p className="mt-2 mb-4 text-small text-muted">{translate("gate.leadIn")}</p>
-        <div className="flex flex-col gap-3">
-          <Button asChild variant="accent" className="w-full">
-            <Link href={signInHref} className="text-on-cta no-underline hover:text-on-cta">
-              {translate("gate.signIn")}
-            </Link>
-          </Button>
-          <Button asChild variant="secondary" className="w-full">
-            <Link href={createAccountHref} className="text-primary no-underline hover:text-primary">
-              {translate("gate.createAccount")}
-            </Link>
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="accent"
+          className="w-full"
+          onClick={() => gate.ask("enquiry")}
+        >
+          {translate("gate.signIn")}
+        </Button>
+        {gate.dialog}
       </div>
     );
   }

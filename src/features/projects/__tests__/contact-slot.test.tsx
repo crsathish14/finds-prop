@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -108,18 +108,44 @@ describe("ProjectContactSlot", () => {
 });
 
 describe("ProjectMobileBarSlot", () => {
-  it("gives a guest round buttons that open the sign-in, and keeps the Enquire button", async () => {
+  it("gives a guest Enquire as a button that opens the same sign-in modal, each time it is pressed", async () => {
+    verifiedPhoneDigits.mockRejectedValue(new ActionError("FORBIDDEN", "no phone"));
+    await show(ProjectMobileBarSlot({ contact, siteKey: undefined }));
+    expect(screen.queryByRole("link", { name: words.bar.enquire })).toBeNull();
+    for (let press = 0; press < 2; press += 1) {
+      await userEvent.click(screen.getByRole("button", { name: words.bar.enquire }));
+      expect(
+        await screen.findByRole("dialog", { name: words.contactGate.title }),
+      ).toHaveTextContent(words.contactGate.enquiryBody);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+  });
+
+  it("gives a guest round buttons that open the sign-in", async () => {
     verifiedPhoneDigits.mockRejectedValue(new ActionError("FORBIDDEN", "no phone"));
     const { container } = await show(ProjectMobileBarSlot({ contact, siteKey: undefined }));
-    expect(screen.getByRole("link", { name: words.bar.enquire })).toHaveAttribute(
-      "href",
-      "#enquiry",
-    );
     expect(container.innerHTML).not.toContain("4412345678");
     await userEvent.click(screen.getByRole("button", { name: words.actions.call }));
     expect(
       await screen.findByRole("dialog", { name: words.contactGate.title }),
     ).toBeInTheDocument();
+  });
+
+  it("scrolls a signed-in visitor to the enquiry card on every press of Enquire", async () => {
+    verifiedPhoneDigits.mockResolvedValue("919876543210");
+    const scrollIntoView = vi.fn();
+    const card = document.createElement("div");
+    card.id = "enquiry";
+    card.scrollIntoView = scrollIntoView;
+    document.body.append(card);
+    await show(ProjectMobileBarSlot({ contact, siteKey: undefined }));
+    const enquire = screen.getByRole("link", { name: words.bar.enquire });
+    expect(enquire).toHaveAttribute("href", "#enquiry");
+    await userEvent.click(enquire);
+    await userEvent.click(enquire);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    card.remove();
   });
 
   it("gives a signed-in visitor the real Call link", async () => {

@@ -1,24 +1,12 @@
 import { MessageCircle, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { Link } from "@/components/ui/link";
 import { metaContactAttributes } from "@/features/analytics";
 import { cn } from "@/lib/cn";
+import { ProjectMobileEnquire } from "./project-enquire-link.client";
 import type { ContactLinks } from "./view";
-
-/** The copper button of the phone's bar: it leads to the enquiry card (`#enquiry`) lower on the page. */
-export function ProjectMobileEnquire() {
-  const translate = useTranslations("projects.page");
-  return (
-    <Button asChild variant="accent" className="min-w-0 flex-1">
-      <Link href="#enquiry" className="text-on-cta no-underline hover:text-on-cta">
-        {translate("bar.enquire")}
-      </Link>
-    </Button>
-  );
-}
 
 /**
  * What a phone has under a project's details (below 1024 px, UX: the bar with Call, WhatsApp and

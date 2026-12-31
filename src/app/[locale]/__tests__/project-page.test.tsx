@@ -10,7 +10,10 @@ const state = vi.hoisted(() => ({
 }));
 
 class Signal extends Error {}
-vi.mock("@/features/ai-chat", () => ({ AskAboutButton: () => null }));
+vi.mock("@/features/ai-chat", () => ({
+  AskProjectButton: () => null,
+  AskProjectFallback: () => null,
+}));
 vi.mock("@/features/explore", () => ({
   exploreHref: () => "/explore",
   ProjectTurntableSlot: () => null,
@@ -50,11 +53,6 @@ vi.mock("@/lib/public-env", () => ({
   },
 }));
 vi.mock("@/components/domain/enquiry-card", () => ({ EnquiryCardSkeleton: () => null }));
-vi.mock("@/features/property", async () => ({
-  enquiryLinks: (
-    await vi.importActual<{ enquiryLinks: unknown }>("@/features/property/enquiry-links")
-  ).enquiryLinks,
-}));
 vi.mock("@/features/home", () => ({
   PROJECT_BUCKET: "project-media",
   publicStorageUrl: (base: string, bucket: string, path: string) => `${base}/${bucket}/${path}`,
@@ -75,17 +73,8 @@ vi.mock("@/features/projects", async () => {
     projectMetaDescription: view.projectMetaDescription,
     contactLinks: view.contactLinks,
     extraRows: view.extraRows,
-    ProjectEnquirySlot: (props: {
-      slug: string;
-      signInHref: string;
-      createAccountHref: string;
-    }) => (
-      <div
-        data-testid="lead"
-        data-slug={props.slug}
-        data-sign-in={props.signInHref}
-        data-create={props.createAccountHref}
-      />
+    ProjectEnquirySlot: (props: { slug: string }) => (
+      <div data-testid="lead" data-slug={props.slug} />
     ),
     ProjectViewTracker: (props: { slug: string }) => (
       <div data-testid="tracker" data-slug={props.slug} />
@@ -211,16 +200,11 @@ describe("the project page (S4-T09)", () => {
     expect(screen.getByTestId("screen")).not.toHaveAttribute("data-brochure");
   });
 
-  it("puts the enquiry card, with the project and the sign-in links that lead back to it, in the screen", async () => {
+  it("puts the enquiry card, with the project, in the screen", async () => {
     state.result = found();
     render(await ProjectPage(props("kadal-vista")));
     const lead = screen.getByTestId("lead");
     expect(lead).toHaveAttribute("data-slug", "kadal-vista");
-    expect(lead).toHaveAttribute(
-      "data-sign-in",
-      "/auth?gate=enquire&redirect=%2Fprojects%2Fkadal-vista",
-    );
-    expect(lead).toHaveAttribute("data-create", "/auth?redirect=%2Fprojects%2Fkadal-vista");
   });
 
   it("records the view of the project it shows, by the stored slug", async () => {

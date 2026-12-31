@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { EnquiryCardSkeleton } from "@/components/domain/enquiry-card";
 import { Icon } from "@/components/ui/icon";
 import { Link } from "@/components/ui/link";
-import { AskAboutButton } from "@/features/ai-chat";
+import { AskProjectButton, AskProjectFallback } from "@/features/ai-chat";
 import { MetaViewContent } from "@/features/analytics";
 import { exploreHref, ProjectTurntableSlot } from "@/features/explore";
 import { PROJECT_BUCKET, publicStorageUrl } from "@/features/home";
@@ -27,7 +27,6 @@ import {
   projectStructuredData,
   ProjectViewTracker,
 } from "@/features/projects";
-import { enquiryLinks } from "@/features/property";
 import { SaveProjectAction } from "@/features/saved";
 import { absoluteUrl, breadcrumbList, JsonLd, pageMetadata } from "@/features/seo";
 import { InterestTracker } from "@/features/buyer-interest";
@@ -95,7 +94,6 @@ export default async function ProjectPage({ params }: PageProps) {
     publicStorageUrl(publicEnv.NEXT_PUBLIC_SUPABASE_URL, PROJECT_BUCKET, path);
   const imageSources = project.images.map(source);
   const url = absoluteUrl(projectPath(project.slug));
-  const { signInHref, createAccountHref } = enquiryLinks(projectPath(project.slug));
   const contact = contactLinks(project.contactPhone);
   const brochureSource = project.brochurePath === null ? null : source(project.brochurePath);
   const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -137,7 +135,10 @@ export default async function ProjectPage({ params }: PageProps) {
           actions={
             <>
               <SaveProjectAction slug={project.slug} />
-              <AskAboutButton subject={{ kind: "project", slug: project.slug }} />
+              {/* The chat gives a guest no project, so a guest signs in first (ADR-171). */}
+              <Suspense fallback={<AskProjectFallback slug={project.slug} />}>
+                <AskProjectButton slug={project.slug} />
+              </Suspense>
               {explore3d ? (
                 <Link href={inExplore} variant="nav" className="inline-flex items-center gap-2">
                   <Icon icon={Box} size="sm" />
@@ -184,8 +185,7 @@ export default async function ProjectPage({ params }: PageProps) {
               <ProjectEnquirySlot
                 slug={project.slug}
                 developerName={project.developer.name}
-                signInHref={signInHref}
-                createAccountHref={createAccountHref}
+                siteKey={siteKey}
               />
             </Suspense>
           }

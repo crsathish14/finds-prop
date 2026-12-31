@@ -757,7 +757,8 @@
       "contactGate": {
         "title": "Sign in to continue",
         "contactBody": "Enter your phone number to see how to reach the developer. It takes a minute.",
-        "brochureBody": "Enter your phone number to download the brochure. It takes a minute."
+        "brochureBody": "Enter your phone number to download the brochure. It takes a minute.",
+        "enquiryBody": "Enter your phone number to send an enquiry or request a site visit. It takes a minute."
       },
       "overview": {
         "heading": "Project overview",
@@ -843,8 +844,7 @@
         "failed": "We couldn't send your request. Please try again.",
         "gate": {
           "leadIn": "Sign in with your phone to send an enquiry or request a site visit.",
-          "signIn": "Sign in to enquire",
-          "createAccount": "Create an account"
+          "signIn": "Sign in to enquire"
         },
         "rateLimit": {
           "title": "Please wait a little",
@@ -5573,6 +5573,10 @@
     "askHome": "Ask about this home",
     "askProject": "Ask about this project",
     "askCompare": "Ask about these homes",
+    "askSignIn": {
+      "title": "Sign in to continue",
+      "body": "Enter your phone number to ask about this project. It takes a minute."
+    },
     "context": {
       "label": "Asking about",
       "homes": "{count, plural, one {# home} other {# homes}}",

@@ -2,7 +2,7 @@ import { InlinePhoneSignIn } from "@/features/auth";
 import { accountPhone } from "./enquiry-slot";
 import { ProjectContactRow } from "./contact-row";
 import { ProjectContactGate, ProjectMobileBarGate } from "./project-contact-gate.client";
-import { ProjectMobileBar, ProjectMobileEnquire } from "./project-mobile-bar";
+import { ProjectMobileBar } from "./project-mobile-bar";
 import type { ContactLinks } from "./view";
 
 type ContactProps = {
@@ -39,9 +39,7 @@ export function ProjectMobileBarFallback({ contact, siteKey }: ContactProps) {
       hasCall={contact.call !== null}
       hasWhatsapp={contact.whatsapp !== null}
       signIn={<InlinePhoneSignIn siteKey={siteKey} />}
-    >
-      <ProjectMobileEnquire />
-    </ProjectMobileBarGate>
+    />
   );
 }
 
