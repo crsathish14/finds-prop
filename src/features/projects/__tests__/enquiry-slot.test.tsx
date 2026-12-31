@@ -19,17 +19,17 @@ const hasSentProjectLead = vi.hoisted(() => vi.fn());
 vi.mock("../sent-lead", () => ({ hasSentProjectLead }));
 const logError = vi.hoisted(() => vi.fn());
 vi.mock("@/server/logger", () => ({ logger: { error: logError } }));
+vi.mock("@/features/auth", () => ({ InlinePhoneSignIn: () => null }));
 
 const { ProjectEnquirySlot } = await import("../enquiry-slot");
 
 const words = en.projects.page.lead;
-const links = { signInHref: "/auth?gate=enquire&redirect=%2Fp", createAccountHref: "/auth" };
 
 async function show() {
   const element = await ProjectEnquirySlot({
     slug: "kadal-vista",
     developerName: "Kadal Homes",
-    ...links,
+    siteKey: undefined,
   });
   render(
     <NextIntlClientProvider locale="en" messages={en}>
@@ -66,10 +66,7 @@ describe("ProjectEnquirySlot: gate or form, by who is looking (S4-T09 D1b)", () 
     );
     await show();
     expect(screen.getByText(words.gate.leadIn)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: words.gate.signIn })).toHaveAttribute(
-      "href",
-      links.signInHref,
-    );
+    expect(screen.getByRole("button", { name: words.gate.signIn })).toBeInTheDocument();
     expect(logError).not.toHaveBeenCalled();
   });
 

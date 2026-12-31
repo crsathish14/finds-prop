@@ -14,7 +14,6 @@ import {
   ProjectEnquirySlot,
   ProjectScreen,
 } from "@/features/projects";
-import { enquiryLinks } from "@/features/property";
 import { getSiteSettings, getTranslate } from "@/features/site";
 import { formatMonth, formatPrice, type Translate } from "@/lib/format";
 import { isPrimeProject } from "@/lib/project-prime";
@@ -35,14 +34,11 @@ export type ExplorePanel = {
  * The project strip's facts and the sheet's details for one project (ADR-235). The details are the project page's
  * own screen (`ProjectScreen`: price, configurations, floor plans, amenities, specifications, what's around, RERA,
  * builder, brochure, the enquiry card), without its breadcrumb and with a lower heading, so the content lives once.
- * The enquiry card keeps today's rules (sign-in, verified phone, limits); its sign-in links come back to the scene.
+ * The enquiry card keeps today's rules (sign-in, verified phone, limits); its sign-in opens in a modal over the scene.
  * Call, WhatsApp and Brochure follow the project page's gate (a guest gets buttons that open the sign-in, no number).
  * Null when the project cannot be read.
  */
-export async function getExplorePanel(
-  slug: string,
-  returnPath: string,
-): Promise<ExplorePanel | null> {
+export async function getExplorePanel(slug: string): Promise<ExplorePanel | null> {
   const parsed = parseProjectSlug(slug);
   if (parsed === null) return null;
   const result = await getProject(parsed);
@@ -78,7 +74,6 @@ export async function getExplorePanel(
 
   const source = (path: string) =>
     publicStorageUrl(publicEnv.NEXT_PUBLIC_SUPABASE_URL, PROJECT_BUCKET, path);
-  const { signInHref, createAccountHref } = enquiryLinks(returnPath);
   const contact = contactLinks(project.contactPhone);
   const brochureSource = project.brochurePath === null ? null : source(project.brochurePath);
   const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -115,8 +110,7 @@ export async function getExplorePanel(
             <ProjectEnquirySlot
               slug={project.slug}
               developerName={project.developer.name}
-              signInHref={signInHref}
-              createAccountHref={createAccountHref}
+              siteKey={siteKey}
             />
           </Suspense>
         }

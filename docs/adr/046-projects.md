@@ -87,3 +87,11 @@ The second half of step D: the enquiry card of step C2 is wired to the actions o
 - **Words** (new, for the owner's approval, `projects.page.lead`): "Sign in with your phone to send an enquiry or request a site visit.", "We couldn't send your request. Please try again." and "The number you signed in with."; the gate's "Sign in to enquire" and "Create an account" repeat words already approved on the property page. "Sending enquiries is not open yet." is removed.
 - **Not tested end to end.** CI has no database behind the app, so no project page can be opened in the smoke tests; the gate, the form, the actions and the page's wiring are covered by unit tests and the Design Lab pictures, and the database side by the D1a pgTAP and integration tests.
 - **Not built:** the assigned form (D2, S5-T05), Call, WhatsApp and brochure events, Shortlist on a project (waits for Save, S5-T01), and the developer's notification and lead list.
+
+## Amendment (31 Dec 2026, owner decision): a guest signs in over the project page
+
+- **Enquiry gate.** The card's one button, "Sign in to enquire", and the phone bar's "Enquire" open the same phone sign-in modal as Call, WhatsApp and Brochure. Nothing navigates; "Create an account" is removed, as the phone sign-in also makes a new account. The project sheet of Explore in 3D behaves the same. This replaces the links of step D1b above.
+- **Enquire for a signed-in visitor** scrolls to the card on every press. Following `#enquiry` a second time moved nothing.
+- **"Ask about this project".** The chat gives a guest no project (ADR-171, unchanged), so a guest's press opens the sign-in and, once signed in, goes to the chat with the project.
+- **Words** (new, for the owner's approval): "Enter your phone number to send an enquiry or request a site visit. It takes a minute." and "Enter your phone number to ask about this project. It takes a minute."
+- **Not tested end to end:** CI sends no code and has no project, so the live sign-in is checked by hand on dev.
