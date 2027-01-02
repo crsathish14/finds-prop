@@ -29,6 +29,7 @@ const stored = (change: Partial<ProjectDbRow> = {}): ProjectEditView =>
       property_type: "apartment",
       project_status: "ready_to_move",
       offer_type: null,
+      sale_type: "new",
       plot_status: null,
       villa_type: null,
       price: 7800000,
@@ -194,6 +195,18 @@ describe("UT-draft-service: saving a step (ADR-254)", () => {
       project_type: "commercial",
       property_type: null,
       price_type: null,
+    });
+  });
+
+  it("empties a new launch status when the draft becomes a resale (ADR-275)", async () => {
+    const { store, updated } = fakeStore(
+      stored({ project_status: "new_launch", possession_date: "2027-06-01" }),
+    );
+    await saveStep(store, step("type", { saleType: "resale" }), []);
+    expect(updated[0]).toMatchObject({
+      sale_type: "resale",
+      project_status: null,
+      possession_date: null,
     });
   });
 

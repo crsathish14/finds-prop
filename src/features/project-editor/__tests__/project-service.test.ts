@@ -27,6 +27,7 @@ const minimal = {
   locality: "OMR Navalur",
   projectType: "residential",
   propertyType: "apartment",
+  saleType: "new",
   projectStatus: "ready_to_move",
   price: "7800000",
   priceType: "basic",
@@ -62,6 +63,7 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
       property_type: "apartment",
       project_status: "ready_to_move",
       offer_type: null,
+      sale_type: "new",
       plot_status: null,
       villa_type: null,
       price: 7800000,
@@ -134,6 +136,7 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
       property_type: "apartment",
       project_status: "under_construction",
       offer_type: null,
+      sale_type: "new",
       plot_status: null,
       villa_type: null,
       price: 7800000,
@@ -301,6 +304,15 @@ describe("UT-project-service: the columns a project form gives (S7-T02)", () => 
     expect(row.area_max_sqft).toBeNull();
   });
 
+  it("stores new or resale for a project for sale, and nothing for one for rent (ADR-275)", () => {
+    const row = (change: Record<string, unknown>) =>
+      projectRowFrom(createMyProjectSchema.parse({ ...minimal, ...change }));
+    expect(row({ saleType: "resale" }).sale_type).toBe("resale");
+    expect(
+      row({ offerType: "rent", priceType: "rent_per_month", saleType: "resale" }).sale_type,
+    ).toBeNull();
+  });
+
   it("keeps the possession month only while the project is still to be built", () => {
     const building = projectRowFrom(
       createMyProjectSchema.parse({
@@ -462,6 +474,11 @@ describe("UT-project-service: what the database says when it refuses (S7-T02)", 
       { code: "23514", message: "projects.rera_reason_required" },
       "reraNotApplicableReason",
       "validation.required",
+    ],
+    [
+      { code: "23514", message: 'violates check constraint "projects_resale_not_new_launch"' },
+      "projectStatus",
+      "validation.resaleNewLaunch",
     ],
     [
       { code: "23514", message: 'violates check constraint "projects_possession_for_status"' },

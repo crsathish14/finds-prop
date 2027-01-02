@@ -26,6 +26,7 @@ const NOTHING: FillToolInput = {
   projectType: null,
   propertyType: null,
   offerType: null,
+  saleType: null,
   plotStatus: null,
   villaType: null,
   city: null,
@@ -229,7 +230,7 @@ describe("UT-ai-fill-pdf-service: path, flag, model and the file always deleted"
     expect(done.status).toBe("filled");
     expect(removed).toEqual([PATH]);
     const row = JSON.stringify(vi.mocked(deps.recordUsage).mock.calls[0]?.[0]);
-    expect(row).toContain("builder-fill-pdf-2");
+    expect(row).toContain("builder-fill-pdf-3");
     expect(row).toContain("builder_fill");
     expect(row).not.toContain("Kadal");
   });

@@ -33,6 +33,7 @@ const COMPLETE = {
   city: "Chennai",
   projectType: "residential",
   propertyType: "apartment",
+  saleType: "new",
   projectStatus: "ready_to_move",
   price: "7800000",
   priceType: "basic",
@@ -366,6 +367,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
         project_type: "residential",
         property_type: "plot",
         offer_type: null,
+        sale_type: "new",
         price: 2450,
         price_type: "per_sqft",
         area_min_sqft: 1200,
@@ -394,6 +396,7 @@ describe("IT-project-editor: the project form's saves and reads against a real d
         project_type: "commercial",
         property_type: "office",
         offer_type: "rent",
+        sale_type: null,
         price: 85,
         price_type: "rent_per_sqft_month",
         area_min_sqft: 500,
@@ -454,6 +457,14 @@ describe("IT-project-editor: the project form's saves and reads against a real d
       expect(await row(made.projectId)).toMatchObject({
         security_deposit: null,
         maintenance_per_month: null,
+      });
+    });
+
+    it("saves a resale and reads it back (ADR-275)", async () => {
+      const made = await makeMine("resale", { saleType: "resale" });
+      expect(await row(made.projectId)).toMatchObject({ offer_type: null, sale_type: "resale" });
+      expect(await readProjectForEdit(builder.client, "builder", made.projectId)).toMatchObject({
+        saleType: "resale",
       });
     });
 

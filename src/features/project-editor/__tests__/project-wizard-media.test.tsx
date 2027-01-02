@@ -41,6 +41,7 @@ const stored = (change: Partial<ProjectDbRow> = {}): ProjectEditView =>
       property_type: "apartment",
       project_status: "ready_to_move",
       offer_type: null,
+      sale_type: "new",
       plot_status: null,
       villa_type: null,
       price: 7800000,
