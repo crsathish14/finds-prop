@@ -65,7 +65,7 @@ import type { MediaStorage } from "./media-storage";
 import { ProjectFillPanel } from "./project-fill-panel.client";
 import { useProjectMediaState } from "./project-media-state.client";
 import type { ProjectDone } from "./project-service";
-import { priceTypesFor, propertyTypesFor } from "./rules";
+import { priceTypesFor, propertyTypesFor, statusFitsSaleType } from "./rules";
 import type { BuilderOption, FormOption, ProjectEditView } from "./view";
 import {
   boxesOfStep,
@@ -326,7 +326,10 @@ function ProjectWizardSteps({
   const change: ProjectStepBaseProps["onChange"] = (name, value) => {
     if (
       step === "type" &&
-      (name === "projectType" || name === "propertyType" || name === "offerType")
+      (name === "projectType" ||
+        name === "propertyType" ||
+        name === "offerType" ||
+        name === "saleType")
     ) {
       const lost = lostByChange(values, name, String(value));
       if (lost.length > 0) {
@@ -802,6 +805,7 @@ function ProjectWizardSteps({
         card(type, options.propertyType[type] ?? type),
       ),
       offerTypes: [card("sale", options.offerType.sale), card("rent", options.offerType.rent)],
+      saleTypes: [card("new", options.saleType.new), card("resale", options.saleType.resale)],
       plotStatuses: [
         card("investment", options.plotStatus.investment),
         card("ready_to_build", options.plotStatus.ready_to_build),
@@ -819,8 +823,11 @@ function ProjectWizardSteps({
       ...(options.priceType[type]?.hint ? { hint: options.priceType[type].hint } : {}),
     })),
     status: {
+      // A resale is never a new launch (ADR-275).
       statuses: [
-        card("new_launch", options.status.new_launch),
+        ...(statusFitsSaleType("new_launch", values.saleType)
+          ? [card("new_launch", options.status.new_launch)]
+          : []),
         card("under_construction", options.status.under_construction),
         card("ready_to_move", options.status.ready_to_move),
       ],
@@ -979,6 +986,7 @@ function ProjectWizardSteps({
       label(options.projectType[values.projectType as "residential"], ""),
       label(options.propertyType[values.propertyType], ""),
       applies.offerType ? label(options.offerType[values.offerType as "sale"], "") : "",
+      applies.saleType ? label(options.saleType[values.saleType as "new"], "") : "",
       applies.plotStatus ? label(options.plotStatus[values.plotStatus as "investment"], "") : "",
       applies.villaType ? label(options.villaType[values.villaType as "duplex"], "") : "",
     ].filter((part) => part !== "");
@@ -1064,6 +1072,7 @@ function ProjectWizardSteps({
             options={stepOptions.type}
             applies={{
               offerType: applies.offerType,
+              saleType: applies.saleType,
               plotStatus: applies.plotStatus,
               villaType: applies.villaType,
             }}

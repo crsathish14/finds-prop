@@ -13,6 +13,8 @@ export interface AdminProjectRow {
   /** Whole rupees: the one price, and what it means (per sq ft, basic, all inclusive, rent). */
   price: number | null;
   priceType: string | null;
+  /** True for a project for sale marked as a resale (ADR-275). */
+  resale: boolean;
   /** The first picture's path in the media bucket, or none. */
   cover: string | null;
   moderation: string;
@@ -33,6 +35,8 @@ const rowSchema = z.object({
   locality: z.string(),
   price: z.number().nullable(),
   price_type: z.string().nullable(),
+  // Optional so a database without the column yet (ADR-275) still shows the list.
+  sale_type: z.string().nullable().optional(),
   cover: z.string().nullable(),
   moderation: z.string(),
   published: z.boolean(),
@@ -69,6 +73,7 @@ export function toAdminProjectRows(rows: readonly unknown[] | null): {
       locality: row.locality,
       price: row.price,
       priceType: row.price_type,
+      resale: row.sale_type === "resale",
       cover: row.cover,
       moderation: row.moderation,
       published: row.published,

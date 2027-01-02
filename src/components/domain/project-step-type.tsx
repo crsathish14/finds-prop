@@ -30,16 +30,18 @@ type ProjectStepTypeProps = ProjectStepBaseProps & {
     projectTypes: ProjectStepOption[];
     propertyTypes: ProjectStepOption[];
     offerTypes: ProjectStepOption[];
+    saleTypes: ProjectStepOption[];
     plotStatuses: ProjectStepOption[];
     villaTypes: ProjectStepOption[];
   };
-  applies: { offerType: boolean; plotStatus: boolean; villaType: boolean };
+  applies: { offerType: boolean; saleType: boolean; plotStatus: boolean; villaType: boolean };
   words: {
     title: string;
     intro: string;
     projectType: string;
     propertyType: string;
     offerType: string;
+    saleType: string;
     plotStatus: string;
     villaType: string;
   };
@@ -108,6 +110,17 @@ function ProjectStepType({
           value={values.offerType || null}
           onChange={(value) => onChange("offerType", value)}
           error={errors.offerType}
+          disabled={disabled}
+        />
+      ) : null}
+      {applies.saleType ? (
+        <ChoiceCards
+          legend={words.saleType}
+          name="sale-type"
+          options={options.saleTypes}
+          value={values.saleType || null}
+          onChange={(value) => onChange("saleType", value)}
+          error={errors.saleType}
           disabled={disabled}
         />
       ) : null}
