@@ -1,4 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
+import { InlinePhoneSignIn } from "@/features/auth";
 import { getProjectForm, submitProjectForm } from "@/features/forms";
 import { maskIndianMobile } from "@/lib/phone";
 import { ActionError } from "@/server/actions/normalise-error";
@@ -38,23 +39,16 @@ export async function accountPhone(): Promise<string | null> {
 export async function ProjectEnquirySlot({
   slug,
   developerName,
-  signInHref,
-  createAccountHref,
+  siteKey,
 }: {
   slug: string;
   developerName: string;
-  signInHref: string;
-  createAccountHref: string;
+  /** The site key of the human check the sign-in's number step uses. */
+  siteKey: string | undefined;
 }) {
   const digits = await accountPhone();
   if (digits === null) {
-    return (
-      <ProjectLeadCard
-        state="signed_out"
-        signInHref={signInHref}
-        createAccountHref={createAccountHref}
-      />
-    );
+    return <ProjectLeadCard state="signed_out" signIn={<InlinePhoneSignIn siteKey={siteKey} />} />;
   }
   // The form is read only for a visitor who may use it. A failed or unusable read gives no form, and
   // the built-in card is shown: the enquiry must never be lost to a broken form.

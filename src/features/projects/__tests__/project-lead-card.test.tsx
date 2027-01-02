@@ -161,27 +161,19 @@ describe("ProjectLeadCard: Interested in this project? (S4-T09)", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("is the gate for a visitor who is not signed in: why, then sign in or create an account, and no form", () => {
+  it("is the gate for a visitor who is not signed in: why, then a button that opens the sign-in, and no form", async () => {
     const { container } = renderWithMessages(
-      <ProjectLeadCard
-        state="signed_out"
-        signInHref="/auth?gate=enquire&redirect=%2Fprojects%2Fkadal-vista"
-        createAccountHref="/auth?redirect=%2Fprojects%2Fkadal-vista"
-      />,
+      <ProjectLeadCard state="signed_out" signIn={<p>phone step</p>} />,
     );
     expect(container.querySelector("#enquiry")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: words.title })).toBeInTheDocument();
     expect(screen.getByText(words.gate.leadIn)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: words.gate.signIn })).toHaveAttribute(
-      "href",
-      "/auth?gate=enquire&redirect=%2Fprojects%2Fkadal-vista",
-    );
-    expect(screen.getByRole("link", { name: words.gate.createAccount })).toHaveAttribute(
-      "href",
-      "/auth?redirect=%2Fprojects%2Fkadal-vista",
-    );
+    expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByText("phone step")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: words.gate.signIn }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("phone step");
   });
 
   it("is replaced by the thank-you note once sent, with no form", () => {

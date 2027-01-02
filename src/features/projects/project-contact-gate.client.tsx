@@ -9,7 +9,14 @@ import { Icon } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/cn";
 
-type Wanted = "contact" | "brochure";
+type Wanted = "contact" | "brochure" | "enquiry";
+
+/** What the modal says under its title, by what the visitor pressed. */
+const BODY_KEYS = {
+  contact: "contactBody",
+  brochure: "brochureBody",
+  enquiry: "enquiryBody",
+} as const satisfies Record<Wanted, string>;
 
 type GateProps = {
   /** Which buttons the project would have for a signed-in visitor (only whether, never the number or the address). */
@@ -23,7 +30,8 @@ type GateProps = {
   children: ReactNode;
 };
 
-function useGate(signIn: ReactNode) {
+/** The one sign-in modal of the project page: `ask` opens it, `dialog` is drawn once by the caller. */
+export function useSignInGate(signIn: ReactNode) {
   const translate = useTranslations("projects.page.contactGate");
   const common = useTranslations("common");
   const [wanted, setWanted] = useState<Wanted | null>(null);
@@ -37,7 +45,7 @@ function useGate(signIn: ReactNode) {
       <SheetContent
         side="center"
         title={translate("title")}
-        description={translate(wanted === "brochure" ? "brochureBody" : "contactBody")}
+        description={translate(BODY_KEYS[wanted ?? "contact"])}
         closeLabel={common("close")}
       >
         {signIn}
@@ -54,7 +62,7 @@ function useGate(signIn: ReactNode) {
  */
 export function ProjectContactGate({ hasCall, hasWhatsapp, hasBrochure, children }: GateProps) {
   const translate = useTranslations("projects.page");
-  const { ask, dialog } = useGate(children);
+  const { ask, dialog } = useSignInGate(children);
   if (!hasCall && !hasBrochure) return null;
   return (
     <div className="flex flex-wrap gap-3" data-slot="project-contact-gate">
@@ -93,22 +101,19 @@ export function ProjectContactGate({ hasCall, hasWhatsapp, hasBrochure, children
   );
 }
 
-/** The phone's bar with Call and WhatsApp as round buttons that open the sign-in, for a guest (see `ProjectMobileBar`). */
+/** The phone's bar for a guest: Call, WhatsApp and Enquire all open the sign-in (see `ProjectMobileBar`). */
 export function ProjectMobileBarGate({
   hasCall,
   hasWhatsapp,
   signIn,
-  children,
   className,
 }: Pick<GateProps, "hasCall" | "hasWhatsapp"> & {
   /** The phone sign-in the modal holds (see `GateProps.children`). */
   signIn: ReactNode;
-  /** The copper "Enquire" button, drawn by the page. */
-  children: ReactNode;
   className?: string;
 }) {
   const translate = useTranslations("projects.page");
-  const { ask, dialog } = useGate(signIn);
+  const { ask, dialog } = useSignInGate(signIn);
   return (
     <div
       data-slot="project-mobile-bar"
@@ -136,7 +141,14 @@ export function ProjectMobileBarGate({
             <Icon icon={MessageCircle} />
           </IconButton>
         ) : null}
-        {children}
+        <Button
+          type="button"
+          variant="accent"
+          className="min-w-0 flex-1"
+          onClick={() => ask("enquiry")}
+        >
+          {translate("bar.enquire")}
+        </Button>
       </div>
       <div aria-hidden="true" className="h-[env(safe-area-inset-bottom)]" />
       {dialog}
