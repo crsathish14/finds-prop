@@ -1,6 +1,6 @@
 # ADR-275 · A project for sale is a new project or a resale
 
-- Status: Accepted. Owner decision in chat on 2 Jan 2027 (`RESALE_AND_NEW_PROJECTS_PLAN.md`, outside the repository), with the database step approved for build the same day. The new words for the screens are not yet approved.
+- Status: Accepted. Owner decision in chat on 2 Jan 2027 (`RESALE_AND_NEW_PROJECTS_PLAN.md`, outside the repository), with the database step approved for build the same day. The words of the posting screens were approved on 2 Jan 2027 (ADR-276).
 - Date: 2027-01-02
 - Amends: ADR-214 (sale or rent for every project), ADR-219 (the rent projects section, replaced when the pages change)
 - Related: ADR-171 (the login wall), ADR-232 (projects in the home rows)

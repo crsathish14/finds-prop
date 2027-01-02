@@ -31,7 +31,7 @@ import { Price } from "@/components/ui/price";
 import { builderPath } from "@/lib/builder-path";
 import { formatAcres, formatMonth, formatPrice, type Translate } from "@/lib/format";
 import { textParagraphs, uniqueTexts } from "@/lib/text";
-import { PROJECTS_PATH } from "./address";
+import { projectListOf } from "./address";
 import { ProjectContactRow } from "./contact-row";
 import { PriceTrend } from "./price-trend";
 import type {
@@ -298,6 +298,8 @@ export function ProjectScreen({
     if (date !== "") asideParts.push(translate("projects.page.aside.possession", { date }));
   }
   const price = priceText();
+  // A resale or a project for rent leads back to Resale and rent (ADR-277).
+  const list = projectListOf(project);
   const hasPriceCard = price !== null || primeBadge !== null || statusBadge !== null;
 
   const gallery =
@@ -315,10 +317,10 @@ export function ProjectScreen({
       {crumbs ? (
         <Breadcrumb
           navLabel={translate("projects.page.crumb.nav")}
-          backLabel={translate("projects.page.crumb.back")}
+          backLabel={translate(list.backKey)}
           items={[
             { label: translate("projects.page.crumb.home"), href: "/" },
-            { label: translate("projects.page.crumb.projects"), href: PROJECTS_PATH },
+            { label: translate(list.labelKey), href: list.path },
             { label: project.name },
           ]}
           className="mb-4"

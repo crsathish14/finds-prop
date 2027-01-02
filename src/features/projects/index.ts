@@ -1,8 +1,10 @@
 export {
   canonicalProjectPath,
   isProjectSlug,
+  onResaleAndRent,
   parseProjectSlug,
   PROJECTS_PATH,
+  projectListOf,
   projectPath,
 } from "./address";
 export { toProjectCard } from "./cards";
@@ -41,8 +43,8 @@ export {
 } from "./queries";
 export { submitProjectLead } from "./actions";
 export { createLeadMailFinder } from "./service";
-export { RENT_PROJECTS_MAX } from "./rent-projects";
-export { getRentProjects } from "./rent-projects.server";
+export { mergeListings, type ListedItem, type RankedProject } from "./resale-list";
+export { getResaleProjects } from "./resale-list.server";
 export { indiaToday, visitDateProblem, visitDateWindow } from "./lead-view";
 export { OFFER_TYPES, PRICE_TYPES, PROJECT_STATUSES } from "./schemas";
 export type {

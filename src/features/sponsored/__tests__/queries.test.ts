@@ -9,6 +9,7 @@ const db = vi.hoisted(() => ({
   project: { data: null as unknown, error: null as { code: string } | null },
   logo: { data: null as unknown },
   calls: [] as string[],
+  listArgs: {} as unknown,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -21,8 +22,9 @@ vi.mock("@/lib/public-env", () => ({
 vi.mock("@/server/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn() } }));
 vi.mock("@/server/supabase/server", () => ({
   createServerSupabase: async () => ({
-    rpc: async (name: string) => {
+    rpc: async (name: string, args: unknown) => {
       db.calls.push(name);
+      if (name === "live_project_list") db.listArgs = args;
       return name === "live_project_list" ? db.list : db.project;
     },
     from: () => ({
@@ -105,6 +107,13 @@ describe("UT-featured-project: the Featured card's project (ADR-192)", () => {
     db.list = { data: [row("other", OTHER)], error: null };
     expect(await getFeaturedProject({})).toBeNull();
     expect(db.calls).toEqual(["live_project_list"]);
+  });
+
+  it("asks for new projects only when told to (the projects page, ADR-277)", async () => {
+    await getFeaturedProject({ cityKey: "chennai", market: "new" });
+    expect(db.listArgs).toMatchObject({ p_city: "chennai", p_market: "new" });
+    await getFeaturedProject({ cityKey: "chennai" });
+    expect(db.listArgs).not.toHaveProperty("p_market");
   });
 
   it("never breaks the page: a failed read, or a project that does not fit, shows nothing", async () => {

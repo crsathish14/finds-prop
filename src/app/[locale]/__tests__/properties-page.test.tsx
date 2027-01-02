@@ -34,11 +34,15 @@ vi.mock("@/features/cities", () => ({
 vi.mock("@/features/compare", () => ({ CompareCardToggle: () => null }));
 vi.mock("@/features/home", () => ({ toPropertyCard: () => ({}) }));
 vi.mock("@/components/domain/project-card", () => ({ ProjectCard: () => null }));
-vi.mock("@/features/projects", () => ({
-  getRentProjects: rentProjects,
-  PROJECTS_PATH: "/projects",
-  toProjectCard: () => ({}),
-}));
+vi.mock("@/features/projects", async () => {
+  // The merge is the real one (its own tests are UT-project-resale-list); the read is replaced.
+  const list = await vi.importActual<Record<string, unknown>>("@/features/projects/resale-list");
+  return {
+    getResaleProjects: resaleProjects,
+    mergeListings: list["mergeListings"],
+    toProjectCard: () => ({}),
+  };
+});
 
 const wall = vi.hoisted(() => ({ href: null as string | null }));
 vi.mock("@/features/login-wall", () => ({
@@ -49,7 +53,7 @@ vi.mock("@/features/login-wall", () => ({
 
 const searchResults = vi.hoisted(() => vi.fn());
 const screenProps = vi.hoisted(() => vi.fn());
-const rentProjects = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
+const resaleProjects = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
 vi.mock("@/features/search", async () => {
   const params = await vi.importActual<Record<string, unknown>>("@/features/search/params");
   const view = await vi.importActual<Record<string, unknown>>("@/features/search/results-view");
@@ -216,9 +220,18 @@ describe("the results page's Also near read (ADR-137, FR-GEO-03)", () => {
   });
 });
 
-describe("the results page's projects for rent (ADR-219)", () => {
-  const ok = { status: "ok", homes: [], total: 0 };
-  const project = (slug: string) => ({ slug, name: slug, locality: "Adyar" });
+describe("the results page's resales and projects for rent (ADR-277)", () => {
+  const home = (id: string, published_at: string) => ({
+    short_id: id,
+    title: id,
+    price: 5_000_000,
+    published_at,
+  });
+  /** A project as the read ranks it under "newest": minus the time it was added. */
+  const ranked = (slug: string, addedAt: string) => ({
+    project: { slug, name: slug, locality: "Adyar" },
+    rank: -Date.parse(addedAt),
+  });
 
   async function render(raw: Record<string, string>) {
     const element = await PropertiesPage(search(raw));
@@ -226,33 +239,50 @@ describe("the results page's projects for rent (ADR-219)", () => {
     renderToStaticMarkup(createElement(() => element));
     return screenProps.mock.calls.at(-1)?.[0] as {
       total: number;
-      rentProjects?: { cards: unknown[]; seeAllHref: string };
+      shown: number;
+      cards: { key: string }[];
     };
   }
 
   beforeEach(() => {
     searchResults.mockReset();
     screenProps.mockReset();
-    rentProjects.mockReset();
-    searchResults.mockResolvedValue(ok);
+    resaleProjects.mockReset();
+    searchResults.mockResolvedValue({
+      status: "ok",
+      homes: [home("home-new", "2027-01-01"), home("home-old", "2026-01-01")],
+      total: 30,
+    });
   });
 
-  it("asks for them with the search and the selected city, and gives one card each", async () => {
-    rentProjects.mockResolvedValue([project("kadal-rentals"), project("adyar-heights")]);
-    const props = await render({ listingType: "rent", locality: "Adyar" });
-    expect(rentProjects).toHaveBeenCalledWith(
-      expect.objectContaining({ listingType: "rent", locality: "Adyar" }),
-      "chennai",
+  it("puts them in the homes' list, in the search's order, with one count", async () => {
+    resaleProjects.mockResolvedValue([ranked("kadal-resale", "2026-06-01")]);
+    const props = await render({ listingType: "sale", locality: "Adyar" });
+    expect(resaleProjects).toHaveBeenCalledWith(
+      expect.objectContaining({ listingType: "sale", locality: "Adyar" }),
+      expect.objectContaining({ radiusKm: 5 }),
     );
-    expect(props.rentProjects?.cards).toHaveLength(2);
-    expect(props.rentProjects?.seeAllHref).toBe("/projects");
-    // The headline count stays the homes' own.
-    expect(props.total).toBe(0);
+    expect(props.cards.map((card) => card.key)).toEqual(["home-new", "kadal-resale", "home-old"]);
+    expect(props.total).toBe(31);
+    expect(props.shown).toBe(3);
   });
 
-  it("gives no section when none fits", async () => {
-    rentProjects.mockResolvedValue([]);
-    expect((await render({ listingType: "rent" })).rentProjects).toBeUndefined();
+  it("cuts the one list to the number asked for", async () => {
+    resaleProjects.mockResolvedValue(
+      Array.from({ length: 12 }, (_value, index) => ranked(`p${index}`, "2027-01-02")),
+    );
+    const props = await render({});
+    expect(props.cards).toHaveLength(12);
+    expect(props.shown).toBe(12);
+    expect(props.total).toBe(42);
+  });
+
+  it("shows the failure, not projects alone, when the homes cannot be read", async () => {
+    searchResults.mockResolvedValue({ status: "failed" });
+    resaleProjects.mockResolvedValue([ranked("kadal-resale", "2026-06-01")]);
+    const props = await render({});
+    expect(props.cards).toHaveLength(0);
+    expect(props.total).toBe(0);
   });
 });
 
@@ -261,7 +291,7 @@ describe("the results page's city parameter (ADR-264)", () => {
     searchResults.mockReset();
     searchResults.mockResolvedValue({ status: "ok", homes: [], total: 0 });
     screenProps.mockReset();
-    rentProjects.mockClear();
+    resaleProjects.mockClear();
     redirect.mockClear();
   });
 
@@ -272,11 +302,14 @@ describe("the results page's city parameter (ADR-264)", () => {
     return screenProps.mock.calls.at(-1)?.[0] as { params: { city?: string }; cityName?: string };
   }
 
-  it("searches that city, names it to the screen and uses it for the page's own city sections, not the visitor's", async () => {
+  it("searches that city, names it to the screen and reads the projects of that city too", async () => {
     const props = await drawn({ city: "madurai", propertyType: "apartment" });
     expect(searchResults).toHaveBeenCalledWith(expect.objectContaining({ city: "madurai" }));
     expect(props.cityName).toBe("Madurai");
-    expect(rentProjects).toHaveBeenCalledWith(expect.anything(), "madurai");
+    expect(resaleProjects).toHaveBeenCalledWith(
+      expect.objectContaining({ city: "madurai" }),
+      expect.anything(),
+    );
     expect(redirect).not.toHaveBeenCalled();
   });
 
@@ -297,6 +330,10 @@ describe("the results page's city parameter (ADR-264)", () => {
 
   it("leaves the screen without a city name when the address has none", async () => {
     expect((await drawn({ bhk: "2" })).cityName).toBeUndefined();
-    expect(rentProjects).toHaveBeenCalledWith(expect.anything(), "chennai");
+    // As the homes: no city in the address means every city, not the visitor's own.
+    expect(resaleProjects).toHaveBeenCalledWith(
+      expect.not.objectContaining({ city: expect.anything() }),
+      expect.anything(),
+    );
   });
 });

@@ -136,6 +136,7 @@ describe("UT-ai-tool-project: a project that is listed", () => {
           priceType: "basic",
           offerType: null,
           prime: true,
+          resale: false,
           bhkOptions: [2, 3],
           landAreaText: "4.2 acres",
           maintenanceText: null,

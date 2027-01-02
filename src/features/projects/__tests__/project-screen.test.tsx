@@ -139,6 +139,23 @@ describe("ProjectScreen: the project page (S4-T09)", () => {
     expect(screen.getByText("RERA applicable · TN/SAMPLE/0000")).toBeInTheDocument();
   });
 
+  it.each([
+    ["a resale", { saleType: "resale" as const }],
+    ["a project for rent", { offerType: "rent" as const }],
+  ])("leads back to Resale and rent from %s (ADR-277)", (_name, extra) => {
+    renderScreen(project(extra));
+    const crumbs = screen.getByRole("navigation", { name: words.crumb.nav });
+    for (const link of within(crumbs).getAllByRole("link", {
+      name: en.results.crumb.properties,
+    })) {
+      expect(link).toHaveAttribute("href", "/resale-and-rent");
+    }
+    expect(
+      within(crumbs).getByRole("link", { name: en.results.crumb.backProperties }),
+    ).toHaveAttribute("href", "/resale-and-rent");
+    expect(within(crumbs).queryByRole("link", { name: words.crumb.projects })).toBeNull();
+  });
+
   it("says RERA applicable alone when the project has no number", () => {
     renderScreen(project({ reraNumber: null }));
     expect(screen.getByText(words.reraTagBare)).toBeInTheDocument();

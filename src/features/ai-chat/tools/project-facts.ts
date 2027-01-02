@@ -27,6 +27,8 @@ export const projectPriceShape = {
   priceText: z.string().min(1).nullable(),
   priceType: z.enum(PRICE_TYPES).nullable(),
   offerType: z.enum(OFFER_TYPES).nullable(),
+  /** True for a resale, not a new project from the builder (ADR-277). */
+  resale: z.boolean(),
   /** True when the price is at or above the Prime amount the admin set for its price type (ADR-208). */
   prime: z.boolean(),
 };
@@ -36,6 +38,7 @@ export type ProjectPrices = {
   priceText: string | null;
   priceType: PriceType | null;
   offerType: "sale" | "rent" | null;
+  resale: boolean;
   prime: boolean;
 };
 
@@ -57,17 +60,20 @@ export function projectPrices(
     price: number | null;
     priceType: PriceType | null;
     offerType: "sale" | "rent" | null;
+    saleType?: "new" | "resale" | null | undefined;
   },
   context: ToolContext,
   primeRules: ProjectPrimeRules,
 ): ProjectPrices {
   const price = priceOf(project);
+  const resale = project.saleType === "resale";
   if (price === null) {
     return {
       priceRupees: null,
       priceText: null,
       priceType: null,
       offerType: project.offerType,
+      resale,
       prime: false,
     };
   }
@@ -80,6 +86,7 @@ export function projectPrices(
         : context.translate(PRICE_TYPE_WORDS[price.type], { price: amount }),
     priceType: price.type,
     offerType: project.offerType,
+    resale,
     prime: isPrimeProject(primeRules, { price: price.rupees, priceType: price.type }),
   };
 }

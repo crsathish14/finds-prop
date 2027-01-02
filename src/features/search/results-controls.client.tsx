@@ -191,8 +191,11 @@ export function ResultsList({
     const from = moreFrom.current;
     if (from === null || pending || shown <= from) return;
     moreFrom.current = null;
-    // The Nth card, not the Nth child: a sponsored banner can sit among the cards (S4-T07).
-    const card = listing.current?.querySelectorAll("[data-slot=property-card]")[from];
+    // The Nth card, not the Nth child: a sponsored banner can sit among the cards (S4-T07). A card is a home's or a
+    // project's (ADR-277).
+    const card = listing.current?.querySelectorAll(
+      "[data-slot=property-card], [data-slot=project-card]",
+    )[from];
     card?.querySelector<HTMLElement>("a")?.focus();
   }, [pending, shown]);
 

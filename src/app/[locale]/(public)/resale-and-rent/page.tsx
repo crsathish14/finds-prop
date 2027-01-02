@@ -11,7 +11,12 @@ import { getCityByKey, getSelectedCity } from "@/features/cities";
 import { CompareCardToggle } from "@/features/compare";
 import { SaveHomeButton, SaveProjectButton } from "@/features/saved";
 import { toPropertyCard } from "@/features/home";
-import { getRentProjects, PROJECTS_PATH, toProjectCard } from "@/features/projects";
+import {
+  getResaleProjects,
+  mergeListings,
+  type ProjectListItem,
+  toProjectCard,
+} from "@/features/projects";
 import {
   canonicalRedirect,
   canonicalSearchHref,
@@ -81,8 +86,9 @@ const PRIORITY_CARDS = 3;
  * makes the page dynamic, so `loading.tsx` stands in while it is on its way. With a place and fewer
  * than NEARBY_THRESHOLD homes in its circle, the same filters are read once more in the 15 km circle,
  * nearest first, for the "Also near" section (ADR-137); the headline count and the list stay the
- * circle's own (FR-GEO-03). A rent search also shows up to six residential projects for rent of the selected city
- * under the homes (ADR-219); they change neither the count nor the pages.
+ * circle's own (FR-GEO-03). The resales and projects for rent of builders and agents are in the same list (ADR-277):
+ * read beside the homes, narrowed by the same filters and merged in the search's order, with one count and one "Show
+ * more". They follow the homes' city rule, the city of the address or every city; "Also near" stays homes only.
  */
 export default async function PropertiesPage({ searchParams }: PageProps) {
   const raw = await searchParams;
@@ -109,21 +115,28 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
     );
   }
 
-  // The page's city: the one in the address when it has one, else the visitor's own (the header picker's cookie).
-  // The address's city is used for this page only: no cookie is set, the picker keeps the visitor's choice (ADR-264).
+  // The page's city, for the Featured card and analytics: the one in the address when it has one, else the
+  // visitor's own (the header picker's cookie). The address's city is used for this page only: no cookie is set, the
+  // picker keeps the visitor's choice (ADR-264).
   const city = addressCity ?? (await getSelectedCity());
-  const [results, translate, rentProjects] = await Promise.all([
+  const [results, translate, projects] = await Promise.all([
     getSearchResults(params),
     getTranslate(),
-    getRentProjects(params, city.key),
+    getResaleProjects(params, {
+      primeRules: settings.project_prime,
+      radiusKm: searchRadiusKm(params),
+    }),
   ]);
   const flags = getFeatureFlags();
   const context = { translate, supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL };
   const homes = results.status === "ok" ? results.homes : [];
-  // The Featured project card after the sixth home (ADR-192): a project of a builder or agent the admin picked, the
+  // One list of homes and projects (ADR-277). A failed read of the homes shows the failure, not projects alone.
+  const listed = results.status === "ok" ? mergeListings(homes, projects, params, params.show) : [];
+  const total = results.status === "ok" ? results.total + projects.length : 0;
+  // The Featured project card after the sixth card (ADR-192): a project of a builder or agent the admin picked, the
   // searched area first, a different one on each visit. Only when one can show: no empty row, no gap (FR-PUB-03).
   const featured =
-    homes.length >= RESULTS_SPONSOR_AFTER
+    listed.length >= RESULTS_SPONSOR_AFTER
       ? await getFeaturedProject({
           cityKey: city.key,
           area: params.locality ?? params.place,
@@ -176,6 +189,17 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
     );
   };
 
+  // A project card keeps Save; it has no Compare.
+  const projectCard = (project: ProjectListItem, priority: boolean) => (
+    <ProjectCard
+      key={project.slug}
+      project={toProjectCard(project, publicEnv.NEXT_PUBLIC_SUPABASE_URL, settings.project_prime)}
+      layout={params.view}
+      priority={priority}
+      save={<SaveProjectButton slug={project.slug} />}
+    />
+  );
+
   return (
     <>
       <main id="main" className="flex-1 bg-canvas-sunken">
@@ -193,30 +217,18 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
           params={params}
           cityName={addressCity?.name}
           status={results.status}
-          total={results.status === "ok" ? results.total : 0}
-          shown={homes.length}
+          total={total}
+          shown={listed.length}
           localities={settings.homepage.localities}
           regionName={settings.region.name}
           describeHref={flags.aiSearch ? "/ai-search" : undefined}
-          cards={withBanner(homes.map((home, index) => card(home, index < PRIORITY_CARDS)))}
-          rentProjects={
-            rentProjects.length === 0
-              ? undefined
-              : {
-                  seeAllHref: PROJECTS_PATH,
-                  cards: rentProjects.map((project) => (
-                    <ProjectCard
-                      key={project.slug}
-                      project={toProjectCard(
-                        project,
-                        publicEnv.NEXT_PUBLIC_SUPABASE_URL,
-                        settings.project_prime,
-                      )}
-                      save={<SaveProjectButton slug={project.slug} />}
-                    />
-                  )),
-                }
-          }
+          cards={withBanner(
+            listed.map((item, index) =>
+              item.kind === "home"
+                ? card(item.home, index < PRIORITY_CARDS)
+                : projectCard(item.project, index < PRIORITY_CARDS),
+            ),
+          )}
           nearby={
             nearbyHomes.length === 0
               ? undefined

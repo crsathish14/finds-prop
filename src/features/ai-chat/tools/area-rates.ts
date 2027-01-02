@@ -17,7 +17,7 @@ import { requireSignIn } from "./require-sign-in";
  * `area_rates` (owner, 29 Nov 2026, AI upgrade piece D): what homes cost in one area, counted by code from what is
  * listed on findsprop now, so a first-time buyer can learn what a budget gets there. The rate per sq ft of the homes for
  * sale (the middle one and the usual range), the typical price of 1, 2 and 3 BHK homes, and the middle rate of the
- * new-build projects that give a rate per sq ft. A figure is given only when at least `AREA_RATES_MIN_LISTINGS`
+ * projects that give a rate per sq ft. A figure is given only when at least `AREA_RATES_MIN_LISTINGS`
  * listings back it, with how many did, so a figure from one or two homes is never passed off as the area's rate. It
  * reads what a signed-in visitor may see (the search and projects pages' own reads) and returns no listing.
  */
@@ -58,7 +58,7 @@ export const areaRatesOutputSchema = z.object({
   typicalPrice: z.array(
     z.object({ bhk: z.number().int().positive(), text: z.string(), basedOn: z.number().int() }),
   ),
-  /** The middle rate per sq ft of the area's new-build projects that give one. */
+  /** The middle rate per sq ft of the area's projects that give one. */
   projectRatePerSqft: figureSchema,
   /** True when no figure could be given: too few listings in the area. */
   tooFew: z.boolean(),
@@ -82,7 +82,7 @@ export const areaRatesTool: AiChatTool<AreaRatesInput, AreaRatesOutput> = {
   name: "area_rates",
   kind: "read",
   description: [
-    `What homes cost in one area, counted from what is listed on ${ASSISTANT_BRAND_NAME} now: the middle rate per sq ft of the homes for sale and its usual range, the typical price of 1, 2 and 3 BHK homes, and the middle rate of the new-build projects there.`,
+    `What homes cost in one area, counted from what is listed on ${ASSISTANT_BRAND_NAME} now: the middle rate per sq ft of the homes for sale and its usual range, the typical price of 1, 2 and 3 BHK homes, and the middle rate of the projects there.`,
     "Use it when the customer asks about rates, prices or what a budget gets in an area. Take the spelling from list_localities when unsure.",
     `A figure is null when fewer than ${AREA_RATES_MIN_LISTINGS} listings back it. Say each figure as homes listed on ${ASSISTANT_BRAND_NAME} now (with \`basedOn\`), never as the market rate or a guideline value, and quote \`text\` exactly.`,
     "When the figure asked about is null, do not stop there or ask which area first: in the same answer, search the homes for sale there and show them with their own prices, never as the area's rate.",

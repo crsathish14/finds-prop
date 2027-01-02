@@ -293,6 +293,11 @@ describe("the projects page filters (WEB-BL-019)", () => {
       })),
     };
     render(await ProjectsPage(asking({ locality: "Porur" })));
-    expect(state.featuredArgs).toHaveBeenCalledWith({ cityKey: "chennai", area: "Porur" });
+    // New projects only (ADR-277).
+    expect(state.featuredArgs).toHaveBeenCalledWith({
+      cityKey: "chennai",
+      area: "Porur",
+      market: "new",
+    });
   });
 });

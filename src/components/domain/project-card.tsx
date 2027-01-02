@@ -5,17 +5,19 @@
  *   read from the database.
  * Props: project (href, name, developerName, developerHref (the developer's own page; the grid card's developer name links to it), locality, city, priceRupees, priceType ("per_sqft" |
  *   "basic" | "all_inclusive" | "rent_per_month" | "rent_per_sqft_month": what the price means),
- *   offerType ("sale" | "rent", a commercial project), bedrooms (the BHK sizes on offer, such as
+ *   offerType ("sale" | "rent", a commercial project), resale (a "Resale" badge, ADR-275), bedrooms (the BHK sizes on offer, such as
  *   [2, 3]), status "new_launch" | "under_construction" | "ready_to_move", featured, prime (the
  *   admin's Prime amounts, worked out by the page, ADR-208), cover { src,
- *   alt }), layout ("grid" default | "compact" | "mini"), save (the heart, a SaveButton from
+ *   alt }), layout ("grid" default | "list" | "compact" | "mini"), save (the heart, a SaveButton from
  *   property-card-controls.client.tsx given by the page, ADR-227; none is drawn without it), sizes (next/image `sizes` for this card's column),
  *   priority (first cards on the page), className. Missing facts are left out, never shown blank or as zero. The one price is shown with
  *   what it means ("₹8,500 per sq ft"); a price with no known type is shown alone.
  * Responsive: a column of picture over text at every width; the grid around it sets the columns.
+ *   The list layout (the results page's list view, ADR-277) puts the picture beside the text when the
+ *   card's own box is wide enough, as PropertyCard's list layout does.
  *   The compact layout (the AI chat's cards page, ADR-220) is one row about 5.5 rem tall: a 5 rem
- *   square picture, the price, the name, the BHK sizes and the locality, and one badge (Prime, else the
- *   status, else For sale or For rent). It leaves out the developer's name and the city.
+ *   square picture, the price, the name, the BHK sizes and the locality, and one badge (Prime, else
+ *   Resale, else the status, else For sale or For rent). It leaves out the developer's name and the city.
  *   The mini layout (the AI chat's cards page on a phone or tablet, two to a row) is a small card: a 3:2 picture with
  *   the badge, then the price, the name on one line, the BHK sizes and the locality.
  * Blue tick: a featured (paid) project shows a blue tick (BlueTick, below) at the bottom right of the
@@ -60,6 +62,8 @@ type ProjectCardData = {
   priceRupees?: number | null | undefined;
   priceType?: ProjectPriceType | null | undefined;
   offerType?: "sale" | "rent" | null | undefined;
+  /** A project for sale that is a resale (ADR-275). */
+  resale?: boolean | undefined;
   /** The BHK sizes on offer, such as [2, 3]. Order and repeats do not matter. */
   bedrooms?: readonly number[] | null | undefined;
   status?: ProjectStatus | null | undefined;
@@ -69,7 +73,7 @@ type ProjectCardData = {
   cover?: { src: string; alt: string } | null | undefined;
 };
 
-type ProjectCardLayout = "grid" | "compact" | "mini";
+type ProjectCardLayout = "grid" | "list" | "compact" | "mini";
 
 type ProjectCardProps = {
   project: ProjectCardData;
@@ -161,10 +165,14 @@ function ProjectCard({
   const price = projectPriceText(translate, locale, project);
 
   if (layout === "compact" || layout === "mini") {
-    // One badge: the strongest of Prime, the status and For sale or For rent. The blue tick is separate.
+    // One badge: the strongest of Prime, Resale, the status and For sale or For rent. The blue tick is separate.
     const badge = project.prime ? (
       <Badge tone="prime" className="h-5 px-2">
         {translate("domain.projectCard.prime")}
+      </Badge>
+    ) : project.resale ? (
+      <Badge tone="outline" className="h-5 px-2">
+        {translate("domain.projectCard.resale")}
       </Badge>
     ) : project.status ? (
       <Badge tone="outline" className="h-5 px-2">
@@ -287,24 +295,32 @@ function ProjectCard({
     );
   }
 
-  return (
+  const list = layout === "list";
+  const card = (
     <article
       data-slot="project-card"
+      data-layout={layout}
       className={cn(
         "group/project relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface",
         "transition-[box-shadow,border-color] duration-(--dur) hover:border-line-strong hover:shadow-hover",
         "has-[a[data-stretched]:focus-visible]:outline-3 has-[a[data-stretched]:focus-visible]:outline-offset-3 has-[a[data-stretched]:focus-visible]:outline-primary",
-        className,
+        list && "@xl:flex-row",
+        !list && className,
       )}
     >
-      <div className="relative aspect-16/10 shrink-0 overflow-hidden bg-canvas-sunken">
+      <div
+        className={cn(
+          "relative aspect-16/10 shrink-0 overflow-hidden bg-canvas-sunken",
+          list && "@xl:aspect-auto @xl:min-h-52 @xl:w-2/5",
+        )}
+      >
         <CardCover
           src={project.cover?.src}
           alt={project.cover?.alt}
           sizes={sizes}
           priority={priority}
         />
-        {project.prime || project.status || project.offerType ? (
+        {project.prime || project.status || project.resale || project.offerType ? (
           <div
             className={cn(
               "pointer-events-none absolute top-3 left-3 z-10 flex flex-wrap gap-2",
@@ -318,6 +334,9 @@ function ProjectCard({
             {project.status ? (
               <Badge tone="outline">{translate(STATUS_KEYS[project.status])}</Badge>
             ) : null}
+            {project.resale ? (
+              <Badge tone="outline">{translate("domain.projectCard.resale")}</Badge>
+            ) : null}
             {project.offerType ? (
               <Badge tone="outline">{translate(OFFER_KEYS[project.offerType])}</Badge>
             ) : null}
@@ -326,7 +345,8 @@ function ProjectCard({
         {project.featured ? <BlueTick className="absolute right-3 bottom-3" /> : null}
       </div>
       {save}
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      {/* In the list layout the heart sits at the card's right edge, so the text keeps clear of it. */}
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-2 p-4", list && "@xl:p-5 @xl:pr-14")}>
         {project.developerName ? (
           project.developerHref ? (
             <Link
@@ -375,6 +395,8 @@ function ProjectCard({
       </div>
     </article>
   );
+  // The list layout follows the width of the card's own box, so it needs one to measure.
+  return list ? <div className={cn("@container h-full", className)}>{card}</div> : card;
 }
 
 /** The card while its data loads: the same box, so the page does not jump. */

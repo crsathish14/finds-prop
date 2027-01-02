@@ -21,6 +21,8 @@ export const PRICE_TYPES = [
   "rent_per_sqft_month",
 ] as const;
 export const OFFER_TYPES = ["sale", "rent"] as const;
+/** New project or resale, for a project for sale (ADR-275). */
+export const SALE_TYPES = ["new", "resale"] as const;
 export const PROPERTY_TYPES = [
   "apartment",
   "villa",
@@ -39,6 +41,8 @@ const villaTypeSchema = z.enum(VILLA_TYPES).nullable().catch(null);
 
 const priceTypeSchema = z.enum(PRICE_TYPES).nullable().catch(null);
 const offerTypeSchema = z.enum(OFFER_TYPES).nullable().catch(null);
+// Optional, so a read from a database without the column yet still fits.
+const saleTypeSchema = z.enum(SALE_TYPES).nullish().catch(null);
 const propertyTypeSchema = z.enum(PROPERTY_TYPES).nullable().catch(null);
 
 const developerSchema = z.object({
@@ -58,6 +62,7 @@ export const projectListRowSchema = z.object({
   name: z.string().min(1),
   project_status: statusSchema,
   offer_type: offerTypeSchema,
+  sale_type: saleTypeSchema,
   price: z.number().nonnegative().nullable(),
   price_type: priceTypeSchema,
   bhk_options: z.array(z.number().int()),
@@ -83,6 +88,7 @@ export const projectRowSchema = z.object({
   villa_type: villaTypeSchema,
   extra_fields: z.record(z.string(), z.string()).nullish().catch(null),
   offer_type: offerTypeSchema,
+  sale_type: saleTypeSchema,
   price: z.number().nonnegative().nullable(),
   price_type: priceTypeSchema,
   // ADR-214: a project for rent may give these; a read without them is none.

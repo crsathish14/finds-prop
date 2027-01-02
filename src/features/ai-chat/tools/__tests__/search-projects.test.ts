@@ -371,6 +371,7 @@ describe("UT-ai-tool-projects-search: what comes back", () => {
             priceText: "₹78 L basic price",
             priceType: "basic",
             offerType: null,
+            resale: false,
             prime: true,
             estimatedTotalText: null,
             matchReasons: [],
