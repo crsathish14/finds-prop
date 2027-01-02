@@ -23,6 +23,7 @@ const FILLED: Partial<ProjectFieldValues> = {
   projectType: "residential",
   propertyType: "apartment",
   offerType: "sale",
+  saleType: "new",
   name: "Kadal Vista",
   city: "Chennai",
   locality: "OMR Navalur",

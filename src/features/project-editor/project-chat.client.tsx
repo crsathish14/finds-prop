@@ -61,6 +61,7 @@ function valueText(
     projectType: options.projectType[value as "residential" | "commercial"],
     propertyType: options.propertyType[value],
     offerType: options.offerType[value as "sale" | "rent"],
+    saleType: options.saleType[value as "new" | "resale"],
     plotStatus: options.plotStatus[value as "investment" | "ready_to_build"],
     villaType: options.villaType[value as "duplex" | "row_house" | "individual"],
     priceType: options.priceType[value]?.label,

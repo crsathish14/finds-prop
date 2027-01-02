@@ -9,6 +9,7 @@ export const STEP_OF: Readonly<Record<string, DraftStep>> = {
   projectType: "type",
   propertyType: "type",
   offerType: "type",
+  saleType: "type",
   plotStatus: "type",
   villaType: "type",
   name: "place",

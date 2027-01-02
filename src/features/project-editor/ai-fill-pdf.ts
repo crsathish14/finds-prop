@@ -24,7 +24,7 @@ const FILL_PDF_TEXT_MIN = 20;
 /** The temporary private bucket; the same name as the media feature's sweep constant (a feature does not import another's). */
 export const AI_UPLOAD_BUCKET = "builder-ai-uploads";
 /** The prompt's version for a brochure, so its numbers can be told from pasted text's. */
-export const FILL_PDF_PROMPT_VERSION = "builder-fill-pdf-2";
+export const FILL_PDF_PROMPT_VERSION = "builder-fill-pdf-3";
 /** The name the model sees: never the builder's own file name, which may hold a person's name. */
 export const FILL_PDF_FILENAME = "brochure.pdf";
 

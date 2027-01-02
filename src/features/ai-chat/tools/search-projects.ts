@@ -54,7 +54,7 @@ import { liveProjects } from "./live-projects";
 import { cleanThirdPartyLine } from "./untrusted";
 
 /**
- * `search_projects` (ADR-128 section 5.1): the new-build projects that match what the customer asked for,
+ * `search_projects` (ADR-128 section 5.1): the projects, new and resale (ADR-277), that match what the customer asked for,
  * through the same cached read the projects page uses (`getProjects`, as an anonymous visitor): approved and
  * published projects of active builders only. The page has no filters, so they are applied here, in code,
  * over the up to `PROJECT_LIST_LIMIT` projects that read holds. A city is the one filter the read itself takes
@@ -348,11 +348,12 @@ export const searchProjectsTool: AiChatTool<SearchProjectsInput, SearchProjectsO
   name: "search_projects",
   kind: "read",
   description: [
-    `Search the new-build projects listed on ${ASSISTANT_BRAND_NAME} by locality, status, BHK, Prime and the most the customer will pay.`,
+    `Search the projects listed on ${ASSISTANT_BRAND_NAME} by locality, status, BHK, Prime and the most the customer will pay.`,
     "Give null for every filter the customer did not ask for.",
     "The result holds one page of at most 6 projects, best match first, `total` (all matches), `shownSoFar` and `asOf` (for you only: never write it). When `searchedAll` is false the list searched was at its size limit, so say there may be more.",
     "Refer to a project by its `slug`; call get_project with it for the units, RERA number, possession date and price trend. The developer's name is in `untrustedText.developerName`: call get_builder with it for the developer's other projects.",
     "Quote `priceText` exactly as written: it says what the price means (a rate per sq ft, a basic price, an all inclusive price, or a rent per month); `offerType` is sale or rent for a commercial project. Only prices of the same type compare.",
+    "`resale` true: a resale, not a new project from the builder. Say which is which.",
     "`estimatedTotalText` (a project priced per sq ft): an estimate worked out from the rate and the smallest and largest sizes, never a quoted price; say it is an estimate.",
     "`matchReasons`, `missedPreferences`, `lowestPriceOfMatches`, `seenBefore` and `slightlyAboveBudget` work as for homes.",
     "`narrowBy`, and when nothing matched `nearbyAreas` and `otherKinds` (projects only), work as for homes.",

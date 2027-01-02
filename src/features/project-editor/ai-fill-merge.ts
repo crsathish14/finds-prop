@@ -20,6 +20,7 @@ const KIND_BOXES: readonly ProjectFieldName[] = [
   "projectType",
   "propertyType",
   "offerType",
+  "saleType",
   "plotStatus",
   "villaType",
   "projectStatus",

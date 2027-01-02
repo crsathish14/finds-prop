@@ -251,6 +251,7 @@ const VALUES: ProjectFieldValues = {
   projectType: "",
   propertyType: "",
   offerType: "",
+  saleType: "",
   plotStatus: "",
   villaType: "",
   projectStatus: "",

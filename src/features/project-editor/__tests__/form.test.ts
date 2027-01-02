@@ -36,6 +36,7 @@ const project: ProjectEditView = {
   projectType: "residential",
   propertyType: null,
   offerType: null,
+  saleType: null,
   plotStatus: null,
   villaType: null,
   extraFields: {},
@@ -413,6 +414,7 @@ const complete = (overrides: Partial<ProjectFieldValues> = {}): ProjectFieldValu
   propertyType: "apartment",
   projectStatus: "ready_to_move",
   offerType: "sale",
+  saleType: "new",
   price: "78,00,000",
   priceType: "basic",
   city: "Chennai",
@@ -427,6 +429,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
       { projectType: "residential", propertyType: "apartment", projectStatus: "ready_to_move" },
       {
         offerType: true,
+        saleType: true,
         plotStatus: false,
         villaType: false,
         bedrooms: true,
@@ -440,6 +443,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
       { projectType: "residential", propertyType: "villa", projectStatus: "new_launch" },
       {
         offerType: true,
+        saleType: true,
         plotStatus: false,
         villaType: true,
         bedrooms: true,
@@ -453,6 +457,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
       { projectType: "residential", propertyType: "plot", projectStatus: "under_construction" },
       {
         offerType: true,
+        saleType: true,
         plotStatus: true,
         villaType: false,
         bedrooms: false,
@@ -466,6 +471,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
       { projectType: "commercial", propertyType: "office", projectStatus: "ready_to_move" },
       {
         offerType: true,
+        saleType: true,
         plotStatus: false,
         villaType: false,
         bedrooms: false,
@@ -479,6 +485,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
       { projectType: "commercial", propertyType: "villa", projectStatus: "new_launch" },
       {
         offerType: true,
+        saleType: true,
         plotStatus: false,
         villaType: true,
         bedrooms: false,
@@ -492,6 +499,7 @@ describe("UT-project-form-applies: which boxes the kind of project asks for (ADR
       { projectType: "", propertyType: "", projectStatus: "" },
       {
         offerType: false,
+        saleType: false,
         plotStatus: false,
         villaType: false,
         bedrooms: false,
@@ -592,6 +600,20 @@ describe("UT-project-form-reconcile: what a choice clears (ADR-148)", () => {
     const rent = { ...sale, offerType: "rent", priceType: "rent_per_month" };
     expect(reconcile(rent).priceType).toBe("rent_per_month");
     expect(reconcile({ ...rent, offerType: "sale" }).priceType).toBe("");
+  });
+
+  it("asks new or resale for a project for sale only, and empties a new launch for a resale (ADR-275)", () => {
+    expect(appliesOf(complete()).saleType).toBe(true);
+    expect(appliesOf(complete({ offerType: "rent" })).saleType).toBe(false);
+    expect(reconcile(complete({ offerType: "rent", saleType: "resale" })).saleType).toBe("");
+    const launch = complete({ projectStatus: "new_launch", possessionDate: "2028-12" });
+    expect(reconcile(launch).projectStatus).toBe("new_launch");
+    const resale = reconcile({ ...launch, saleType: "resale" });
+    expect(resale.projectStatus).toBe("");
+    expect(resale.possessionDate).toBe("");
+    expect(projectProblems(complete({ saleType: "" }), { needsBuilder: false }).saleType).toBe(
+      "saleType",
+    );
   });
 
   it("clears the possession month when the project is ready to move", () => {

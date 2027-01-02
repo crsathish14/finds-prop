@@ -1,6 +1,6 @@
 # ADR-219 · A rent search on the results page shows projects for rent under the homes
 
-- Status: Accepted. Owner decision in chat on 28 Nov 2026 ("add them to /properties too"); the layout and the words "Projects for rent in {area}", "Projects for rent" and "See all projects" were approved by the owner the same day.
+- Status: Superseded by ADR-277 (2 Jan 2027): the section is gone and the projects are in the one list. Accepted before that. Owner decision in chat on 28 Nov 2026 ("add them to /properties too"); the layout and the words "Projects for rent in {area}", "Projects for rent" and "See all projects" were approved by the owner the same day.
 - Date: 2026-11-28
 - Related: ADR-214 (a residential project may be for rent), ADR-215 (the assistant's one list of homes and projects), ADR-137 (the "Also near" section), ADR-171 (the login wall)
 - Class: C1. No migration, no dependency.

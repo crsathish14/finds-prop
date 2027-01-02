@@ -18,6 +18,7 @@ const minimal = {
   locality: "OMR Navalur",
   projectType: "residential",
   propertyType: "apartment",
+  saleType: "new",
   projectStatus: "ready_to_move",
   price: "78,00,000",
   priceType: "basic",
@@ -399,6 +400,24 @@ describe("UT-project-schemas: the rules between boxes (ADR-148)", () => {
     expect(parse({ ...minimal, offerType: "rent" })).toEqual(["priceType:validation.invalid"]);
     expect(parse({ ...minimal, offerType: "rent", priceType: "rent_per_month" })).toEqual([]);
     expect(parse({ ...minimal, offerType: "" })).toEqual([]);
+  });
+
+  it("needs new or resale for a project for sale, and never a resale as a new launch (ADR-275)", () => {
+    expect(parse({ ...minimal, saleType: "" })).toEqual(["saleType:validation.required"]);
+    expect(parse({ ...commercial, saleType: "" })).toEqual(["saleType:validation.required"]);
+    expect(parse({ ...minimal, saleType: "old" })).toEqual(["saleType:validation.invalid"]);
+    expect(parse({ ...minimal, saleType: "resale" })).toEqual([]);
+    const launch = { ...minimal, projectStatus: "new_launch", possessionDate: "2027-06" };
+    expect(parse(launch)).toEqual([]);
+    expect(parse({ ...launch, saleType: "resale" })).toEqual([
+      "projectStatus:validation.resaleNewLaunch",
+    ]);
+    // A project for rent is not asked, and what is left in the box is ignored.
+    const rent = { ...minimal, offerType: "rent", priceType: "rent_per_month" };
+    expect(parse({ ...rent, saleType: "" })).toEqual([]);
+    expect(parse({ ...launch, ...rent, projectStatus: "new_launch", saleType: "resale" })).toEqual(
+      [],
+    );
   });
 
   it("takes a security deposit and maintenance in whole rupees above zero (ADR-214)", () => {

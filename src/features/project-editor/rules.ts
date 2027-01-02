@@ -38,6 +38,20 @@ export function offerTypeRequired(projectType: string): boolean {
   return projectType === "commercial";
 }
 
+/**
+ * New project or resale is asked of a project for sale (ADR-275): a residential one that is not for rent, and a
+ * commercial one that says sale.
+ */
+export function saleTypeApplies(projectType: string, offerType: string): boolean {
+  if (projectType === "residential") return offerType !== "rent";
+  return projectType === "commercial" && offerType === "sale";
+}
+
+/** A resale is never a "new launch" (ADR-275; the database refuses the pair too). */
+export function statusFitsSaleType(projectStatus: string, saleType: string): boolean {
+  return !(saleType === "resale" && projectStatus === "new_launch");
+}
+
 /** A residential project for rent is priced per month only (ADR-214). */
 const RESIDENTIAL_RENT_PRICE_TYPES = ["rent_per_month"] as const;
 

@@ -91,6 +91,7 @@ describe("IT-project-drafts: the stepped flow against a real database (ADR-254)"
     await save(draft.projectId, "type", {
       projectType: "residential",
       propertyType: "apartment",
+      saleType: "resale",
     });
     await save(draft.projectId, "price", {
       price: "7800000",
@@ -112,6 +113,7 @@ describe("IT-project-drafts: the stepped flow against a real database (ADR-254)"
       published: false,
       price: 7800000,
       bhk_options: [2, 3],
+      sale_type: "resale",
     });
 
     // A sent project is no longer a draft: neither saved by step nor deleted here.

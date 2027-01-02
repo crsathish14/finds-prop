@@ -347,6 +347,7 @@ describe("UT-ai-tool-search-place: projects near one place (owner, 29 Nov 2026: 
           priceText: null,
           priceType: null,
           offerType: null,
+          resale: false,
           prime: false,
           estimatedTotalText: null,
           matchReasons: [],

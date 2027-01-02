@@ -26,6 +26,7 @@ import {
   PROPERTY_TYPES,
   RERA_NUMBER_MAX,
   RERA_NUMBER_PATTERN,
+  SALE_TYPES,
   SPECIFICATIONS_MAX,
   TAG_MAX,
   TOWER_COUNT_MAX,
@@ -55,7 +56,7 @@ export const FILL_PER_DAY = 10;
 /** The only model the builder AI may use (owner, 19 Dec 2026, decision 14). */
 export const FILL_MODEL = "gpt-6-luna";
 /** The prompt's version, written to the usage row so a change of wording can be told apart in the numbers. */
-export const FILL_PROMPT_VERSION = "builder-fill-1";
+export const FILL_PROMPT_VERSION = "builder-fill-2";
 
 export const FILL_TOOL_NAME = "set_fields";
 
@@ -73,6 +74,10 @@ export const fillToolSchema = z.object({
     "What is sold or let: apartment, villa, plot (a residential plot or layout), vacant_land, flat, office or co_working.",
   ),
   offerType: nullable(z.enum(OFFER_TYPES), "sale or rent; only when the text says which."),
+  saleType: nullable(
+    z.enum(SALE_TYPES),
+    "For a project for sale only: resale when the text says it is a resale, new when it says it is a new project or a new launch. null when the text does not say.",
+  ),
   plotStatus: nullable(z.enum(PLOT_STATUSES), "For a plot only: investment or ready_to_build."),
   villaType: nullable(z.enum(VILLA_TYPES), "For a villa only: duplex, row_house or individual."),
   city: nullable(
@@ -212,10 +217,14 @@ const MONTH = /^(?:19|20)\d{2}-(?:0[1-9]|1[0-2])$/u;
  * (the model reads the file; a transcription written by the same model would prove nothing), so `source` is `null`:
  * the price, deposit, maintenance, handover month and RERA number are then never kept, and the builder types them.
  * Everything else is checked as for pasted text. Handing in the extracted text later restores the full checks.
+ *
+ * `base` is what the form already holds (the chat): whether a box applies is judged with it, so "resale" or "for rent"
+ * answered on its own, after the kind of project, is not dropped.
  */
 export function readFill(
   raw: unknown,
   source: string | null,
+  base: ProjectFieldValues = EMPTY_PROJECT_VALUES,
 ): { values: Partial<ProjectFieldValues>; marks: ProjectFieldName[]; dropped: number } | null {
   const parsed = fillToolSchema.safeParse(raw);
   if (!parsed.success) return null;
@@ -231,6 +240,7 @@ export function readFill(
   if (given.projectType !== null) found.projectType = given.projectType;
   if (given.propertyType !== null) found.propertyType = given.propertyType;
   if (given.offerType !== null) found.offerType = given.offerType;
+  if (given.saleType !== null) found.saleType = given.saleType;
   if (given.plotStatus !== null) found.plotStatus = given.plotStatus;
   if (given.villaType !== null) found.villaType = given.villaType;
   const district = TAMIL_NADU_DISTRICTS.find(
@@ -302,7 +312,7 @@ export function readFill(
   if (nearby !== null) found.nearby = nearby;
 
   // The form's own rules: a box that does not apply to this kind of project is cleared, as the form would clear it.
-  const settled = reconcile({ ...EMPTY_PROJECT_VALUES, ...found });
+  const settled = reconcile({ ...base, ...found });
   const values: Partial<ProjectFieldValues> = {};
   const marks: ProjectFieldName[] = [];
   for (const name of Object.keys(found) as ProjectFieldName[]) {

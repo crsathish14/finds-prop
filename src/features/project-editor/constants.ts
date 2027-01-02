@@ -24,6 +24,10 @@ export const PROPERTY_TYPES_BY_PROJECT_TYPE: Record<ProjectType, readonly Proper
 export const OFFER_TYPES = ["sale", "rent"] as const;
 export type OfferType = (typeof OFFER_TYPES)[number];
 
+/** A project for sale is a new project or a resale, as `projects.sale_type` holds it (ADR-275). */
+export const SALE_TYPES = ["new", "resale"] as const;
+export type SaleType = (typeof SALE_TYPES)[number];
+
 /** What state a plot is sold in, as `projects.plot_status` holds it (ADR-160): asked for a plot only. */
 export const PLOT_STATUSES = ["investment", "ready_to_build"] as const;
 export type PlotStatus = (typeof PLOT_STATUSES)[number];

@@ -17,6 +17,7 @@ const NOTHING: FillToolInput = {
   projectType: null,
   propertyType: null,
   offerType: null,
+  saleType: null,
   plotStatus: null,
   villaType: null,
   city: null,

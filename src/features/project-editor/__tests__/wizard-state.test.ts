@@ -31,6 +31,7 @@ const stored = (change: Partial<ProjectDbRow> = {}) =>
       property_type: "apartment",
       project_status: "ready_to_move",
       offer_type: null,
+      sale_type: "new",
       plot_status: null,
       villa_type: null,
       price: 7800000,
@@ -229,6 +230,12 @@ describe("UT-wizard-state: what changing a first answer would empty", () => {
     };
     expect(lostByChange(office, "projectType", "residential")).toContain("area");
     expect(lostByChange(office, "offerType", "sale")).toEqual(["rent", "priceType"]);
+  });
+
+  it("names the project status a resale cannot keep (ADR-275)", () => {
+    const launch = { ...apartment, offerType: "sale", projectStatus: "new_launch" };
+    expect(lostByChange(launch, "saleType", "resale")).toContain("status");
+    expect(lostByChange(launch, "saleType", "new")).toEqual([]);
   });
 
   it("names nothing when nothing typed would be lost", () => {

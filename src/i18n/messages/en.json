@@ -361,6 +361,7 @@
     "areaRange": "The largest area must be the same as or more than the smallest.",
     "reraFormat": "Enter the RERA number in this format: TNRERA/29/BLG/0321/2026 or TN/35/Layout/2645/2024.",
     "reraAppliedDate": "Enter a date that is today or earlier.",
+    "resaleNewLaunch": "A resale cannot be a new launch. Choose another status.",
     "coordinatesTogether": "Give both the latitude and the longitude, or leave both empty.",
     "linkTarget": "Enter a page on this site, starting with /, or a full address starting with https://",
     "httpsAddress": "Enter a full address starting with https://",
@@ -694,11 +695,6 @@
       "properties": "Resale and rent",
       "backHome": "Home",
       "backProperties": "Back to resale and rent"
-    },
-    "rentProjects": {
-      "title": "Projects for rent",
-      "titleIn": "Projects for rent in {place}",
-      "seeAll": "See all projects"
     },
     "loadingTitle": "Loading homes"
   },
@@ -1343,6 +1339,7 @@
     },
     "projectCard": {
       "verified": "Verified",
+      "resale": "Resale",
       "prime": "Prime",
       "status": {
         "newLaunch": "New launch",
@@ -2605,7 +2602,8 @@
       "badges": {
         "published": "Published",
         "unpublished": "Unpublished",
-        "featured": "Blue tick"
+        "featured": "Blue tick",
+        "resale": "Resale"
       },
       "actions": {
         "approve": "Approve",
@@ -2685,6 +2683,7 @@
         "projectType": "Project type",
         "propertyType": "Property type",
         "offerType": "This project is for",
+        "saleType": "New project or resale",
         "plotStatus": "Plot status",
         "villaType": "Villa type",
         "projectStatus": "Status",
@@ -2752,6 +2751,10 @@
         "offerType": {
           "sale": "Sale",
           "rent": "Rent"
+        },
+        "saleType": {
+          "new": "New project",
+          "resale": "Resale"
         },
         "plotStatus": {
           "investment": "Investment",
@@ -2861,6 +2864,7 @@
         "projectType": "Choose the project type.",
         "propertyType": "Choose the property type.",
         "offerType": "Choose whether the project is for sale or for rent.",
+        "saleType": "Choose whether this is a new project or a resale.",
         "plotStatus": "Choose the plot status.",
         "villaType": "Choose the villa type.",
         "status": "Choose the status.",
@@ -5305,6 +5309,7 @@
         "projectType": "Kind of project",
         "propertyType": "What you are selling or letting",
         "offerType": "Is it for sale or for rent?",
+        "saleType": "Is this a new project or a resale?",
         "plotStatus": "What kind of plot is it?",
         "villaType": "What kind of villa is it?",
         "hints": {
@@ -5323,7 +5328,8 @@
         "area": "the area you entered",
         "towers": "the towers and floors you entered",
         "rent": "the deposit and maintenance you entered",
-        "priceType": "the price type you chose"
+        "priceType": "the price type you chose",
+        "status": "the project status you chose"
       },
       "place": {
         "title": "Where is it?",
