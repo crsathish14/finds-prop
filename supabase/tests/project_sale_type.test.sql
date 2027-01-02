@@ -18,19 +18,19 @@ insert into public.builders (id, user_id, email, name, kind) values
 
 insert into public.projects (
   id, slug, name, builder_id, locality, project_type, property_type, project_status, offer_type, sale_type,
-  price, price_type, moderation, published, moderated_at, created_at
+  price, price_type, moderation, published, moderated_at, created_at, possession_date
 ) values
   ('00000000-0000-4000-c000-000000000001', 'new-homes', 'New Homes', '00000000-0000-4000-b000-000000000001', 'Adyar',
-    'residential', 'apartment', 'new_launch', null, 'new', 7500000, 'basic', 'approved', true, now(), now()),
+    'residential', 'apartment', 'new_launch', null, 'new', 7500000, 'basic', 'approved', true, now(), now(), '2028-03-01'),
   -- As an app that does not know the column yet writes it.
   ('00000000-0000-4000-c000-000000000002', 'unmarked-homes', 'Unmarked Homes', '00000000-0000-4000-b000-000000000001', 'Guindy',
-    'residential', 'apartment', 'ready_to_move', 'sale', null, 6500000, 'basic', 'approved', true, now(), now() - interval '1 day'),
+    'residential', 'apartment', 'ready_to_move', 'sale', null, 6500000, 'basic', 'approved', true, now(), now() - interval '1 day', null),
   ('00000000-0000-4000-c000-000000000003', 'rent-flats', 'Rent Flats', '00000000-0000-4000-b000-000000000002', 'Porur',
-    'residential', 'apartment', 'ready_to_move', 'rent', 'resale', 28000, 'rent_per_month', 'approved', true, now(), now() - interval '2 days'),
+    'residential', 'apartment', 'ready_to_move', 'rent', 'resale', 28000, 'rent_per_month', 'approved', true, now(), now() - interval '2 days', null),
   ('00000000-0000-4000-c000-000000000004', 'resale-flats', 'Resale Flats', '00000000-0000-4000-b000-000000000001', 'Velachery',
-    'residential', 'apartment', 'ready_to_move', 'sale', 'resale', 5500000, 'basic', 'approved', true, now(), now() - interval '3 days'),
+    'residential', 'apartment', 'ready_to_move', 'sale', 'resale', 5500000, 'basic', 'approved', true, now(), now() - interval '3 days', null),
   ('00000000-0000-4000-c000-000000000005', 'turns-rent', 'Turns Rent', '00000000-0000-4000-b000-000000000001', 'Tambaram',
-    'residential', 'apartment', 'ready_to_move', 'sale', 'resale', null, null, 'pending', false, null, now());
+    'residential', 'apartment', 'ready_to_move', 'sale', 'resale', null, null, 'pending', false, null, now(), null);
 
 -- DB-TRG-projects-sale-type
 select is(
@@ -54,11 +54,14 @@ select throws_ok(
 );
 select throws_ok(
   $$update public.projects set sale_type = 'resale' where slug = 'new-homes'$$,
-  '23514', null, 'a new launch cannot be a resale'
+  '23514', 'new row for relation "projects" violates check constraint "projects_resale_not_new_launch"',
+  'a new launch cannot be a resale'
 );
 select throws_ok(
-  $$update public.projects set project_status = 'new_launch' where slug = 'resale-flats'$$,
-  '23514', null, 'a resale cannot become a new launch'
+  $$update public.projects set project_status = 'new_launch', possession_date = '2028-03-01'
+    where slug = 'resale-flats'$$,
+  '23514', 'new row for relation "projects" violates check constraint "projects_resale_not_new_launch"',
+  'a resale cannot become a new launch'
 );
 
 set local role authenticated;
