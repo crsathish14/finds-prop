@@ -1,6 +1,6 @@
 # ADR-276 · The posting forms ask new project or resale
 
-- Status: Accepted for build. Owner asked on 2 Jan 2027 for step 2 of `RESALE_AND_NEW_PROJECTS_PLAN.md` (outside the repository). The new words for the screens are not yet approved.
+- Status: Accepted for build. Owner asked on 2 Jan 2027 for step 2 of `RESALE_AND_NEW_PROJECTS_PLAN.md` (outside the repository). The owner approved the new words for the screens on 2 Jan 2027.
 - Date: 2027-01-02
 - Amends: ADR-275 (the database part), ADR-254 (drafts), ADR-257, ADR-259 and ADR-260 (AI fill-in and the builder AI chat)
 - Class: C1. No migration, no dependency.
