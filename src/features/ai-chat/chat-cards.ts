@@ -84,6 +84,7 @@ export async function readChatCards(
             developerName: project.developer.name,
             status: project.status,
             offerType: project.offerType,
+            saleType: project.saleType,
             price: project.price,
             priceType: project.priceType,
             bhkOptions: project.bhkOptions,

@@ -26,6 +26,7 @@ export function toProjectCard(
     priceRupees: item.price,
     priceType: item.priceType,
     offerType: item.offerType,
+    resale: item.saleType === "resale",
     bedrooms: item.bhkOptions,
     status: item.status,
     featured: item.featured,

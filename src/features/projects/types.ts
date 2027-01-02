@@ -4,6 +4,7 @@ import type {
   PRICE_TYPES,
   PROJECT_STATUSES,
   PROPERTY_TYPES,
+  SALE_TYPES,
   UNIT_STATUSES,
   VILLA_TYPES,
 } from "./schemas";
@@ -11,6 +12,7 @@ import type {
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export type PriceType = (typeof PRICE_TYPES)[number];
 export type OfferType = (typeof OFFER_TYPES)[number];
+export type SaleType = (typeof SALE_TYPES)[number];
 export type ProjectPropertyType = (typeof PROPERTY_TYPES)[number];
 export type ProjectPlotStatus = (typeof PLOT_STATUSES)[number];
 export type ProjectVillaType = (typeof VILLA_TYPES)[number];
@@ -26,6 +28,8 @@ export type ProjectListItem = {
   status: ProjectStatus | null;
   /** Sale or rent; only a commercial project has one. */
   offerType: OfferType | null;
+  /** "resale" for a project for sale marked as one (ADR-275); "new" or nothing otherwise. */
+  saleType?: SaleType | null | undefined;
   /** Whole rupees: the one price, or null when there is none. What it means is `priceType`. */
   price: number | null;
   priceType: PriceType | null;
@@ -73,6 +77,8 @@ export type ProjectData = {
   /** The answers to the extra boxes the super admin defines, by box id (ADR-168). */
   extraFields: Record<string, string>;
   offerType: OfferType | null;
+  /** As on the list item (ADR-275). */
+  saleType?: SaleType | null | undefined;
   price: number | null;
   priceType: PriceType | null;
   /** Whole rupees, given only by a project for rent (ADR-214). */

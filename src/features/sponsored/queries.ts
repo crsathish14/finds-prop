@@ -57,14 +57,17 @@ const logoSchema = z.object({
  * builders and agents the admin picked (`sponsored_builders.featured`), picks one (the searched area first, a
  * different one on each visit) and reads that project's details through the public projection. Only approved,
  * published projects of active builders can show: both functions give nothing else. A failed read is logged by its
- * code and gives null, so the results page is never broken by the card.
+ * code and gives null, so the results page is never broken by the card. The projects page asks for new projects only
+ * (ADR-277).
  */
 export async function getFeaturedProject({
   cityKey,
   area,
+  market,
 }: {
   cityKey?: string | undefined;
   area?: string | undefined;
+  market?: "new" | undefined;
 }): Promise<FeaturedProjectData | null> {
   try {
     const settings = await getSiteSettings();
@@ -72,10 +75,11 @@ export async function getFeaturedProject({
     if (picked.size === 0) return null;
 
     const supabase = await createServerSupabase();
-    const list = await supabase.rpc(
-      "live_project_list",
-      cityKey ? { p_limit: CANDIDATE_LIMIT, p_city: cityKey } : { p_limit: CANDIDATE_LIMIT },
-    );
+    const list = await supabase.rpc("live_project_list", {
+      p_limit: CANDIDATE_LIMIT,
+      ...(cityKey ? { p_city: cityKey } : {}),
+      ...(market ? { p_market: market } : {}),
+    });
     if (list.error) {
       logger.error("the featured projects could not be read", { errorCode: list.error.code });
       return null;

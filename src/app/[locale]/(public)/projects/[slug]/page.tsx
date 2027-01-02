@@ -22,7 +22,7 @@ import {
   ProjectMobileBarSlot,
   projectMetaDescription,
   projectPath,
-  PROJECTS_PATH,
+  projectListOf,
   ProjectScreen,
   projectStructuredData,
   ProjectViewTracker,
@@ -94,6 +94,8 @@ export default async function ProjectPage({ params }: PageProps) {
     publicStorageUrl(publicEnv.NEXT_PUBLIC_SUPABASE_URL, PROJECT_BUCKET, path);
   const imageSources = project.images.map(source);
   const url = absoluteUrl(projectPath(project.slug));
+  // A resale or a project for rent leads back to Resale and rent (ADR-277).
+  const list = projectListOf(project);
   const contact = contactLinks(project.contactPhone);
   const brochureSource = project.brochurePath === null ? null : source(project.brochurePath);
   const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
@@ -126,7 +128,7 @@ export default async function ProjectPage({ params }: PageProps) {
         <JsonLd
           data={breadcrumbList([
             { name: translate("projects.page.crumb.home"), url: absoluteUrl("/") },
-            { name: translate("projects.page.crumb.projects"), url: absoluteUrl(PROJECTS_PATH) },
+            { name: translate(list.labelKey), url: absoluteUrl(list.path) },
             { name: project.name, url },
           ])}
         />

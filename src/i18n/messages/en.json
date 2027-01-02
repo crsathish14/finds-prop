@@ -696,11 +696,6 @@
       "backHome": "Home",
       "backProperties": "Back to resale and rent"
     },
-    "rentProjects": {
-      "title": "Projects for rent",
-      "titleIn": "Projects for rent in {place}",
-      "seeAll": "See all projects"
-    },
     "loadingTitle": "Loading homes"
   },
   "projects": {
@@ -1344,6 +1339,7 @@
     },
     "projectCard": {
       "verified": "Verified",
+      "resale": "Resale",
       "prime": "Prime",
       "status": {
         "newLaunch": "New launch",

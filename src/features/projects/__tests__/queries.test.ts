@@ -141,6 +141,20 @@ describe("UT-project-queries: the list of projects", () => {
     });
   });
 
+  it.each(["new", "resale_rent"] as const)(
+    "asks the database for the %s projects, before its limit (ADR-277)",
+    async (market) => {
+      answer([listRow({ sale_type: "resale" })]);
+      const result = await getProjects("madurai", market);
+      expect(listRpc).toHaveBeenCalledWith("live_project_list", {
+        p_limit: PROJECT_LIST_LIMIT,
+        p_city: "madurai",
+        p_market: market,
+      });
+      expect(result.status === "ok" && result.projects[0]?.saleType).toBe("resale");
+    },
+  );
+
   it("reads the live projects through the sign-in-only function, with a limit", async () => {
     answer([listRow()]);
     const result = await getProjects();
@@ -162,6 +176,7 @@ describe("UT-project-queries: the list of projects", () => {
           builderId: "b1",
           status: "under_construction",
           offerType: null,
+          saleType: null,
           price: 7_800_000,
           priceType: "basic",
           bhkOptions: [2, 3],

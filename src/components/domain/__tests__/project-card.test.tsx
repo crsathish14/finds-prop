@@ -180,6 +180,28 @@ describe("ProjectCard: the blue tick of a featured project", () => {
   });
 });
 
+describe("ProjectCard: a resale, and the results page's list view (ADR-277)", () => {
+  it("shows the Resale badge beside the status, and alone on a compact card", () => {
+    const first = renderWithMessages(<ProjectCard project={{ ...project, resale: true }} />);
+    expect(screen.getByText(words.resale)).toBeInTheDocument();
+    expect(screen.getByText(words.status.underConstruction)).toBeInTheDocument();
+    first.unmount();
+    renderWithMessages(<ProjectCard project={{ ...project, resale: true }} layout="compact" />);
+    expect(screen.getByText(words.resale)).toBeInTheDocument();
+    expect(screen.queryByText(words.status.underConstruction)).not.toBeInTheDocument();
+  });
+
+  it("puts the picture beside the text in the list layout, still one link", () => {
+    renderWithMessages(<ProjectCard project={project} layout="list" />);
+    expect(document.querySelector("[data-slot=project-card]")).toHaveAttribute(
+      "data-layout",
+      "list",
+    );
+    expect(screen.getByText("Kadal Homes")).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+});
+
 describe("ProjectCard, compact layout (the AI chat's cards page)", () => {
   it("shows the price, name, BHK sizes and locality, and leaves out the developer and the city", () => {
     renderWithMessages(<ProjectCard project={project} layout="compact" />);

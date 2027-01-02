@@ -47,7 +47,9 @@ export async function generateMetadata(): Promise<Metadata> {
 const PRIORITY_CARDS = 3;
 
 /**
- * The projects page (S4-T09, ADR-046): the approved and published projects as cards, featured first.
+ * The projects page (S4-T09, ADR-046): the approved and published projects as cards, featured first. New projects
+ * only (ADR-277): resales and projects for rent are on Resale and rent, and the database leaves them out before the
+ * list's limit.
  * The page asks for the request first, so a failed read is never baked into the page ahead of time:
  * every visit reads through the cache (minutes), and `loading.tsx` stands in while it is on its way.
  */
@@ -71,7 +73,7 @@ export default async function ProjectsPage({
   }
   const parsed = parseProjectFilters(await searchParams);
   const city = await getSelectedCity();
-  const [list, settings] = await Promise.all([getProjects(city.key), getSiteSettings()]);
+  const [list, settings] = await Promise.all([getProjects(city.key, "new"), getSiteSettings()]);
   const everyProject = list.status === "ok" ? list.projects : [];
   // Only builders that have projects in this city are offered, so a builder in the address that has none here is dropped.
   const choices = { builders: projectBuilderOptions(everyProject) };
@@ -88,7 +90,7 @@ export default async function ProjectsPage({
   // The Featured project card after the sixth project (ADR-192), only when one can show: no empty row, no gap.
   const featured =
     projects.length >= RESULTS_SPONSOR_AFTER
-      ? await getFeaturedProject({ cityKey: city.key, area: filters.locality })
+      ? await getFeaturedProject({ cityKey: city.key, area: filters.locality, market: "new" })
       : null;
   const cards = projects.map((project, index) => (
     <ProjectCard

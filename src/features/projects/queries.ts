@@ -49,6 +49,12 @@ export type ProjectList =
   { status: "ok"; projects: ProjectListItem[]; readAt: string } | { status: "failed" };
 
 /**
+ * Which projects a list holds (ADR-275): "new" is what the projects page lists, "resale_rent" (resales and projects
+ * for rent) what Resale and rent lists. The database narrows before its limit. Left out, the list holds both.
+ */
+export type ProjectMarket = "new" | "resale_rent";
+
+/**
  * One project as a visitor may see it, or "missing": no approved, published project has this slug.
  * `readAt` is as for the list above.
  */
@@ -63,6 +69,7 @@ function toListItem(row: ProjectListRow): ProjectListItem {
     builderId: row.builders.id,
     status: row.project_status,
     offerType: row.offer_type,
+    saleType: row.sale_type ?? null,
     price: row.price,
     priceType: row.price_type,
     bhkOptions: row.bhk_options,
@@ -83,6 +90,7 @@ function toListItem(row: ProjectListRow): ProjectListItem {
 async function readProjects(
   cityKey?: string,
   guest = false,
+  market?: ProjectMarket,
 ): Promise<{ projects: ProjectListItem[]; readAt: string }> {
   const readAt = new Date().toISOString();
   // A guest of the chat reads the same list through the server-only read (owner, 29 Nov 2026); anyone else as themself.
@@ -90,12 +98,11 @@ async function readProjects(
     ? await guestProjectList(PROJECT_LIST_LIMIT, cityKey ?? null)
     : await (
         await createServerSupabase()
-      ).rpc(
-        "live_project_list",
-        cityKey
-          ? { p_limit: PROJECT_LIST_LIMIT, p_city: cityKey }
-          : { p_limit: PROJECT_LIST_LIMIT },
-      );
+      ).rpc("live_project_list", {
+        p_limit: PROJECT_LIST_LIMIT,
+        ...(cityKey ? { p_city: cityKey } : {}),
+        ...(market ? { p_market: market } : {}),
+      });
   if (error) {
     logger.error("projects could not be read", { errorCode: error.code });
     throw new Error("projects could not be read");
@@ -201,10 +208,13 @@ export async function getProjectKinds(slugs: readonly string[]): Promise<Map<str
   return kinds;
 }
 
-/** The public projects (of one city when a key is given), or a failure with no detail (the page offers Try again). */
-export async function getProjects(cityKey?: string): Promise<ProjectList> {
+/**
+ * The public projects (of one city when a key is given, of one market when one is given), or a failure with no detail
+ * (the page offers Try again).
+ */
+export async function getProjects(cityKey?: string, market?: ProjectMarket): Promise<ProjectList> {
   try {
-    return { status: "ok", ...(await readProjects(cityKey)) };
+    return { status: "ok", ...(await readProjects(cityKey, false, market)) };
   } catch (error) {
     // The prerender signal and redirects are Next.js control flow, not failures of the read.
     unstable_rethrow(error);
@@ -309,6 +319,7 @@ export async function getProject(slug: string): Promise<ProjectResult> {
       villaType: row.villa_type,
       extraFields: row.extra_fields ?? {},
       offerType: row.offer_type,
+      saleType: row.sale_type ?? null,
       price: row.price,
       priceType: row.price_type,
       securityDeposit: row.security_deposit ?? null,

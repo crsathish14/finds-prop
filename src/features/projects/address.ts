@@ -10,6 +10,37 @@ const SLUG_MIN = 2;
 const SLUG_MAX = 80;
 
 export const PROJECTS_PATH = "/projects";
+const RESALE_AND_RENT_PATH = "/resale-and-rent";
+
+/**
+ * Whether a project is listed on Resale and rent rather than on the projects page (ADR-277): it is for rent, or it is
+ * a resale. Its page keeps the address `/projects/{slug}`.
+ */
+export function onResaleAndRent(project: {
+  offerType: "sale" | "rent" | null;
+  saleType?: "new" | "resale" | null | undefined;
+}): boolean {
+  return project.offerType === "rent" || project.saleType === "resale";
+}
+
+/** The list a project's page leads back to, for its breadcrumb (on screen and for search engines). */
+export function projectListOf(project: Parameters<typeof onResaleAndRent>[0]): {
+  path: string;
+  labelKey: "results.crumb.properties" | "projects.page.crumb.projects";
+  backKey: "results.crumb.backProperties" | "projects.page.crumb.back";
+} {
+  return onResaleAndRent(project)
+    ? {
+        path: RESALE_AND_RENT_PATH,
+        labelKey: "results.crumb.properties",
+        backKey: "results.crumb.backProperties",
+      }
+    : {
+        path: PROJECTS_PATH,
+        labelKey: "projects.page.crumb.projects",
+        backKey: "projects.page.crumb.back",
+      };
+}
 
 /** The address of a project's page. */
 export function projectPath(slug: string): string {
