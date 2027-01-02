@@ -28,6 +28,7 @@ const project = (name: string, extra: Partial<AdminProjectRow> = {}): AdminProje
   locality: "OMR Navalur",
   price: 7800000,
   priceType: "basic",
+  resale: false,
   cover: null,
   moderation: "pending",
   published: false,

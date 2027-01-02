@@ -43,6 +43,8 @@ type ProjectFieldValues = {
   propertyType: string;
   /** "sale" or "rent" (ADR-214: a residential project may be for rent too) */
   offerType: string;
+  /** "new", "resale" or "" (ADR-275): a project for sale. The stepped flow asks it; this form does not. */
+  saleType: string;
   /** "investment" or "ready_to_build"; "" unless the property type is a plot */
   plotStatus: string;
   /** "duplex", "row_house" or "individual"; "" unless the property type is a villa */

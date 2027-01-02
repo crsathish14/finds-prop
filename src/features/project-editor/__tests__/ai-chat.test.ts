@@ -33,6 +33,7 @@ const NOTHING = {
   projectType: null,
   propertyType: null,
   offerType: null,
+  saleType: null,
   plotStatus: null,
   villaType: null,
   city: null,
@@ -95,7 +96,20 @@ describe("UT-ai-chat-rules: the rules decide what to ask, not the model", () => 
     expect(openBoxes(values, [])).toEqual(
       expect.arrayContaining(["name", "city", "locality", "price"]),
     );
-    expect(nextToAsk(values, [])).toBe("name");
+    // A project for sale is asked new or resale before anything else (ADR-275).
+    expect(nextToAsk(values, [])).toBe("saleType");
+    expect(choicesFor("saleType", values)).toEqual(["new", "resale"]);
+    const answered = readChatValues({
+      projectType: "residential",
+      propertyType: "apartment",
+      saleType: "resale",
+    });
+    expect(nextToAsk(answered, [])).toBe("name");
+    // A resale is never offered "New launch".
+    expect(choicesFor("projectStatus", answered)).toEqual(["under_construction", "ready_to_move"]);
+    expect(
+      openBoxes(readChatValues({ projectType: "residential", offerType: "rent" }), []),
+    ).not.toContain("saleType");
   });
 
   it("keeps RERA open until the chat has an answer, because the form starts as 'not applicable'", () => {
@@ -110,6 +124,7 @@ describe("UT-ai-chat-rules: the rules decide what to ask, not the model", () => 
       projectType: "residential",
       propertyType: "apartment",
       offerType: "sale",
+      saleType: "new",
       name: "Kadal Vista",
       city: "Chennai",
       locality: "Perungudi",
@@ -223,6 +238,17 @@ describe("UT-ai-chat-run: one call, boxes checked against the builder's own word
     expect(JSON.stringify(run.usage)).not.toContain("Kadal");
     expect(provider.calls).toHaveLength(1);
     expect(provider.calls[0]?.toolChoice).toBe("required");
+  });
+
+  it("keeps a lone answer to a question about a box already chosen (ADR-275)", async () => {
+    const provider = createFakeAiProvider([turnOf({ saleType: "resale" })]);
+    const run = await runChatTurn({
+      provider,
+      turn: { ...base, message: "It is a resale" },
+      values: readChatValues({ projectType: "residential", propertyType: "apartment" }),
+    });
+    expect(run.done.values.saleType).toBe("resale");
+    expect(run.done.marks).toContain("saleType");
   });
 
   it("drops a price the builder did not write, and a city that is not a district", async () => {

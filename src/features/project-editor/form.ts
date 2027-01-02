@@ -23,6 +23,8 @@ import {
   offerTypeRequired,
   plotStatusApplies,
   rentAmountsApply,
+  saleTypeApplies,
+  statusFitsSaleType,
   towersAndFloorsApply,
   villaTypeApplies,
   possessionApplies,
@@ -84,6 +86,7 @@ export const EMPTY_PROJECT_VALUES: ProjectFieldValues = {
   projectType: "",
   propertyType: "",
   offerType: "",
+  saleType: "",
   plotStatus: "",
   villaType: "",
   projectStatus: "",
@@ -122,13 +125,22 @@ const text = (value: string | number | null): string => (value === null ? "" : S
 
 /** The boxes as a saved project fills them: a blank box for anything not given. */
 export function valuesOf(project: ProjectEditView): ProjectFieldValues {
+  // A residential project saved without a choice is for sale (ADR-214).
+  const offerType =
+    text(project.offerType) || (project.projectType === "residential" ? "sale" : "");
+  // A project sent before the question existed counts as new (ADR-275); a draft has not answered yet.
+  const saleType =
+    text(project.saleType) ||
+    (project.moderation !== "draft" && saleTypeApplies(text(project.projectType), offerType)
+      ? "new"
+      : "");
   return {
     name: project.name,
     builderId: project.builderId,
     projectType: text(project.projectType),
     propertyType: text(project.propertyType),
-    // A residential project saved without a choice is for sale (ADR-214).
-    offerType: text(project.offerType) || (project.projectType === "residential" ? "sale" : ""),
+    offerType,
+    saleType,
     plotStatus: text(project.plotStatus),
     villaType: text(project.villaType),
     projectStatus: text(project.projectStatus),
@@ -180,6 +192,7 @@ export function slugFromName(name: string): string {
 /** Which of the boxes that depend on the kind of project show (ADR-148). */
 export function appliesOf(values: ProjectFieldValues): {
   offerType: boolean;
+  saleType: boolean;
   plotStatus: boolean;
   villaType: boolean;
   bedrooms: boolean;
@@ -190,6 +203,7 @@ export function appliesOf(values: ProjectFieldValues): {
 } {
   return {
     offerType: offerTypeApplies(values.projectType),
+    saleType: saleTypeApplies(values.projectType, values.offerType),
     plotStatus: plotStatusApplies(values.propertyType),
     villaType: villaTypeApplies(values.propertyType),
     bedrooms: bedroomsApply(values.projectType, values.propertyType),
@@ -202,7 +216,7 @@ export function appliesOf(values: ProjectFieldValues): {
 
 /**
  * The boxes after a change: a box that no longer applies is cleared (bedrooms, the area range, the possession month,
- * the sale or rent choice) and a choice that no longer fits what was chosen above it is dropped (the property type
+ * the sale or rent choice, new or resale, a "new launch" status for a resale) and a choice that no longer fits what was chosen above it is dropped (the property type
  * for the project type, the price type for sale or rent), so the form never holds, or sends, what the server would
  * ignore.
  */
@@ -212,6 +226,9 @@ export function reconcile(values: ProjectFieldValues): ProjectFieldValues {
   if (!offerTypeApplies(next.projectType)) next.offerType = "";
   // A residential project starts as for sale; it may be changed to rent (ADR-214).
   if (next.projectType === "residential" && next.offerType === "") next.offerType = "sale";
+  if (!saleTypeApplies(next.projectType, next.offerType)) next.saleType = "";
+  // A resale is never a new launch: the status is asked again (ADR-275).
+  if (!statusFitsSaleType(next.projectStatus, next.saleType)) next.projectStatus = "";
   if (!plotStatusApplies(next.propertyType)) next.plotStatus = "";
   if (!villaTypeApplies(next.propertyType)) next.villaType = "";
   if (!priceTypesFor(next.projectType, next.offerType).includes(next.priceType))
@@ -242,6 +259,7 @@ export type ProjectProblem =
   | "projectType"
   | "propertyType"
   | "offerType"
+  | "saleType"
   | "plotStatus"
   | "villaType"
   | "status"
@@ -278,6 +296,7 @@ export function projectProblems(
   if (blank(values.propertyType)) found.propertyType = "propertyType";
   if (offerTypeRequired(values.projectType) && blank(values.offerType))
     found.offerType = "offerType";
+  if (applies.saleType && blank(values.saleType)) found.saleType = "saleType";
   if (applies.plotStatus && blank(values.plotStatus)) found.plotStatus = "plotStatus";
   if (applies.villaType && blank(values.villaType)) found.villaType = "villaType";
   if (blank(values.projectStatus)) found.projectStatus = "status";
@@ -333,6 +352,7 @@ export const SECTION_OF: Record<ProjectFieldName, ProjectSectionId> = {
   projectType: "basics",
   propertyType: "basics",
   offerType: "basics",
+  saleType: "basics",
   plotStatus: "basics",
   villaType: "basics",
   projectStatus: "basics",

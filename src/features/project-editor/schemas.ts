@@ -42,6 +42,7 @@ import {
   VIDEOS_MAX,
   VILLA_TYPES,
   RERA_STATUSES,
+  SALE_TYPES,
 } from "./constants";
 import {
   areaApplies,
@@ -51,6 +52,8 @@ import {
   possessionApplies,
   priceTypesFor,
   propertyTypeFits,
+  saleTypeApplies,
+  statusFitsSaleType,
 } from "./rules";
 
 /**
@@ -284,6 +287,9 @@ const priceType = z.preprocess(blankToMissing, z.enum(PRICE_TYPES, { error: choi
 /** Sale or rent (ADR-214: residential too); a commercial project must give it, the rule is below. */
 const offerType = clearable(z.enum(OFFER_TYPES, { error: "validation.invalid" }));
 
+/** New project or resale (ADR-275): a project for sale must give it, the rule is below. */
+const saleType = clearable(z.enum(SALE_TYPES, { error: "validation.invalid" }));
+
 /** A rent amount in whole rupees, more than zero: the security deposit and the maintenance per month (ADR-214). */
 const rentAmount = clearable(
   z.preprocess(
@@ -307,6 +313,7 @@ export const fieldShape = {
   projectType,
   propertyType,
   offerType,
+  saleType,
   plotStatus,
   villaType,
   projectStatus,
@@ -347,6 +354,7 @@ type RuleInput = {
   projectType: string;
   propertyType: string;
   offerType?: string | null | undefined;
+  saleType?: string | null | undefined;
   plotStatus?: string | null | undefined;
   villaType?: string | null | undefined;
   projectStatus: string;
@@ -374,6 +382,16 @@ function crossRules(value: RuleInput, problems: z.RefinementCtx): void {
     problems.addIssue({ code: "custom", path: ["propertyType"], message: "validation.invalid" });
   }
   if (offerTypeRequired(value.projectType) && value.offerType == null) missing("offerType");
+  if (saleTypeApplies(value.projectType, value.offerType ?? "")) {
+    if (value.saleType == null) missing("saleType");
+    else if (!statusFitsSaleType(value.projectStatus, value.saleType)) {
+      problems.addIssue({
+        code: "custom",
+        path: ["projectStatus"],
+        message: "validation.resaleNewLaunch",
+      });
+    }
+  }
   if (plotStatusApplies(value.propertyType) && value.plotStatus == null) missing("plotStatus");
   if (villaTypeApplies(value.propertyType) && value.villaType == null) missing("villaType");
   if (!priceTypesFor(value.projectType, value.offerType ?? "").includes(value.priceType)) {

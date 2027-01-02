@@ -30,6 +30,7 @@ export const STEP_OF_BOX: Readonly<Record<ProjectFieldName, WizardStep>> = {
   projectType: "type",
   propertyType: "type",
   offerType: "type",
+  saleType: "type",
   plotStatus: "type",
   villaType: "type",
   name: "place",
@@ -68,7 +69,7 @@ export const STEP_OF_BOX: Readonly<Record<ProjectFieldName, WizardStep>> = {
 
 /** The boxes each saved step holds, as the step's save sends them. */
 export const BOXES_OF_STEP: Readonly<Record<DraftStep, readonly ProjectFieldName[]>> = {
-  type: ["projectType", "propertyType", "offerType", "plotStatus", "villaType"],
+  type: ["projectType", "propertyType", "offerType", "saleType", "plotStatus", "villaType"],
   place: ["name", "city", "locality", "address", "latitude", "longitude", "advantages", "nearby"],
   price: [
     "price",
@@ -178,15 +179,15 @@ export function startingValues(project: ProjectEditView | null): ProjectFieldVal
 }
 
 /** Words for the answers a change would empty (`builderPortal.postProject.typeChange`). */
-export type LostBox = "bhk" | "area" | "towers" | "rent" | "priceType";
+export type LostBox = "bhk" | "area" | "towers" | "rent" | "priceType" | "status";
 
 /**
- * What changing a step 1 answer would empty (ADR-148, ADR-214, ADR-233). A box counts only when it holds an answer
+ * What changing a step 1 answer would empty (ADR-148, ADR-214, ADR-233, ADR-275). A box counts only when it holds an answer
  * now and is empty after the change; the step 1 boxes themselves are not listed (the person just changed them).
  */
 export function lostByChange(
   before: ProjectFieldValues,
-  name: "projectType" | "propertyType" | "offerType",
+  name: "projectType" | "propertyType" | "offerType" | "saleType",
   value: string,
 ): LostBox[] {
   const after = reconcile({ ...before, [name]: value });
@@ -214,5 +215,6 @@ export function lostByChange(
     lost.push("rent");
   }
   if (before.priceType !== "" && after.priceType === "") lost.push("priceType");
+  if (before.projectStatus !== "" && after.projectStatus === "") lost.push("status");
   return lost;
 }

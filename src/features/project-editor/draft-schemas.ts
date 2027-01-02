@@ -25,6 +25,7 @@ const typeShape = {
   projectType: clearable(fieldShape.projectType),
   propertyType: clearable(fieldShape.propertyType),
   offerType: fieldShape.offerType,
+  saleType: fieldShape.saleType,
   plotStatus: fieldShape.plotStatus,
   villaType: fieldShape.villaType,
 };

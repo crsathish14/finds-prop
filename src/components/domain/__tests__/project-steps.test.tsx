@@ -19,6 +19,7 @@ const VALUES: ProjectFieldValues = {
   projectType: "residential",
   propertyType: "apartment",
   offerType: "sale",
+  saleType: "new",
   plotStatus: "",
   villaType: "",
   projectStatus: "under_construction",
@@ -68,6 +69,7 @@ describe("ProjectStepType", () => {
     projectType: "Kind of project",
     propertyType: "What you sell",
     offerType: "Sale or rent?",
+    saleType: "New or resale?",
     plotStatus: "Plot kind",
     villaType: "Villa kind",
   };
@@ -81,6 +83,10 @@ describe("ProjectStepType", () => {
       { value: "plot", label: "Plot" },
     ],
     offerTypes: [{ value: "sale", label: "Sale" }],
+    saleTypes: [
+      { value: "new", label: "New project" },
+      { value: "resale", label: "Resale" },
+    ],
     plotStatuses: [{ value: "investment", label: "Investment" }],
     villaTypes: [{ value: "duplex", label: "Duplex" }],
   };
@@ -89,10 +95,10 @@ describe("ProjectStepType", () => {
     const onChange = vi.fn();
     renderWithMessages(
       <ProjectStepType
-        values={VALUES}
+        values={{ ...VALUES, saleType: "" }}
         onChange={onChange}
         options={options}
-        applies={{ offerType: true, plotStatus: false, villaType: false }}
+        applies={{ offerType: true, saleType: true, plotStatus: false, villaType: false }}
         words={words}
       />,
     );
@@ -101,6 +107,12 @@ describe("ProjectStepType", () => {
     expect(screen.queryByRole("group", { name: "Plot kind" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /Plot/ }));
     expect(onChange).toHaveBeenCalledWith("propertyType", "plot");
+    // New project or resale starts with neither chosen (ADR-275).
+    expect(screen.getByRole("group", { name: "New or resale?" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "New project" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Resale" })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Resale" }));
+    expect(onChange).toHaveBeenCalledWith("saleType", "resale");
   });
 
   it("hides the property type until the kind of project is chosen, and shows an error beside its question", () => {
@@ -109,7 +121,7 @@ describe("ProjectStepType", () => {
         values={{ ...VALUES, projectType: "", propertyType: "" }}
         onChange={vi.fn()}
         options={{ ...options, propertyTypes: [] }}
-        applies={{ offerType: false, plotStatus: false, villaType: false }}
+        applies={{ offerType: false, saleType: false, plotStatus: false, villaType: false }}
         errors={{ projectType: "Choose the project type." }}
         words={words}
       />,

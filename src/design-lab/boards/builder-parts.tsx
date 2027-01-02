@@ -96,6 +96,7 @@ export function useBuilderWords() {
       projectType: form("problems.projectType"),
       propertyType: form("problems.propertyType"),
       offerType: form("problems.offerType"),
+      saleType: form("problems.saleType"),
       status: form("problems.status"),
       possession: form("problems.possession"),
       price: form("problems.price"),
@@ -111,6 +112,7 @@ export function useBuilderWords() {
       projectType: translate("type.projectType"),
       propertyType: translate("type.propertyType"),
       offerType: translate("type.offerType"),
+      saleType: translate("type.saleType"),
       plotStatus: translate("type.plotStatus"),
       villaType: translate("type.villaType"),
     },
@@ -286,6 +288,7 @@ export function useBuilderWords() {
         co_working: form("options.propertyType.coWorking"),
       } as Record<string, string>,
       offerType: { sale: form("options.offerType.sale"), rent: form("options.offerType.rent") },
+      saleType: { new: form("options.saleType.new"), resale: form("options.saleType.resale") },
       plotStatus: {
         investment: form("options.plotStatus.investment"),
         ready_to_build: form("options.plotStatus.readyToBuild"),
@@ -364,6 +367,7 @@ export function useStepOptions(values: ProjectFieldValues) {
         card(type, options.propertyType[type] ?? type),
       ),
       offerTypes: [card("sale", options.offerType.sale), card("rent", options.offerType.rent)],
+      saleTypes: [card("new", options.saleType.new), card("resale", options.saleType.resale)],
       plotStatuses: [
         card("investment", options.plotStatus.investment),
         card("ready_to_build", options.plotStatus.ready_to_build),

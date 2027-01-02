@@ -6,11 +6,12 @@ import {
   PROJECT_STATUSES,
   PROJECT_TYPES,
   RERA_STATUSES,
+  SALE_TYPES,
   VILLA_TYPES,
 } from "./constants";
 import { fillToolSchema } from "./ai-fill-schema";
 import { EMPTY_PROJECT_VALUES, projectProblems } from "./form";
-import { priceTypesFor, propertyTypesFor } from "./rules";
+import { priceTypesFor, propertyTypesFor, statusFitsSaleType } from "./rules";
 import { uuid } from "./schemas";
 
 /**
@@ -32,7 +33,7 @@ export const CHAT_MAX_OUTPUT_TOKENS = 2500;
 export const CHAT_REPLY_MAX = 600;
 /** How long one turn may take before the call is given up (milliseconds). */
 export const CHAT_TIME_LIMIT_MS = 45_000;
-export const CHAT_PROMPT_VERSION = "builder-chat-1";
+export const CHAT_PROMPT_VERSION = "builder-chat-2";
 export const CHAT_TOOL_NAME = "reply_and_fill";
 
 /**
@@ -43,6 +44,7 @@ export const CHAT_ASK_ORDER = [
   "projectType",
   "propertyType",
   "offerType",
+  "saleType",
   "plotStatus",
   "villaType",
   "name",
@@ -206,6 +208,8 @@ export function choicesFor(box: ChatBox | null, values: ProjectFieldValues): rea
       return propertyTypesFor(values.projectType);
     case "offerType":
       return OFFER_TYPES;
+    case "saleType":
+      return SALE_TYPES;
     case "plotStatus":
       return PLOT_STATUSES;
     case "villaType":
@@ -213,7 +217,7 @@ export function choicesFor(box: ChatBox | null, values: ProjectFieldValues): rea
     case "priceType":
       return priceTypesFor(values.projectType, values.offerType);
     case "projectStatus":
-      return PROJECT_STATUSES;
+      return PROJECT_STATUSES.filter((status) => statusFitsSaleType(status, values.saleType));
     case "reraStatus":
       return RERA_STATUSES;
     default:
@@ -227,6 +231,7 @@ export const CHAT_BOX_HINTS: Readonly<Record<ChatBox, string>> = {
   propertyType:
     "What is being sold or let: apartment, villa, plot, vacant land (residential), or flat, office, co-working (commercial)?",
   offerType: "Is it for sale or for rent?",
+  saleType: "Is it a new project or a resale?",
   plotStatus: "For a plot: an investment plot, or ready to build?",
   villaType: "For a villa: duplex, row house or individual villa?",
   name: "What is the project's name?",

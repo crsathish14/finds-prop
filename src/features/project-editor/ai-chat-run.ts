@@ -172,7 +172,9 @@ export async function runChatTurn(input: {
   logger.info("builder ai chat turn finished", { outcome, failureKind });
 
   const parsed = outcome === "answered" && raw !== null ? chatToolSchema.safeParse(raw) : null;
-  const read = parsed?.success ? readFill(parsed.data, groundingOf(input.turn)) : null;
+  const read = parsed?.success
+    ? readFill(parsed.data, groundingOf(input.turn), input.values)
+    : null;
   const failed = parsed === null || !parsed.success || read === null;
   let done: ChatDone = NO_CHAT_ANSWER("failed");
   if (!failed) {

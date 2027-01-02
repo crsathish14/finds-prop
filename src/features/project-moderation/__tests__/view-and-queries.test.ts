@@ -43,6 +43,7 @@ describe("UT-project-moderation-view: the admin's rows (S7-T04)", () => {
           locality: "OMR Navalur",
           price: 7800000,
           priceType: "basic",
+          resale: false,
           cover: "a/1.jpg",
           moderation: "pending",
           published: false,
@@ -56,6 +57,15 @@ describe("UT-project-moderation-view: the admin's rows (S7-T04)", () => {
       ],
       skipped: 0,
     });
+  });
+
+  it("says which project is a resale (ADR-275); a database without the column says none", () => {
+    const { projects } = toAdminProjectRows([
+      { ...ROW, sale_type: "resale" },
+      { ...ROW, sale_type: "new" },
+      ROW,
+    ]);
+    expect(projects.map((project) => project.resale)).toEqual([true, false, false]);
   });
 
   it("reads the Featured dates (ADR-210), and a database without them as none", () => {

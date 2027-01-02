@@ -6,6 +6,7 @@ import {
   plotStatusApplies,
   rentAmountsApply,
   possessionApplies,
+  saleTypeApplies,
   towersAndFloorsApply,
   villaTypeApplies,
 } from "./rules";
@@ -35,6 +36,7 @@ export interface ProjectRow {
   property_type?: string | null;
   project_status?: string | null;
   offer_type?: string | null;
+  sale_type?: string | null;
   plot_status?: string | null;
   villa_type?: string | null;
   price?: number | null;
@@ -199,6 +201,9 @@ export function mapProjectError(failure: ProjectFailure): ActionError {
       "The possession month does not fit the status",
     );
   }
+  if (says(failure, "projects_resale_not_new_launch")) {
+    return onBox("projectStatus", "validation.resaleNewLaunch", "A resale cannot be a new launch");
+  }
   if (says(failure, "projects_property_type_fits")) {
     return onBox(
       "propertyType",
@@ -279,6 +284,15 @@ export function offerTypeFrom(
   return null;
 }
 
+/** New project or resale as stored (ADR-275): only for a project for sale; any other stores nothing. */
+export function saleTypeFrom(
+  projectType: string,
+  offerType: string | null | undefined,
+  saleType: string | null | undefined,
+): string | null {
+  return saleTypeApplies(projectType, offerType ?? "") ? (saleType ?? null) : null;
+}
+
 type Fields = CreateMyProjectInput | UpdateMyProjectInput | CreateProjectInput | UpdateProjectInput;
 
 /** Sets a column only when the form gave a value for it (a blank box is null, which clears it). */
@@ -313,6 +327,7 @@ export function projectRowFrom(
     property_type: input.propertyType,
     project_status: input.projectStatus,
     offer_type: offerTypeFrom(input.projectType, input.offerType),
+    sale_type: saleTypeFrom(input.projectType, input.offerType, input.saleType),
     plot_status: plotStatusApplies(input.propertyType) ? (input.plotStatus ?? null) : null,
     villa_type: villaTypeApplies(input.propertyType) ? (input.villaType ?? null) : null,
     price: input.price,

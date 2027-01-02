@@ -16,6 +16,8 @@ export interface ProjectEditView {
   projectStatus: string | null;
   /** Sale or rent; a commercial project always has one, a residential one may (ADR-214: empty is for sale). */
   offerType: string | null;
+  /** New project or resale (ADR-275); empty for rent, and for a sale project sent before it was asked. */
+  saleType: string | null;
   plotStatus: string | null;
   villaType: string | null;
   /** The answers to the extra boxes, by box id (ADR-168). */
@@ -92,6 +94,7 @@ export interface ProjectDbRow {
   property_type: string | null;
   project_status: string | null;
   offer_type: string | null;
+  sale_type?: string | null;
   plot_status: string | null;
   villa_type: string | null;
   extra_fields?: unknown;
@@ -173,6 +176,7 @@ export function toProjectEditView(
     propertyType: row.property_type,
     projectStatus: row.project_status,
     offerType: row.offer_type,
+    saleType: row.sale_type ?? null,
     plotStatus: row.plot_status,
     villaType: row.villa_type,
     extraFields: extraFieldsOf(row.extra_fields),

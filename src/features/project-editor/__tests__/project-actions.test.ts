@@ -85,6 +85,7 @@ const minimal = {
   locality: "OMR Navalur",
   projectType: "residential",
   propertyType: "apartment",
+  saleType: "new",
   projectStatus: "ready_to_move",
   price: "7800000",
   priceType: "basic",

@@ -30,6 +30,7 @@ const stored = (change: Partial<ProjectDbRow> = {}): ProjectEditView =>
       property_type: "apartment",
       project_status: "ready_to_move",
       offer_type: null,
+      sale_type: "new",
       plot_status: null,
       villa_type: null,
       price: 7800000,
@@ -149,6 +150,7 @@ describe("IT-project-wizard: a new project (builder posting plan PR 5)", () => {
     open(null);
     fireEvent.click(screen.getByRole("radio", { name: /^Residential/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^Apartment/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^New project/ }));
     await press(words.buttons.continue);
     expect(actions.create).not.toHaveBeenCalled();
     expect(heading(words.place.title)).toBeVisible();
@@ -174,6 +176,7 @@ describe("IT-project-wizard: a new project (builder posting plan PR 5)", () => {
     expect(sent).toMatchObject({
       projectType: "residential",
       propertyType: "apartment",
+      saleType: "new",
       name: "Kadal Vista",
       city: "Chennai",
       locality: "OMR Navalur",
@@ -191,6 +194,7 @@ describe("IT-project-wizard: a new project (builder posting plan PR 5)", () => {
     open(null);
     fireEvent.click(screen.getByRole("radio", { name: /^Residential/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^Apartment/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^New project/ }));
     await press(words.buttons.continue);
     fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.name}`)), {
       target: { value: "Kadal Vista" },
@@ -210,6 +214,7 @@ describe("IT-project-wizard: a new project (builder posting plan PR 5)", () => {
     expect(screen.queryByRole("button", { name: words.buttons.saveExit })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /^Residential/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^Apartment/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^New project/ }));
     await press(words.buttons.continue);
     expect(screen.getByRole("button", { name: words.buttons.saveExit })).toBeInTheDocument();
     await press(words.buttons.back);
@@ -449,6 +454,7 @@ describe("IT-project-wizard: the admin working on a builder's project (ADR-256)"
     await press(words.buttons.continue);
     fireEvent.click(screen.getByRole("radio", { name: /^Residential/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /^Apartment/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^New project/ }));
     await press(words.buttons.continue);
     fireEvent.change(screen.getByLabelText(new RegExp(`^${form.fields.name}`)), {
       target: { value: "Kadal Vista" },

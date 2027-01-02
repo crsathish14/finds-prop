@@ -17,7 +17,7 @@ import {
   type ProjectRow,
   type ProjectStore,
 } from "./project-service";
-import { priceTypesFor, propertyTypeFits } from "./rules";
+import { priceTypesFor, propertyTypeFits, statusFitsSaleType } from "./rules";
 import type { UpdateMyProjectInput } from "./schemas";
 import type { ProjectEditView } from "./view";
 
@@ -71,6 +71,7 @@ const STEP_COLUMNS: Record<SaveDraftStepInput["step"], readonly (keyof ProjectRo
 const DEPENDENT_COLUMNS: readonly (keyof ProjectRow)[] = [
   "property_type",
   "offer_type",
+  "sale_type",
   "plot_status",
   "villa_type",
   "price_type",
@@ -198,6 +199,10 @@ export async function saveStep(
     sent.extraFields = cleanExtras(extraBoxes, input.extraFields);
   }
   const boxes: Boxes = { ...project, ...sent };
+  // Choosing resale on step 1 empties a "new launch" status chosen earlier: it is asked again (ADR-275).
+  const dropsStatus =
+    input.step === "type" && !statusFitsSaleType(text(boxes.projectStatus), text(boxes.saleType));
+  if (dropsStatus) boxes.projectStatus = "";
   // Media that the step did not send is not written back (`projectRowFrom` skips an undefined one).
   for (const key of ["images", "floorPlans", "elevations", "plotImages", "videos", "brochure"]) {
     if (!(key in sent)) boxes[key] = undefined;
@@ -206,6 +211,7 @@ export async function saveStep(
   const write = async (slug: string) => {
     const full = draftRowFrom({ ...boxes, slug });
     const columns = [...STEP_COLUMNS[input.step], ...DEPENDENT_COLUMNS];
+    if (dropsStatus) columns.push("project_status");
     const row: ProjectRow = Object.fromEntries(
       columns
         .filter((column) => full[column] !== undefined)
