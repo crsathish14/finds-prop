@@ -333,9 +333,10 @@ describe("IT-queries: what a visitor reads (S4-T13)", () => {
         (row) => row.slug.includes(RUN),
       );
       expect(rows.map((row) => row.slug)).toEqual([slugs.live]);
-      // The list function also gives the project's city (Plan 2), which the page does not ask for yet.
+      // The list function also gives the project's city (Plan 2) and its new or resale value (ADR-275), which the
+      // page does not ask for yet.
       expect(Object.keys(rows[0] ?? {}).sort()).toEqual(
-        [...topLevelKeys(PROJECT_LIST_COLUMNS), "city"].sort(),
+        [...topLevelKeys(PROJECT_LIST_COLUMNS), "city", "sale_type"].sort(),
       );
       expect(Object.keys((rows[0]?.["builders"] as object) ?? {}).sort()).toEqual(["id", "name"]);
     });
@@ -358,7 +359,10 @@ describe("IT-queries: what a visitor reads (S4-T13)", () => {
       const { data, error } = await visitorClient().rpc("public_project", { p_slug: slugs.live });
       expect(error).toBeNull();
       const document = data as unknown as ProjectDocument;
-      expect(Object.keys(document.project).sort()).toEqual(topLevelKeys(PROJECT_COLUMNS));
+      // It also gives the new or resale value (ADR-275), which the page does not ask for yet.
+      expect(Object.keys(document.project).sort()).toEqual(
+        [...topLevelKeys(PROJECT_COLUMNS), "sale_type"].sort(),
+      );
       expect(Object.keys(document.project.builders).sort()).toEqual(["id", "name"]);
     });
 
